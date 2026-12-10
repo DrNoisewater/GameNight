@@ -4,7 +4,7 @@ import { CSS, tileNode, cellBase } from './wordtiles-common.js';
 
 const css = CSS + `
 .wp-scores { display: flex; gap: 6px; flex-wrap: wrap; }
-.wp-score { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,.22); border-radius: 999px; padding: 5px 11px 5px 8px; font-size: 14px; font-weight: 600; }
+.wp-score { display: flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 999px; padding: 5px 11px 5px 8px; font-size: 14px; font-weight: 600; }
 .wp-score b { font-family: var(--serif); font-size: 17px; }
 .wp-score.on { background: var(--cream); color: var(--ink); }
 .wp-status { min-height: 22px; font-size: 15px; color: var(--mint); }
@@ -17,7 +17,7 @@ const css = CSS + `
 .wt-tile.mine { box-shadow: 0 0 0 2px var(--gold), 0 2px 4px rgba(0,0,0,.3); touch-action: none; cursor: grab; }
 .wt-tile.mine.bad { box-shadow: 0 0 0 2px #d2563c; }
 .wp-rack { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; background: #4a3019; padding: 8px; border-radius: 14px; min-height: 64px; }
-.wp-slot { position: relative; aspect-ratio: 1; border-radius: 8px; background: rgba(0,0,0,.18); }
+.wp-slot { position: relative; aspect-ratio: 1; border-radius: 8px; background: var(--panel); }
 .wp-slot .wt-tile { --wt-fs: 24px; --wt-vfs: 10px; border-radius: 8px; touch-action: none; cursor: grab; transition: transform .12s; }
 .wp-slot .wt-tile.sel { transform: translateY(-8px); box-shadow: 0 0 0 3px var(--gold), 0 6px 10px rgba(0,0,0,.35); }
 .wp-slot .wt-tile.swap { box-shadow: 0 0 0 3px #7fb4e8; transform: translateY(-6px); }
@@ -154,7 +154,7 @@ export function render(app, v, ctx) {
   const box = app.querySelector('.wp-boardbox');
   if (box && !S.recenter) S.scroll = [box.scrollLeft, box.scrollTop];
 
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Word Tiles'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.bag} in bag`));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Word Tiles'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.bag} in bag`));
   const scores = el('div', { class: 'wp-scores' }, v.order.map(id => el('span', { class: `wp-score${id === v.current ? ' on' : ''}` },
     el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '12px', height: '12px' } }), name(id).slice(0, 10), el('b', {}, v.scores[id]))));
 

@@ -1,15 +1,15 @@
 // Connect Four — TV.
-import { el, put } from '../net.js';
+import { el, put, helpBox, statRow } from '../net.js';
 import { CSS, HEX, NAME, boardNode, arrows } from './connectfour-common.js';
 
 const css = CSS + `
 .c4t { display: flex; gap: 50px; height: 100%; align-items: center; }
 .c4t-left { width: 840px; flex-shrink: 0; --c4-pad: 18px; --c4-ah: 70px; }
 .c4t-side { flex: 1; display: flex; flex-direction: column; gap: 18px; height: 100%; }
-.c4t-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
+.c4t-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); letter-spacing: .2px; }
 .c4t-status { font-family: var(--serif); font-size: 48px; font-weight: 700; line-height: 1.05; }
 .c4t-sub { font-size: 18px; color: var(--mint); margin-top: 6px; min-height: 24px; }
-.c4t-p { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.2); border: 2px solid transparent; border-radius: 18px; padding: 14px 18px; }
+.c4t-p { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 2px solid transparent; border-radius: 18px; padding: 14px 18px; }
 .c4t-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .c4t-p .disc { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); flex-shrink: 0; }
 .c4t-p .nm { font-weight: 700; font-size: 21px; }
@@ -39,10 +39,13 @@ export function render(root, v, ctx) {
   put(root, el('div', { class: 'c4t' },
     el('div', { class: 'c4t-left' }, arrows(local && !v.finished ? v.turn : null, showHot), board),
     el('div', { class: 'c4t-side' },
-      el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'c4t-title' }, 'Connect Four')),
+      el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'c4t-title' }, 'Connect Four')),
       el('div', {}, el('div', { class: 'c4t-status' }, status), el('div', { class: 'c4t-sub' }, sub)),
       card('r'), card('y'),
-      el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip' }, 'Esc / Start to pause')))));
+      (() => { const played = v.board.flat().filter(Boolean).length;
+        return statRow([[played, 'Discs played'], [42 - played, 'Spaces left']]); })(),
+      helpBox(ctx.help),
+      el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
 }
 export function hotkey(k, v, ctx) {
   const m = /^k([1-5])$/.exec(k);

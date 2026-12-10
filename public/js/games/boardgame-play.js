@@ -3,7 +3,7 @@ import { el, put, sfx } from '../net.js';
 import { CSS, boardNode, chessPiece, checker, targetsFor, movable, PIECE_NAME } from './board-common.js';
 
 const css = CSS + `
-.bgp-bar { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.2); border-radius: 14px; padding: 8px 12px; border: 2px solid transparent; }
+.bgp-bar { display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 14px; padding: 8px 12px; border: 2px solid transparent; }
 .bgp-bar.on { border-color: var(--gold); background: rgba(230,184,92,.14); }
 .bgp-bar .side { width: 30px; height: 30px; display: flex; } .bgp-bar .side .pc, .bgp-bar .side .ck { width: 100%; height: 100%; }
 .bgp-bar .nm { font-weight: 700; font-size: 16px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -38,7 +38,7 @@ export function make(kind) {
       if (S.seen !== null && lm.by !== me) { sfx.flip(); try { navigator.vibrate?.(30); } catch {} }
       S.seen = lm.seq; S.sel = null; S.promo = null;
     }
-    const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, `Game Night · ${kind === 'chess' ? 'Chess' : 'Checkers'}`),
+    const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, kind === 'chess' ? 'Chess' : 'Checkers'),
       el('span', { class: 'muted', style: { fontSize: '13px' } }, mySide ? `You play ${sideName[mySide]}` : 'Watching'));
 
     const mine = v.current === me;

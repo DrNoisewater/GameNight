@@ -10,7 +10,7 @@ const css = CSS + `
 .gfp-group.on .pc-card { box-shadow: 0 0 0 3px var(--gold), 0 8px 14px rgba(0,0,0,.35); }
 .gfp-group .n { position: absolute; bottom: -6px; right: -4px; background: var(--ink); color: var(--cream); border-radius: 999px; font-size: 12px; font-weight: 800; padding: 2px 7px; }
 .gfp-targets { display: flex; flex-wrap: wrap; gap: 8px; }
-.gfp-t { display: inline-flex; align-items: center; gap: 8px; border: 2px solid transparent; background: rgba(0,0,0,.22); color: var(--cream); border-radius: 999px; padding: 10px 14px; font-size: 15px; font-weight: 600; min-height: 46px; }
+.gfp-t { display: inline-flex; align-items: center; gap: 8px; border: 2px solid transparent; background: var(--panel); color: var(--cream); border-radius: 999px; padding: 10px 14px; font-size: 15px; font-weight: 600; min-height: 46px; }
 .gfp-t.on { border-color: var(--gold); background: rgba(230,184,92,.18); }
 .gfp-t small { color: var(--mint); font-weight: 500; }
 .gfp-t:disabled { opacity: .4; }
@@ -31,7 +31,7 @@ export function render(app, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid;
   const rn = (r) => v.rankName[r];
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Go Fish'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deck} in the pond`));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Go Fish'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deck} in the pond`));
   if (!v.order.includes(me)) { put(app, header, el('div', { class: 'spect' }, "You're watching. Follow along on the TV.")); return; }
 
   const ev = v.lastEvent;

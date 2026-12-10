@@ -17,7 +17,7 @@ const css = CSS + `
 .gft-bubble.reply.good { background: var(--gold); color: var(--ink); }
 .gft-book { align-self: flex-start; background: rgba(0,0,0,.25); border-radius: 999px; padding: 8px 18px; font-size: 20px; font-weight: 700; color: var(--gold); animation: pop .35s ease .7s both; }
 .gft-ps { display: grid; gap: 12px; }
-.gft-p { background: rgba(0,0,0,.2); border: 2px solid transparent; border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gft-p { background: var(--panel); border: 2px solid transparent; border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .gft-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .gft-p .hd { display: flex; align-items: center; gap: 10px; }
 .gft-p .nm { font-weight: 700; font-size: 19px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -53,9 +53,9 @@ export function render(root, v, ctx) {
     el('div', { class: 'gft-books' }, v.books[id].map(r => el('span', {}, r)))))) ;
 
   put(root, el('div', { class: 'gft' },
-    el('div', { class: 'gft-top' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'gft-title' }, 'Go Fish'),
+    el('div', { class: 'gft-top' }, el('span', { class: 'gft-title' }, 'Go Fish'),
       el('span', { class: 'muted', style: { fontSize: '18px', marginLeft: '16px' } }, v.current ? `${name(v.current)}'s turn` : ''),
-      el('span', { class: 'chip', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
+      el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     el('div', { class: 'gft-mid' },
       el('div', { class: 'gft-pond' }, v.deck ? [cardNode(null, { w: 90, attrs: { style: { '--pc-w': '90px', transform: 'rotate(-14deg) translate(-16px, 4px)' } } }), cardNode(null, { w: 90, attrs: { style: { '--pc-w': '90px', transform: 'rotate(9deg) translate(14px, -4px)' } } }), cardNode(null, { w: 90 })] : null,
         el('div', { class: 'n' }, v.deck ? `${v.deck} in the pond` : 'The pond is empty')),

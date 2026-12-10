@@ -21,7 +21,7 @@ const css = CSS + `
 .wcp-colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .wcp-colors button { height: 84px; border: none; border-radius: 18px; color: #fff; font-size: 20px; font-weight: 800; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
 .wcp-others { display: flex; flex-wrap: wrap; gap: 6px; }
-.wcp-others > span { background: rgba(0,0,0,.22); border-radius: 999px; padding: 5px 10px 5px 8px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.wcp-others > span { background: var(--panel); border-radius: 999px; padding: 5px 10px 5px 8px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
 .wcp-others > span.on { background: var(--cream); color: var(--ink); }
 .wcp-others span b { font-family: var(--serif); font-size: 15px; }
 `;
@@ -45,7 +45,7 @@ export function render(app, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid;
   if (S.round !== ctx.room.game?.seats?.join() + v.order.join()) { S.round = ctx.room.game?.seats?.join() + v.order.join(); S.seen = new Set(); S.sel = null; S.wildFor = null; }
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Wild Cards'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deck} in deck`));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Wild Cards'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deck} in deck`));
   const others = el('div', { class: 'wcp-others' }, v.order.filter(id => id !== me).map(id => el('span', { class: id === v.current ? 'on' : '' },
     el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '10px', height: '10px' } }), name(id).slice(0, 9), el('b', {}, v.counts[id]))));
 

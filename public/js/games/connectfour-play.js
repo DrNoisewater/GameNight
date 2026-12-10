@@ -7,7 +7,7 @@ const css = CSS + `
 .c4p-status { font-family: var(--serif); font-size: 26px; font-weight: 700; text-align: center; }
 .c4p-sub { font-size: 14px; color: var(--mint); text-align: center; margin-top: 2px; }
 .c4p-vs { display: flex; justify-content: space-between; gap: 10px; }
-.c4p-vs span { display: flex; align-items: center; gap: 8px; font-weight: 600; background: rgba(0,0,0,.2); border-radius: 999px; padding: 6px 12px; border: 2px solid transparent; }
+.c4p-vs span { display: flex; align-items: center; gap: 8px; font-weight: 600; background: var(--panel); border-radius: 999px; padding: 6px 12px; border: 2px solid transparent; }
 .c4p-vs span.on { border-color: var(--gold); }
 .c4p-vs i { width: 16px; height: 16px; border-radius: 50%; }
 `;
@@ -32,7 +32,7 @@ export function render(app, v, ctx) {
     el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'connectfour', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
     el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
   put(app,
-    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Connect Four'), el('span', { class: 'muted', style: { fontSize: '13px' } }, mySide ? `You are ${NAME[mySide]}` : 'Watching')),
+    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Connect Four'), el('span', { class: 'muted', style: { fontSize: '13px' } }, mySide ? `You are ${NAME[mySide]}` : 'Watching')),
     el('div', { class: 'c4p-vs' }, ['r', 'y'].map(s => el('span', { class: v.seats[s] === v.current ? 'on' : '' }, el('i', { style: { background: HEX[s] } }), name(v.seats[s])))),
     el('div', { class: 'c4p-board' }, boardNode({ board: v.board, last: v.last, line: v.line, full: v.full, fresh, onCol: mine ? (c) => { sfx.flip(); ctx.act({ type: 'drop', col: c }).catch(() => {}); } : null })),
     el('div', {}, el('div', { class: 'c4p-status' }, status), el('div', { class: 'c4p-sub' }, sub)), ...extras);

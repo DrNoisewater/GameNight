@@ -3,12 +3,12 @@ import { el, put, sfx } from '../net.js';
 import { CSS, starNode } from './chinesecheckers-common.js';
 
 const css = CSS + `
-.ccp-box { width: 100%; overflow: auto; border-radius: 16px; background: rgba(0,0,0,.18); display: flex; justify-content: center; -webkit-overflow-scrolling: touch; }
+.ccp-box { width: 100%; overflow: auto; border-radius: 16px; background: var(--panel); display: flex; justify-content: center; -webkit-overflow-scrolling: touch; }
 .ccp-box.zoom { justify-content: flex-start; height: 470px; }
 .ccp-status { font-family: var(--serif); font-size: 24px; font-weight: 700; text-align: center; }
 .ccp-sub { font-size: 14px; color: var(--mint); text-align: center; margin-top: 2px; }
 .ccp-ps { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.ccp-ps > span { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,.22); border-radius: 999px; padding: 5px 10px; font-size: 13px; font-weight: 600; border: 2px solid transparent; }
+.ccp-ps > span { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 999px; padding: 5px 10px; font-size: 13px; font-weight: 600; border: 2px solid transparent; }
 .ccp-ps > span.on { border-color: var(--gold); }
 .ccp-ps i { width: 12px; height: 12px; border-radius: 50%; }
 `;
@@ -44,7 +44,7 @@ export function render(app, v, ctx) {
     el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'chinesecheckers', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
     el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
   put(app,
-    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Chinese Checkers'), v.order.includes(me) ? el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px' } }, 'You', el('i', { style: { width: '14px', height: '14px', borderRadius: '50%', background: v.colors[me], display: 'inline-block' } })) : null),
+    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Chinese Checkers'), v.order.includes(me) ? el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px' } }, 'You', el('i', { style: { width: '14px', height: '14px', borderRadius: '50%', background: v.colors[me], display: 'inline-block' } })) : null),
     el('div', {}, el('div', { class: 'ccp-status' }, status), el('div', { class: 'ccp-sub' }, sub)),
     el('div', { class: `ccp-box${S.zoom ? ' zoom' : ''}` }, board),
     el('button', { class: 'link', style: { padding: '2px 4px', fontSize: '14px', alignSelf: 'flex-end', marginTop: '-10px' }, onclick: () => { S.zoom = !S.zoom; S.recenter = true; redraw(); } }, S.zoom ? 'Zoom out' : 'Zoom in'),
