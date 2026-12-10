@@ -2,7 +2,7 @@
 
 ## Where things stand
 
-There are 11 working games. Each one has been played end to end in a headless browser (TV page plus phone pages), and the rules engines have been unit-simulated:
+There are 12 working games. Each one has been played end to end in a headless browser (TV page plus phone pages), and the rules engines have been unit-simulated:
 
 - Yacht
 - Word Tiles
@@ -15,6 +15,7 @@ There are 11 working games. Each one has been played end to end in a headless br
 - Chinese Checkers
 - Chess
 - Connect Four
+- Quiz Board (added Dec 2026: category grid on the TV, buzz on phones, four-choice answers, daily doubles, final wager round. Questions live in `data/quiz-bank.txt` (30 categories, 2+ clues per level, 25 finals; one clue per level is picked at random each game; format notes at the top of the file; the server refuses to start if the file is malformed). TV renderers can export `onIntent(source, k, view, ctx)` to claim a button press before focus handling; Quiz Board uses it for controller buzzing. Keyboard and controller seats on the TV have not been tried in a browser yet.)
 
 ## Architecture (read this first)
 
@@ -36,7 +37,9 @@ There are 11 working games. Each one has been played end to end in a headless br
 ## Not done yet
 
 - **Deal Night:** the user's Monopoly Deal clone is to be integrated. The user will provide the code. `dealnight` is already in `GAME_ORDER` and has an icon in `tv.js`.
-- **Quiz board:** a Jeopardy-style quiz was requested. The plan was a category grid on the TV, buzzing in on phones, multiple-choice answers so no host is needed, daily doubles, a final-round wager, and an original question bank. Use an original name, not "Jeopardy".
+- **Modern theme (Dec 2026):** dark midnight-green table, no wood frame, Plus Jakarta Sans for headings and Inter for text, both served from `public/fonts` so the app works offline (the display face sits in `--serif` so every game picks it up), flat amber buttons, dark glass lobby cards. All colours live in `:root` in `theme.css`; boards and pieces keep their own colours.
+- **Polish pass:** the first visual pass is done (Dec 2026): richer felt and wood, shared `--panel` glass style used by all games, new buttons and chips, a 4-column TV lobby with icon badges, a 2-column phone game grid (icons now live in `public/js/icons.js`), one header style everywhere (TV and phones show just the game name, no "Game Night ·" prefix), and a quieter "Esc / Start to pause" hint (`.chip.keyhint`). Still open:
+  - Sidebars now use `helpBox(ctx.help)` (dark `.ibox-list`; the light setup-panel list from `helpBlock` is `.help-list`) and `statRow()` from `net.js`; TV renderers get the game's `help[]` as `ctx.help`. Chess shows the rules only for its first 10 moves, then the move list takes the space.
 - **Polish pass (done 2026-12-10):** 4-column lobby, help text on all games (TV setup + phone "?" sheet), consistent eyebrows, turn indicators on TV and phone, offline fonts, poker banner fix. Rules tests in `tests/` (`node --test tests/`, run in CI). Fixed: Sea Battle shot stats, Go Fish leaked fished rank, poker odd-chip order. Still open from the old list:
   - Real gamepads have not been tested on hardware.
   - Nothing has a turn timer. Consider an optional one for poker and Word Tiles.

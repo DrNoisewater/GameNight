@@ -1,5 +1,6 @@
 // Player controller: phones (touch) and PCs (keyboard + mouse) in a browser.
 import { connect, post, el, toast, unlockAudio, syncClock, serverNow, playerMap, setupPanel } from './net.js';
+import { ICONS } from './icons.js';
 import * as yacht from './games/yacht-play.js';
 import * as wordtiles from './games/wordtiles-play.js';
 import * as wordhunt from './games/wordhunt-play.js';
@@ -11,8 +12,9 @@ import * as connectfour from './games/connectfour-play.js';
 import * as gofish from './games/gofish-play.js';
 import * as poker from './games/poker-play.js';
 import * as chinesecheckers from './games/chinesecheckers-play.js';
+import * as quizboard from './games/quizboard-play.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers };
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard };
 const COLORS = ['#d9573b', '#3b7dd9', '#e6b85c', '#5bb07a', '#9b6bd1', '#e07aa8', '#47b5c4', '#c98a4b'];
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -60,7 +62,7 @@ function lobbyScreen() {
   const me = room.players.find(p => p.id === pid);
   const taken = new Set(room.players.filter(p => p.id !== pid).map(p => p.color));
   app.replaceChildren(
-    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, `Game Night · Table ${room.code}`), el('span', { class: 'muted', style: { fontSize: '14px' } }, `${room.players.length} at the table`)),
+    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, `Table ${room.code}`), el('span', { class: 'muted', style: { fontSize: '14px' } }, `${room.players.length} at the table`)),
     el('div', {}, el('h1', {}, `You're in, ${me?.name || ''}`), el('div', { class: 'sub' }, 'Pick a game here or on the TV. Everyone plays from their own screen.')),
     el('div', { class: 'panel' }, el('label', {}, 'Your colour'),
       el('div', { class: 'colors' }, COLORS.map(c => el('button', {
@@ -70,8 +72,11 @@ function lobbyScreen() {
       el('div', { class: 'plist' }, room.players.map(p => el('div', { class: 'prow' },
         el('span', { class: 'swatch', style: { background: p.color } }), el('span', {}, p.name),
         el('span', { class: 'you' }, p.id === pid ? 'YOU' : p.kind === 'local' ? 'ON TV' : ''))))),
+    el('div', { class: 'glabel' }, 'Pick a game'),
     el('div', { class: 'glist' },
-      room.games.map(g => el('button', { class: 'gbtn', onclick: () => openSheet(g) }, g.name, el('span', {}, 'Start ›')))),
+      room.games.map(g => el('button', { class: 'gbtn', onclick: () => openSheet(g) },
+        el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }), g.name,
+        el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`)))),
     el('button', { class: 'link', onclick: leave }, 'Leave table'),
     ...(sheet ? [sheetNode()] : []));
 }

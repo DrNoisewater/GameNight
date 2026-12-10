@@ -14,12 +14,12 @@ const css = CSS + `
 .pkp-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pkp-acts .btn { height: 56px; font-size: 18px; }
 .pkp-fold { background: #7b3b2b !important; color: #fff !important; box-shadow: 0 5px 0 #4d2219 !important; }
-.pkp-raise { background: rgba(0,0,0,.22); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.pkp-raise { background: var(--panel); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .pkp-raise input[type=range] { width: 100%; accent-color: #e6b85c; height: 30px; }
 .pkp-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .pkp-quick button { border: 2px solid rgba(246,238,220,.25); background: transparent; color: var(--cream); border-radius: 10px; padding: 8px 4px; font-weight: 700; font-size: 13px; min-height: 40px; }
 .pkp-others { display: flex; flex-wrap: wrap; gap: 6px; }
-.pkp-others > span { background: rgba(0,0,0,.22); border-radius: 999px; padding: 5px 10px 5px 8px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.pkp-others > span { background: var(--panel); border-radius: 999px; padding: 5px 10px 5px 8px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
 .pkp-others > span.on { background: var(--cream); color: var(--ink); }
 .pkp-others > span.f { opacity: .45; }
 `;
@@ -35,7 +35,7 @@ export function render(app, v, ctx) {
   const P = ctx.players;
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid;
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, "Game Night · Texas Hold'em"), el('span', { class: 'muted', style: { fontSize: '13px' } }, `Hand ${v.handNo} · ${v.blinds.sb}/${v.blinds.bb}`));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, "Texas Hold'em"), el('span', { class: 'muted', style: { fontSize: '13px' } }, `Hand ${v.handNo} · ${v.blinds.sb}/${v.blinds.bb}`));
   if (!v.order.includes(me)) { put(app, header, el('div', { class: 'spect' }, "You're watching this table.")); return; }
   if (S.hand !== v.handNo) { S.hand = v.handNo; S.raise = null; S.open = false; }
   const mine = v.current === me;

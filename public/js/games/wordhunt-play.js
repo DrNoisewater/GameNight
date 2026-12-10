@@ -5,7 +5,7 @@ import { CSS, dieNode } from './wordhunt-common.js';
 const css = CSS + `
 .whp-top { display: flex; align-items: center; justify-content: space-between; }
 .whp-timer { font-family: var(--serif); font-size: 40px; font-weight: 700; line-height: 1; }
-.whp-word { height: 46px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 30px; letter-spacing: 3px; border-radius: 14px; background: rgba(0,0,0,.22); transition: background .2s; }
+.whp-word { height: 46px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 30px; letter-spacing: 3px; border-radius: 14px; background: var(--panel); transition: background .2s; }
 .whp-word.ok { background: #3d8a5a; }
 .whp-word.bad { background: #a24a35; }
 .whp-word.meh { background: #8a7330; }
@@ -50,7 +50,7 @@ export function render(app, v, ctx) {
     clearTimeout(S.reveal);
     if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), v.startsAt - now + 30);
   }
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Word Hunt'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.minLen}+ letters`));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Word Hunt'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.minLen}+ letters`));
 
   if (v.finished) {
     const mine = v.breakdown[ctx.pid] || [];

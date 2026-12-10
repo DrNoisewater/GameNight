@@ -9,7 +9,7 @@ const css = `
 .yp-dice .die-label { font-size: 11px; height: 13px; }
 .yp-roll { height: 62px; font-size: 20px; }
 .yp-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.yp-cat { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 50px; padding: 0 14px; border-radius: 12px; border: 2px solid transparent; background: rgba(0,0,0,.22); color: var(--cream); font-size: 15px; font-weight: 500; text-align: left; }
+.yp-cat { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 50px; padding: 0 14px; border-radius: 12px; border: 2px solid transparent; background: var(--panel); color: var(--cream); font-size: 15px; font-weight: 500; text-align: left; }
 .yp-cat b { font-family: var(--serif); font-size: 20px; }
 .yp-cat.used { background: transparent; border-color: rgba(246,238,220,.15); color: #9fb3a7; cursor: default; }
 .yp-cat.used b { font-size: 17px; }
@@ -19,7 +19,7 @@ const css = `
 .yp-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--mint); padding: 0 4px; }
 .yp-total b { font-family: var(--serif); font-size: 26px; color: var(--cream); }
 .yp-keys { font-size: 13px; color: var(--mint); text-align: center; }
-.yp-wait { background: rgba(0,0,0,.22); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.yp-wait { background: var(--panel); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
 .yp-wait .die { width: 48px; height: 48px; border-radius: 10px; border-width: 2px; box-shadow: 0 3px 0 #c9b893; }
 .yp-wait .die.held { transform: translateY(-5px); }
 `;
@@ -43,7 +43,7 @@ export function render(app, v, ctx) {
   const myCard = v.cards[ctx.pid] || {};
   const myScore = v.scores[ctx.pid]?.total ?? 0;
   const header = el('div', { class: 'bar' },
-    el('span', { class: 'eyebrow' }, 'Game Night · Yacht'),
+    el('span', { class: 'eyebrow' }, 'Yacht'),
     el('span', { class: 'muted', style: { fontSize: '13px' } }, `Round ${v.round} of ${v.rounds}`));
 
   if (v.finished) {
