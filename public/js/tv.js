@@ -1,5 +1,6 @@
 // TV screen: lobby, game setup, game boards, and local seats (keyboard/mouse + gamepads on this machine).
 import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, playerMap, setupPanel } from './net.js';
+import { ICONS } from './icons.js';
 import * as yacht from './games/yacht-tv.js';
 import * as wordtiles from './games/wordtiles-tv.js';
 import * as wordhunt from './games/wordhunt-tv.js';
@@ -14,20 +15,6 @@ import * as chinesecheckers from './games/chinesecheckers-tv.js';
 
 const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers };
 
-const ICONS = {
-  yacht: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="8"/><circle cx="16" cy="16" r="2.5" fill="currentColor"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/><circle cx="32" cy="32" r="2.5" fill="currentColor"/></svg>',
-  wordtiles: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="14" width="18" height="18" rx="3"/><rect x="25" y="14" width="18" height="18" rx="3"/><path d="M11 28l3-10 3 10M12 25h4M31 18v10h6"/></svg>',
-  wordhunt: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="6"/><path d="M18 6v36M30 6v36M6 18h36M6 30h36"/></svg>',
-  seabattle: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 30h36l-5 8H11z"/><path d="M24 30V10l10 14H24"/><path d="M4 44c4-3 8 3 12 0s8 3 12 0 8 3 12 0"/></svg>',
-  checkers: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><ellipse cx="24" cy="20" rx="16" ry="7"/><path d="M8 20v8c0 4 7 7 16 7s16-3 16-7v-8"/></svg>',
-  chess: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M16 42h16M18 38h12l-2-14h-8zM19 24c-3-3-3-8 1-11l4-4 4 4c4 3 4 8 1 11"/></svg>',
-  connectfour: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="9" width="38" height="32" rx="5"/><circle cx="15" cy="19" r="3.5"/><circle cx="24" cy="19" r="3.5"/><circle cx="33" cy="19" r="3.5" fill="currentColor"/><circle cx="15" cy="30" r="3.5" fill="currentColor"/><circle cx="24" cy="30" r="3.5" fill="currentColor"/><circle cx="33" cy="30" r="3.5"/></svg>',
-  gofish: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 24c6-9 18-11 27-3l8-6v18l-8-6c-9 8-21 6-27-3z"/><circle cx="14" cy="22" r="1.6" fill="currentColor"/></svg>',
-  poker: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/><path d="M24 7v6M24 35v6M7 24h6M35 24h6M12 12l4 4M32 32l4 4M36 12l-4 4M16 32l-4 4"/></svg>',
-  chinesecheckers: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M24 4l6 10h12l-6 10 6 10H30l-6 10-6-10H6l6-10L6 14h12z"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/></svg>',
-  dealnight: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="8" y="8" width="24" height="32" rx="3"/><rect x="16" y="12" width="24" height="30" rx="3"/><path d="M28 20v14M24 24h6a3 3 0 010 6h-5"/></svg>',
-  wildcards: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="8" y="10" width="20" height="30" rx="4" transform="rotate(-10 18 25)"/><rect x="20" y="8" width="20" height="30" rx="4" transform="rotate(8 30 23)"/></svg>',
-};
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
@@ -125,7 +112,7 @@ function renderLobby() {
   const root = $('#lobby');
   const cards = room.games.map(g => el('button', {
     class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g),
-  }, el('span', { html: ICONS[g.id] || ICONS.yacht, style: { display: 'flex', color: 'var(--gold-deep)' } }),
+  }, el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }),
      el('span', { class: 'gname' }, g.name), el('span', { class: 'gdesc' }, g.blurb || ''),
      el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g))));
 
@@ -147,11 +134,11 @@ function renderLobby() {
       el('div', { class: 'join' },
         el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to join this table' }),
         el('div', {},
-          el('div', { style: { fontWeight: 700, fontSize: '17px' } }, 'Join on your phone'),
+          el('div', { style: { fontWeight: 700, fontSize: '18px' } }, 'Join on your phone'),
           el('div', { style: { fontSize: '14px', color: 'var(--ink-soft)', margin: '4px 0 10px', wordBreak: 'break-all' } }, `${joinInfo.host}/play`),
           el('div', { style: { fontSize: '13px', color: 'var(--ink-soft)', fontWeight: 600, letterSpacing: '2px' } }, 'TABLE CODE'),
           el('div', { class: 'code' }, room.code))),
-      el('div', { style: { fontWeight: 700, fontSize: '15px', letterSpacing: '2px', color: 'var(--ink-soft)' } }, `PLAYERS · ${room.players.length}`),
+      el('div', { class: 'side-h' }, 'Players', el('span', { class: 'n' }, room.players.length)),
       el('div', { class: 'players' }, players),
       el('div', { class: 'side-actions' },
         el('button', { class: 'btn ghost', 'data-nav': 'add-kb', onclick: () => addLocal('keyboard') }, '+ Add a keyboard & mouse player'),

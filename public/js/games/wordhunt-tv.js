@@ -7,14 +7,14 @@ const css = CSS + `
 .whv-gridwrap { width: 780px; height: 780px; flex-shrink: 0; background: var(--wood-dark); border-radius: 30px; padding: 34px; box-shadow: 0 16px 40px rgba(0,0,0,.4), inset 0 0 0 6px #6b4528; display: flex; }
 .whv-gridwrap .wh-grid { width: 100%; height: 100%; }
 .whv-side { flex: 1; display: flex; flex-direction: column; gap: 22px; height: 100%; min-width: 0; }
-.whv-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
+.whv-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); letter-spacing: .2px; }
 .whv-timer { position: relative; width: 250px; height: 250px; align-self: center; }
 .whv-timer svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .whv-timer .cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 74px; font-weight: 700; }
 .whv-ring { stroke-dasharray: 690.8; animation-name: whring; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes whring { from { stroke-dashoffset: 0 } to { stroke-dashoffset: 690.8 } }
 .whv-ps { display: flex; flex-direction: column; gap: 10px; }
-.whv-p { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.2); border-radius: 16px; padding: 12px 18px; }
+.whv-p { display: flex; align-items: center; gap: 14px; background: var(--panel); border-radius: 16px; padding: 12px 18px; }
 .whv-p .nm { flex: 1; font-weight: 700; font-size: 20px; }
 .whv-p .ct { font-family: var(--serif); font-size: 30px; font-weight: 700; }
 .whv-p .ct small { font-family: var(--sans); font-size: 14px; color: var(--mint); font-weight: 500; margin-left: 6px; }
@@ -38,7 +38,7 @@ const css = CSS + `
 .whr-w { background: #fffaf0; border-radius: 8px; padding: 4px 9px; font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: .5px; }
 .whr-w small { font-weight: 600; color: var(--gold-deep); margin-left: 4px; }
 .whr-w.shared { text-decoration: line-through; color: #a8987a; background: transparent; border: 1px dashed #d4c39c; }
-.whr-missed { background: rgba(0,0,0,.22); border-radius: 18px; padding: 14px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.whr-missed { background: var(--panel); border-radius: 18px; padding: 14px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .whr-missed .w { background: rgba(246,238,220,.14); border-radius: 8px; padding: 4px 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
 .whr-btns { display: flex; gap: 12px; }
 `;
@@ -101,7 +101,7 @@ export function render(root, v, ctx) {
       el('div', { class: 'wh-grid', style: { gridTemplateColumns: `repeat(${v.n}, minmax(0, 1fr))`, '--wh-fs': v.n === 4 ? '104px' : '82px', '--wh-gap': v.n === 4 ? '22px' : '16px' } }, dice),
       before ? el('div', { class: 'whv-ready' }, el('div', { class: 'n', 'data-ends': String(v.startsAt), 'data-fmt': 's' }, ''), el('div', { class: 't' }, 'Get ready to hunt!')) : null),
     el('div', { class: 'whv-side' },
-      el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'whv-title' }, 'Word Hunt')),
+      el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'whv-title' }, 'Word Hunt')),
       ring,
       el('div', { class: 'muted', style: { textAlign: 'center', fontSize: '17px' } }, `${v.minLen}+ letters · letters must touch · ${v.total} words hiding in this grid`),
       ps, kb)));

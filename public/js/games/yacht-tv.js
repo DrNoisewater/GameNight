@@ -17,7 +17,7 @@ const css = `
 .y-actions { display: flex; gap: 14px; align-items: center; min-height: 62px; }
 .y-actions .btn { font-size: 22px; padding: 16px 34px; }
 .y-players { display: grid; gap: 12px; }
-.y-player { background: rgba(0,0,0,.22); border: 2px solid transparent; border-radius: 16px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.y-player { background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; min-width: 0; }
 .y-player .nm { font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .y-player .dv { font-size: 13px; color: var(--mint); }
 .y-player .sc { margin-left: auto; font-family: var(--serif); font-size: 28px; font-weight: 700; }
@@ -147,9 +147,9 @@ export function render(root, v, ctx) {
   put(root, el('div', { class: 'y-wrap' },
     el('div', { class: 'y-left' },
       el('div', { class: 'y-top' },
-        el('div', { class: 't1' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'y-title' }, 'Yacht'),
+        el('div', { class: 't1' }, el('span', { class: 'y-title' }, 'Yacht'),
           el('span', { class: 'muted', style: { fontSize: '18px' } }, `Round ${v.round} of ${v.rounds}`)),
-        el('span', { class: 'chip' }, 'Esc / Start to pause')),
+        el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')),
       el('div', { class: 'y-center' },
         el('div', {}, el('div', { class: 'y-turn' }, cur ? `${cur.name}'s turn` : ''), el('div', { class: 'y-status' }, status)),
         el('div', { class: 'y-dice' }, dice),

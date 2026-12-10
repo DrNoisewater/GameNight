@@ -8,7 +8,7 @@ const FLEET = [
 ];
 const css = CSS + `
 .sbp-shipbtns { display: flex; flex-wrap: wrap; gap: 6px; }
-.sbp-shipbtn { display: inline-flex; align-items: center; gap: 6px; border: 2px solid transparent; background: rgba(0,0,0,.22); color: var(--cream); border-radius: 12px; padding: 8px 10px; font-size: 14px; font-weight: 600; min-height: 44px; }
+.sbp-shipbtn { display: inline-flex; align-items: center; gap: 6px; border: 2px solid transparent; background: var(--panel); color: var(--cream); border-radius: 12px; padding: 8px 10px; font-size: 14px; font-weight: 600; min-height: 44px; }
 .sbp-shipbtn i { display: flex; gap: 2px; } .sbp-shipbtn i b { width: 9px; height: 9px; border-radius: 2px; background: #8b979c; }
 .sbp-shipbtn.on { border-color: var(--gold); background: rgba(230,184,92,.18); }
 .sbp-shipbtn.done { opacity: .55; }
@@ -56,7 +56,7 @@ export function render(app, v, ctx) {
   if (S.game !== ctx.room.game?.seats?.join() + v.order.join()) { S.game = ctx.room.game?.seats?.join() + v.order.join(); S.ships.clear(); S.sel = 'carrier'; S.target = null; }
   if (playing && v.myFleet?.length && !S.ships.size) for (const s of v.myFleet) S.ships.set(s.id, s.cells);
 
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Sea Battle'), el('span', { class: 'muted', style: { fontSize: '13px' } }, foe ? `vs ${name(foe)}` : ''));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Sea Battle'), el('span', { class: 'muted', style: { fontSize: '13px' } }, foe ? `vs ${name(foe)}` : ''));
 
   // Got shot? flash + buzz
   const ls = v.lastShot;

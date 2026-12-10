@@ -103,9 +103,9 @@ export function render(root, v, ctx) {
   }
 
   put(root, el('div', { class: 'pkt' },
-    el('div', { class: 'pkt-top' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'pkt-title' }, "Texas Hold'em"),
+    el('div', { class: 'pkt-top' }, el('span', { class: 'pkt-title' }, "Texas Hold'em"),
       el('span', { class: 'muted', style: { fontSize: '18px', marginLeft: '12px' } }, `Hand ${v.handNo}${v.maxHands ? ` of ${v.maxHands}` : ''} · Blinds ${v.blinds.sb} / ${v.blinds.bb}`),
-      el('span', { class: 'chip', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
+      el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     el('div', { class: 'pkt-tablewrap' },
       el('div', { class: 'pkt-table' }),
       winBox ? null : el('div', { class: 'pkt-say' }, say),

@@ -25,7 +25,7 @@ const css = CSS + `
 .wct-color { position: absolute; bottom: -48px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; white-space: nowrap; }
 .wct-color i { width: 18px; height: 18px; border-radius: 50%; }
 .wct-players { display: grid; gap: 12px; }
-.wct-p { position: relative; background: rgba(0,0,0,.22); border: 2px solid transparent; border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wct-p { position: relative; background: var(--panel); border: 2px solid transparent; border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .wct-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .wct-p.next::after { content: 'NEXT'; position: absolute; top: -10px; right: 12px; background: var(--felt); color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold); }
 .wct-p .hd { display: flex; align-items: center; gap: 10px; }
@@ -94,8 +94,8 @@ export function render(root, v, ctx) {
     <path d="M300 570 A270 270 0 0 1 30 300" fill="none" stroke="rgba(246,238,220,.22)" stroke-width="8" marker-end="url(#wca)"/></svg>`;
 
   put(root, el('div', { class: 'wct' },
-    el('div', { class: 'wct-top' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'wct-title' }, 'Wild Cards'),
-      el('span', { class: 'chip', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
+    el('div', { class: 'wct-top' }, el('span', { class: 'wct-title' }, 'Wild Cards'),
+      el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     el('div', { class: 'wct-banner' }, banner),
     el('div', { class: 'wct-table' },
       el('div', { class: `wct-dir${v.dir === -1 ? ' ccw' : ''}`, html: dirSvg }),

@@ -6,10 +6,10 @@ const css = CSS + `
 .bgt { display: flex; gap: 40px; height: 100%; align-items: stretch; }
 .bgt-board { width: 800px; flex-shrink: 0; --bd-pad: 18px; --bd-cfs: 15px; --bd-sel: 6px; --bd-ring: 7px; }
 .bgt-side { flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.bgt-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
+.bgt-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); letter-spacing: .2px; }
 .bgt-status { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.1; }
 .bgt-sub { font-size: 18px; color: var(--mint); margin-top: 6px; min-height: 24px; }
-.bgt-p { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.2); border: 2px solid transparent; border-radius: 18px; padding: 14px 18px; }
+.bgt-p { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 2px solid transparent; border-radius: 18px; padding: 14px 18px; }
 .bgt-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .bgt-p .side { width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .bgt-p .side .pc, .bgt-p .side .ck { width: 100%; height: 100%; }
@@ -132,10 +132,10 @@ export function make(kind) {
 
     const children = [el('div', { class: 'bgt-board' }, board),
       el('div', { class: 'bgt-side' },
-        el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'bgt-title' }, kind === 'chess' ? 'Chess' : 'Checkers')),
+        el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'bgt-title' }, kind === 'chess' ? 'Chess' : 'Checkers')),
         el('div', {}, el('div', { class: 'bgt-status' }, status), el('div', { class: 'bgt-sub' }, sub)),
         pcard(sides[1]), pcard(sides[0]), info,
-        el('div', { style: { display: 'flex', gap: '10px' } }, el('span', { class: 'chip' }, 'Esc / Start to pause'),
+        el('div', { style: { display: 'flex', gap: '10px' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause'),
           local && !v.finished ? el('button', { class: 'btn ghost', style: { padding: '8px 16px', fontSize: '15px' }, 'data-nav': 'resign', onclick: () => { if (confirm(`Resign as ${name(v.current)}?`)) ctx.act({ type: 'resign' }); } }, 'Resign') : null))];
     if (S.promo) children.push(el('div', { class: 'bgt-promo' }, el('div', { class: 'card' },
       ['q', 'r', 'b', 'n'].map(p => el('button', { 'data-nav': `promo:${p}`, 'aria-label': PIECE_NAME[p], onclick: () => { const { from, to } = S.promo; S.promo = null; ctx.act({ type: 'move', from, to, promo: p }); } },

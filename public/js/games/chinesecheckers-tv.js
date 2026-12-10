@@ -5,10 +5,10 @@ import { CSS, starNode } from './chinesecheckers-common.js';
 const css = CSS + `
 .cct { display: flex; gap: 46px; height: 100%; align-items: center; }
 .cct-side { flex: 1; display: flex; flex-direction: column; gap: 14px; height: 100%; min-width: 0; }
-.cct-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
+.cct-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); letter-spacing: .2px; }
 .cct-status { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; }
 .cct-sub { font-size: 18px; color: var(--mint); margin-top: 6px; min-height: 24px; }
-.cct-p { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.2); border: 2px solid transparent; border-radius: 16px; padding: 10px 16px; }
+.cct-p { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 10px 16px; }
 .cct-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .cct-p .m { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset -3px -4px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.3); flex-shrink: 0; }
 .cct-p .nm { font-weight: 700; font-size: 19px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -42,12 +42,12 @@ export function render(root, v, ctx) {
   else { status = `${name(v.current)}'s turn`; sub = v.thinking ? 'Thinking…' : local ? (ctx.seats[v.current]?.input === 'gamepad' ? 'D-pad to a marble · A to pick it up and drop it' : 'Click a marble, then a glowing hole') : 'Moving from their phone'; }
   put(root, el('div', { class: 'cct' }, el('div', { style: { flexShrink: 0 } }, board),
     el('div', { class: 'cct-side' },
-      el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'cct-title' }, 'Chinese Checkers')),
+      el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'cct-title' }, 'Chinese Checkers')),
       el('div', {}, el('div', { class: 'cct-status' }, status), el('div', { class: 'cct-sub' }, sub)),
       v.order.map(id => el('div', { class: `cct-p${id === v.current ? ' on' : ''}` },
         el('span', { class: 'm', style: { background: v.colors[id] } }), el('span', { class: 'nm' }, name(id)),
         el('span', { class: 'cct-bar' }, el('i', { style: { width: `${v.inGoal[id] * 10}%` } })), el('span', { class: 'g' }, `${v.inGoal[id]}/10`))),
-      el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip' }, 'Esc / Start to pause')))));
+      el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
 }
 
 // Client-side move finder (mirrors the server) for local TV seats.

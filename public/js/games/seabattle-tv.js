@@ -18,7 +18,7 @@ const css = CSS + `
 .sbt-flash small { display: block; font-size: 40px; text-align: center; letter-spacing: 1px; color: var(--cream); }
 @keyframes sbflash { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0 } 15% { transform: translate(-50%, -50%) scale(1.08); opacity: 1 } 70% { opacity: 1 } 100% { transform: translate(-50%, -50%) scale(1); opacity: 0 } }
 .sbt-ready { display: flex; gap: 14px; justify-content: center; }
-.sbt-ready span { background: rgba(0,0,0,.22); border-radius: 999px; padding: 10px 18px; font-size: 18px; font-weight: 600; }
+.sbt-ready span { background: var(--panel); border-radius: 999px; padding: 10px 18px; font-size: 18px; font-weight: 600; }
 .sbt-ready span.ok { background: var(--cream); color: var(--ink); }
 `;
 function ensureCss() { if (!document.getElementById('sb-tv-css')) document.head.append(el('style', { id: 'sb-tv-css' }, css)); }
@@ -55,8 +55,8 @@ export function render(root, v, ctx) {
   else banner = `${name(v.current)} is taking aim…`;
 
   const children = [
-    el('div', { class: 'sbt-top' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'sbt-title' }, 'Sea Battle'),
-      el('span', { class: 'chip', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
+    el('div', { class: 'sbt-top' }, el('span', { class: 'sbt-title' }, 'Sea Battle'),
+      el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     el('div', { class: 'sbt-banner' }, banner),
   ];
   children.push(el('div', { class: 'sbt-seas' }, sea(a), sea(b)));

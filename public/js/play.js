@@ -1,5 +1,6 @@
 // Player controller: phones (touch) and PCs (keyboard + mouse) in a browser.
 import { connect, post, el, toast, unlockAudio, syncClock, serverNow, playerMap, setupPanel } from './net.js';
+import { ICONS } from './icons.js';
 import * as yacht from './games/yacht-play.js';
 import * as wordtiles from './games/wordtiles-play.js';
 import * as wordhunt from './games/wordhunt-play.js';
@@ -70,8 +71,11 @@ function lobbyScreen() {
       el('div', { class: 'plist' }, room.players.map(p => el('div', { class: 'prow' },
         el('span', { class: 'swatch', style: { background: p.color } }), el('span', {}, p.name),
         el('span', { class: 'you' }, p.id === pid ? 'YOU' : p.kind === 'local' ? 'ON TV' : ''))))),
+    el('div', { class: 'glabel' }, 'Pick a game'),
     el('div', { class: 'glist' },
-      room.games.map(g => el('button', { class: 'gbtn', onclick: () => openSheet(g) }, g.name, el('span', {}, 'Start ›')))),
+      room.games.map(g => el('button', { class: 'gbtn', onclick: () => openSheet(g) },
+        el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }), g.name,
+        el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`)))),
     el('button', { class: 'link', onclick: leave }, 'Leave table'),
     ...(sheet ? [sheetNode()] : []));
 }

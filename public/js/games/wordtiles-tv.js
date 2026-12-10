@@ -7,14 +7,14 @@ const css = CSS + `
 .wtv-board-wrap { width: 800px; height: 800px; flex-shrink: 0; padding: 10px; background: var(--wood-dark); border-radius: 18px; box-shadow: 0 14px 34px rgba(0,0,0,.4); --wt-fs: 28px; --wt-vfs: 11px; --wt-pfs: 13px; }
 .wtv-side { flex: 1; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .wtv-top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-.wtv-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
-.wtv-turn { background: rgba(0,0,0,.22); border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 6px; }
+.wtv-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); letter-spacing: .2px; }
+.wtv-turn { background: var(--panel); border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 6px; }
 .wtv-turn .who { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; }
 .wtv-turn .what { font-size: 19px; color: var(--mint); min-height: 26px; }
 .wtv-turn .what b { color: var(--cream); }
 .wtv-turn .what .bad { color: #f0a48f; }
 .wtv-players { display: flex; flex-direction: column; gap: 10px; }
-.wtv-p { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.18); border: 2px solid transparent; border-radius: 16px; padding: 12px 18px; }
+.wtv-p { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 12px 18px; }
 .wtv-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .wtv-p .nm { font-weight: 700; font-size: 20px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wtv-p .sc { font-family: var(--serif); font-weight: 700; font-size: 32px; min-width: 70px; text-align: right; }
@@ -86,12 +86,12 @@ export function render(root, v, ctx) {
   put(root, el('div', { class: 'wtv' },
     el('div', { class: 'wtv-board-wrap' }, el('div', { class: 'wt-board' }, cells)),
     el('div', { class: 'wtv-side' },
-      el('div', { class: 'wtv-top' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'wtv-title' }, 'Word Tiles'),
+      el('div', { class: 'wtv-top' }, el('span', { class: 'wtv-title' }, 'Word Tiles'),
         el('span', { class: 'muted', style: { fontSize: '18px', marginLeft: 'auto' } }, `${v.bag} tiles in the bag`)),
       el('div', { class: 'wtv-turn' }, el('div', { class: 'who' }, cur ? `${name(cur)}'s turn` : 'Final scores'), el('div', { class: 'what' }, what)),
       el('div', { class: 'wtv-players' }, players),
       last,
-      el('div', { class: 'wtv-foot' }, el('span', { class: 'chip' }, 'Esc / Start to pause'),
+      el('div', { class: 'wtv-foot' }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause'),
         v.scoreless >= 3 ? el('span', { class: 'chip' }, `${6 - v.scoreless} more scoreless turns ends the game`) : null))));
 }
 
