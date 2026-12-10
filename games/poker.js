@@ -113,7 +113,7 @@ function showdown(st) {
     const share = Math.floor(pot.amount / ids.length);
     let odd = pot.amount - share * ids.length;
     // odd chips go to the first winner left of the button
-    const ordered = [...ids].sort((a, b) => ((st.order.indexOf(a) - st.button + st.order.length) % st.order.length) - ((st.order.indexOf(b) - st.button + st.order.length) % st.order.length));
+    const ordered = [...ids].sort((a, b) => ((st.order.indexOf(a) - st.button - 1 + st.order.length) % st.order.length) - ((st.order.indexOf(b) - st.button - 1 + st.order.length) % st.order.length));
     for (const id of ordered) { st.chips[id] += share + (odd > 0 ? 1 : 0); odd -= 1; }
     winners.push({ ids, amount: pot.amount, hand: evals[ids[0]].name });
   }

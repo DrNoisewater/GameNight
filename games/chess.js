@@ -244,7 +244,7 @@ module.exports = {
   id: 'chess',
   name: 'Chess',
   blurb: 'The full game, with move hints and a computer opponent.',
-  help: ['White moves first; then take turns moving one piece.', 'Tap or select a piece to see every square it can reach.', 'Put the enemy king in check with no way out to win. Castling, en passant and promotion are all in.'],
+  help: ['Pick a piece to see where it can go, then tap the square.', 'Checkmate wins: attack the enemy king so it cannot escape.', 'Castling, en passant and promotion all work. Pawns reaching the far side become a queen (or pick another piece).', 'A stalemate, a repeated position or 50 quiet moves is a draw.'],
   minPlayers: 1,
   maxPlayers: 2,
   setup: {

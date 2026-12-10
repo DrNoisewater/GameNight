@@ -60,7 +60,13 @@
   .rank-row .rname { flex: 1; font-weight: 600; }
   .rank-row .rscore { font-family: var(--serif); font-weight: 700; font-size: 26px; }
   .row-btns { display: flex; gap: 12px; }
-  .setup-card { width: 820px; align-items: stretch; }
+  .setup-card { width: 1180px; max-height: 820px; padding: 28px 40px; gap: 14px; align-items: stretch; }
+  .setup-card .su { display: grid; grid-template-columns: 360px minmax(0, 1fr); column-gap: 36px; row-gap: 10px; align-items: start; grid-auto-rows: min-content; }
+  .setup-card .su > .help { grid-column: 1; grid-row: 1 / span 12; align-self: start; padding: 8px; }
+  .setup-card .su > :not(.help) { grid-column: 2; }
+  .setup-card .su > .su-label:first-of-type { margin-top: 0; }
+  .setup-card .help-list { font-size: 17px; gap: 10px; }
+  .setup-card h2 { font-size: 46px; }
   .setup-card h2, .setup-card .eyebrow { text-align: center; }
   .setup-card .row-btns { justify-content: center; margin-top: 6px; }
   .overlay.peek { background: rgba(15,30,23,.35); justify-content: flex-end; padding-right: 40px; }

@@ -142,7 +142,7 @@ function renderLobby() {
       el('div', { class: 'side-h' }, 'Players', el('span', { class: 'n' }, room.players.length)),
       el('div', { class: 'players' }, players),
       el('div', { class: 'side-actions' },
-        el('button', { class: 'btn ghost', 'data-nav': 'add-kb', onclick: () => addLocal('keyboard') }, '+ Add a keyboard & mouse player'),
+        el('button', { class: 'btn ghost', 'data-nav': 'add-kb', onclick: () => addLocal('keyboard') }, '+ Add keyboard & mouse player'),
         el('div', { class: 'hint' }, 'Controller players: press A on your controller to take a seat.'))),
   );
 }
