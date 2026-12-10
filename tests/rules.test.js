@@ -21,7 +21,7 @@ Math.random = rnd;
 const ri = (n) => Math.floor(rnd() * n);
 const choice = (a) => a[ri(a.length)];
 
-const NAMES = ['checkers', 'chess', 'chinesecheckers', 'connectfour', 'gofish', 'poker', 'seabattle', 'wildcards', 'wordhunt', 'wordtiles', 'yacht'];
+const NAMES = ['checkers', 'chess', 'chinesecheckers', 'connectfour', 'gofish', 'poker', 'seabattle', 'spinsolve', 'wildcards', 'wordhunt', 'wordtiles', 'yacht'];
 const G = Object.fromEntries(NAMES.map(n => [n, require('../games/' + n)]));
 const isBot = (id) => /^cpu\d+$/.test(id);
 const json = (x) => JSON.stringify(x);
@@ -1296,4 +1296,65 @@ test('every game starts with min and max players and each setup option choice', 
       }
     }
   }
+});
+
+// ---- Spin & Solve --------------------------------------------------------------------------
+const SS = G.spinsolve;
+function ssCheck(st) {
+  const v = SS.publicView(st);
+  if (st.phase !== 'roundover' && !st.finished) {
+    assert.ok(!json(v).includes(st.puzzle.text), 'answer leaked');
+    for (const row of v.board) for (const ch of row) if (/[A-Z]/.test(ch || '')) assert.ok(st.used.includes(ch), 'unrevealed letter shown');
+  }
+  for (const id of st.order) assert.ok(st.bank[id] >= 0 && st.total[id] >= 0, 'cash went negative');
+}
+function ssPick(st, pid, v) {
+  const free = (set) => set.split('').filter(c => !v.used.includes(c));
+  if (v.phase === 'letter') return { type: 'letter', letter: choice(free('BCDFGHJKLMNPQRSTVWXYZ')) };
+  const r = rnd();
+  if (r < 0.08) return { type: 'solve', guess: st.puzzle.text.toLowerCase() };
+  if (r < 0.12) return { type: 'solve', guess: 'not it' };
+  if (r < 0.3 && v.vowelsLeft && v.bank[pid] >= v.vowelCost) return { type: 'vowel', letter: choice(free('AEIOU')) };
+  if (v.canSpin) return { type: 'spin' };
+  return { type: 'solve', guess: st.puzzle.text };
+}
+test('spin & solve: every puzzle fits the board', () => {
+  for (const p of SS.PUZZLES) assert.ok(SS.fits(p.text), p.text);
+});
+test('spin & solve: full games for 1-6 players', () => {
+  [[['a'], 3], [['a', 'b'], 4], [['a', 'b', 'c', 'd', 'e', 'f'], 5]].forEach(([seats, rounds], k) => {
+    for (let rep = 0; rep < 4; rep++) {
+      seed(900 + k * 10 + rep);
+      const st0 = SS.create(seats, { rounds });
+      const { st, v, capped } = play(SS, st0, ssPick, { each: ssCheck });
+      assert.ok(!capped, 'game did not finish');
+      assert.equal(st.roundWins.length, rounds);
+      checkResults(v, st.order, { byScore: true });
+    }
+  });
+});
+test('spin & solve: rules', () => {
+  seed(950);
+  let st = clone(SS.create(['a', 'b'], {}));
+  st.order = ['a', 'b']; st.turn = 0; st.puzzle = { cat: 'Thing', text: 'TEA POT' }; st.used = [];
+  assert.throws(() => act(SS, st, 'b', { type: 'spin' }), /not your turn/);
+  assert.throws(() => act(SS, st, 'a', { type: 'vowel', letter: 'E' }), /costs/);
+  assert.throws(() => act(SS, st, 'a', { type: 'letter', letter: 'T' }), /Spin/);
+  let n = act(SS, st, 'a', { type: 'spin' });
+  assert.equal(n.phase, 'spinning'); assert.equal(SS.publicView(n).current, null);
+  n = tk(SS, { ...n, spin: { ...n.spin, idx: 2 } }, n.wakeAt + 1); // $500
+  assert.equal(n.phase, 'letter');
+  assert.throws(() => act(SS, n, 'a', { type: 'letter', letter: 'A' }), /bought/);
+  const hit = act(SS, n, 'a', { type: 'letter', letter: 'T' });
+  assert.equal(hit.bank.a, 1000); assert.equal(hit.order[hit.turn], 'a');
+  const miss = act(SS, n, 'a', { type: 'letter', letter: 'Z' });
+  assert.equal(miss.order[miss.turn], 'b');
+  const v = act(SS, hit, 'a', { type: 'vowel', letter: 'E' });
+  assert.equal(v.bank.a, 750);
+  const bust = tk(SS, { ...act(SS, hit, 'a', { type: 'spin' }), spin: { idx: 6 } }, Date.now() + 99999);
+  assert.equal(bust.bank.a, 0); assert.equal(bust.order[bust.turn], 'b');
+  const wrong = act(SS, hit, 'a', { type: 'solve', guess: 'tea cup' });
+  assert.equal(wrong.order[wrong.turn], 'b'); assert.equal(wrong.bank.a, 1000);
+  const win = act(SS, hit, 'a', { type: 'solve', guess: 'Tea-pot!' });
+  assert.equal(win.phase, 'roundover'); assert.equal(win.total.a, 1000); assert.equal(win.bank.b, 0);
 });

@@ -2,7 +2,7 @@
 
 ## Where things stand
 
-There are 11 working games. Each one has been played end to end in a headless browser (TV page plus phone pages), and the rules engines have been unit-simulated:
+There are 12 working games. Each one has been played end to end in a headless browser (TV page plus phone pages), and the rules engines have been unit-simulated:
 
 - Yacht
 - Word Tiles
@@ -15,6 +15,7 @@ There are 11 working games. Each one has been played end to end in a headless br
 - Chinese Checkers
 - Chess
 - Connect Four
+- Spin & Solve (wheel + word puzzle; original name, puzzle bank in `lib/spinsolve-puzzles.js`)
 
 ## Architecture (read this first)
 

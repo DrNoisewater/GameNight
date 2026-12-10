@@ -11,10 +11,12 @@ import * as connectfour from './games/connectfour-tv.js';
 import * as gofish from './games/gofish-tv.js';
 import * as poker from './games/poker-tv.js';
 import * as chinesecheckers from './games/chinesecheckers-tv.js';
+import * as spinsolve from './games/spinsolve-tv.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers };
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, spinsolve };
 
 const ICONS = {
+  spinsolve: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="24" cy="26" r="17"/><circle cx="24" cy="26" r="3" fill="currentColor"/><path d="M24 9v34M7 26h34M12 14l24 24M36 14L12 38"/><path d="M20 3h8l-4 6z" fill="currentColor"/></svg>',
   yacht: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="8"/><circle cx="16" cy="16" r="2.5" fill="currentColor"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/><circle cx="32" cy="32" r="2.5" fill="currentColor"/></svg>',
   wordtiles: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="14" width="18" height="18" rx="3"/><rect x="25" y="14" width="18" height="18" rx="3"/><path d="M11 28l3-10 3 10M12 25h4M31 18v10h6"/></svg>',
   wordhunt: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="6"/><path d="M18 6v36M30 6v36M6 18h36M6 30h36"/></svg>',

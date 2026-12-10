@@ -16,6 +16,7 @@ A pack of tabletop games you play on your TV. The TV shows the board, and player
 | **Texas Hold'em** | 1–8 | No-limit poker with side pots and rising blinds | Fills empty seats | Phones only (hole cards are secret) |
 | **Chinese Checkers** | 1–6 | Race your marbles across the star | Fills the star | Keyboard, mouse, controller |
 | **Connect Four** | 1–2 | Drop discs and get four in a row | Easy / Normal / Hard | Keyboard, mouse, controller |
+| **Spin & Solve** | 1–6 | Spin a wheel, call letters, solve the hidden phrase | — | Phones only (everyone scans the QR code) |
 | **Chess** | 1–2 | Full rules, including castling, en passant and promotion | Easy / Normal / Hard | Keyboard, mouse, controller |
 
 For a game with secret hands, someone sitting at a separate PC can open `/play` in a browser there. That counts as their own screen.
