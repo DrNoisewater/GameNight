@@ -21,6 +21,8 @@ A pack of tabletop games you play on your TV. The TV shows the board, and player
 
 For a game with secret hands, someone sitting at a separate PC can open `/play` in a browser there. That counts as their own screen.
 
+**Step-by-step setup for Portainer and the LG webOS TV app: see [TV-SETUP.md](TV-SETUP.md).**
+
 ## Run it on the home server (Docker / Portainer)
 
 1. Copy `docker-compose.yml` to the server (or point a Portainer stack at this repo).

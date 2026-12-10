@@ -35,6 +35,13 @@ There are 13 working games. Each one has been played end to end in a headless br
 - Local TV seats (keyboard and controllers) move between elements marked `data-nav` using spatial focus.
 - New games need to be registered in three places: `GAME_ORDER` in `server.js`, `RENDERERS` (plus the imports) in `public/js/tv.js` and `public/js/play.js`, and `ICONS` in `tv.js`.
 
+## LG webOS TV app
+
+- `webos/app/` is a small ES5 launcher (`com.gamenight.tv`). It probes the server with an image request (a fetch from a `file://` app would be blocked by CORS), then does `location.replace(server + '/tv.html')`. The server address is saved in localStorage; press OK during the 3-second countdown to change it.
+- Rebuild: `cd webos && npx -p @webos-tools/cli ares-package -o ../public/webos app`, then rename the output to `public/webos/gamenight-tv.ipk`, which the server serves at `/webos/gamenight-tv.ipk`.
+- `tv.js` maps the webOS Back key (keyCode 461) to pause in a game, and to back elsewhere.
+- The pages use modern JS (`?.`, ES modules), so it needs webOS 22+ (Chromium 87). Not yet tried on the real TV.
+
 ## Not done yet
 
 - **Deal Night:** the user's Monopoly Deal clone is to be integrated. The user will provide the code. `dealnight` is already in `GAME_ORDER` and has an icon in `tv.js`.
