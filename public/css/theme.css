@@ -1,34 +1,40 @@
-/* Game Night — "Game Night" theme: wood, felt, ivory dice, paper scorecards. */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+/* Game Night theme: modern dark green, geometric display type, soft glass panels. */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  --wood: #5a3a22;
-  --wood-dark: #3f2816;
-  --felt: #1f4d3a;
-  --felt-dark: #173b2c;
-  --ivory: #f8f1e2;
-  --cream: #f6eedc;
-  --paper: #f4ead5;
-  --paper-hi: #ead9b2;
-  --ink: #2b2118;
-  --ink-soft: #6b5a44;
-  --gold: #e6b85c;
-  --gold-deep: #9c7426;
-  --mint: #cfe0d6;
-  /* Glassy dark panel on the felt: faint top light, a darker floor. */
-  --panel: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,0) 60%), rgba(6,24,17,.26);
-  --felt-bg: radial-gradient(120% 90% at 50% 30%, #2a6049 0%, #1f4d3a 48%, #143528 100%);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --shadow-soft: 0 1px 0 rgba(255,255,255,.5) inset, 0 10px 28px rgba(0,0,0,.28);
-  --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  /* Frame and table */
+  --wood: #0c1d17;
+  --wood-dark: #050d0a;
+  --felt: #10291f;
+  --felt-dark: #0a1c15;
+  /* Light surfaces */
+  --ivory: #fbfaf6;
+  --cream: #f1efe8;
+  --paper: #eeebe3;
+  --paper-hi: #e2ddd0;
+  --ink: #131d19;
+  --ink-soft: #5d6b64;
+  /* Accents */
+  --gold: #f4b942;
+  --gold-deep: #b97f17;
+  --mint: #a6c4b6;
+  --line: rgba(255,255,255,.08);
+  --panel: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.035));
+  --felt-bg: radial-gradient(120% 95% at 50% 0%, #1d4a3a 0%, #11301f00 60%), radial-gradient(90% 80% at 100% 100%, #0c2a2a 0%, transparent 60%), #0d241b;
+  --grain: linear-gradient(transparent, transparent);
+  --shadow-soft: 0 1px 0 rgba(255,255,255,.7) inset, 0 12px 30px rgba(0,0,0,.28);
+  --radius: 16px;
+  /* --serif is the display face (kept under its old name so every game picks it up). */
+  --serif: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
+h1, h2, h3, .serif { letter-spacing: -.02em; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { font-family: var(--sans); color: var(--cream); background: var(--wood); -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11', 'ss01'; -webkit-tap-highlight-color: transparent; }
 button { font-family: inherit; cursor: pointer; }
 .serif { font-family: var(--serif); }
-.eyebrow { font-size: 12px; letter-spacing: 2.6px; font-weight: 700; color: var(--gold); text-transform: uppercase; }
+.eyebrow { font-size: 12px; letter-spacing: 1.8px; font-weight: 700; color: var(--gold); text-transform: uppercase; }
 .muted { color: var(--mint); }
 [hidden] { display: none !important; }
 
@@ -50,24 +56,23 @@ button { font-family: inherit; cursor: pointer; }
 .die-label { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--gold); height: 16px; }
 
 /* Chips & buttons */
-.chip { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 8px 16px; font-size: 15px; background: rgba(246,238,220,.12); color: var(--cream); box-shadow: inset 0 0 0 1px rgba(246,238,220,.08); }
-.chip.solid { background: var(--cream); color: var(--ink); font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
-.chip.keyhint { font-size: 13px; font-weight: 600; padding: 6px 12px; background: transparent; color: rgba(207,224,214,.62); box-shadow: inset 0 0 0 1px rgba(207,224,214,.2); letter-spacing: .3px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 8px 16px; font-size: 15px; background: rgba(255,255,255,.08); color: var(--cream); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(6px); }
+.chip.solid { background: var(--ivory); color: var(--ink); font-weight: 600; box-shadow: 0 6px 16px rgba(0,0,0,.22); }
+.chip.keyhint { font-size: 12.5px; font-weight: 600; padding: 6px 12px; background: transparent; color: rgba(166,196,182,.6); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); backdrop-filter: none; }
 .btn {
-  border: none; border-radius: 14px; background: linear-gradient(180deg, #f1ca78, #e2ae4c); color: var(--ink); font-weight: 700; font-size: 18px; letter-spacing: .2px;
-  padding: 16px 22px; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 0 var(--gold-deep), 0 8px 18px rgba(0,0,0,.22); transition: transform .08s, box-shadow .08s, filter .15s;
+  border: none; border-radius: 14px; background: var(--gold); color: #1d1404; font-weight: 700; font-size: 18px; letter-spacing: -.01em;
+  padding: 16px 22px; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 24px rgba(244,185,66,.22); transition: transform .12s ease, box-shadow .15s, filter .15s, background .15s;
 }
-.btn:hover:not(:disabled) { filter: brightness(1.05); }
-.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 1px 0 var(--gold-deep), 0 3px 8px rgba(0,0,0,.2); }
-.btn:disabled { background: rgba(246,238,220,.1); box-shadow: inset 0 0 0 1px rgba(246,238,220,.1); color: rgba(246,238,220,.42); cursor: default; }
-.btn.ghost { background: rgba(246,238,220,.04); color: var(--cream); box-shadow: inset 0 0 0 2px rgba(230,184,92,.75); }
-.btn.ghost:hover:not(:disabled) { background: rgba(230,184,92,.12); filter: none; }
-.btn.ghost:active:not(:disabled) { box-shadow: inset 0 0 0 2px var(--gold); }
-.btn.ghost:disabled { background: transparent; box-shadow: inset 0 0 0 2px rgba(207,224,214,.18); color: rgba(207,224,214,.4); }
+.btn:hover:not(:disabled) { filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 30px rgba(244,185,66,.32); }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:disabled { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--line); color: rgba(241,239,232,.38); cursor: default; }
+.btn.ghost { background: rgba(255,255,255,.04); color: var(--cream); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18); }
+.btn.ghost:hover:not(:disabled) { background: rgba(255,255,255,.09); filter: none; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.28); }
+.btn.ghost:disabled { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.08); color: rgba(166,196,182,.38); }
 .swatch { width: 18px; height: 18px; border-radius: 50%; display: inline-block; flex-shrink: 0; box-shadow: 0 0 0 2px rgba(0,0,0,.2) inset; }
 
 /* Keyboard / gamepad focus */
-.nav-focus { outline: 4px solid var(--gold) !important; outline-offset: 5px; border-radius: 14px; }
+.nav-focus { outline: 3px solid var(--gold) !important; outline-offset: 4px; border-radius: 14px; box-shadow: 0 0 0 8px rgba(244,185,66,.18); }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
 /* Toasts */
@@ -78,9 +83,9 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Game setup panel */
 .su { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.su-label { font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-soft); margin-top: 6px; }
+.su-label { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-soft); margin-top: 6px; }
 .su-seats, .su-opts { display: flex; flex-wrap: wrap; gap: 8px; }
-.su-seat, .su-opt { display: inline-flex; align-items: center; gap: 8px; border: 2px solid #e2d4b3; background: #fffaf0; transition: background .12s, border-color .12s; color: var(--ink); border-radius: 999px; padding: 10px 16px; font-size: 17px; font-weight: 600; min-height: 46px; }
+.su-seat, .su-opt { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid #dcd8cd; background: var(--ivory); transition: background .12s, border-color .12s; color: var(--ink); border-radius: 999px; padding: 10px 16px; font-size: 17px; font-weight: 600; min-height: 46px; }
 .su-seat small { font-size: 12px; font-weight: 500; color: var(--ink-soft); }
 .su-seat.on, .su-opt.on { background: var(--ink); color: var(--cream); border-color: var(--ink); }
 .su-seat:disabled { opacity: .5; cursor: default; }

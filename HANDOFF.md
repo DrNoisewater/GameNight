@@ -37,6 +37,7 @@ There are 11 working games. Each one has been played end to end in a headless br
 
 - **Deal Night:** the user's Monopoly Deal clone is to be integrated. The user will provide the code. `dealnight` is already in `GAME_ORDER` and has an icon in `tv.js`.
 - **Quiz board:** a Jeopardy-style quiz was requested. The plan was a category grid on the TV, buzzing in on phones, multiple-choice answers so no host is needed, daily doubles, a final-round wager, and an original question bank. Use an original name, not "Jeopardy".
+- **Modern theme (Dec 2026):** dark midnight-green table, no wood frame, Plus Jakarta Sans for headings (it sits in `--serif` so every game picks it up), flat amber buttons, dark glass lobby cards. All colours live in `:root` in `theme.css`; boards and pieces keep their own colours.
 - **Polish pass:** the first visual pass is done (Dec 2026): richer felt and wood, shared `--panel` glass style used by all games, new buttons and chips, a 4-column TV lobby with icon badges, a 2-column phone game grid (icons now live in `public/js/icons.js`), one header style everywhere (TV shows the game name alone, phones show just the game name), and a quieter "Esc / Start to pause" hint (`.chip.keyhint`). Still open:
   - Sidebars on Chess, Chinese Checkers and Connect Four still have a lot of empty space.
   - `help` text exists on the new games only. Add it to all games and show it in the setup panel and on phones.

@@ -22,9 +22,9 @@ const css = CSS + `
 .whv-kb { background: var(--paper); color: var(--ink); border-radius: 16px; padding: 14px 18px; }
 .whv-kb .typed { font-weight: 800; font-size: 30px; letter-spacing: 4px; min-height: 38px; }
 .whv-kb .fb { font-size: 15px; color: var(--ink-soft); }
-.whv-ready { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; z-index: 5; pointer-events: none; }
+.whv-ready { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; z-index: 5; pointer-events: none; background: rgba(4,12,9,.55); backdrop-filter: blur(4px); border-radius: inherit; }
 .whv-ready .n { font-family: var(--serif); font-size: 220px; font-weight: 700; line-height: 1; text-shadow: 0 10px 30px rgba(0,0,0,.4); }
-.whv-ready .t { font-size: 28px; font-weight: 600; color: var(--mint); }
+.whv-ready .t { font-size: 28px; font-weight: 600; color: var(--cream); }
 
 .whr { display: flex; flex-direction: column; gap: 18px; height: 100%; }
 .whr-top { display: flex; align-items: baseline; gap: 16px; }
