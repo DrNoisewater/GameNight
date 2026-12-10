@@ -1,5 +1,5 @@
 // Connect Four — TV.
-import { el, put } from '../net.js';
+import { el, put, helpBox, statRow } from '../net.js';
 import { CSS, HEX, NAME, boardNode, arrows } from './connectfour-common.js';
 
 const css = CSS + `
@@ -42,6 +42,9 @@ export function render(root, v, ctx) {
       el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'c4t-title' }, 'Connect Four')),
       el('div', {}, el('div', { class: 'c4t-status' }, status), el('div', { class: 'c4t-sub' }, sub)),
       card('r'), card('y'),
+      (() => { const played = v.board.flat().filter(Boolean).length;
+        return statRow([[played, 'Discs played'], [42 - played, 'Spaces left']]); })(),
+      helpBox(ctx.help),
       el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
 }
 export function hotkey(k, v, ctx) {

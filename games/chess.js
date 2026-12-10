@@ -244,6 +244,7 @@ module.exports = {
   id: 'chess',
   name: 'Chess',
   blurb: 'The full game, with move hints and a computer opponent.',
+  help: ['White moves first; then take turns moving one piece.', 'Tap or select a piece to see every square it can reach.', 'Put the enemy king in check with no way out to win. Castling, en passant and promotion are all in.'],
   minPlayers: 1,
   maxPlayers: 2,
   setup: {

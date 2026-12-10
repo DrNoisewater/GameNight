@@ -1,5 +1,5 @@
 // Chinese Checkers — TV. Local seats can play with mouse, keyboard or controller.
-import { el, put } from '../net.js';
+import { el, put, helpBox, statRow } from '../net.js';
 import { CSS, starNode } from './chinesecheckers-common.js';
 
 const css = CSS + `
@@ -47,6 +47,9 @@ export function render(root, v, ctx) {
       v.order.map(id => el('div', { class: `cct-p${id === v.current ? ' on' : ''}` },
         el('span', { class: 'm', style: { background: v.colors[id] } }), el('span', { class: 'nm' }, name(id)),
         el('span', { class: 'cct-bar' }, el('i', { style: { width: `${v.inGoal[id] * 10}%` } })), el('span', { class: 'g' }, `${v.inGoal[id]}/10`))),
+      (() => { const lead = [...v.order].sort((a, b) => v.inGoal[b] - v.inGoal[a])[0];
+        return statRow([[v.inGoal[lead] ? name(lead) : '—', 'In the lead'], [`${v.order.reduce((n, id) => n + v.inGoal[id], 0)}/${v.order.length * 10}`, 'Marbles home']]); })(),
+      helpBox(ctx.help),
       el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
 }
 

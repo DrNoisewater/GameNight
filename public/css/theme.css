@@ -93,3 +93,14 @@ button { font-family: inherit; cursor: pointer; }
 .su.compact .su-seat, .su.compact .su-opt { font-size: 15px; padding: 8px 13px; min-height: 44px; }
 .cd { font-variant-numeric: tabular-nums; }
 .cd.low { color: #e8765a; }
+
+/* Sidebar info boxes (dark glass) */
+.ibox { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.ibox .h, .ibox-h { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mint); opacity: .8; }
+.help-list { margin: 0; padding: 0; list-style: none; counter-reset: hl; display: flex; flex-direction: column; gap: 10px; }
+.help-list li { counter-increment: hl; display: flex; gap: 12px; font-size: 16.5px; line-height: 1.45; color: var(--cream); }
+.help-list li::before { content: counter(hl); flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(244,185,66,.14); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(244,185,66,.3); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.stat { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stat b { font-family: var(--serif); font-size: 30px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--mint); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

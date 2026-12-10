@@ -191,3 +191,12 @@ export function setupPanel(game, players, { navPrefix = 'su', compact = false } 
 
 // replaceChildren that skips null/false entries (so conditionals can be inlined).
 export function put(node, ...kids) { node.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); }
+
+// Sidebar helpers shared by TV renderers.
+export function helpBox(lines, title = 'How to play') {
+  if (!lines?.length) return null;
+  return el('div', { class: 'ibox' }, el('div', { class: 'h' }, title), el('ol', { class: 'help-list' }, lines.map(t => el('li', {}, t))));
+}
+export function statRow(items) {
+  return el('div', { class: 'stats' }, items.filter(Boolean).map(([value, label]) => el('div', { class: 'stat' }, el('b', {}, String(value)), el('span', {}, label))));
+}

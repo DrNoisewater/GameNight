@@ -125,6 +125,7 @@ module.exports = {
   id: 'checkers',
   name: 'Checkers',
   blurb: 'Jump, crown and clear the board. Play a friend or the computer.',
+  help: ['Move diagonally forward onto a free dark square.', 'Jump over an enemy piece to capture it. Captures are compulsory, and a multi-jump must be finished.', 'Reach the far side to crown a king, which moves both ways. Take every piece, or leave your rival stuck, to win.'],
   minPlayers: 1,
   maxPlayers: 2,
   setup: {

@@ -172,6 +172,7 @@ function gameCtx() {
   const s = seats();
   return {
     players: playerMap(room, view),
+    help: room.games.find(g => g.id === view.game)?.help || null,
     seats: s,
     isLocal: (pid) => !!s[pid],
     act: (action) => act(action, view.current).catch(() => {}),

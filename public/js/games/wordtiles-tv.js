@@ -21,12 +21,12 @@ const css = CSS + `
 .wtv-backs { display: flex; gap: 3px; }
 .wtv-backs i { width: 12px; height: 15px; border-radius: 3px; background: #d8c8a4; display: block; }
 .wtv-p.on .wtv-backs i { background: var(--gold-deep); }
-.wtv-last { background: var(--paper); color: var(--ink); border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
-.wtv-last .h { font-size: 13px; font-weight: 700; letter-spacing: 2px; color: var(--ink-soft); text-transform: uppercase; }
+.wtv-last { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); color: var(--cream); border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+.wtv-last .h { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; color: var(--mint); opacity: .8; text-transform: uppercase; }
 .wtv-words { display: flex; flex-wrap: wrap; gap: 8px; }
-.wtv-word { background: #fffaf0; border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: 18px; letter-spacing: 1px; }
-.wtv-word small { font-weight: 600; color: var(--ink-soft); letter-spacing: 0; margin-left: 6px; }
-.wtv-log { font-size: 15px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 3px; }
+.wtv-word { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px var(--line); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: 18px; letter-spacing: 1px; }
+.wtv-word small { font-weight: 600; color: var(--gold); letter-spacing: 0; margin-left: 6px; }
+.wtv-log { font-size: 15px; color: var(--mint); display: flex; flex-direction: column; gap: 3px; }
 .wtv-foot { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; }
 `;
 function ensureCss() { if (!document.getElementById('wt-tv-css')) document.head.append(el('style', { id: 'wt-tv-css' }, css)); }
