@@ -22,6 +22,8 @@ jobs:
         run: |
           for f in server.js games/*.js lib/*.js; do node --check "$f"; done
           for f in public/js/*.js public/js/games/*.js; do node --check --input-type=module < "$f" || exit 1; done
+      - name: Rules tests
+        run: node --test tests/
       - name: Server starts and answers
         run: |
           PORT=8080 node server.js & sleep 2

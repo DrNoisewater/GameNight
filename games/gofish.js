@@ -47,7 +47,7 @@ function ask(st, pid, target, rank) {
     const c = draw(st, pid);
     const lucky = !!c && c.r === rank;
     const books = checkBooks(st, pid);
-    event(st, { kind: 'ask', by: pid, target, rank, got: 0, fished: true, drew: !!c, lucky, books, drewRank: c ? c.r : null });
+    event(st, { kind: 'ask', by: pid, target, rank, got: 0, fished: true, drew: !!c, lucky, books });
     if (totalBooks(st) === 13) { st.finished = true; return; }
     if (!lucky) advanceTo(st, (st.turn + 1) % st.order.length);
     else if (!st.hands[pid].length) advanceTo(st, st.turn);

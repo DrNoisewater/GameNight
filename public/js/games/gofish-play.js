@@ -31,7 +31,7 @@ export function render(app, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid;
   const rn = (r) => v.rankName[r];
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Go Fish'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deck} in the pond`));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Go Fish'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deck} in the pond`));
   if (!v.order.includes(me)) { put(app, header, el('div', { class: 'spect' }, "You're watching. Follow along on the TV.")); return; }
 
   const ev = v.lastEvent;

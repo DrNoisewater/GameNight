@@ -150,7 +150,16 @@ export function playerMap(room, view) {
 
 // ---- Game setup panel (shared by TV and phones) ----------------------------
 // Returns { node, getChoice } for a game's seat picker + options.
-export function setupPanel(game, players, { navPrefix = 'su', compact = false } = {}) {
+// "How to play" block: a toggle button plus the game's help lines (hidden when the game has none).
+export function helpBlock(help, { open, onToggle, navKey } = {}) {
+  if (!Array.isArray(help) || !help.length) return null;
+  return el('div', { class: `help${open ? ' open' : ''}` },
+    el('button', { class: 'help-toggle', type: 'button', 'data-nav': navKey, 'aria-expanded': open ? 'true' : 'false', onclick: onToggle },
+      el('span', { class: 'help-q', 'aria-hidden': 'true' }, '?'), 'How to play', el('span', { class: 'help-caret', 'aria-hidden': 'true' }, open ? '▴' : '▾')),
+    open ? el('ol', { class: 'help-list' }, help.map(h => el('li', {}, h))) : null);
+}
+
+export function setupPanel(game, players, { navPrefix = 'su', compact = false, helpOpen = !compact } = {}) {
   const setup = game.setup || {};
   const kinds = setup.seatKinds || ['phone', 'keyboard', 'gamepad'];
   const kindOf = p => p.kind === 'phone' ? 'phone' : p.input;
@@ -159,8 +168,10 @@ export function setupPanel(game, players, { navPrefix = 'su', compact = false } 
   const opts = {};
   for (const o of setup.options || []) opts[o.id] = o.default;
   const node = el('div', { class: `su${compact ? ' compact' : ''}` });
+  let showHelp = helpOpen;
   function draw() {
     const rows = [];
+    rows.push(helpBlock(game.help, { open: showHelp, navKey: `${navPrefix}:help`, onToggle: () => { showHelp = !showHelp; draw(); } }));
     rows.push(el('div', { class: 'su-label' }, game.maxPlayers === 1 ? 'Player' : `Who's playing · up to ${game.maxPlayers}`));
     rows.push(el('div', { class: 'su-seats' }, players.map(p => {
       const ok = kinds.includes(kindOf(p));

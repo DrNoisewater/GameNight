@@ -35,7 +35,7 @@ export function render(app, v, ctx) {
   const P = ctx.players;
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid;
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, "Texas Hold'em"), el('span', { class: 'muted', style: { fontSize: '13px' } }, `Hand ${v.handNo} · ${v.blinds.sb}/${v.blinds.bb}`));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, "Game Night · Texas Hold'em"), el('span', { class: 'muted', style: { fontSize: '13px' } }, `Hand ${v.handNo} · ${v.blinds.sb}/${v.blinds.bb}`));
   if (!v.order.includes(me)) { put(app, header, el('div', { class: 'spect' }, "You're watching this table.")); return; }
   if (S.hand !== v.handNo) { S.hand = v.handNo; S.raise = null; S.open = false; }
   const mine = v.current === me;

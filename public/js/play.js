@@ -60,7 +60,7 @@ function lobbyScreen() {
   const me = room.players.find(p => p.id === pid);
   const taken = new Set(room.players.filter(p => p.id !== pid).map(p => p.color));
   app.replaceChildren(
-    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, `Table ${room.code}`), el('span', { class: 'muted', style: { fontSize: '14px' } }, `${room.players.length} at the table`)),
+    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, `Game Night · Table ${room.code}`), el('span', { class: 'muted', style: { fontSize: '14px' } }, `${room.players.length} at the table`)),
     el('div', {}, el('h1', {}, `You're in, ${me?.name || ''}`), el('div', { class: 'sub' }, 'Pick a game here or on the TV. Everyone plays from their own screen.')),
     el('div', { class: 'panel' }, el('label', {}, 'Your colour'),
       el('div', { class: 'colors' }, COLORS.map(c => el('button', {
@@ -104,7 +104,33 @@ function render() {
   if (room.game && view) {
     const r = RENDERERS[view.game];
     r.render(app, view, { room, pid, act, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
-  } else lobbyScreen();
+    addHelpButton();
+    document.body.classList.toggle('my-turn', view.current === pid && !view.finished);
+  } else { closeHelp(); document.body.classList.remove('my-turn'); lobbyScreen(); }
+}
+
+// ---- In-game "How to play" (a "?" button in the header bar opens a bottom sheet) ----
+let helpEl = null;
+function closeHelp() { helpEl?.remove(); helpEl = null; }
+function addHelpButton() {
+  const g = room?.games?.find(x => x.id === view.game);
+  if (!g?.help?.length) return;
+  const bar = app.querySelector('.bar');
+  if (!bar) return;
+  const right = bar.lastElementChild && bar.children.length > 1 ? bar.lastElementChild : null;
+  const btn = el('button', { class: 'help-fab', type: 'button', 'aria-label': 'How to play', onclick: () => openHelp(g) }, '?');
+  if (right) { const wrap = el('span', { class: 'bar-end' }); bar.replaceChild(wrap, right); wrap.append(right, btn); }
+  else bar.append(btn);
+}
+function openHelp(g) {
+  closeHelp();
+  helpEl = el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target.classList.contains('sheet-bg')) closeHelp(); } },
+    el('div', { class: 'sheet', role: 'dialog', 'aria-label': 'How to play' },
+      el('div', { class: 'eyebrow', style: { color: 'var(--gold-deep)' } }, 'How to play'),
+      el('h2', {}, g.name),
+      el('ol', { class: 'help-list' }, g.help.map(h => el('li', {}, h))),
+      el('button', { class: 'btn wide', onclick: closeHelp }, 'Got it')));
+  document.body.append(helpEl);
 }
 
 // ---- Connection -----------------------------------------------------------

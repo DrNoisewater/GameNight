@@ -44,7 +44,7 @@ export function render(app, v, ctx) {
     el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'chinesecheckers', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
     el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
   put(app,
-    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Chinese Checkers'), v.order.includes(me) ? el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px' } }, 'You', el('i', { style: { width: '14px', height: '14px', borderRadius: '50%', background: v.colors[me], display: 'inline-block' } })) : null),
+    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Chinese Checkers'), v.order.includes(me) ? el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px' } }, 'You', el('i', { style: { width: '14px', height: '14px', borderRadius: '50%', background: v.colors[me], display: 'inline-block' } })) : null),
     el('div', {}, el('div', { class: 'ccp-status' }, status), el('div', { class: 'ccp-sub' }, sub)),
     el('div', { class: `ccp-box${S.zoom ? ' zoom' : ''}` }, board),
     el('button', { class: 'link', style: { padding: '2px 4px', fontSize: '14px', alignSelf: 'flex-end', marginTop: '-10px' }, onclick: () => { S.zoom = !S.zoom; S.recenter = true; redraw(); } }, S.zoom ? 'Zoom out' : 'Zoom in'),

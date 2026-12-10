@@ -1,5 +1,4 @@
 /* Game Night — "Game Night" theme: wood, felt, ivory dice, paper scorecards. */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   --wood: #5a3a22;
@@ -15,12 +14,14 @@
   --gold: #e6b85c;
   --gold-deep: #9c7426;
   --mint: #cfe0d6;
-  --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* No web fonts (offline LAN): prefer a locally installed Fraunces/Inter, else good system faces. */
+  --serif: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ease: cubic-bezier(.2,.7,.3,1);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { font-family: var(--sans); color: var(--cream); background: var(--wood); -webkit-tap-highlight-color: transparent; }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; color: var(--cream); background: var(--wood); -webkit-tap-highlight-color: transparent; }
 button { font-family: inherit; cursor: pointer; }
 .serif { font-family: var(--serif); }
 .eyebrow { font-size: 13px; letter-spacing: 3px; font-weight: 700; color: var(--gold); text-transform: uppercase; }
@@ -51,6 +52,7 @@ button { font-family: inherit; cursor: pointer; }
   border: none; border-radius: 16px; background: var(--gold); color: var(--ink); font-weight: 700; font-size: 18px;
   padding: 16px 22px; box-shadow: 0 5px 0 var(--gold-deep); transition: transform .08s, box-shadow .08s;
 }
+.btn:hover:not(:disabled) { filter: brightness(1.05); }
 .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-deep); }
 .btn:disabled { background: #8a7a5c; box-shadow: 0 5px 0 #5f5440; color: #3a3125; cursor: default; }
 .btn.ghost { background: transparent; color: var(--cream); border: 2px solid var(--gold); box-shadow: none; }
@@ -79,3 +81,37 @@ button { font-family: inherit; cursor: pointer; }
 .su.compact .su-seat, .su.compact .su-opt { font-size: 15px; padding: 8px 13px; min-height: 44px; }
 .cd { font-variant-numeric: tabular-nums; }
 .cd.low { color: #e8765a; }
+
+/* How to play (setup panel, phone sheet) */
+.help { background: rgba(43,33,24,.06); border-radius: 14px; padding: 4px; }
+.help-toggle { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: transparent; color: var(--ink); font-size: 16px; font-weight: 700; padding: 8px 10px; border-radius: 10px; min-height: 44px; text-align: left; }
+.help-q { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--cream); font-size: 14px; font-weight: 700; }
+.help-caret { margin-left: auto; color: var(--ink-soft); }
+.help-list { margin: 2px 10px 10px; padding-left: 22px; color: var(--ink); font-size: 15px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px; }
+.help-list li::marker { color: var(--gold-deep); font-weight: 700; }
+.help-fab { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--gold); background: transparent; color: var(--gold); font-weight: 700; font-size: 15px; padding: 0; line-height: 1; flex-shrink: 0; }
+.bar-end { display: inline-flex; align-items: center; gap: 10px; }
+.sheet .help-list { margin: 0; font-size: 17px; gap: 10px; }
+
+/* Shared motion: gentle entrances, switched off for people who ask for less motion */
+.overlay .card, .sheet { animation: rise .28s var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+
+/* Whose turn (TV): every game's active player card gets a gold halo and a TURN tag */
+.bgt-p.on, .cct-p.on, .c4t-p.on, .gft-p.on, .wct-p.on, .wtv-p.on, .y-player.active, .whv-p.on {
+  position: relative; box-shadow: 0 0 0 4px rgba(230,184,92,.5), 0 10px 26px rgba(0,0,0,.35); animation: turnglow 1.8s ease-in-out infinite alternate;
+}
+.bgt-p.on::before, .cct-p.on::before, .c4t-p.on::before, .gft-p.on::before, .wct-p.on::before, .wtv-p.on::before, .y-player.active::before {
+  content: 'TURN'; position: absolute; top: -11px; left: 16px; background: var(--gold); color: var(--ink); font-size: 11px; font-weight: 800; letter-spacing: 1.8px; padding: 2px 9px; border-radius: 999px; z-index: 2;
+}
+@keyframes turnglow { from { box-shadow: 0 0 0 3px rgba(230,184,92,.35), 0 10px 26px rgba(0,0,0,.35); } to { box-shadow: 0 0 0 6px rgba(230,184,92,.6), 0 10px 26px rgba(0,0,0,.35); } }
+.pkt-seat.on .pkt-plate { animation: turnglow 1.8s ease-in-out infinite alternate; }
+
+/* Whose turn (phone): gold frame + tab while it is this player's move */
+body.my-turn::after { content: ''; position: fixed; inset: 0; border: 4px solid var(--gold); border-radius: 0; pointer-events: none; z-index: 14; animation: turnframe 1.6s ease-in-out infinite alternate; }
+body.my-turn::before { content: 'YOUR TURN'; position: fixed; top: 0; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--ink); font-size: 11px; font-weight: 800; letter-spacing: 2px; padding: 3px 14px 4px; border-radius: 0 0 12px 12px; z-index: 15; pointer-events: none; }
+@keyframes turnframe { from { border-color: rgba(230,184,92,.55); } to { border-color: rgba(230,184,92,1); } }
+body.my-turn #app { padding-top: max(32px, env(safe-area-inset-top)); }

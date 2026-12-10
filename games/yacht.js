@@ -76,6 +76,7 @@ module.exports = {
   id: 'yacht',
   name: 'Yacht',
   blurb: 'Five dice, thirteen rounds. Roll, hold and fill your scorecard.',
+  help: ['Roll the five dice up to three times a turn. Tap dice to hold them between rolls.', 'Then pick one box on your scorecard to fill — each box is used once.', 'Score a 63+ upper section for a 35 point bonus. Five of a kind is a Yacht: 50 points.', 'After thirteen rounds the highest total wins.'],
   minPlayers: 1,
   maxPlayers: 8,
   setup: { seatKinds: ['phone', 'keyboard', 'gamepad'] },

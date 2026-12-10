@@ -154,7 +154,7 @@ function renderLobby() {
       el('div', { style: { fontWeight: 700, fontSize: '15px', letterSpacing: '2px', color: 'var(--ink-soft)' } }, `PLAYERS · ${room.players.length}`),
       el('div', { class: 'players' }, players),
       el('div', { class: 'side-actions' },
-        el('button', { class: 'btn ghost', 'data-nav': 'add-kb', onclick: () => addLocal('keyboard') }, '+ Add a keyboard & mouse player'),
+        el('button', { class: 'btn ghost', 'data-nav': 'add-kb', onclick: () => addLocal('keyboard') }, '+ Add keyboard & mouse player'),
         el('div', { class: 'hint' }, 'Controller players: press A on your controller to take a seat.'))),
   );
 }

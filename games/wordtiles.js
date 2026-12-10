@@ -161,6 +161,7 @@ module.exports = {
   id: 'wordtiles',
   name: 'Word Tiles',
   blurb: 'Build crossing words on a board full of bonus squares.',
+  help: ['Place tiles from your rack to make a word. The first word must cover the centre star.', 'Later words must connect to tiles already on the board, and every word you form must be real.', 'Coloured squares multiply letters or whole words. Use all 7 tiles for a 50-point bonus.', 'Can’t play? Swap tiles or pass. Most points when the tiles run out wins.'],
   minPlayers: 1,
   maxPlayers: 4,
   setup: { seatKinds: ['phone'], note: 'Racks stay private, so everyone plays from a phone (or /play on a PC).' },

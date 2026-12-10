@@ -96,15 +96,15 @@ function fire(st, pid, at) {
     st.shots[pid][at] = 'h';
     const sunk = ship.hits.length === ship.len;
     st.lastShot = { by: pid, at, result: sunk ? 'sunk' : 'hit', ship: sunk ? ship.name : null, seq: st.seq };
-    st.stats[pid].hits += 1;
+    st.stats[pid].hits += 1; st.stats[pid].shots += 1;
     if (allSunk(st.fleets[target])) { st.finished = true; st.winner = pid; st.wakeAt = null; return; }
     if (!st.bonus) st.turn = 1 - st.turn;
   } else {
     st.shots[pid][at] = 'm';
     st.lastShot = { by: pid, at, result: 'miss', seq: st.seq };
+    st.stats[pid].shots += 1;
     st.turn = 1 - st.turn;
   }
-  st.stats[pid].shots += 1;
   schedule(st);
 }
 function schedule(st) {
@@ -116,6 +116,7 @@ module.exports = {
   id: 'seabattle',
   name: 'Sea Battle',
   blurb: 'Hide your fleet on your phone, then hunt the other side’s.',
+  help: ['Place your five ships in straight lines on the grid, then tap Ready.', 'Take turns firing at a square on the other side’s grid.', 'A splash is a miss, a flame is a hit. Hit every square of a ship to sink it.', 'Sink the whole enemy fleet first to win.'],
   minPlayers: 1,
   maxPlayers: 2,
   setup: {

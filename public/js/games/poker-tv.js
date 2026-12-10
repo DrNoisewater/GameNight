@@ -29,7 +29,7 @@ const css = CSS + `
 .pkt-holes .win { box-shadow: 0 0 0 3px var(--gold), 0 4px 14px rgba(230,184,92,.6); }
 .pkt-bet { position: absolute; display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,.35); border-radius: 999px; padding: 4px 12px 4px 6px; font-weight: 700; font-size: 17px; transform: translate(-50%, -50%); white-space: nowrap; }
 .pkt-btn { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: #fffaf0; color: var(--ink); font-weight: 900; font-size: 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(0,0,0,.3); transform: translate(-50%, -50%); }
-.pkt-say { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); font-family: var(--serif); font-size: 30px; font-weight: 700; white-space: nowrap; }
+.pkt-say { font-family: var(--serif); font-size: 28px; font-weight: 700; white-space: nowrap; min-height: 36px; margin-bottom: 4px; text-shadow: 0 2px 8px rgba(0,0,0,.4); }
 .pkt-win { position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%); z-index: 5; background: var(--cream); color: var(--ink); border-radius: 22px; padding: 12px 30px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: pop .35s ease both; }
 .pkt-win h2 { font-family: var(--serif); font-size: 34px; margin: 0; }
 .pkt-win p { margin: 2px 0 0; font-size: 18px; color: var(--ink-soft); }
@@ -108,8 +108,7 @@ export function render(root, v, ctx) {
       el('span', { class: 'chip', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     el('div', { class: 'pkt-tablewrap' },
       el('div', { class: 'pkt-table' }),
-      winBox ? null : el('div', { class: 'pkt-say' }, say),
-      el('div', { class: 'pkt-center' }, board, el('div', { class: 'pkt-pot' }, el('span', { class: 'chip-ico' }), `Pot ${fmt(v.pot)}`)),
+      el('div', { class: 'pkt-center' }, winBox ? null : el('div', { class: 'pkt-say' }, say || '\u00a0'), board, el('div', { class: 'pkt-pot' }, el('span', { class: 'chip-ico' }), `Pot ${fmt(v.pot)}`)),
       bets, button, seats, winBox)));
 }
 export const resultsBehind = true;
