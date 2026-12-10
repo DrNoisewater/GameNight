@@ -2,7 +2,6 @@
 FROM node:22-alpine AS legacy
 WORKDIR /b
 COPY public ./public
-COPY --from=legacy /b/public/js/legacy/tv.js /b/public/js/legacy/play.js ./public/js/legacy/
 COPY tools ./tools
 RUN sh tools/build-legacy.sh
 
@@ -17,6 +16,7 @@ COPY vendor ./vendor
 COPY lib ./lib
 COPY data ./data
 COPY public ./public
+COPY --from=legacy /b/public/js/legacy/tv.js /b/public/js/legacy/play.js ./public/js/legacy/
 ENV PORT=8080 NODE_ENV=production APP_VERSION=$APP_VERSION
 EXPOSE 8080
 USER node
