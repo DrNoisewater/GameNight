@@ -86,6 +86,15 @@
     </div>
   </div>
 </div>
-<script type="module" src="/js/tv.js"></script>
+<script>
+// Old TV browsers (e.g. LG webOS 5 / Chromium 68) can't run the modern code: give them the compatibility build.
+(function () {
+  var modern = true;
+  try { new Function('var a = {}; return a?.b ?? 1'); } catch (e) { modern = false; }
+  var s = document.createElement('script');
+  if (modern) { s.type = 'module'; s.src = '/js/tv.js'; } else { s.src = '/js/legacy/tv.js'; }
+  document.body.appendChild(s);
+})();
+</script>
 </body>
 </html>

@@ -1,3 +1,11 @@
+# Stage 1: build the old-TV version of the pages (LG webOS 5 = Chromium 68). The app itself has no dependencies.
+FROM node:22-alpine AS legacy
+WORKDIR /b
+COPY public ./public
+COPY --from=legacy /b/public/js/legacy/tv.js /b/public/js/legacy/play.js ./public/js/legacy/
+COPY tools ./tools
+RUN sh tools/build-legacy.sh
+
 FROM node:22-alpine
 ARG APP_VERSION=dev
 LABEL org.opencontainers.image.source=https://github.com/DrNoisewater/GameNight

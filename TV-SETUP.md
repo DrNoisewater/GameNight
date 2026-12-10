@@ -82,4 +82,10 @@ Wait until the output says `"installed"`, then press **Ctrl+C**. If the TV doesn
 
 - **The TV app says it can't reach the server:** check that `http://<server-ip>:8080/api/version` opens on a phone, and that the TV is on the same network.
 - **The QR code opens a page that doesn't load:** `PUBLIC_URL` in the stack is wrong. Fix it in Portainer (**Stacks → gamenight → Editor → Update the stack**).
-- **The TV page loads but stays blank:** the TV's built-in browser may be too old. Game Night needs webOS 22 or newer (LG TVs from 2022 on).
+- **The TV page loads but stays blank:** restart the app once. Older TVs (like the LG CX, webOS 5) automatically get a compatibility version of the page; if it's still blank, tell Claude your TV model.
+
+## Other TVs in the house
+
+- **LG OLED65CX (2020, webOS 5):** fully supported through the TV app above. It gets the compatibility version automatically.
+- **Samsung QN65Q60T (2020):** no app needed. Open the TV's **Internet** browser and go to `http://<server-ip>:8080/tv.html`, then bookmark it. It should get the same compatibility version as the LG, but it hasn't been tried yet.
+- **Samsung UN55JU6500 (2015):** its browser is too old to run Game Night. Plug in a laptop, a Fire TV / Chromecast stick, or anything else with a modern browser, and open the same address.
