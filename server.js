@@ -20,7 +20,7 @@ const APP_VERSION = process.env.APP_VERSION || 'dev';
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 12; // forget rooms idle for 12h
 
 // ---- Game registry -------------------------------------------------------
-const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'quizboard', 'dealnight'];
+const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'quizboard', 'spinsolve', 'dealnight'];
 const GAMES = {};
 for (const f of fs.readdirSync(path.join(__dirname, 'games'))) {
   if (!f.endsWith('.js')) continue;

@@ -13,8 +13,9 @@ import * as gofish from './games/gofish-tv.js';
 import * as poker from './games/poker-tv.js';
 import * as chinesecheckers from './games/chinesecheckers-tv.js';
 import * as quizboard from './games/quizboard-tv.js';
+import * as spinsolve from './games/spinsolve-tv.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard };
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve };
 
 
 const $ = (s) => document.querySelector(s);
