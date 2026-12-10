@@ -297,7 +297,8 @@ addEventListener('keydown', (e) => {
     if (r?.onKey && r.onKey(e, view, gameCtx())) { e.preventDefault(); return; }
   }
   const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'pause', Backspace: 'back', r: 'roll', R: 'roll', '1': 'k1', '2': 'k2', '3': 'k3', '4': 'k4', '5': 'k5' };
-  const k = map[e.key];
+  // LG webOS remote: Back is keyCode 461. In a game it pauses; elsewhere it closes what's open.
+  const k = e.keyCode === 461 ? (room?.game && !overlay ? 'pause' : 'back') : map[e.key];
   if (!k) return;
   e.preventDefault();
   if (k === 'ok' && !focusKey && !overlay && room?.game && view?.game === 'yacht' && view?.current && seats()[view.current]?.input === 'keyboard') return intent('kb', 'roll');

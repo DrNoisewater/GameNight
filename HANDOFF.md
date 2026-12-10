@@ -35,6 +35,17 @@ There are 13 working games. Each one has been played end to end in a headless br
 - Local TV seats (keyboard and controllers) move between elements marked `data-nav` using spatial focus.
 - New games need to be registered in three places: `GAME_ORDER` in `server.js`, `RENDERERS` (plus the imports) in `public/js/tv.js` and `public/js/play.js`, and `ICONS` in `tv.js`.
 
+## LG webOS TV app
+
+- `webos/app/` is a small ES5 launcher (`com.gamenight.tv`). It probes the server with an image request (a fetch from a `file://` app would be blocked by CORS), then does `location.replace(server + '/tv.html')`. The server address is saved in localStorage; press OK during the 3-second countdown to change it.
+- Rebuild: `cd webos && npx -p @webos-tools/cli ares-package -o ../public/webos app`, then rename the output to `public/webos/gamenight-tv.ipk`, which the server serves at `/webos/gamenight-tv.ipk`.
+- `tv.js` maps the webOS Back key (keyCode 461) to pause in a game, and to back elsewhere.
+- **Old-TV compatibility build** (the user's main TV is an LG OLED65CX: webOS 5, Chromium 68). `tv.html` and `play.html` test for `?.`/`??` support; browsers without it load `/js/legacy/{tv,play}.js` instead of the ES modules.
+  - Built by `tools/build-legacy.sh` (esbuild, target chrome68). It runs in the Dockerfile's first stage and in CI; the output is gitignored.
+  - `public/js/legacy/shim.js` polyfills the missing APIs (replaceChildren, flat, ...). It rewrites every stylesheet: `inset`, `min()`/`max()`/`clamp()` (evaluated against the fixed TV viewport), `:focus-visible`, and drops the @font-face variable fonts, which old Chromium spaces wrongly. A small layout pass fakes `aspect-ratio` and flex `gap` with inline sizes and margins.
+  - Tested with a real Chromium 68 build (from the Chromium snapshot bucket, revision 561732) driven over CDP: the lobby and all 13 games render, and Spin & Solve plays. Not yet tried on the real TV.
+  - New CSS in game renderers is fine as long as it sticks to features the shim handles. Avoid `:is()`/`:where()`/`:has()`, individual `translate:`/`rotate:` properties and container queries, or add them to the shim.
+
 ## Not done yet
 
 - **Deal Night:** the user's Monopoly Deal clone is to be integrated. The user will provide the code. `dealnight` is already in `GAME_ORDER` and has an icon in `tv.js`.
