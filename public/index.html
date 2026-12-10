@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4d3a">
+<title>Game Night</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/theme.css">
+<style>
+  body { background: var(--felt); display: grid; place-items: center; min-height: 100vh; padding: 24px; }
+  main { max-width: 760px; width: 100%; text-align: center; }
+  h1 { font-family: var(--serif); font-size: clamp(44px, 8vw, 76px); margin: 8px 0 10px; }
+  p { color: var(--mint); font-size: 18px; margin: 0 0 30px; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  a.choice { display: flex; flex-direction: column; gap: 8px; text-align: left; text-decoration: none; background: var(--cream); color: var(--ink); border-radius: 22px; padding: 24px; }
+  a.choice:hover { transform: translateY(-3px); }
+  a.choice b { font-family: var(--serif); font-size: 28px; }
+  a.choice span { color: var(--ink-soft); font-size: 15px; line-height: 1.45; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Game Night</div>
+  <h1>Game night, on your TV</h1>
+  <p>Open this on the big screen first, then everyone joins from their phone.</p>
+  <div class="choices">
+    <a class="choice" href="/tv.html"><b>This is the TV</b><span>Shows the board, the scores and the join code. Plug in controllers here too.</span></a>
+    <a class="choice" href="/play.html"><b>I'm a player</b><span>Use your phone or this computer as your controller. You'll need the code on the TV.</span></a>
+  </div>
+</main>
+</body>
+</html>

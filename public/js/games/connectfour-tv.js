@@ -1,0 +1,55 @@
+// Connect Four — TV.
+import { el, put } from '../net.js';
+import { CSS, HEX, NAME, boardNode, arrows } from './connectfour-common.js';
+
+const css = CSS + `
+.c4t { display: flex; gap: 50px; height: 100%; align-items: center; }
+.c4t-left { width: 840px; flex-shrink: 0; --c4-pad: 18px; --c4-ah: 70px; }
+.c4t-side { flex: 1; display: flex; flex-direction: column; gap: 18px; height: 100%; }
+.c4t-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
+.c4t-status { font-family: var(--serif); font-size: 48px; font-weight: 700; line-height: 1.05; }
+.c4t-sub { font-size: 18px; color: var(--mint); margin-top: 6px; min-height: 24px; }
+.c4t-p { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.2); border: 2px solid transparent; border-radius: 18px; padding: 14px 18px; }
+.c4t-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
+.c4t-p .disc { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); flex-shrink: 0; }
+.c4t-p .nm { font-weight: 700; font-size: 21px; }
+.c4t-p .sub { font-size: 14px; color: var(--mint); } .c4t-p.on .sub { color: var(--ink-soft); }
+`;
+function ensureCss() { if (!document.getElementById('c4-tv-css')) document.head.append(el('style', { id: 'c4-tv-css' }, css)); }
+let hot = 3;
+
+export function render(root, v, ctx) {
+  ensureCss();
+  const P = ctx.players;
+  const name = id => P.get(id)?.name || '?';
+  const fresh = v.last && ctx.prev && ctx.prev.last?.seq !== v.last.seq;
+  if (fresh) { ctx.sfx.flip(); setTimeout(() => ctx.sfx.tick(), 260 + v.last.row * 60); if (v.finished && v.winner) setTimeout(() => ctx.sfx.chime(), 600); }
+  const local = v.current && ctx.isLocal(v.current);
+  const focusCol = window.gnTv?.focusKey?.startsWith('col:') ? Number(window.gnTv.focusKey.split(':')[1]) : null;
+  const showHot = local ? (focusCol ?? hot) : null;
+  const board = boardNode({ board: v.board, last: v.last, line: v.line, full: v.full, fresh, hot: showHot, navPrefix: 'col', onCol: local ? (c) => { hot = c; ctx.act({ type: 'drop', col: c }); } : null });
+  const card = (side) => {
+    const id = v.seats[side];
+    return el('div', { class: `c4t-p${id === v.current ? ' on' : ''}` }, el('span', { class: 'disc', style: { background: HEX[side] } }),
+      el('div', {}, el('div', { class: 'nm' }, name(id)), el('div', { class: 'sub' }, `${NAME[side]}${P.get(id)?.kind === 'cpu' ? ' · computer' : P.get(id)?.kind === 'local' ? ' · on this screen' : ''}`)));
+  };
+  let status, sub = '';
+  if (v.finished) { status = v.winner ? `${name(v.winner)} wins!` : 'Draw!'; sub = v.winner ? 'Four in a row' : 'The board is full'; }
+  else { status = `${name(v.current)}'s turn`; sub = v.thinking ? 'Thinking…' : local ? (ctx.seats[v.current]?.input === 'gamepad' ? 'D-pad to aim · A to drop' : 'Click a column · or arrows + Enter · keys 1–7') : 'Dropping from their phone'; }
+  put(root, el('div', { class: 'c4t' },
+    el('div', { class: 'c4t-left' }, arrows(local && !v.finished ? v.turn : null, showHot), board),
+    el('div', { class: 'c4t-side' },
+      el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'c4t-title' }, 'Connect Four')),
+      el('div', {}, el('div', { class: 'c4t-status' }, status), el('div', { class: 'c4t-sub' }, sub)),
+      card('r'), card('y'),
+      el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip' }, 'Esc / Start to pause')))));
+}
+export function hotkey(k, v, ctx) {
+  const m = /^k([1-5])$/.exec(k);
+  if (m && v.current && ctx.isLocal(v.current)) ctx.act({ type: 'drop', col: Number(m[1]) - 1 });
+}
+export function onKey(e, v, ctx) {
+  if ((e.key === '6' || e.key === '7') && v.current && ctx.isLocal(v.current) && ctx.seats[v.current]?.input === 'keyboard') { ctx.act({ type: 'drop', col: Number(e.key) - 1 }); return true; }
+  return false;
+}
+export const resultsBehind = true;

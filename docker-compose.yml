@@ -1,0 +1,27 @@
+services:
+  gamenight:
+    # Built and published automatically by GitHub on every push to main.
+    image: ghcr.io/drnoisewater/gamenight:latest
+    container_name: gamenight
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # The address phones use to reach this server (used for the QR code on the TV).
+      # Set this to your server's LAN IP or Tailscale name, e.g. http://192.168.1.50:8080
+      - PUBLIC_URL=http://192.168.1.50:8080
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+
+  # Automatic updates: checks GitHub for a new Game Night image every 5 minutes,
+  # pulls it and restarts the game server. Only touches containers labelled above.
+  watchtower:
+    image: nickfedor/watchtower:latest
+    container_name: gamenight-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_LABEL_ENABLE=true
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_POLL_INTERVAL=300

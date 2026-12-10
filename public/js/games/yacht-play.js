@@ -1,0 +1,115 @@
+// Yacht — phone / PC controller.
+import { el, dieFace, put } from '../net.js';
+
+const css = `
+.yp-dice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.yp-dice .slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.yp-dice .die { width: 100%; height: auto; aspect-ratio: 1; max-width: 76px; border-radius: 15px; border-width: 3px; box-shadow: 0 5px 0 #c9b893; }
+.yp-dice .die.held { transform: translateY(-8px); }
+.yp-dice .die-label { font-size: 11px; height: 13px; }
+.yp-roll { height: 62px; font-size: 20px; }
+.yp-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.yp-cat { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 50px; padding: 0 14px; border-radius: 12px; border: 2px solid transparent; background: rgba(0,0,0,.22); color: var(--cream); font-size: 15px; font-weight: 500; text-align: left; }
+.yp-cat b { font-family: var(--serif); font-size: 20px; }
+.yp-cat.used { background: transparent; border-color: rgba(246,238,220,.15); color: #9fb3a7; cursor: default; }
+.yp-cat.used b { font-size: 17px; }
+.yp-cat.zero b { color: #c9a29a; }
+.yp-cat.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
+.yp-cat.closed { cursor: default; }
+.yp-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--mint); padding: 0 4px; }
+.yp-total b { font-family: var(--serif); font-size: 26px; color: var(--cream); }
+.yp-keys { font-size: 13px; color: var(--mint); text-align: center; }
+.yp-wait { background: rgba(0,0,0,.22); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.yp-wait .die { width: 48px; height: 48px; border-radius: 10px; border-width: 2px; box-shadow: 0 3px 0 #c9b893; }
+.yp-wait .die.held { transform: translateY(-5px); }
+`;
+function ensureCss() {
+  if (document.getElementById('yacht-play-css')) return;
+  document.head.append(el('style', { id: 'yacht-play-css' }, css));
+}
+
+let picked = null, pickedFor = null;
+const isFine = matchMedia('(pointer: fine)').matches;
+
+export function render(app, v, ctx) {
+  ensureCss();
+  const me = ctx.players.get(ctx.pid);
+  const cur = ctx.players.get(v.current);
+  const mine = v.current === ctx.pid;
+  const turnKey = `${v.round}:${v.current}`;
+  if (pickedFor !== turnKey) { picked = null; pickedFor = turnKey; }
+  if (picked && !(picked in v.potentials)) picked = null;
+
+  const myCard = v.cards[ctx.pid] || {};
+  const myScore = v.scores[ctx.pid]?.total ?? 0;
+  const header = el('div', { class: 'bar' },
+    el('span', { class: 'eyebrow' }, 'Game Night · Yacht'),
+    el('span', { class: 'muted', style: { fontSize: '13px' } }, `Round ${v.round} of ${v.rounds}`));
+
+  if (v.finished) {
+    const ranks = [...v.order].sort((a, b) => v.scores[b].total - v.scores[a].total);
+    const won = v.winners.includes(ctx.pid);
+    put(app, header,
+      el('div', {}, el('h1', {}, won ? 'You won!' : 'Game over'), el('div', { class: 'sub' }, `You scored ${myScore}. Play again from the TV or below.`)),
+      el('div', { class: 'panel' }, ranks.map((id, i) => {
+        const p = ctx.players.get(id);
+        return el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1), el('span', { class: 'swatch', style: { background: p?.color } }),
+          el('span', {}, p?.name || '?'), el('b', { style: { marginLeft: 'auto', fontFamily: 'var(--serif)', fontSize: '20px' } }, v.scores[id].total));
+      })),
+      el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'yacht' }).catch(() => {}) }, 'Play again'),
+      el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+    return;
+  }
+
+  const dice = (big) => v.dice.map((d, i) => {
+    const held = v.rolled && v.held[i];
+    const cls = `die${held ? ' held' : ''}${v.rolled ? '' : ' blank'}`;
+    const can = big && mine && v.rolled && v.rollsLeft > 0;
+    const face = can
+      ? el('button', { class: cls, 'aria-label': `Die ${i + 1}: ${d}${held ? ', held' : ''}`, onclick: () => ctx.act({ type: 'hold', index: i }).catch(() => {}) }, dieFace(d))
+      : el('div', { class: cls }, dieFace(d));
+    return big ? el('div', { class: 'slot' }, face, el('span', { class: 'die-label' }, held ? 'HELD' : '')) : face;
+  });
+
+  const cats = v.cats.map(c => {
+    const used = myCard[c.id] != null;
+    if (used) return el('div', { class: `yp-cat used${myCard[c.id] === 0 ? ' zero' : ''}` }, el('span', {}, c.name), el('b', {}, myCard[c.id]));
+    const pot = mine && v.rolled ? v.potentials[c.id] : null;
+    if (pot == null) return el('div', { class: 'yp-cat closed' }, el('span', {}, c.name), el('b', {}, ''));
+    return el('button', { class: `yp-cat${picked === c.id ? ' on' : ''}`, onclick: () => { picked = c.id; render(app, v, ctx); } },
+      el('span', {}, c.name), el('b', {}, pot));
+  });
+
+  if (!mine) {
+    put(app, header,
+      el('div', {}, el('h1', {}, `${cur?.name || 'Someone'}'s turn`),
+        el('div', { class: 'sub' }, v.rolled ? `Roll ${3 - v.rollsLeft} of 3` : 'Waiting for the first roll')),
+      el('div', { class: 'yp-wait' }, el('div', { style: { display: 'flex', gap: '10px' } }, dice(false))),
+      el('div', { class: 'yp-total' }, el('span', {}, `Your scorecard · ${me?.name || ''}`), el('b', {}, myScore)),
+      el('div', { class: 'yp-cats' }, cats));
+    return;
+  }
+
+  const rollsText = !v.rolled ? '3 rolls this turn' : v.rollsLeft ? `${v.rollsLeft} roll${v.rollsLeft > 1 ? 's' : ''} left` : 'no rolls left';
+  const allHeld = v.rolled && v.held.every(Boolean);
+  const pickedCat = picked && v.cats.find(c => c.id === picked);
+  put(app, header,
+    el('div', {}, el('h1', {}, `Your turn, ${me?.name || ''}`),
+      el('div', { class: 'sub' }, v.joker ? 'Extra Yacht! +100, and straights & full house score full points' : v.rolled ? `Tap dice to hold · ${rollsText}` : 'Roll to start your turn')),
+    el('div', { class: 'yp-dice' }, dice(true)),
+    el('button', { class: 'btn wide yp-roll', disabled: v.rollsLeft <= 0 || allHeld, onclick: () => ctx.act({ type: 'roll' }).catch(() => {}) },
+      !v.rolled ? 'Roll dice' : v.rollsLeft <= 0 ? 'Out of rolls' : allHeld ? 'Release a die to roll' : 'Roll again'),
+    el('div', { class: 'yp-total' }, el('span', {}, v.rolled ? 'Pick a box to score' : 'Your scorecard'), el('b', {}, myScore)),
+    el('div', { class: 'yp-cats' }, cats),
+    el('button', { class: 'btn ghost wide', disabled: !pickedCat, onclick: () => { const c = picked; picked = null; ctx.act({ type: 'score', cat: c }).catch(() => {}); } },
+      pickedCat ? `Score ${pickedCat.name} for ${v.potentials[picked]}` : 'Pick a box'),
+    ...(isFine ? [el('div', { class: 'yp-keys' }, 'Keyboard: R roll · 1–5 hold · Enter scores the selected box')] : []));
+}
+
+export function hotkey(key, v, ctx) {
+  if (v.current !== ctx.pid || v.finished) return false;
+  if (key === 'r' || key === 'R' || key === ' ') { ctx.act({ type: 'roll' }).catch(() => {}); return true; }
+  if (/^[1-5]$/.test(key) && v.rolled && v.rollsLeft > 0) { ctx.act({ type: 'hold', index: Number(key) - 1 }).catch(() => {}); return true; }
+  if (key === 'Enter' && picked && picked in v.potentials) { const c = picked; picked = null; ctx.act({ type: 'score', cat: c }).catch(() => {}); return true; }
+  return false;
+}

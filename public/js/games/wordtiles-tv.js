@@ -1,0 +1,98 @@
+// Word Tiles — TV board.
+import { el, put } from '../net.js';
+import { CSS, tileNode, cellBase } from './wordtiles-common.js';
+
+const css = CSS + `
+.wtv { display: flex; gap: 34px; height: 100%; align-items: stretch; }
+.wtv-board-wrap { width: 800px; height: 800px; flex-shrink: 0; padding: 10px; background: var(--wood-dark); border-radius: 18px; box-shadow: 0 14px 34px rgba(0,0,0,.4); --wt-fs: 28px; --wt-vfs: 11px; --wt-pfs: 13px; }
+.wtv-side { flex: 1; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.wtv-top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.wtv-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
+.wtv-turn { background: rgba(0,0,0,.22); border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 6px; }
+.wtv-turn .who { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; }
+.wtv-turn .what { font-size: 19px; color: var(--mint); min-height: 26px; }
+.wtv-turn .what b { color: var(--cream); }
+.wtv-turn .what .bad { color: #f0a48f; }
+.wtv-players { display: flex; flex-direction: column; gap: 10px; }
+.wtv-p { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.18); border: 2px solid transparent; border-radius: 16px; padding: 12px 18px; }
+.wtv-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
+.wtv-p .nm { font-weight: 700; font-size: 20px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wtv-p .sc { font-family: var(--serif); font-weight: 700; font-size: 32px; min-width: 70px; text-align: right; }
+.wtv-backs { display: flex; gap: 3px; }
+.wtv-backs i { width: 12px; height: 15px; border-radius: 3px; background: #d8c8a4; display: block; }
+.wtv-p.on .wtv-backs i { background: var(--gold-deep); }
+.wtv-last { background: var(--paper); color: var(--ink); border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+.wtv-last .h { font-size: 13px; font-weight: 700; letter-spacing: 2px; color: var(--ink-soft); text-transform: uppercase; }
+.wtv-words { display: flex; flex-wrap: wrap; gap: 8px; }
+.wtv-word { background: #fffaf0; border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: 18px; letter-spacing: 1px; }
+.wtv-word small { font-weight: 600; color: var(--ink-soft); letter-spacing: 0; margin-left: 6px; }
+.wtv-log { font-size: 15px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 3px; }
+.wtv-foot { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+`;
+function ensureCss() { if (!document.getElementById('wt-tv-css')) document.head.append(el('style', { id: 'wt-tv-css' }, css)); }
+
+export function render(root, v, ctx) {
+  ensureCss();
+  const P = ctx.players;
+  const name = id => P.get(id)?.name || '?';
+  const lm = v.lastMove;
+  const lastCells = new Set((lm?.kind === 'play' ? lm.cells : []).map(([r, c]) => r * 15 + c));
+  const isNewMove = lm && ctx.prev && ctx.prev.lastMove?.seq !== lm.seq;
+
+  if (isNewMove) {
+    if (lm.kind === 'play') {
+      ctx.sfx.chime();
+      ctx.toast(lm.bingo ? `BINGO! ${name(lm.pid)} used all seven tiles · +${lm.score}` : `${name(lm.pid)} played ${lm.words[0].word} for ${lm.score}`);
+    } else if (lm.kind === 'swap') ctx.toast(`${name(lm.pid)} swapped ${lm.count} tile${lm.count > 1 ? 's' : ''}`);
+    else ctx.toast(`${name(lm.pid)} passed`);
+  }
+
+  const draft = new Map((v.draft || []).map(t => [t.r * 15 + t.c, t]));
+  const bad = v.preview && !v.preview.ok;
+  const cells = [];
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
+    const cell = cellBase(v.premium, r, c);
+    const b = v.board[r][c];
+    const k = r * 15 + c;
+    if (b) cell.append(tileNode(b.l, { blank: b.b, value: v.values[b.l], cls: `${lastCells.has(k) ? 'last' : ''} ${lastCells.has(k) && isNewMove ? 'fresh' : ''}` }));
+    else if (draft.has(k)) { const t = draft.get(k); cell.append(tileNode(t.l, { blank: t.blank, value: v.values[t.l], cls: `draft${bad ? ' bad' : ''}` })); }
+    cells.push(cell);
+  }
+
+  const cur = v.current;
+  let what;
+  if (v.preview && v.draft?.length) {
+    what = v.preview.ok
+      ? el('span', {}, 'Trying ', el('b', {}, v.preview.words.map(w => w.word).join(', ')), ` · ${v.preview.score} points${v.preview.bingo ? ' · BINGO' : ''}`)
+      : el('span', { class: 'bad' }, v.preview.error);
+  } else what = el('span', {}, cur ? 'Building a word on their phone…' : '');
+
+  const players = v.order.map(id => el('div', { class: `wtv-p${id === cur ? ' on' : ''}` },
+    el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '18px', height: '18px' } }),
+    el('span', { class: 'nm' }, name(id)),
+    el('span', { class: 'wtv-backs', 'aria-label': `${v.rackCounts[id]} tiles` }, Array.from({ length: v.rackCounts[id] }, () => el('i'))),
+    el('span', { class: 'sc' }, v.scores[id])));
+
+  const last = lm ? el('div', { class: 'wtv-last' },
+    el('div', { class: 'h' }, `Last move · ${name(lm.pid)}`),
+    lm.kind === 'play'
+      ? el('div', { class: 'wtv-words' }, lm.words.map(w => el('span', { class: 'wtv-word' }, w.word, el('small', {}, `+${w.points}`))),
+          lm.bingo ? el('span', { class: 'wtv-word', style: { background: 'var(--gold)' } }, 'BINGO', el('small', {}, '+50')) : null)
+      : el('div', { style: { fontSize: '18px' } }, lm.kind === 'swap' ? `Swapped ${lm.count} tiles` : 'Passed'),
+    v.log.length > 1 ? el('div', { class: 'wtv-log' }, v.log.slice(1, 4).map(x => el('div', {}, `${name(x.pid)} · ${x.text}${x.score ? ` · ${x.score}` : ''}`))) : null)
+    : el('div', { class: 'wtv-last' }, el('div', { class: 'h' }, 'How to play'),
+        el('div', { style: { fontSize: '16px', lineHeight: 1.5 } }, 'Drag tiles from your phone onto the board. The first word covers the star. Every new word must connect, and all words formed must be real.'));
+
+  put(root, el('div', { class: 'wtv' },
+    el('div', { class: 'wtv-board-wrap' }, el('div', { class: 'wt-board' }, cells)),
+    el('div', { class: 'wtv-side' },
+      el('div', { class: 'wtv-top' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'wtv-title' }, 'Word Tiles'),
+        el('span', { class: 'muted', style: { fontSize: '18px', marginLeft: 'auto' } }, `${v.bag} tiles in the bag`)),
+      el('div', { class: 'wtv-turn' }, el('div', { class: 'who' }, cur ? `${name(cur)}'s turn` : 'Final scores'), el('div', { class: 'what' }, what)),
+      el('div', { class: 'wtv-players' }, players),
+      last,
+      el('div', { class: 'wtv-foot' }, el('span', { class: 'chip' }, 'Esc / Start to pause'),
+        v.scoreless >= 3 ? el('span', { class: 'chip' }, `${6 - v.scoreless} more scoreless turns ends the game`) : null))));
+}
+
+export const resultsBehind = true;

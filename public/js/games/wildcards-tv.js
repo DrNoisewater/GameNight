@@ -1,0 +1,110 @@
+// Wild Cards — TV table: discard pile, colour, direction, every player's hand size.
+import { el, put } from '../net.js';
+import { CSS, cardNode, HEX, NAME, label } from './wildcards-common.js';
+
+const css = CSS + `
+.wct { display: flex; flex-direction: column; height: 100%; gap: 16px; position: relative; }
+.wct-top { display: flex; align-items: baseline; gap: 14px; }
+.wct-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
+.wct-table { flex: 1; display: flex; align-items: center; justify-content: center; gap: 90px; position: relative; }
+.wct-ring { position: absolute; width: 560px; height: 560px; border-radius: 50%; border: 10px dashed rgba(246,238,220,.10); }
+.wct-ring.spin { animation: wcspin 14s linear infinite; }
+.wct-ring.spin.ccw { animation-direction: reverse; }
+@keyframes wcspin { to { transform: rotate(360deg); } }
+.wct-dir { position: absolute; width: 600px; height: 600px; pointer-events: none; }
+.wct-dir svg { width: 100%; height: 100%; animation: wcspin 9s linear infinite; }
+.wct-dir.ccw svg { animation-direction: reverse; transform: scaleX(-1); }
+.wct-pile { position: relative; width: 210px; height: 315px; }
+.wct-pile .wc-card { position: absolute; left: 0; top: 0; }
+.wct-glow { position: absolute; inset: -26px; border-radius: 40px; opacity: .55; filter: blur(22px); transition: background .4s; }
+.wct-top-card { animation: wcland .45s cubic-bezier(.2,1.3,.4,1); }
+@keyframes wcland { from { transform: translateY(-140px) rotate(-30deg) scale(1.2); opacity: 0; } }
+.wct-deck { position: relative; width: 150px; height: 225px; }
+.wct-deck .wc-card { position: absolute; }
+.wct-deck .n { position: absolute; bottom: -38px; left: 0; right: 0; text-align: center; color: var(--mint); font-size: 16px; }
+.wct-color { position: absolute; bottom: -48px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; white-space: nowrap; }
+.wct-color i { width: 18px; height: 18px; border-radius: 50%; }
+.wct-players { display: grid; gap: 12px; }
+.wct-p { position: relative; background: rgba(0,0,0,.22); border: 2px solid transparent; border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wct-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
+.wct-p.next::after { content: 'NEXT'; position: absolute; top: -10px; right: 12px; background: var(--felt); color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold); }
+.wct-p .hd { display: flex; align-items: center; gap: 10px; }
+.wct-p .nm { font-weight: 700; font-size: 19px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wct-p .ct { font-family: var(--serif); font-weight: 700; font-size: 26px; }
+.wct-fan { display: flex; height: 52px; }
+.wct-fan .wc-card { margin-right: -24px; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.wct-p .uno { position: absolute; inset: -4px; border-radius: 20px; box-shadow: 0 0 0 4px #e2553a; animation: wcpulse .6s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes wcpulse { to { box-shadow: 0 0 0 8px #e2553a55; } }
+.wct-flash { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; font-family: var(--serif); font-weight: 700; font-size: 120px; white-space: nowrap; text-shadow: 0 8px 30px rgba(0,0,0,.5); animation: wcflash 1.5s ease forwards; text-align: center; line-height: 1; }
+.wct-flash small { display: block; font-size: 36px; margin-top: 8px; color: var(--cream); }
+@keyframes wcflash { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0 } 15% { transform: translate(-50%, -50%) scale(1.1); opacity: 1 } 75% { opacity: 1 } 100% { opacity: 0 } }
+.wct-banner { text-align: center; font-size: 22px; color: var(--mint); min-height: 30px; }
+.wct-banner b { color: var(--cream); }
+`;
+function ensureCss() { if (!document.getElementById('wc-tv-css')) document.head.append(el('style', { id: 'wc-tv-css' }, css)); }
+
+export function render(root, v, ctx) {
+  ensureCss();
+  const P = ctx.players;
+  const name = id => P.get(id)?.name || '?';
+  const ev = v.lastEvent;
+  const fresh = ev && ctx.prev && ctx.prev.seq !== v.seq;
+  let flash = null;
+  if (fresh) {
+    if (ev.kind === 'play') {
+      ctx.sfx.flip();
+      const c = ev.card;
+      const col = ev.color ? HEX[ev.color] : '#fffaf0';
+      if (ev.win) { flash = [`${name(ev.pid)} wins!`, '#e6b85c', 'Out of cards']; }
+      else if (c.v === 's') flash = ['SKIP!', HEX[c.c], `${name(v.order[(v.order.indexOf(ev.pid) + v.dir + v.order.length) % v.order.length])} misses a turn`];
+      else if (c.v === 'r') flash = ['REVERSE!', HEX[c.c], v.dir === 1 ? 'Back to clockwise' : 'Now going the other way'];
+      else if (c.v === 'd2') flash = ['+2', HEX[c.c], null];
+      else if (c.v === 'w4') flash = ['+4', col, ev.color ? `Colour is now ${NAME[ev.color]}` : 'Choosing a colour…'];
+      else if (c.v === 'w') flash = ev.color ? ['WILD', col, `Colour is now ${NAME[ev.color]}`] : null;
+    } else if (ev.kind === 'penalty') { flash = [`+${ev.n}`, '#e2553a', `${name(ev.pid)} draws ${ev.n}`]; ctx.sfx.rattle(); }
+    else if (ev.kind === 'call') { flash = ['LAST CARD!', '#e6b85c', name(ev.pid)]; ctx.sfx.chime(); }
+    else if (ev.kind === 'caught') { flash = ['CAUGHT!', '#e2553a', `${name(ev.by)} caught ${name(ev.pid)} · +2 cards`]; ctx.sfx.chime(false); }
+    else if (ev.kind === 'draw') ctx.sfx.flip();
+  }
+
+  const top = v.top;
+  const under = (v.under || []).map((c, i) => cardNode(c, { w: 210, attrs: { style: { '--wc-w': '210px', transform: `rotate(${(i - 1.5) * 9 + (c.id % 7) - 3}deg) translate(${(c.id % 5) * 3 - 6}px, ${(c.id % 3) * 3}px)` } } }));
+  const topNode = cardNode(top, { w: 210, cls: fresh && ev.kind === 'play' ? 'wct-top-card' : '', attrs: { style: { '--wc-w': '210px', transform: `rotate(${(top.id % 9) - 4}deg)` } } });
+
+  const cur = v.current;
+  const nextId = cur ? v.order[(v.order.indexOf(cur) + v.dir + v.order.length) % v.order.length] : null;
+  const n = v.order.length;
+  const players = el('div', { class: 'wct-players', style: { gridTemplateColumns: `repeat(${Math.min(n, 4)}, minmax(0, 1fr))` } }, v.order.map(id => {
+    const c = v.counts[id];
+    return el('div', { class: `wct-p${id === cur ? ' on' : ''}${id === nextId && n > 2 ? ' next' : ''}` },
+      v.lastCall?.pid === id ? el('span', { class: 'uno' }) : null,
+      el('div', { class: 'hd' }, el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '16px', height: '16px' } }),
+        el('span', { class: 'nm' }, name(id)), el('span', { class: 'ct' }, c)),
+      el('div', { class: 'wct-fan' }, Array.from({ length: Math.min(c, 14) }, () => cardNode(null, { w: 34 }))));
+  }));
+
+  let banner;
+  if (v.finished) banner = el('span', {}, el('b', {}, name(v.winner)), ' played their last card!');
+  else if (v.phase === 'color') banner = el('span', {}, el('b', {}, name(cur)), ' is choosing a colour…');
+  else if (v.pending) banner = el('span', {}, el('b', {}, name(cur)), ` must stack or draw ${v.pending}`);
+  else banner = el('span', {}, el('b', {}, name(cur)), "'s turn");
+
+  const dirSvg = `<svg viewBox="0 0 600 600" aria-hidden="true"><defs><marker id="wca" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="rgba(246,238,220,.35)"/></marker></defs>
+    <path d="M300 30 A270 270 0 0 1 570 300" fill="none" stroke="rgba(246,238,220,.22)" stroke-width="8" marker-end="url(#wca)"/>
+    <path d="M300 570 A270 270 0 0 1 30 300" fill="none" stroke="rgba(246,238,220,.22)" stroke-width="8" marker-end="url(#wca)"/></svg>`;
+
+  put(root, el('div', { class: 'wct' },
+    el('div', { class: 'wct-top' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'wct-title' }, 'Wild Cards'),
+      el('span', { class: 'chip', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
+    el('div', { class: 'wct-banner' }, banner),
+    el('div', { class: 'wct-table' },
+      el('div', { class: `wct-dir${v.dir === -1 ? ' ccw' : ''}`, html: dirSvg }),
+      el('div', { class: 'wct-deck' }, cardNode(null, { w: 150, attrs: { style: { '--wc-w': '150px', transform: 'translate(-6px, -6px)' } } }), cardNode(null, { w: 150, attrs: { style: { '--wc-w': '150px', transform: 'translate(-3px, -3px)' } } }), cardNode(null, { w: 150 }),
+        el('div', { class: 'n' }, `${v.deck} to draw`)),
+      el('div', { class: 'wct-pile' },
+        el('div', { class: 'wct-glow', style: { background: HEX[v.color] || '#fff' } }),
+        under, topNode,
+        el('div', { class: 'wct-color' }, el('i', { style: { background: HEX[v.color] } }), `${NAME[v.color] || ''}`))),
+    players,
+    flash ? el('div', { class: 'wct-flash', style: { color: flash[1] } }, flash[0], flash[2] ? el('small', {}, flash[2]) : null) : null));
+}

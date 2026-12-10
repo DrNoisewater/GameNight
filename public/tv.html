@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Night — TV</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/theme.css">
+<style>
+  html, body { overflow: hidden; background: var(--wood-dark); }
+  #frame { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #stage { width: 1600px; height: 900px; flex-shrink: 0; transform-origin: center center; background: var(--wood); padding: 20px; border-radius: 6px; position: relative; }
+  #table { width: 100%; height: 100%; background: var(--felt); border-radius: 26px; box-shadow: inset 0 0 80px rgba(0,0,0,.38); position: relative; overflow: hidden; }
+  .screen { position: absolute; inset: 0; padding: 30px 36px; }
+
+  /* Lobby */
+  #lobby { display: flex; gap: 36px; }
+  .lobby-main { flex: 1; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  .lobby-title { font-family: var(--serif); font-size: 64px; font-weight: 700; margin: 6px 0 0; line-height: 1.05; }
+  .games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .game-card { text-align: left; background: rgba(0,0,0,.22); color: var(--cream); border: 2px solid transparent; border-radius: 20px; padding: 20px 22px; min-height: 172px; display: flex; flex-direction: column; gap: 8px; transition: transform .12s, background .12s; }
+  .game-card .gname { font-family: var(--serif); font-size: 30px; font-weight: 700; }
+  .game-card .gdesc { font-size: 15px; color: var(--mint); line-height: 1.4; }
+  .game-card .gmeta { margin-top: auto; font-size: 13px; font-weight: 600; letter-spacing: 1.5px; color: var(--gold); text-transform: uppercase; }
+  .game-card.live { background: var(--cream); color: var(--ink); }
+  .game-card.live .gdesc { color: var(--ink-soft); }
+  .game-card.live .gmeta { color: var(--gold-deep); }
+  .game-card.live:hover, .game-card.live.nav-focus { transform: translateY(-4px); }
+  .game-card.soon { opacity: .75; cursor: default; }
+  .game-icon { width: 46px; height: 46px; }
+  .lobby-side { width: 420px; flex-shrink: 0; background: var(--paper); color: var(--ink); border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 12px 34px rgba(0,0,0,.35); }
+  .join { display: flex; gap: 18px; align-items: center; }
+  .join img { width: 168px; height: 168px; border-radius: 12px; background: var(--cream); }
+  .code { font-family: var(--serif); font-size: 52px; font-weight: 700; letter-spacing: 4px; line-height: 1; }
+  .players { display: flex; flex-direction: column; gap: 8px; flex: 1; overflow: hidden; }
+  .player-row { display: flex; align-items: center; gap: 12px; background: #fffaf0; border-radius: 14px; padding: 10px 12px; }
+  .player-row .pname { font-weight: 700; font-size: 18px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player-row .pdev { font-size: 13px; color: var(--ink-soft); }
+  .player-row .x { border: none; background: transparent; color: var(--ink-soft); font-size: 22px; width: 36px; height: 36px; border-radius: 10px; }
+  .player-row.offline { opacity: .55; }
+  .empty { color: var(--ink-soft); font-size: 15px; line-height: 1.5; padding: 6px 2px; }
+  .side-actions { display: flex; flex-direction: column; gap: 8px; }
+  .side-actions .btn.ghost { color: var(--ink); border-color: var(--gold-deep); }
+  .hint { font-size: 13px; color: var(--ink-soft); text-align: center; }
+
+  /* Overlays */
+  .overlay { position: absolute; inset: 0; background: rgba(15,30,23,.72); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .card { background: var(--paper); color: var(--ink); border-radius: 26px; padding: 36px 44px; min-width: 560px; box-shadow: 0 20px 60px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 18px; align-items: center; }
+  .card h2 { font-family: var(--serif); font-size: 54px; margin: 0; }
+  .rank { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+  .rank-row { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 14px; background: #fffaf0; font-size: 20px; }
+  .rank-row.win { background: var(--gold); }
+  .rank-row .rpos { font-family: var(--serif); font-weight: 700; width: 28px; }
+  .rank-row .rname { flex: 1; font-weight: 600; }
+  .rank-row .rscore { font-family: var(--serif); font-weight: 700; font-size: 26px; }
+  .row-btns { display: flex; gap: 12px; }
+  .card .btn.ghost { color: var(--ink); border-color: var(--gold-deep); }
+  .setup-card { width: 820px; align-items: stretch; }
+  .setup-card h2, .setup-card .eyebrow { text-align: center; }
+  .setup-card .row-btns { justify-content: center; margin-top: 6px; }
+  .overlay.peek { background: rgba(15,30,23,.35); justify-content: flex-end; padding-right: 40px; }
+  .overlay.peek .card { min-width: 460px; max-width: 520px; padding: 28px 32px; }
+  .overlay.peek .card h2 { font-size: 42px; }
+  #conn { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: #b0412b; color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; z-index: 20; }
+</style>
+</head>
+<body>
+<div id="frame">
+  <div id="stage">
+    <div id="table">
+      <div id="conn" hidden>Reconnecting…</div>
+      <section id="lobby" class="screen" hidden></section>
+      <section id="game" class="screen" hidden></section>
+      <div id="overlay-host"></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="/js/tv.js"></script>
+</body>
+</html>

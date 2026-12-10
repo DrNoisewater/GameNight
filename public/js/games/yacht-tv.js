@@ -1,0 +1,171 @@
+// Yacht — TV board.
+import { el, dieFace, put } from '../net.js';
+
+const css = `
+.y-wrap { display: flex; gap: 30px; height: 100%; }
+.y-left { flex: 1; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.y-top { display: flex; align-items: center; justify-content: space-between; }
+.y-top .t1 { display: flex; align-items: baseline; gap: 16px; }
+.y-title { font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--cream); }
+.y-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.y-turn { font-family: var(--serif); font-size: 60px; font-weight: 700; text-align: center; line-height: 1.05; }
+.y-status { font-size: 20px; color: var(--mint); text-align: center; margin-top: 6px; }
+.y-dice { display: flex; gap: 24px; align-items: flex-end; height: 170px; }
+.y-dice .slot { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.y-dice .die { width: 124px; height: 124px; border-radius: 24px; }
+.y-dice button.die:hover { border-color: #f3d08a; }
+.y-actions { display: flex; gap: 14px; align-items: center; min-height: 62px; }
+.y-actions .btn { font-size: 22px; padding: 16px 34px; }
+.y-players { display: grid; gap: 12px; }
+.y-player { background: rgba(0,0,0,.22); border: 2px solid transparent; border-radius: 16px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.y-player .nm { font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.y-player .dv { font-size: 13px; color: var(--mint); }
+.y-player .sc { margin-left: auto; font-family: var(--serif); font-size: 28px; font-weight: 700; }
+.y-player.active { background: var(--cream); color: var(--ink); border-color: var(--gold); }
+.y-player.active .dv { color: var(--ink-soft); }
+.y-card { flex-shrink: 0; background: var(--paper); color: var(--ink); border-radius: 18px; padding: 16px 18px; box-shadow: 0 12px 32px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 6px; }
+.y-card h3 { font-family: var(--serif); font-size: 24px; margin: 0 0 2px; }
+.yt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 18px; table-layout: fixed; }
+.yt th, .yt td { padding: 0 6px; height: 38px; border-bottom: 1px solid #e2d3b3; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yt thead th { font-size: 14px; font-weight: 700; border-bottom: 2px solid var(--ink); height: 36px; }
+.yt tbody th { text-align: left; font-weight: 500; }
+.yt tr.sub th, .yt tr.sub td { font-size: 14px; color: var(--ink-soft); height: 30px; }
+.yt tr.split th, .yt tr.split td { border-bottom: 2px solid var(--ink); }
+.yt tfoot th, .yt tfoot td { border-bottom: none; font-family: var(--serif); font-weight: 700; font-size: 24px; height: 46px; }
+.yt .cur { background: var(--paper-hi); }
+.yt .ghost { color: #8b7656; font-style: italic; }
+.yt .zero { color: #b2a58b; }
+.yt button.pick { width: 100%; height: 30px; border: 2px dashed var(--gold-deep); background: #fff7e6; color: var(--ink); border-radius: 9px; font-weight: 700; font-size: 17px; }
+.yt button.pick.z { color: #a89878; border-color: #cdbb94; background: transparent; }
+.yt button.pick:hover { background: var(--gold); border-style: solid; }
+.y-log { font-size: 14px; color: var(--ink-soft); min-height: 18px; }
+`;
+
+function ensureCss() {
+  if (document.getElementById('yacht-tv-css')) return;
+  document.head.append(el('style', { id: 'yacht-tv-css' }, css));
+}
+
+function deviceText(p) {
+  if (!p) return '';
+  if (p.kind === 'phone') return p.connected ? 'Phone' : 'Phone · reconnecting';
+  return p.input === 'gamepad' ? 'Controller' : 'Keyboard & mouse';
+}
+
+export function render(root, v, ctx) {
+  ensureCss();
+  const P = ctx.players;
+  const cur = P.get(v.current);
+  const local = v.current && ctx.isLocal(v.current);
+  const rolledNow = ctx.prev && ctx.prev.game === 'yacht' && ctx.prev.rollId !== v.rollId && v.lastEvent?.kind === 'roll';
+
+  // Sounds & announcements
+  if (rolledNow) {
+    ctx.sfx.rattle();
+    if (v.lastEvent.yacht) setTimeout(() => { ctx.sfx.chime(); ctx.toast('YACHT! Five of a kind!'); }, 500);
+  }
+  const prevTop = ctx.prev?.log?.[0], top = v.log[0];
+  if (top && ctx.prev?.game === 'yacht' && JSON.stringify(prevTop) !== JSON.stringify(top)) {
+    const who = P.get(top.pid)?.name || 'Someone';
+    ctx.toast(`${who} scored ${top.points} in ${top.cat}`);
+  }
+
+  // Dice
+  const dice = v.dice.map((d, i) => {
+    const held = v.rolled && v.held[i];
+    const canHold = local && v.rolled && v.rollsLeft > 0;
+    const cls = `die${held ? ' held' : ''}${!v.rolled ? ' blank' : ''}${rolledNow && !held ? ' rolling' : ''}`;
+    const face = canHold
+      ? el('button', { class: cls, 'data-nav': `die:${i}`, 'aria-label': `Die ${i + 1}: ${d}${held ? ', held' : ''}`, onclick: () => ctx.act({ type: 'hold', index: i }) }, dieFace(d))
+      : el('div', { class: cls, style: rolledNow && !held ? { animationDelay: `${i * 40}ms` } : null }, dieFace(d));
+    return el('div', { class: 'slot' }, face, el('span', { class: 'die-label' }, held ? 'HELD' : ''));
+  });
+
+  // Status line
+  const rollNo = 3 - v.rollsLeft;
+  let status;
+  if (!v.rolled) status = local ? 'Press Roll to start your turn' : `Waiting for ${cur?.name || 'player'} to roll`;
+  else if (v.rollsLeft > 0) status = `Roll ${rollNo} of 3 · ${local ? 'click dice to hold them' : 'choosing dice to hold'}`;
+  else status = 'Out of rolls · pick a box on the scorecard';
+  if (v.joker) status = 'Extra Yacht! +100 bonus, and straights & full house score full points';
+
+  // Best options as chips
+  const pots = Object.entries(v.potentials).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const nameOf = id => v.cats.find(c => c.id === id).name;
+  const chips = pots.map(([id, p], i) => el('span', { class: `chip${i === 0 ? ' solid' : ''}` }, `${nameOf(id)} · ${p}`));
+
+  const actions = local
+    ? [el('button', { class: 'btn', 'data-nav': 'roll', disabled: v.rollsLeft <= 0 || (v.rolled && v.held.every(Boolean)), onclick: () => ctx.act({ type: 'roll' }) },
+        v.rolled ? (v.rollsLeft > 0 ? `Roll again (${v.rollsLeft} left)` : 'No rolls left') : 'Roll dice'),
+       el('span', { class: 'muted', style: { fontSize: '15px' } }, cur?.input === 'gamepad' ? 'A select · X roll · Start pause' : 'R roll · 1–5 hold · arrows + Enter · Esc pause')]
+    : [el('span', { class: 'muted', style: { fontSize: '17px' } }, cur ? `${cur.name} is playing on their ${cur.kind === 'phone' ? 'phone' : 'seat'}` : '')];
+
+  // Players strip
+  const n = v.order.length;
+  const strip = el('div', { class: 'y-players', style: { gridTemplateColumns: `repeat(${Math.min(n, 4)}, minmax(0, 1fr))` } },
+    v.order.map(id => {
+      const p = P.get(id);
+      return el('div', { class: `y-player${id === v.current ? ' active' : ''}` },
+        el('span', { class: 'swatch', style: { background: p?.color || '#999', width: '16px', height: '16px' } }),
+        el('div', { style: { minWidth: 0 } }, el('div', { class: 'nm' }, p?.name || 'Left'), el('div', { class: 'dv' }, deviceText(p))),
+        el('span', { class: 'sc' }, v.scores[id].total));
+    }));
+
+  // Scorecard
+  const colW = n > 6 ? 58 : n > 4 ? 66 : 76;
+  const cardW = Math.max(460, 186 + colW * n + 36);
+  const head = el('tr', {}, el('th', { scope: 'col', style: { width: '150px', textAlign: 'left' } }, ''),
+    v.order.map(id => { const p = P.get(id); return el('th', { scope: 'col', class: id === v.current ? 'cur' : null, style: { color: 'var(--ink)' } },
+      el('span', { class: 'swatch', style: { background: p?.color, width: '10px', height: '10px', marginRight: '5px', verticalAlign: '1px' } }), (p?.name || '?').slice(0, n > 4 ? 5 : 8)); }));
+
+  const cell = (id, cat) => {
+    const val = v.cards[id][cat.id], isCur = id === v.current;
+    if (val != null) return el('td', { class: `${isCur ? 'cur' : ''} ${val === 0 ? 'zero' : ''}` }, val);
+    if (isCur && v.rolled && cat.id in v.potentials) {
+      const p = v.potentials[cat.id];
+      if (local) return el('td', { class: 'cur' }, el('button', { class: `pick${p === 0 ? ' z' : ''}`, 'data-nav': `cat:${cat.id}`, 'aria-label': `Score ${p} in ${cat.name}`, onclick: () => ctx.act({ type: 'score', cat: cat.id }) }, p));
+      return el('td', { class: 'cur ghost' }, p);
+    }
+    return el('td', { class: isCur ? 'cur' : null }, '');
+  };
+  const rows = [];
+  v.cats.forEach((cat, i) => {
+    rows.push(el('tr', { class: i === 5 ? 'split' : null }, el('th', { scope: 'row' }, cat.name), v.order.map(id => cell(id, cat))));
+    if (i === 5) rows.push(el('tr', { class: 'sub split' }, el('th', { scope: 'row' }, 'Bonus (63+)'),
+      v.order.map(id => { const s = v.scores[id]; return el('td', { class: id === v.current ? 'cur' : null }, s.upperBonus ? '+35' : `${s.upper}/63`); })));
+  });
+  if (v.order.some(id => v.scores[id].yachtBonus)) rows.push(el('tr', { class: 'sub' }, el('th', { scope: 'row' }, 'Yacht bonus'),
+    v.order.map(id => el('td', { class: id === v.current ? 'cur' : null }, v.scores[id].yachtBonus ? `+${v.scores[id].yachtBonus}` : ''))));
+
+  const card = el('div', { class: 'y-card', style: { width: `${cardW}px` } },
+    el('h3', {}, 'Scorecard'),
+    el('table', { class: 'yt' }, el('thead', {}, head), el('tbody', {}, rows),
+      el('tfoot', {}, el('tr', {}, el('th', { scope: 'row', style: { textAlign: 'left' } }, 'Total'),
+        v.order.map(id => el('td', { class: id === v.current ? 'cur' : null }, v.scores[id].total))))),
+    el('div', { class: 'y-log' }, top ? `Last: ${P.get(top.pid)?.name || '?'} · ${top.cat} for ${top.points}` : ''));
+
+  put(root, el('div', { class: 'y-wrap' },
+    el('div', { class: 'y-left' },
+      el('div', { class: 'y-top' },
+        el('div', { class: 't1' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'y-title' }, 'Yacht'),
+          el('span', { class: 'muted', style: { fontSize: '18px' } }, `Round ${v.round} of ${v.rounds}`)),
+        el('span', { class: 'chip' }, 'Esc / Start to pause')),
+      el('div', { class: 'y-center' },
+        el('div', {}, el('div', { class: 'y-turn' }, cur ? `${cur.name}'s turn` : ''), el('div', { class: 'y-status' }, status)),
+        el('div', { class: 'y-dice' }, dice),
+        el('div', { style: { display: 'flex', gap: '10px', minHeight: '38px' } }, chips),
+        el('div', { class: 'y-actions' }, actions)),
+      strip),
+    card));
+}
+
+export function hotkey(k, v, ctx) {
+  if (k === 'roll') return ctx.act({ type: 'roll' });
+  const m = /^k([1-5])$/.exec(k);
+  if (m && v.rolled && v.rollsLeft > 0) return ctx.act({ type: 'hold', index: Number(m[1]) - 1 });
+}
+
+export function results(v, players) {
+  return v.order.map(id => ({ id, name: players.get(id)?.name || '?', color: players.get(id)?.color, score: v.scores[id].total, win: v.winners.includes(id) }))
+    .sort((a, b) => b.score - a.score);
+}
