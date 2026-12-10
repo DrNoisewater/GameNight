@@ -12,8 +12,9 @@ import * as connectfour from './games/connectfour-tv.js';
 import * as gofish from './games/gofish-tv.js';
 import * as poker from './games/poker-tv.js';
 import * as chinesecheckers from './games/chinesecheckers-tv.js';
+import * as quizboard from './games/quizboard-tv.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers };
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard };
 
 
 const $ = (s) => document.querySelector(s);
@@ -279,6 +280,8 @@ function intent(source, k) {
     if (room?.game && !view?.finished) { paused = !paused; render(); }
     return;
   }
+  // Games can claim a button press first (e.g. buzzing in from any controller).
+  if (room?.game && view && !overlay && RENDERERS[view.game]?.onIntent?.(source, k, view, gameCtx())) return;
   if (!canSteer(source)) return;
   if (['up', 'down', 'left', 'right'].includes(k)) return move(k);
   if (k === 'ok') return activate();
@@ -312,6 +315,7 @@ function pollPads() {
     for (const k of Object.keys(now)) {
       if (!now[k] || prev[k]) continue;
       if (k === 'ok' && room && !room.game && !setupFor && !padOwner(gp.index)) { addLocal('gamepad', gp.index); continue; }
+      if (k === 'ok' && room?.game && view && !overlay && RENDERERS[view.game]?.onIntent?.(gp.index, k, view, gameCtx())) continue;
       if (!focusKey && ['up', 'down', 'left', 'right', 'ok'].includes(k) && canSteer(gp.index)) { focusKey = navItems()[0]?.dataset.nav || null; applyFocus(); continue; }
       intent(gp.index, k);
     }

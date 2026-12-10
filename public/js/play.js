@@ -12,8 +12,9 @@ import * as connectfour from './games/connectfour-play.js';
 import * as gofish from './games/gofish-play.js';
 import * as poker from './games/poker-play.js';
 import * as chinesecheckers from './games/chinesecheckers-play.js';
+import * as quizboard from './games/quizboard-play.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers };
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard };
 const COLORS = ['#d9573b', '#3b7dd9', '#e6b85c', '#5bb07a', '#9b6bd1', '#e07aa8', '#47b5c4', '#c98a4b'];
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
