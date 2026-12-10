@@ -26,6 +26,11 @@ jobs:
         run: sh tools/build-legacy.sh
       - name: Rules tests
         run: node --test tests/
+      - name: Docker image builds (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
       - name: Server starts and answers
         run: |
           PORT=8080 node server.js & sleep 2
