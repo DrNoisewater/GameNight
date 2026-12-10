@@ -15,7 +15,7 @@ There are 12 working games. Each one has been played end to end in a headless br
 - Chinese Checkers
 - Chess
 - Connect Four
-- Quiz Board (added Dec 2026: category grid on the TV, buzz on phones, four-choice answers, daily doubles, final wager round. Questions live in `data/quiz-bank.json`, correct answer listed first. TV renderers can export `onIntent(source, k, view, ctx)` to claim a button press before focus handling; Quiz Board uses it for controller buzzing. Keyboard and controller seats on the TV have not been tried in a browser yet.)
+- Quiz Board (added Dec 2026: category grid on the TV, buzz on phones, four-choice answers, daily doubles, final wager round. Questions live in `data/quiz-bank.txt` (30 categories, 2+ clues per level, 25 finals; one clue per level is picked at random each game; format notes at the top of the file; the server refuses to start if the file is malformed). TV renderers can export `onIntent(source, k, view, ctx)` to claim a button press before focus handling; Quiz Board uses it for controller buzzing. Keyboard and controller seats on the TV have not been tried in a browser yet.)
 
 ## Architecture (read this first)
 

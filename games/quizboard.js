@@ -2,7 +2,42 @@
 // then pick from four answers, so nobody has to host. Daily doubles and a final wager round.
 'use strict';
 const { rand, shuffle, makeBots, isBot } = require('../lib/util');
-const BANK = require('../data/quiz-bank.json');
+const fs = require('fs');
+const path = require('path');
+
+// The question bank is a plain-text file so it is easy to edit; see the notes at its top.
+function loadBank(file) {
+  const bank = { categories: [], finals: [] };
+  let cat = null, finals = false;
+  fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line || (line.startsWith('#') && !line.startsWith('## '))) return;
+    const where = `${path.basename(file)} line ${i + 1}`;
+    if (line.startsWith('## ')) {
+      const name = line.slice(3).trim();
+      finals = /^final round$/i.test(name);
+      cat = finals ? null : { name, levels: [[], [], [], [], []] };
+      if (cat) bank.categories.push(cat);
+      return;
+    }
+    const f = line.split('|').map(x => x.trim());
+    if (finals) {
+      if (f.length !== 6 || f.some(x => !x)) throw new Error(`${where}: a final needs category | question | right | wrong | wrong | wrong`);
+      bank.finals.push(f);
+      return;
+    }
+    const level = Number(f[0]);
+    if (!cat || f.length !== 6 || !(level >= 1 && level <= 5) || f.some(x => !x)) throw new Error(`${where}: expected level (1-5) | question | right | wrong | wrong | wrong`);
+    cat.levels[level - 1].push(f.slice(1));
+  });
+  for (const c of bank.categories) {
+    const gap = c.levels.findIndex(l => !l.length);
+    if (gap >= 0) throw new Error(`Quiz bank: "${c.name}" has no level ${gap + 1} clue.`);
+  }
+  if (bank.categories.length < 12 || !bank.finals.length) throw new Error('Quiz bank needs at least 12 categories and one final.');
+  return bank;
+}
+const BANK = loadBank(path.join(__dirname, '..', 'data', 'quiz-bank.txt'));
 
 const ROWS = 5, COLS = 6;
 const READ_MIN = 1800, READ_PER_CHAR = 40, READ_MAX = 5500; // buzzers stay locked while the clue is read
@@ -17,7 +52,10 @@ function makeChoices(right, wrong) {
 function makeBoard(cats, round) {
   const board = cats.map(c => ({
     name: c.name,
-    clues: c.clues.map(([q, right, ...wrong], r) => ({ q, v: (r + 1) * 100 * round, used: false, dd: false, ...makeChoices(right, wrong) })),
+    clues: c.levels.map((options, r) => {
+      const [q, right, ...wrong] = options[rand(options.length)];
+      return { q, v: (r + 1) * 100 * round, used: false, dd: false, ...makeChoices(right, wrong) };
+    }),
   }));
   // Daily doubles hide in the harder rows: one in round 1, two in round 2 (in different categories).
   const cols = shuffle([...Array(COLS).keys()]).slice(0, round);
@@ -192,7 +230,7 @@ module.exports = {
     ],
     notes: { solo: 'Playing alone? Two computer players join you.', multi: 'Phones are the best buzzers. Players on this screen buzz with Space (keyboard) or A (controller).' },
   },
-  makeBoard, BANK,
+  makeBoard, BANK, loadBank,
 
   create(seats, opts = {}) {
     if (seats.length < 1 || seats.length > 8) throw new Error('Quiz Board is for 1 to 8 players.');
