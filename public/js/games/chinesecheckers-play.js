@@ -41,8 +41,8 @@ export function render(app, v, ctx) {
   else if (mine) { status = 'Your turn'; sub = S.sel != null ? 'Tap a glowing hole — jumps can chain' : 'Tap one of your bouncing marbles'; }
   else status = v.thinking ? `${name(v.current)} is thinking…` : `${name(v.current)}'s turn`;
   const extras = v.finished ? [
-    el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'chinesecheckers', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
-    el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
+    el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'chinesecheckers', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
+    el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
   put(app,
     el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Chinese Checkers'), v.order.includes(me) ? el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px' } }, 'You', el('i', { style: { width: '14px', height: '14px', borderRadius: '50%', background: v.colors[me], display: 'inline-block' } })) : null),
     el('div', {}, el('div', { class: 'ccp-status' }, status), el('div', { class: 'ccp-sub' }, sub)),

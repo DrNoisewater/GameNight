@@ -145,8 +145,8 @@ export function render(app, v, ctx) {
       if (v.finished) {
         const best = Math.max(...v.order.map(id => v.scores[id]));
         body.unshift(el('div', { class: 'qbp-big', style: { fontSize: '34px' } }, v.scores[me] === best && best > 0 ? 'You won!' : 'Game over'));
-        body.push(el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'quizboard', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
-          el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+        body.push(el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'quizboard', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
+          el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
       }
       break;
     }

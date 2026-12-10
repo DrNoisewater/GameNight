@@ -35,6 +35,11 @@ There are 13 working games. Each one has been played end to end in a headless br
 - Local TV seats (keyboard and controllers) move between elements marked `data-nav` using spatial focus.
 - New games need to be registered in three places: `GAME_ORDER` in `server.js`, `RENDERERS` (plus the imports) in `public/js/tv.js` and `public/js/play.js`, and `ICONS` in `tv.js`.
 
+## Game master
+
+- `room.hostId` (server.js `hostOf`) is the one phone allowed to `start`/`lobby`; the TV always can. Until someone claims it, anyone can. You claim it with the join checkbox (`host: true`) or the `host` action; the game master or the TV can hand it over (`{type:'host', target}`) and can remove players.
+- On phones, buttons tagged `data-host` (Play again / Back to games in every `*-play.js`) are swapped for a "waiting for the game master" note in `play.js` render. New games should tag theirs the same way.
+
 ## LG webOS TV app
 
 - `webos/app/` is a small ES5 launcher (`com.gamenight.tv`). It probes the server with an image request (a fetch from a `file://` app would be blocked by CORS), then does `location.replace(server + '/tv.html')`. The server address is saved in localStorage; press OK during the 3-second countdown to change it.

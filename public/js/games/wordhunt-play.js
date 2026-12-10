@@ -62,8 +62,8 @@ export function render(app, v, ctx) {
         el('b', { style: { marginLeft: 'auto', fontFamily: 'var(--serif)', fontSize: '20px' } }, x.score)))),
       mine.length ? el('div', { class: 'panel' }, el('label', {}, 'Your words'), el('div', { class: 'whr-mine' }, mine.map(w => el('span', { class: w.shared ? 'shared' : '' }, `${w.w}${w.shared ? '' : ' +' + w.pts}`)))) : null,
       v.missed.length ? el('div', { class: 'panel' }, el('label', {}, 'Nobody found'), el('div', { class: 'whr-mine' }, v.missed.map(w => el('span', {}, w)))) : null,
-      el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'wordhunt', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
-      el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+      el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'wordhunt', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
+      el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;
   }
 

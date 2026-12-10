@@ -55,8 +55,11 @@ function createRoom() {
 }
 
 function publicPlayer(p) {
-  return { id: p.id, name: p.name, color: p.color, kind: p.kind, input: p.input, connected: isConnected(p) };
+  return { id: p.id, name: p.name, color: p.color, kind: p.kind, input: p.input, connected: isConnected(p), host: hostOf(p._room) === p.id };
 }
+// The game master: the one phone allowed to pick, start and end games (the TV always can too).
+// Until someone claims it, anyone can.
+function hostOf(room) { return room.hostId && room.players.some(p => p.id === room.hostId) ? room.hostId : null; }
 function isConnected(p) {
   if (p.kind === 'local') return true;
   const set = currentRoomOf(p)?.playerClients.get(p.id);
@@ -68,6 +71,7 @@ function roomSnapshot(room) {
   return {
     code: room.code,
     players: room.players.map(publicPlayer),
+    hostId: hostOf(room),
     games: gameList().map(g => ({ id: g.id, name: g.name, blurb: g.blurb, help: g.help || null, minPlayers: g.minPlayers, maxPlayers: g.maxPlayers, setup: g.setup || {} })),
     game: room.game ? { id: room.game.id, name: GAMES[room.game.id].name, seats: room.game.seats } : null,
   };
@@ -166,7 +170,7 @@ function cleanName(s, fallback) {
 }
 
 // ---- Actions -------------------------------------------------------------
-function addPlayer(room, { name, kind, input, color }) {
+function addPlayer(room, { name, kind, input, color, host }) {
   if (room.players.length >= 8) throw new Error('The table is full (8 players).');
   if (room.game) throw new Error('A game is in progress. Join when it ends.');
   const used = new Set(room.players.map(p => p.color));
@@ -179,6 +183,7 @@ function addPlayer(room, { name, kind, input, color }) {
     _room: room,
   };
   room.players.push(p);
+  if (host && p.kind === 'phone' && !hostOf(room)) room.hostId = p.id;
   return p;
 }
 
@@ -189,9 +194,16 @@ function handleAction(room, body) {
   if (actor && actor.kind === 'local' && !isTv) throw new Error('Not allowed.');
   if (!actor && !isTv) throw new Error('Unknown player — rejoin from the TV code.');
   const a = body.action || {};
+  const host = hostOf(room);
+  const isHost = !!actor && actor.id === host;
+  const gmOnly = () => {
+    if (isTv || !host || isHost) return;
+    throw new Error(`Only the game master (${room.players.find(p => p.id === host).name}) can do that.`);
+  };
 
   switch (a.type) {
     case 'start': {
+      gmOnly();
       const g = GAMES[a.game];
       if (!g) throw new Error('Unknown game.');
       const setup = g.setup || {};
@@ -219,6 +231,7 @@ function handleAction(room, body) {
       return;
     }
     case 'lobby':
+      gmOnly();
       room.game = null;
       clearTimeout(room.wakeTimer);
       return;
@@ -230,8 +243,16 @@ function handleAction(room, body) {
       return;
     case 'remove': {
       if (room.game) throw new Error('Finish or end the game first.');
-      const target = isTv ? a.target : actor?.id; // players may only remove themselves
+      const target = (isTv || isHost) && a.target ? a.target : actor?.id; // players may only remove themselves
       room.players = room.players.filter(p => p.id !== target);
+      return;
+    }
+    case 'host': {
+      // No game master yet: a phone player can claim it. The game master (or the TV) can hand it to another phone.
+      const target = a.target ? room.players.find(p => p.id === a.target) : actor;
+      if (!target || target.kind !== 'phone') throw new Error('Only a phone player can be the game master.');
+      if (host && !isHost && !isTv) throw new Error('There is already a game master.');
+      room.hostId = target.id;
       return;
     }
     default: {
@@ -302,7 +323,8 @@ const server = http.createServer(async (req, res) => {
       if (body.kind === 'local' && body.tvToken !== room.tvToken) return json(res, 403, { error: 'Only the TV can add local seats.' });
       const p = addPlayer(room, body);
       broadcast(room);
-      return json(res, 200, { pid: p.id });
+      const h = hostOf(room);
+      return json(res, 200, { pid: p.id, host: h === p.id, hostName: h ? room.players.find(x => x.id === h).name : null });
     }
 
     if (req.method === 'POST' && sub === 'action') {

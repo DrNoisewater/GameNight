@@ -56,8 +56,8 @@ export function render(app, v, ctx) {
         return el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1), el('span', { class: 'swatch', style: { background: p?.color } }),
           el('span', {}, p?.name || '?'), el('b', { style: { marginLeft: 'auto', fontFamily: 'var(--serif)', fontSize: '20px' } }, v.scores[id].total));
       })),
-      el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'yacht' }).catch(() => {}) }, 'Play again'),
-      el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+      el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'yacht' }).catch(() => {}) }, 'Play again'),
+      el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;
   }
 

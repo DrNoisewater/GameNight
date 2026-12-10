@@ -79,8 +79,8 @@ export function render(app, v, ctx) {
       el('div', {}, el('h1', {}, won ? 'Victory!' : 'Your fleet is sunk'), el('div', { class: 'sub' }, `${v.stats[me].hits} hits from ${v.stats[me].shots} shots.`)),
       el('label', {}, `${name(foe)}'s fleet`),
       board({ shots: v.shots[me], ships: (v.fleets[foe] || []).map(s => ({ cells: s.cells, sunk: (v.sunk[foe] || []).some(x => x.id === s.id) })) }),
-      el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'seabattle', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
-      el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+      el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'seabattle', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
+      el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;
   }
 

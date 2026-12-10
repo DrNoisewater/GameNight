@@ -29,8 +29,8 @@ export function render(app, v, ctx) {
   else if (mine) { status = 'Your turn'; sub = 'Tap a column to drop your disc'; }
   else { status = mySide ? (v.thinking ? `${name(v.current)} is thinking…` : `${name(v.current)}'s turn`) : `${name(v.current)}'s turn`; }
   const extras = v.finished ? [
-    el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'connectfour', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
-    el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
+    el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'connectfour', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
+    el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
   put(app,
     el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Connect Four'), el('span', { class: 'muted', style: { fontSize: '13px' } }, mySide ? `You are ${NAME[mySide]}` : 'Watching')),
     el('div', { class: 'c4p-vs' }, ['r', 'y'].map(s => el('span', { class: v.seats[s] === v.current ? 'on' : '' }, el('i', { style: { background: HEX[s] } }), name(v.seats[s])))),
