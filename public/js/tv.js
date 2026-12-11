@@ -36,7 +36,10 @@ import * as ginrummy from './games/ginrummy-tv.js';
 import * as tensteps from './games/tensteps-tv.js';
 import * as euchre from './games/euchre-tv.js';
 import * as mystery from './games/mystery-tv.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery };
+import * as pool from './games/pool-tv.js';
+import * as airhockey from './games/airhockey-tv.js';
+import * as darts from './games/darts-tv.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts };
 
 
 const $ = (s) => document.querySelector(s);
