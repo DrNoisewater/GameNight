@@ -1,5 +1,5 @@
 // Connect Four — phone.
-import { el, put, sfx } from '../net.js';
+import { el, put, paintSides, sfx } from '../net.js';
 import { CSS, HEX, NAME, boardNode } from './connectfour-common.js';
 
 const css = CSS + `
@@ -17,6 +17,7 @@ const S = { seen: null };
 export function render(app, v, ctx) {
   ensureCss();
   const P = ctx.players;
+  paintSides('c4-side', v.seats, P);
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid;
   const mySide = Object.keys(v.seats).find(s => v.seats[s] === me);
@@ -32,7 +33,7 @@ export function render(app, v, ctx) {
     el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'connectfour', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
     el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
   put(app,
-    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Connect Four'), el('span', { class: 'muted', style: { fontSize: '13px' } }, mySide ? `You are ${NAME[mySide]}` : 'Watching')),
+    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Connect Four'), el('span', { class: 'muted', style: { fontSize: '13px' } }, mySide ? 'Your discs are your colour' : 'Watching')),
     el('div', { class: 'c4p-vs' }, ['r', 'y'].map(s => el('span', { class: v.seats[s] === v.current ? 'on' : '' }, el('i', { style: { background: HEX[s] } }), name(v.seats[s])))),
     el('div', { class: 'c4p-board' }, boardNode({ board: v.board, last: v.last, line: v.line, full: v.full, fresh, onCol: mine ? (c) => { sfx.flip(); ctx.act({ type: 'drop', col: c }).catch(() => {}); } : null })),
     el('div', {}, el('div', { class: 'c4p-status' }, status), el('div', { class: 'c4p-sub' }, sub)), ...extras);

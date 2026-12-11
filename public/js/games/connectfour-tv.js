@@ -1,5 +1,5 @@
 // Connect Four — TV.
-import { el, put, helpBox, statRow } from '../net.js';
+import { el, put, paintSides, helpBox, statRow } from '../net.js';
 import { CSS, HEX, NAME, boardNode, arrows } from './connectfour-common.js';
 
 const css = CSS + `
@@ -21,6 +21,7 @@ let hot = 3;
 export function render(root, v, ctx) {
   ensureCss();
   const P = ctx.players;
+  paintSides('c4-side', v.seats, P);
   const name = id => P.get(id)?.name || '?';
   const fresh = v.last && ctx.prev && ctx.prev.last?.seq !== v.last.seq;
   if (fresh) { ctx.sfx.flip(); setTimeout(() => ctx.sfx.tick(), 260 + v.last.row * 60); if (v.finished && v.winner) setTimeout(() => ctx.sfx.chime(), 600); }
@@ -31,7 +32,7 @@ export function render(root, v, ctx) {
   const card = (side) => {
     const id = v.seats[side];
     return el('div', { class: `c4t-p${id === v.current ? ' on' : ''}` }, el('span', { class: 'disc', style: { background: HEX[side] } }),
-      el('div', {}, el('div', { class: 'nm' }, name(id)), el('div', { class: 'sub' }, `${NAME[side]}${P.get(id)?.kind === 'cpu' ? ' · computer' : P.get(id)?.kind === 'local' ? ' · on this screen' : ''}`)));
+      el('div', {}, el('div', { class: 'nm' }, name(id)), el('div', { class: 'sub' }, `${side === 'r' ? 'Goes first' : 'Goes second'}${P.get(id)?.kind === 'cpu' ? ' · computer' : P.get(id)?.kind === 'local' ? ' · on this screen' : ''}`)));
   };
   let status, sub = '';
   if (v.finished) { status = v.winner ? `${name(v.winner)} wins!` : 'Draw!'; sub = v.winner ? 'Four in a row' : 'The board is full'; }

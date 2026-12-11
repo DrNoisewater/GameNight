@@ -140,7 +140,7 @@ function qrSvg(text) {
 }
 
 // ---- HTTP helpers --------------------------------------------------------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
 
 function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -155,11 +155,22 @@ function readBody(req) {
 }
 function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/play' || pathname === '/tv') pathname += '.html'; // the short address shown on the TV
   const file = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    const type = MIME[path.extname(file)] || 'application/octet-stream';
+    // TV media players ask for byte ranges (used by the keep-awake video).
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (m) {
+      const start = m[1] ? Number(m[1]) : Math.max(0, data.length - Number(m[2]));
+      const end = m[1] && m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
+      if (start >= data.length || start > end) { res.writeHead(416, { 'Content-Range': `bytes */${data.length}` }); return res.end(); }
+      res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${data.length}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': 'no-cache' });
+      return res.end(data.subarray(start, end + 1));
+    }
+    res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' });
     res.end(data);
   });
 }
@@ -172,7 +183,7 @@ function cleanName(s, fallback) {
 // ---- Actions -------------------------------------------------------------
 function addPlayer(room, { name, kind, input, color, host }) {
   if (room.players.length >= 8) throw new Error('The table is full (8 players).');
-  if (room.game) throw new Error('A game is in progress. Join when it ends.');
+  if (room.game) throw new Error('A game is in progress. Join when it ends — or, if you were already playing, join with exactly the same name to get your seat back.');
   const used = new Set(room.players.map(p => p.color));
   const p = {
     id: crypto.randomUUID(),
@@ -321,6 +332,14 @@ const server = http.createServer(async (req, res) => {
         return json(res, 410, { error: 'Your seat was cleared — join again.' });
       }
       if (body.kind === 'local' && body.tvToken !== room.tvToken) return json(res, 403, { error: 'Only the TV can add local seats.' });
+      // Lost your seat (new browser, private tab, cleared storage)? Joining with the same name takes it back,
+      // as long as that phone isn't connected right now. This also gets the game master back in mid-game.
+      const wanted = String(body.name || '').trim().toLowerCase();
+      const back = body.kind !== 'local' && wanted && room.players.find(p => p.kind === 'phone' && p.name.toLowerCase() === wanted && !isConnected(p));
+      if (back) {
+        const h = hostOf(room);
+        return json(res, 200, { pid: back.id, back: true, host: h === back.id, hostName: h ? room.players.find(x => x.id === h).name : null });
+      }
       const p = addPlayer(room, body);
       broadcast(room);
       const h = hostOf(room);

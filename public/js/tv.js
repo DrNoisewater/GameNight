@@ -225,6 +225,13 @@ function renderOverlay() {
   } else if (room.game && paused) {
     overlay = el('div', { class: 'overlay' }, el('div', { class: 'card' },
       el('h2', {}, 'Paused'),
+      joinInfo ? el('div', { style: { display: 'flex', alignItems: 'center', gap: '20px', margin: '6px 0 18px', textAlign: 'left' } },
+        el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to rejoin', style: { width: '170px', height: '170px', background: '#fff', borderRadius: '12px', padding: '6px' } }),
+        el('div', { style: { fontSize: '17px', lineHeight: 1.45, color: 'var(--ink-soft)' } },
+          el('b', { style: { color: 'var(--ink)' } }, 'Lost your phone screen?'), el('br'),
+          'Scan this, or open ', el('b', {}, `${joinInfo.host}/play`), el('br'),
+          'and join with the same name to get your seat back.', el('br'),
+          'Table code ', el('b', { style: { fontSize: '22px', letterSpacing: '2px', color: 'var(--ink)' } }, room.code))) : null,
       el('div', { class: 'row-btns' },
         el('button', { class: 'btn', 'data-nav': 'resume', onclick: () => { paused = false; render(); } }, 'Keep playing'),
         el('button', { class: 'btn ghost', 'data-nav': 'end', onclick: () => { paused = false; act({ type: 'lobby' }).catch(() => {}); } }, 'End game'))));
@@ -330,7 +337,42 @@ addEventListener('gamepadconnected', () => toast('Controller connected — press
 // Let game renderers move focus (e.g. after a selection) and re-render.
 window.gnTv = { focus(key) { focusKey = key; applyFocus(); }, rerender: () => { prevView = view; render(); }, get focusKey() { return focusKey; } };
 
+// ---- Keep the TV awake ----------------------------------------------------------
+// Smart TVs start their screensaver after a few minutes without remote presses, even mid-game.
+function keepTvAwake() {
+  // 1) Screen Wake Lock, where the browser has it (newer TVs and browsers).
+  const lock = () => { try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {} };
+  lock();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lock(); });
+  // 2) LG webOS (inside the Game Night TV app): answer the TV's "may I start the screensaver?" requests with no.
+  try {
+    if (window.PalmServiceBridge) {
+      const sub = new window.PalmServiceBridge();
+      sub.onservicecallback = (msg) => {
+        try {
+          const m = JSON.parse(msg);
+          if (m.timestamp) new window.PalmServiceBridge().call('luna://com.webos.service.tvpower/power/responseScreenSaverRequest', JSON.stringify({ clientName: 'gamenight', ack: false, timestamp: m.timestamp }));
+        } catch {}
+      };
+      sub.call('luna://com.webos.service.tvpower/power/registerScreenSaverRequest', JSON.stringify({ subscribe: true, clientName: 'gamenight' }));
+      window.gnSaverSub = sub; // keep the subscription alive
+    }
+  } catch {}
+  // 3) Everywhere: a tiny silent looping video. TVs don't start the screensaver while media is playing.
+  const v = document.createElement('video');
+  v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  v.src = '/media/keepawake.mp4';
+  Object.assign(v.style, { position: 'fixed', right: '0', bottom: '0', width: '2px', height: '2px', opacity: '0.01', pointerEvents: 'none' });
+  document.body.append(v);
+  const play = () => v.play().catch(() => {});
+  play();
+  document.addEventListener('pointerdown', play, { once: true });
+  document.addEventListener('keydown', play, { once: true });
+  setInterval(() => { if (v.paused) play(); }, 30000);
+}
+
 // ---- Boot -------------------------------------------------------------------
+keepTvAwake();
 document.addEventListener('pointerdown', unlockAudio, { once: true });
 openSession().then(() => { start(); pollPads(); }).catch(e => {
   document.body.append(el('div', { style: { position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', fontSize: '24px' } }, 'Could not reach the Game Night server. ' + e.message));

@@ -1,5 +1,5 @@
 // Chess / Checkers — TV board. Local seats (keyboard, mouse, controller) can play right on the TV.
-import { el, put, helpBox, statRow } from '../net.js';
+import { el, put, paintSides, helpBox, statRow } from '../net.js';
 import { CSS, boardNode, chessPiece, checker, targetsFor, movable, PIECE_NAME } from './board-common.js';
 
 const css = CSS + `
@@ -43,6 +43,7 @@ export function make(kind) {
   function render(root, v, ctx) {
     ensureCss();
     const P = ctx.players;
+    if (kind === 'checkers') paintSides('ck-side', v.seats, P);
     const name = id => P.get(id)?.name || '?';
     const lm = v.lastMove;
     const fresh = lm && ctx.prev && ctx.prev.lastMove?.seq !== lm.seq;
@@ -99,7 +100,7 @@ export function make(kind) {
       else if (kind === 'chess' && v.check != null) sub = 'Check!';
       else if (kind === 'checkers' && v.moves.some(m => m.caps.length)) sub = 'A capture is available — it must be taken';
       else if (local) sub = ctx.seats[v.current]?.input === 'gamepad' ? 'D-pad to move · A to pick a piece and a square' : 'Click a piece, then a square · or arrows + Enter';
-      else sub = `${sideName[sides.find(s => v.seats[s] === v.current)]} to play`;
+      else sub = kind === 'chess' ? `${sideName[sides.find(s => v.seats[s] === v.current)]} to play` : `${name(v.current)} to play`;
     }
 
     const capRow = (side) => {
@@ -112,7 +113,7 @@ export function make(kind) {
       const icon = kind === 'chess' ? chessPiece(side === 'w' ? 'K' : 'k') : checker(side);
       return el('div', { class: `bgt-p${id === v.current ? ' on' : ''}` },
         el('span', { class: 'side' }, icon),
-        el('div', {}, el('div', { class: 'nm' }, name(id)), el('div', { class: 'sub' }, `${sideName[side]}${P.get(id)?.kind === 'cpu' ? ' · computer' : P.get(id)?.kind === 'local' ? ' · on this screen' : ''}`)),
+        el('div', {}, el('div', { class: 'nm' }, name(id)), el('div', { class: 'sub' }, `${kind === 'chess' ? sideName[side] : side === 'r' ? 'Moves first' : 'Moves second'}${P.get(id)?.kind === 'cpu' ? ' · computer' : P.get(id)?.kind === 'local' ? ' · on this screen' : ''}`)),
         capRow(side));
     };
 
@@ -129,7 +130,7 @@ export function make(kind) {
         early ? helpBox(ctx.help) : null];
     } else {
       const kings = (c) => v.board.filter(p => p === c).length;
-      info = [statRow([[v.counts.r, 'Red pieces'], [v.counts.b, 'Black pieces'], [kings('R') + kings('B'), 'Kings']]),
+      info = [statRow([[v.counts.r, `${name(v.seats.r)}'s pieces`], [v.counts.b, `${name(v.seats.b)}'s pieces`], [kings('R') + kings('B'), 'Kings']]),
         v.quiet >= 40 ? el('div', { class: 'ibox', style: { flex: 'none', color: 'var(--gold)', fontWeight: 600 } }, `${Math.max(0, 80 - v.quiet) / 2 | 0} moves each without a capture until a draw`) : null,
         helpBox(ctx.help)];
     }
