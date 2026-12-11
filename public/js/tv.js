@@ -97,7 +97,7 @@ function render() {
 }
 
 function deviceLabel(p) {
-  if (p.kind === 'phone') return p.connected ? 'Phone' : 'Phone · disconnected';
+  if (p.kind === 'phone') return `${p.host ? '★ Game master · ' : ''}${p.connected ? 'Phone' : 'Phone · disconnected'}`;
   return p.input === 'gamepad' ? 'Controller on this screen' : 'Keyboard & mouse on this screen';
 }
 function deviceIcon(p) {

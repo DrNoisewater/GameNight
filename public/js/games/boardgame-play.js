@@ -90,8 +90,8 @@ export function make(kind) {
       el('div', { class: 'bgp-promo' }, ['q', 'r', 'b', 'n'].map(p => el('button', { 'aria-label': PIECE_NAME[p], onclick: () => { const { from, to } = S.promo; S.promo = null; ctx.act({ type: 'move', from, to, promo: p }).catch(() => {}); } },
         chessPiece(mySide === 'w' ? p.toUpperCase() : p))))));
     if (v.finished) {
-      extras.push(el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: kind, seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
-        el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+      extras.push(el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: kind, seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
+        el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     } else if (mySide) {
       extras.push(el('button', { class: 'btn ghost wide', onclick: () => {
         if (!S.resignArmed) { S.resignArmed = true; redraw(); setTimeout(() => { S.resignArmed = false; redraw(); }, 3000); return; }

@@ -32,6 +32,7 @@ function act(action) {
 // ---- Screens --------------------------------------------------------------
 function joinScreen(error) {
   const nameIn = el('input', { type: 'text', id: 'name', maxlength: '16', autocomplete: 'nickname', placeholder: 'Your name', value: localStorage.getItem('gn.name') || '' });
+  const gmIn = el('input', { type: 'checkbox', id: 'gm', style: { width: '22px', height: '22px', margin: 0, accentColor: 'var(--gold)' } });
   const codeIn = el('input', { type: 'text', id: 'code', class: 'code-in', maxlength: '4', autocapitalize: 'characters', placeholder: 'CODE', value: code });
   const go = async (e) => {
     e?.preventDefault();
@@ -42,7 +43,8 @@ function joinScreen(error) {
     if (code.length !== 4) return codeIn.focus();
     localStorage.setItem('gn.name', name);
     try {
-      const r = await post(`/api/rooms/${code}/join`, { name, kind: 'phone' });
+      const r = await post(`/api/rooms/${code}/join`, { name, kind: 'phone', host: gmIn.checked });
+      if (gmIn.checked && !r.host && r.hostName) toast(`${r.hostName} is already the game master.`, 4000);
       pid = r.pid; localStorage.setItem(pidKey(), pid); localStorage.setItem('gn.lastRoom', code);
       history.replaceState(null, '', `?room=${code}`);
       begin();
@@ -55,6 +57,8 @@ function joinScreen(error) {
     el('form', { onsubmit: go, style: { display: 'flex', flexDirection: 'column', gap: '14px' } },
       el('div', {}, el('label', { for: 'name' }, 'Name'), nameIn),
       el('div', {}, el('label', { for: 'code' }, 'Table code (on the TV)'), codeIn),
+      el('label', { for: 'gm', style: { display: 'flex', alignItems: 'center', gap: '12px', fontSize: '16px', textTransform: 'none', letterSpacing: 0, cursor: 'pointer' } },
+        gmIn, el('span', {}, el('b', {}, "I'm the game master"), el('br'), el('span', { class: 'muted', style: { fontSize: '13px' } }, 'Picks the games. Everyone else just plays.'))),
       el('button', { class: 'btn wide', type: 'submit' }, 'Join')));
   (nameIn.value ? codeIn.value ? null : codeIn : nameIn)?.focus();
 }
@@ -62,9 +66,17 @@ function joinScreen(error) {
 function lobbyScreen() {
   const me = room.players.find(p => p.id === pid);
   const taken = new Set(room.players.filter(p => p.id !== pid).map(p => p.color));
+  const hostP = room.players.find(p => p.id === room.hostId);
+  const amHost = !!hostP && hostP.id === pid;
+  const canPick = !hostP || amHost;
+  const intro = amHost ? "You're the game master. Pick a game here or on the TV."
+    : hostP ? `${hostP.name} is the game master and picks the game. Sit tight!`
+    : 'Pick a game here or on the TV. Everyone plays from their own screen.';
+  const small = { fontSize: '12px', padding: '6px 10px', minHeight: 0, borderRadius: '999px' };
   app.replaceChildren(
     el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, `Table ${room.code}`), el('span', { class: 'muted', style: { fontSize: '14px' } }, `${room.players.length} at the table`)),
-    el('div', {}, el('h1', {}, `You're in, ${me?.name || ''}`), el('div', { class: 'sub' }, 'Pick a game here or on the TV. Everyone plays from their own screen.')),
+    el('div', {}, el('h1', {}, `You're in, ${me?.name || ''}`), el('div', { class: 'sub' }, intro)),
+    ...(!hostP && me?.kind === 'phone' ? [el('button', { class: 'btn ghost wide', onclick: () => act({ type: 'host' }).catch(() => {}) }, 'Become the game master')] : []),
     el('div', { class: 'panel' }, el('label', {}, 'Your colour'),
       el('div', { class: 'colors' }, COLORS.map(c => el('button', {
         class: `color${me?.color === c ? ' on' : ''}`, style: { background: c }, disabled: taken.has(c), 'aria-label': `Colour ${c}`,
@@ -72,10 +84,14 @@ function lobbyScreen() {
     el('div', { class: 'panel' }, el('label', {}, 'Players'),
       el('div', { class: 'plist' }, room.players.map(p => el('div', { class: 'prow' },
         el('span', { class: 'swatch', style: { background: p.color } }), el('span', {}, p.name),
-        el('span', { class: 'you' }, p.id === pid ? 'YOU' : p.kind === 'local' ? 'ON TV' : ''))))),
-    el('div', { class: 'glabel' }, 'Pick a game'),
+        p.host ? el('span', { class: 'you', style: { color: 'var(--gold)' } }, '★ GAME MASTER') : null,
+        el('span', { class: 'you' }, p.id === pid ? 'YOU' : p.kind === 'local' ? 'ON TV' : ''),
+        amHost && p.id !== pid ? el('span', { style: { display: 'inline-flex', gap: '6px', marginLeft: '6px' } },
+          p.kind === 'phone' ? el('button', { class: 'btn ghost', style: small, onclick: () => { if (confirm(`Make ${p.name} the game master?`)) act({ type: 'host', target: p.id }).catch(() => {}); } }, 'Make GM') : null,
+          el('button', { class: 'btn ghost', style: small, 'aria-label': `Remove ${p.name}`, onclick: () => { if (confirm(`Remove ${p.name} from the table?`)) act({ type: 'remove', target: p.id }).catch(() => {}); } }, '×')) : null)))),
+    el('div', { class: 'glabel' }, canPick ? 'Pick a game' : 'Games'),
     el('div', { class: 'glist' },
-      room.games.map(g => el('button', { class: 'gbtn', onclick: () => openSheet(g) },
+      room.games.map(g => el('button', { class: 'gbtn', disabled: !canPick, style: canPick ? null : { opacity: '.55' }, onclick: () => openSheet(g) },
         el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }), g.name,
         el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`)))),
     el('button', { class: 'link', onclick: leave }, 'Leave table'),
@@ -111,6 +127,11 @@ function render() {
     const r = RENDERERS[view.game];
     r.render(app, view, { room, pid, act, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
     addHelpButton();
+    // Only the game master (or anyone, if there isn't one) gets "Play again" / "Back to games".
+    if (room.hostId && room.hostId !== pid) {
+      const hs = app.querySelectorAll('[data-host]');
+      if (hs.length) { hs[0].replaceWith(el('div', { class: 'sub', style: { textAlign: 'center' } }, 'Waiting for the game master to pick what’s next…')); hs.forEach(n => n.remove()); }
+    }
     document.body.classList.toggle('my-turn', view.current === pid && !view.finished);
   } else { closeHelp(); document.body.classList.remove('my-turn'); lobbyScreen(); }
 }

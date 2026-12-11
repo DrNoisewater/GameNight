@@ -110,8 +110,9 @@ When the output shows `"installed"`, press **Ctrl+C**, then type `exit`.
 ## Part 3: Playing
 1. Open **Game Night** on the TV.
 2. Everyone joins the home Wi-Fi, opens their phone's **camera**, and points it at the QR code on the TV. Tapping the link opens the game in the phone's browser. No app is needed, and iPhones and Android phones both work.
-3. Pick a game on the TV with the remote (arrows + OK; the Magic Remote pointer works too), or from any phone.
-4. **Remote:** **Back** pauses a game or closes a menu. **Home** leaves the app; the game keeps going on the server.
+3. **Game master:** whoever runs the night ticks **"I'm the game master"** when joining. From then on only they (and the TV remote) can pick, restart or end games; everyone else just plays. The game master can hand the role to someone else (**Make GM**) or remove a player (**×**) from the phone lobby. If nobody ticks it, anyone can pick, and the lobby shows a **Become the game master** button.
+4. Pick a game on the TV with the remote (arrows + OK; the Magic Remote pointer works too), or from any phone.
+5. **Remote:** **Back** pauses a game or closes a menu. **Home** leaves the app; the game keeps going on the server.
 
 ## Other TVs in the house
 - **Samsung QN65Q60T (2020):** no app needed. Open its **Internet** browser, go to `http://SERVER:PORT/tv.html`, and bookmark it. It should work the same way as the LG, but it hasn't been tried yet.

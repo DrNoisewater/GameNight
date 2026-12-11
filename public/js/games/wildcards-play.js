@@ -59,8 +59,8 @@ export function render(app, v, ctx) {
       el('div', {}, el('h1', {}, won ? 'You won!' : `${name(v.winner)} won`), el('div', { class: 'sub' }, won ? 'Every card played.' : `You had ${v.counts[me]} card${v.counts[me] === 1 ? '' : 's'} left.`)),
       el('div', { class: 'panel' }, v.results.map((r, i) => el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1),
         el('span', { class: 'swatch', style: { background: P.get(r.id)?.color } }), el('span', {}, name(r.id)), el('b', { style: { marginLeft: 'auto' } }, r.label)))),
-      el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'wildcards', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
-      el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+      el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'wildcards', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
+      el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;
   }
 
