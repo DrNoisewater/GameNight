@@ -21,6 +21,8 @@ const S = { sel: null, key: null };
 export function render(root, v, ctx) {
   ensureCss();
   const P = ctx.players;
+  // Human players' marbles use their lobby colour; computer players keep the board's colours.
+  v = { ...v, colors: Object.fromEntries(Object.entries(v.colors).map(([id, c]) => [id, P.get(id)?.kind !== 'cpu' && P.get(id)?.color || c])) };
   const name = id => P.get(id)?.name || '?';
   const fresh = v.last && ctx.prev && ctx.prev.last?.seq !== v.last.seq;
   if (S.key !== v.order.join()) { S.key = v.order.join(); S.sel = null; }

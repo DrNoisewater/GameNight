@@ -1,6 +1,7 @@
 import { el } from '../net.js';
 
-export const HEX = { r: '#d9573b', y: '#e6b85c' };
+// Discs take each player's lobby colour (see paintSides); these are the fallbacks.
+export const HEX = { r: 'var(--c4-side-r, #d9573b)', y: 'var(--c4-side-y, #e6b85c)' };
 export const NAME = { r: 'Red', y: 'Gold' };
 export const CSS = `
 .c4-wrap { position: relative; }
@@ -12,7 +13,7 @@ button.c4-col:hover, .c4-col.hot { background: rgba(255,255,255,.08); }
 .c4-hole { width: 82%; height: 82%; border-radius: 50%; background: var(--felt-dark); box-shadow: inset 0 4px 8px rgba(0,0,0,.45); position: relative; overflow: visible; }
 .c4-disc { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 -5px 0 rgba(0,0,0,.2), inset 0 3px 0 rgba(255,255,255,.25); }
 .c4-disc::after { content: ''; position: absolute; inset: 22%; border-radius: 50%; border: 3px solid rgba(255,255,255,.18); }
-.c4-disc.r { background: #d9573b; } .c4-disc.y { background: #e6b85c; }
+.c4-disc.r { background: var(--c4-side-r, #d9573b); } .c4-disc.y { background: var(--c4-side-y, #e6b85c); }
 .c4-disc.drop { animation: c4drop var(--c4-t, .5s) cubic-bezier(.45,0,.75,1.15) both; }
 @keyframes c4drop { from { transform: translateY(var(--c4-from)); } 80% { transform: translateY(0); } 90% { transform: translateY(-8%); } to { transform: translateY(0); } }
 .c4-disc.win { animation: c4win .8s ease-in-out infinite alternate; }

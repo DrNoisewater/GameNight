@@ -1,5 +1,5 @@
 // Chess / Checkers — phone controller.
-import { el, put, sfx } from '../net.js';
+import { el, put, paintSides, sfx } from '../net.js';
 import { CSS, boardNode, chessPiece, checker, targetsFor, movable, PIECE_NAME } from './board-common.js';
 
 const css = CSS + `
@@ -29,6 +29,7 @@ export function make(kind) {
     ensureCss();
     last = { app, v, ctx };
     const P = ctx.players;
+    if (kind === 'checkers') paintSides('ck-side', v.seats, P);
     const name = id => P.get(id)?.name || '?';
     const me = ctx.pid;
     const mySide = sides.find(s => v.seats[s] === me);
@@ -39,7 +40,7 @@ export function make(kind) {
       S.seen = lm.seq; S.sel = null; S.promo = null;
     }
     const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, kind === 'chess' ? 'Chess' : 'Checkers'),
-      el('span', { class: 'muted', style: { fontSize: '13px' } }, mySide ? `You play ${sideName[mySide]}` : 'Watching'));
+      el('span', { class: 'muted', style: { fontSize: '13px' } }, mySide ? (kind === 'chess' ? `You play ${sideName[mySide]}` : 'Your pieces are your colour') : 'Watching'));
 
     const mine = v.current === me;
     const mov = mine ? movable(kind, v.moves) : new Set();

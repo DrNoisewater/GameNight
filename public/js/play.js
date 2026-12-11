@@ -44,7 +44,8 @@ function joinScreen(error) {
     localStorage.setItem('gn.name', name);
     try {
       const r = await post(`/api/rooms/${code}/join`, { name, kind: 'phone', host: gmIn.checked });
-      if (gmIn.checked && !r.host && r.hostName) toast(`${r.hostName} is already the game master.`, 4000);
+      if (r.back) toast(r.host ? 'Welcome back, game master!' : 'Welcome back — you have your seat again.', 3500);
+      else if (gmIn.checked && !r.host && r.hostName) toast(`${r.hostName} is already the game master.`, 4000);
       pid = r.pid; localStorage.setItem(pidKey(), pid); localStorage.setItem('gn.lastRoom', code);
       history.replaceState(null, '', `?room=${code}`);
       begin();
@@ -117,6 +118,7 @@ function sheetNode() {
 }
 
 async function leave() {
+  if (!confirm(room?.hostId === pid ? 'Leave the table? You are the game master, so someone else will need to take over.' : 'Leave the table?')) return;
   try { await act({ type: 'remove' }); } catch {}
   localStorage.removeItem(pidKey()); pid = null; stream?.close(); joinScreen();
 }
@@ -178,6 +180,20 @@ function begin() {
     } else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => { document.getElementById('conn').hidden = ok; });
   keepAwake();
+  guardBack();
+}
+
+// A stray swipe or Back press shouldn't drop you off the table: stay on the page and say how to leave.
+let guarded = false;
+function guardBack() {
+  if (guarded) return;
+  guarded = true;
+  history.pushState({ gn: 1 }, '');
+  addEventListener('popstate', () => {
+    if (!pid) return;
+    history.pushState({ gn: 1 }, '');
+    toast('You’re still at the table. To leave, use “Leave table” in the lobby.');
+  });
 }
 
 addEventListener('keydown', (e) => {

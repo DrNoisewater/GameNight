@@ -201,6 +201,14 @@ export function setupPanel(game, players, { navPrefix = 'su', compact = false, h
 }
 
 // replaceChildren that skips null/false entries (so conditionals can be inlined).
+// Paint game pieces in each player's own colour: sets page-wide CSS variables such as --c4-side-r.
+export function paintSides(prefix, seats, players) {
+  const root = document.documentElement.style;
+  for (const [side, id] of Object.entries(seats || {})) {
+    const c = players.get(id)?.color;
+    if (c) root.setProperty(`--${prefix}-${side}`, c); else root.removeProperty(`--${prefix}-${side}`);
+  }
+}
 export function put(node, ...kids) { node.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); }
 
 // Sidebar helpers shared by TV renderers.
