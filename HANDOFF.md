@@ -57,6 +57,22 @@ There are 13 working games. Each one has been played end to end in a headless br
   - Tested with a real Chromium 68 build (from the Chromium snapshot bucket, revision 561732) driven over CDP: the lobby and all 13 games render, and Spin & Solve plays. Not yet tried on the real TV.
   - New CSS in game renderers is fine as long as it sticks to features the shim handles. Avoid `:is()`/`:where()`/`:has()`, individual `translate:`/`rotate:` properties and container queries, or add them to the shim.
 
+## Notes batch of 2026-12-11 (from the user's game-night notes)
+
+Status of each item. Done in the first batch unless marked "queued".
+- Shared: the game list is sent once per connection (`{type:'games'}`), not with every update. The TV gets its update first, update streams have Nagle off, and the TV draws bursts of updates once per frame. That was for "slight lag on the TV".
+- Lobby: games are grouped by kind. `GROUPS` and `DEFAULT_CATEGORY` live in server.js, and a game can set `category` itself. Sections show on both the TV and phones, and the TV list scrolls to follow focus.
+- iPhone sound: `unlockAudio` in net.js now runs on every tap until audio is running. It plays a silent sample and sets `navigator.audioSession.type = 'playback'`, so the silent switch doesn't mute it.
+- Fixes, one helper per game: Yacht (names cut off, clearer list of what's left, dice randomness test), Sea Battle (new fleet placement, TV clipping, cell borders, clearer hit/sink on phone), Wild Cards (card redesign, colour picker keeps the hand visible, direction arrows above the cards), Quiz Board (buzz and answer kept apart, clearer states, slower pace).
+- New in batch 1: Word Hunt "Race" scoring (the first to find a word scores; TV columns by word length), Sudoku Race (the TV shows colours, never digits), Pawn Rush (card-driven race home), Life Path (life-journey board), Deal Night (an original property-set card game. The user's own code was never supplied, so this one was built new).
+- Queued, roughly in this order. Each needs an original name and look (no trademarked names):
+  - Board: Trouble-style pop-dice race, Candy-style colour-card race, snakes-and-ladders style, Mancala, a property-trading board game, a deduction mystery game (Clue-style), a world-conquest game (Risk-style).
+  - Cards: Blackjack, Gin Rummy, Solitaire (solo, or a race), Euchre, a phase-based rummy game (Phase 10-style), BS / Cheat, a memory match game.
+  - Words & party: Hangman, 20 Questions, Guess-the-face (Guess Who-style), a stacking word board (Upwords-style).
+  - Dice & tiles: Dominoes, Mahjong, a fruit-picking spinner game for kids (Hi Ho! Cherry-O style).
+  - Action & skill (3D, three.js would need vendoring for offline use): pool, air hockey, cup pong, darts, a "do the action" reflex game (Bop It-style), tower-pull stacking (Jenga-style), hungry hippos-style marble grab, ice-tapping (Don't Break the Ice-style), a Don't Wake Daddy-style game, a Gooey Louie-style game, a Mouse Trap-style game.
+  - After that: a full visual consistency pass over every game, using the screenshots the user sent, and measuring phone-to-TV delay on the real LG TV.
+
 ## Not done yet
 
 - **Deal Night:** the user's Monopoly Deal clone is to be integrated. The user will provide the code. `dealnight` is already in `GAME_ORDER` and has an icon in `tv.js`.
