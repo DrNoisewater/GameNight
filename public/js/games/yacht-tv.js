@@ -18,7 +18,7 @@ const css = `
 .y-actions .btn { font-size: 22px; padding: 16px 34px; }
 .y-players { display: grid; gap: 12px; }
 .y-player { background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; min-width: 0; }
-.y-player .nm { font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.y-player .nm { font-weight: 700; font-size: 18px; line-height: 1.1; word-break: break-all; }
 .y-player .dv { font-size: 13px; color: var(--mint); }
 .y-player .sc { margin-left: auto; font-family: var(--serif); font-size: 28px; font-weight: 700; }
 .y-player.active { background: var(--cream); color: var(--ink); border-color: var(--gold); }
@@ -26,8 +26,10 @@ const css = `
 .y-card { flex-shrink: 0; background: var(--panel); color: var(--cream); border-radius: 18px; padding: 16px 18px; box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(8px); display: flex; flex-direction: column; gap: 6px; }
 .y-card h3 { font-family: var(--serif); font-size: 24px; margin: 0 0 2px; }
 .yt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 18px; table-layout: fixed; }
-.yt th, .yt td { padding: 0 6px; height: 38px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.yt thead th { font-size: 14px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,.25); height: 36px; }
+.yt th, .yt td { padding: 0 3px; height: 38px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yt thead th { font-size: 13px; line-height: 1.1; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,.25); height: 50px; white-space: normal; word-break: break-all; text-overflow: clip; vertical-align: bottom; padding-bottom: 4px; }
+.yt thead th .hn { display: inline-block; max-width: 100%; border-bottom: 3px solid var(--sw, #999); padding-bottom: 1px; }
+.yt .best { color: var(--gold); font-weight: 700; opacity: 1; }
 .yt tbody th { text-align: left; font-weight: 500; }
 .yt tr.sub th, .yt tr.sub td { font-size: 14px; color: var(--mint); height: 30px; }
 .yt tr.split th, .yt tr.split td { border-bottom: 1px solid rgba(255,255,255,.25); }
@@ -112,19 +114,20 @@ export function render(root, v, ctx) {
     }));
 
   // Scorecard
-  const colW = n > 6 ? 58 : n > 4 ? 66 : 76;
-  const cardW = Math.max(460, 186 + colW * n + 36);
-  const head = el('tr', {}, el('th', { scope: 'col', style: { width: '150px', textAlign: 'left' } }, ''),
-    v.order.map(id => { const p = P.get(id); return el('th', { scope: 'col', class: id === v.current ? 'cur' : null, style: { color: 'var(--cream)' } },
-      el('span', { class: 'swatch', style: { background: p?.color, width: '10px', height: '10px', marginRight: '5px', verticalAlign: '1px' } }), (p?.name || '?').slice(0, n > 4 ? 5 : 8)); }));
+  const colW = n > 6 ? 66 : n > 4 ? 72 : 90;
+  const cardW = Math.max(460, 132 + colW * n + 36);
+  const head = el('tr', {}, el('th', { scope: 'col', style: { width: '132px', textAlign: 'left' } }, ''),
+    v.order.map(id => { const p = P.get(id); const nm = p?.name || '?'; return el('th', { scope: 'col', class: id === v.current ? 'cur' : null, title: nm, style: { color: 'var(--cream)' } },
+      el('span', { class: 'hn', style: { '--sw': p?.color || '#999' } }, nm)); }));
 
+  const bestPts = Math.max(0, ...Object.values(v.potentials));
   const cell = (id, cat) => {
     const val = v.cards[id][cat.id], isCur = id === v.current;
     if (val != null) return el('td', { class: `${isCur ? 'cur' : ''} ${val === 0 ? 'zero' : ''}` }, val);
     if (isCur && v.rolled && cat.id in v.potentials) {
       const p = v.potentials[cat.id];
-      if (local) return el('td', { class: 'cur' }, el('button', { class: `pick${p === 0 ? ' z' : ''}`, 'data-nav': `cat:${cat.id}`, 'aria-label': `Score ${p} in ${cat.name}`, onclick: () => ctx.act({ type: 'score', cat: cat.id }) }, p));
-      return el('td', { class: 'cur ghost' }, p);
+      if (local) return el('td', { class: 'cur' }, el('button', { class: `pick${p === 0 ? ' z' : ''}${p > 0 && p === bestPts ? ' best' : ''}`, 'data-nav': `cat:${cat.id}`, 'aria-label': `Score ${p} in ${cat.name}`, onclick: () => ctx.act({ type: 'score', cat: cat.id }) }, p));
+      return el('td', { class: `cur ghost${p > 0 && p === bestPts ? ' best' : ''}` }, p);
     }
     return el('td', { class: isCur ? 'cur' : null }, '');
   };
@@ -138,7 +141,7 @@ export function render(root, v, ctx) {
     v.order.map(id => el('td', { class: id === v.current ? 'cur' : null }, v.scores[id].yachtBonus ? `+${v.scores[id].yachtBonus}` : ''))));
 
   const card = el('div', { class: 'y-card', style: { width: `${cardW}px` } },
-    el('h3', {}, 'Scorecard'),
+    el('h3', {}, 'Scorecard', v.current && !v.finished ? el('span', { class: 'muted', style: { fontSize: '16px', marginLeft: '12px', fontFamily: 'inherit', fontWeight: 400 } }, `${cur?.name || ''}: ${v.cats.filter(c => v.cards[v.current][c.id] == null).length} boxes left`) : null),
     el('table', { class: 'yt' }, el('thead', {}, head), el('tbody', {}, rows),
       el('tfoot', {}, el('tr', {}, el('th', { scope: 'row', style: { textAlign: 'left' } }, 'Total'),
         v.order.map(id => el('td', { class: id === v.current ? 'cur' : null }, v.scores[id].total))))),

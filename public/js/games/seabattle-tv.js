@@ -3,12 +3,12 @@ import { el, put } from '../net.js';
 import { CSS, board, fleetStatus, coord } from './seabattle-common.js';
 
 const css = CSS + `
-.sbt { display: flex; flex-direction: column; gap: 18px; height: 100%; }
+.sbt { display: flex; flex-direction: column; gap: 12px; height: 100%; padding-bottom: 12px; box-sizing: border-box; }
 .sbt-top { display: flex; align-items: baseline; gap: 14px; }
 .sbt-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
-.sbt-banner { font-family: var(--serif); font-size: 34px; font-weight: 700; text-align: center; min-height: 44px; }
+.sbt-banner { font-family: var(--serif); font-size: 34px; font-weight: 700; text-align: center; min-height: 44px; line-height: 44px; }
 .sbt-seas { display: flex; gap: 40px; justify-content: center; flex: 1; }
-.sbt-sea { width: 560px; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 24px; background: rgba(0,0,0,.16); border: 3px solid transparent; transition: border-color .3s; --sb-lfs: 16px; --sb-pip: 14px; --sb-ffs: 15px; }
+.sbt-sea { width: 540px; align-self: flex-start; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 24px; background: rgba(0,0,0,.16); border: 3px solid transparent; transition: border-color .3s; --sb-lfs: 16px; --sb-pip: 14px; --sb-ffs: 15px; }
 .sbt-sea.aim { border-color: var(--gold); background: rgba(0,0,0,.24); }
 .sbt-sea .hd { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; }
 .sbt-sea .hd small { margin-left: auto; font-size: 15px; color: var(--mint); font-weight: 500; }

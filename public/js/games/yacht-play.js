@@ -15,6 +15,16 @@ const css = `
 .yp-cat.used b { font-size: 17px; }
 .yp-cat.zero b { color: #c9a29a; }
 .yp-cat.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
+.yp-cat.open { border-color: rgba(246,238,220,.45); }
+.yp-cat.best { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.yp-cat.best b::before { content: '\\2605 '; color: var(--gold); font-size: 14px; }
+.yp-cat.on b::before { color: #8a5a00; }
+.yp-cat.poor b { color: #c9a29a; }
+.yp-cat.used span { text-decoration: line-through; text-decoration-color: rgba(159,179,167,.5); }
+.yp-cat small { display: block; font-size: 11px; font-weight: 400; opacity: .7; }
+.yp-left { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--mint); padding: 0 4px; }
+.yp-left b { color: var(--gold); font-size: 16px; }
+.yp-score { min-height: 56px; font-size: 18px; margin-bottom: 14px; }
 .yp-cat.closed { cursor: default; }
 .yp-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--mint); padding: 0 4px; }
 .yp-total b { font-family: var(--serif); font-size: 26px; color: var(--cream); }
@@ -71,14 +81,20 @@ export function render(app, v, ctx) {
     return big ? el('div', { class: 'slot' }, face, el('span', { class: 'die-label' }, held ? 'HELD' : '')) : face;
   });
 
+  const openCount = v.cats.filter(c => myCard[c.id] == null).length;
+  const showPots = mine && v.rolled;
+  const bestPts = showPots ? Math.max(0, ...Object.values(v.potentials)) : 0;
   const cats = v.cats.map(c => {
     const used = myCard[c.id] != null;
-    if (used) return el('div', { class: `yp-cat used${myCard[c.id] === 0 ? ' zero' : ''}` }, el('span', {}, c.name), el('b', {}, myCard[c.id]));
-    const pot = mine && v.rolled ? v.potentials[c.id] : null;
-    if (pot == null) return el('div', { class: 'yp-cat closed' }, el('span', {}, c.name), el('b', {}, ''));
-    return el('button', { class: `yp-cat${picked === c.id ? ' on' : ''}`, onclick: () => { picked = c.id; render(app, v, ctx); } },
+    if (used) return el('div', { class: `yp-cat used${myCard[c.id] === 0 ? ' zero' : ''}`, 'aria-label': `${c.name}: taken, ${myCard[c.id]} points` }, el('span', {}, c.name), el('b', {}, myCard[c.id]));
+    if (!showPots) return el('div', { class: 'yp-cat open closed', 'aria-label': `${c.name}: open` }, el('span', {}, c.name), el('b', {}, '\u2013'));
+    const pot = v.potentials[c.id];
+    const best = bestPts > 0 && pot === bestPts;
+    return el('button', { class: `yp-cat open${best ? ' best' : ''}${pot === 0 ? ' poor' : ''}${picked === c.id ? ' on' : ''}`, 'aria-label': `${c.name}: would score ${pot}`,
+      onclick: () => { picked = picked === c.id ? null : c.id; render(app, v, ctx); } },
       el('span', {}, c.name), el('b', {}, pot));
   });
+  const leftBar = el('div', { class: 'yp-left' }, el('span', {}, 'Open boxes (bright) \u00b7 taken (dim)'), el('b', {}, `${openCount} left`));
 
   if (!mine) {
     put(app, header,
@@ -86,7 +102,7 @@ export function render(app, v, ctx) {
         el('div', { class: 'sub' }, v.rolled ? `Roll ${3 - v.rollsLeft} of 3` : 'Waiting for the first roll')),
       el('div', { class: 'yp-wait' }, el('div', { style: { display: 'flex', gap: '10px' } }, dice(false))),
       el('div', { class: 'yp-total' }, el('span', {}, `Your scorecard · ${me?.name || ''}`), el('b', {}, myScore)),
-      el('div', { class: 'yp-cats' }, cats));
+      leftBar, el('div', { class: 'yp-cats' }, cats));
     return;
   }
 
@@ -100,9 +116,10 @@ export function render(app, v, ctx) {
     el('button', { class: 'btn wide yp-roll', disabled: v.rollsLeft <= 0 || allHeld, onclick: () => ctx.act({ type: 'roll' }).catch(() => {}) },
       !v.rolled ? 'Roll dice' : v.rollsLeft <= 0 ? 'Out of rolls' : allHeld ? 'Release a die to roll' : 'Roll again'),
     el('div', { class: 'yp-total' }, el('span', {}, v.rolled ? 'Pick a box to score' : 'Your scorecard'), el('b', {}, myScore)),
+    leftBar,
     el('div', { class: 'yp-cats' }, cats),
-    el('button', { class: 'btn ghost wide', disabled: !pickedCat, onclick: () => { const c = picked; picked = null; ctx.act({ type: 'score', cat: c }).catch(() => {}); } },
-      pickedCat ? `Score ${pickedCat.name} for ${v.potentials[picked]}` : 'Pick a box'),
+    el('button', { class: 'btn ghost wide yp-score', disabled: !pickedCat, onclick: () => { const c = picked; picked = null; ctx.act({ type: 'score', cat: c }).catch(() => {}); } },
+      pickedCat ? `Confirm: ${pickedCat.name} for ${v.potentials[picked]}` : (v.rolled ? 'Tap a box, then confirm' : 'Pick a box')),
     ...(isFine ? [el('div', { class: 'yp-keys' }, 'Keyboard: R roll · 1–5 hold · Enter scores the selected box')] : []));
 }
 

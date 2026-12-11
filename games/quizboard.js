@@ -40,8 +40,16 @@ function loadBank(file) {
 const BANK = loadBank(path.join(__dirname, '..', 'data', 'quiz-bank.txt'));
 
 const ROWS = 5, COLS = 6;
-const READ_MIN = 1800, READ_PER_CHAR = 40, READ_MAX = 5500; // buzzers stay locked while the clue is read
-const BUZZ_MS = 7000, ANSWER_MS = 10000, REVEAL_MS = 3800, WAGER_MS = 20000;
+// Pace presets (all in ms). read* = buzzers stay locked while the clue is read (scaled by clue length);
+// buzz = how long the buzzers stay open; answer = answer timer; lock = the answer choices cannot be
+// tapped for this long after you win the buzz (so a repeated buzz tap can never pick an answer);
+// early = lockout for buzzing before the buzzers open; relock = pause before buzzers reopen after a miss.
+const PACES = {
+  relaxed: { readMin: 3000, readPer: 55, readMax: 8000, buzz: 9000, answer: 12000, reveal: 5500, lock: 800, early: 500, relock: 1800 },
+  normal:  { readMin: 2200, readPer: 42, readMax: 6000, buzz: 7000, answer: 10000, reveal: 4200, lock: 800, early: 500, relock: 1300 },
+  fast:    { readMin: 1500, readPer: 30, readMax: 4000, buzz: 5500, answer: 8000,  reveal: 3000, lock: 700, early: 500, relock: 900 },
+};
+const WAGER_MS = 20000;
 const FINAL_WAGER_MS = 30000, FINAL_ANSWER_MS = 30000, FINAL_REVEAL_MS = 9000;
 const SKILL = { easy: { buzz: .35, acc: .5 }, normal: { buzz: .55, acc: .68 }, hard: { buzz: .75, acc: .85 } };
 
@@ -63,7 +71,8 @@ function makeBoard(cats, round) {
   return board;
 }
 const now = () => Date.now();
-const readTime = (q) => Math.min(READ_MAX, READ_MIN + q.length * READ_PER_CHAR);
+const cfg = (st) => PACES[st.pace] || PACES.relaxed;
+const readTime = (st, q) => Math.min(cfg(st).readMax, cfg(st).readMin + q.length * cfg(st).readPer);
 const clueAt = (st) => st.board[st.clue.c].clues[st.clue.r];
 const left = (st) => st.board.reduce((n, c) => n + c.clues.filter(x => !x.used).length, 0);
 const topValue = (st) => ROWS * 100 * st.round;
@@ -81,12 +90,14 @@ function toPick(st) {
   st.ends = null; st.botAt = isBot(st.chooser) ? now() + 1400 : null;
   return setWake(st);
 }
-function toRead(st) {
-  st.phase = 'read'; st.ends = now() + readTime(clueAt(st).q); st.botAt = null;
+function toRead(st, ms, reopen) {
+  // Buzzers locked: while the clue is read, or briefly after a miss before they reopen.
+  st.phase = 'read'; st.reopen = !!reopen; st.early = {};
+  st.ends = now() + (ms != null ? ms : readTime(st, clueAt(st).q)); st.botAt = null;
   return setWake(st);
 }
 function toBuzz(st) {
-  st.phase = 'buzz'; st.answerer = null; st.ends = now() + BUZZ_MS;
+  st.phase = 'buzz'; st.answerer = null; st.ends = now() + cfg(st).buzz; st.reopen = false;
   // Each computer player still in decides whether (and how fast) it buzzes.
   const sk = SKILL[st.level] || SKILL.normal;
   const plans = st.order.filter(id => isBot(id) && !st.locked.includes(id) && Math.random() < sk.buzz - st.clue.r * 0.04)
@@ -97,13 +108,14 @@ function toBuzz(st) {
   return setWake(st);
 }
 function toAnswer(st, pid) {
-  st.phase = 'answer'; st.answerer = pid; st.ends = now() + ANSWER_MS; st.botBuzz = null;
-  st.botAt = isBot(pid) ? now() + 1500 + rand(2500) : null;
+  const c = cfg(st);
+  st.phase = 'answer'; st.answerer = pid; st.openAt = now() + c.lock; st.ends = now() + c.lock + c.answer; st.botBuzz = null;
+  st.botAt = isBot(pid) ? now() + c.lock + 1500 + rand(2500) : null;
   return setWake(st);
 }
 function toReveal(st, outcome) {
   clueAt(st).used = true;
-  st.phase = 'reveal'; st.outcome = outcome; st.ends = now() + REVEAL_MS; st.botAt = null; st.answerer = null;
+  st.phase = 'reveal'; st.outcome = outcome; st.ends = now() + cfg(st).reveal; st.botAt = null; st.answerer = null;
   return setWake(st);
 }
 function afterReveal(st) {
@@ -163,7 +175,7 @@ function judge(st, pid, choice) {
   st.locked = [...st.locked, pid];
   st.lastWrong = { id: pid, choice };
   // Anyone left to buzz?
-  if (st.order.some(id => !st.locked.includes(id))) return toBuzz(st);
+  if (st.order.some(id => !st.locked.includes(id))) return toRead(st, cfg(st).relock, true);
   return toReveal(st, { id: null, ok: false });
 }
 
@@ -207,7 +219,7 @@ function setDdWager(st, amount) {
   const w = Math.round(Number(amount));
   if (!(w >= 5 && w <= max)) throw new Error(`Wager between 5 and ${max}.`);
   st.wager = w;
-  st.phase = 'ddread'; st.ends = now() + readTime(clueAt(st).q); st.botAt = null;
+  st.phase = 'ddread'; st.ends = now() + readTime(st, clueAt(st).q); st.botAt = null;
   return setWake(st);
 }
 
@@ -217,14 +229,16 @@ module.exports = {
   blurb: 'Pick a category, buzz in first and choose the right answer. Daily doubles and a final wager.',
   help: [
     'Whoever has control picks a clue from the board. Harder clues are worth more.',
-    'Once the clue has been read, buzzers open: hit Buzz on your phone (or A on a controller) to answer first.',
-    'Pick one of four answers. Right adds the points and gives you control; wrong takes them away and lets the others buzz.',
+    'Tap BUZZ when it lights up. First in gets to answer.',
+    'Wait for the glowing BUZZ button: tapping while the clue is still being read locks you out for half a second. On a controller press A, on a keyboard press Space.',
+    'If you win the buzz, pick one of four answers (they unlock a moment later, so no accidental taps). Right adds the points and gives you control; wrong takes them away and lets the others buzz.',
     'Daily doubles are hidden on the board: wager what you like. In the final round everyone with points bets secretly.',
   ],
   minPlayers: 1, maxPlayers: 8,
   setup: {
     seatKinds: ['phone', 'keyboard', 'gamepad'], cpu: true,
     options: [
+      { id: 'pace', label: 'Pace', default: 'relaxed', choices: [{ value: 'relaxed', label: 'Relaxed' }, { value: 'normal', label: 'Normal' }, { value: 'fast', label: 'Fast' }] },
       { id: 'rounds', label: 'Length', default: 1, choices: [{ value: 1, label: 'One board' }, { value: 2, label: 'Two boards' }] },
       { id: 'cpu', label: 'Computer strength', default: 'normal', showIf: { maxSeats: 1 }, choices: [{ value: 'easy', label: 'Easy' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Hard' }] },
     ],
@@ -239,7 +253,7 @@ module.exports = {
     const rounds = Number(opts.rounds) === 2 ? 2 : 1;
     const cats = shuffle([...BANK.categories]);
     const st = {
-      order, bots, level: opts.cpu || 'normal', rounds, round: 1,
+      order, bots, level: opts.cpu || 'normal', rounds, round: 1, pace: PACES[opts.pace] ? opts.pace : 'relaxed', early: {}, openAt: null, reopen: false,
       board: makeBoard(cats.slice(0, COLS), 1), cats2: cats.slice(COLS, COLS * 2),
       scores: Object.fromEntries(order.map(id => [id, 0])),
       chooser: seats[rand(seats.length)], clue: null, locked: [], answerer: null, wager: null,
@@ -287,13 +301,21 @@ module.exports = {
         if (st.chooser !== pid) throw new Error('It’s not your pick.');
         return pickClue(st, Number(a.c), Number(a.r));
       case 'buzz':
-        if (st.phase === 'read' || st.phase === 'ddread') throw new Error('Too soon! Wait for the buzzers to open.');
-        if (st.phase !== 'buzz') throw new Error('Buzzers are closed.');
+        if (st.phase === 'ddread') throw new Error('Only the daily double player answers.');
+        if (st.phase !== 'buzz' && st.phase !== 'read') throw new Error('Buzzers are closed.');
         if (st.locked.includes(pid)) throw new Error('You already had a go at this one.');
+        if (st.phase === 'read') {
+          // Early buzz: a short lockout instead of an error, like the show.
+          if (!(st.early[pid] > now())) st.early[pid] = now() + cfg(st).early;
+          st.event = { kind: 'early', id: pid, seq: ++st.seq };
+          return setWake(st);
+        }
+        if (st.early && st.early[pid] > now()) throw new Error('Locked out for a moment.');
         st.event = { kind: 'buzz', id: pid, seq: ++st.seq };
         return toAnswer(st, pid);
       case 'answer': {
         if (st.phase !== 'answer' || st.answerer !== pid) throw new Error('It’s not your turn to answer.');
+        if (now() < st.openAt) throw new Error('Hold on, the answers are about to unlock.');
         const c = Number(a.choice);
         if (!(c >= 0 && c < 4)) throw new Error('Pick an answer.');
         return judge(st, pid, c);
@@ -330,6 +352,8 @@ module.exports = {
     const showChoices = ['answer', 'reveal'].includes(st.phase);
     const v = {
       game: 'quizboard', phase: st.phase, round: st.round, rounds: st.rounds, order: st.order, bots: st.bots,
+      pace: st.pace, openAt: st.phase === 'answer' ? st.openAt : null, reopen: !!st.reopen,
+      early: st.phase === 'read' || st.phase === 'buzz' ? st.early || {} : {}, lock: cfg(st).lock,
       scores: st.scores, chooser: st.chooser, answerer: st.answerer, locked: st.locked, ends: st.ends,
       wager: st.wager, event: st.event, seq: st.seq, finished: st.finished, lastWrong: st.lastWrong,
       current: ['pick', 'wager'].includes(st.phase) ? st.chooser : st.phase === 'answer' ? st.answerer : null,
