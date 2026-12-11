@@ -15,7 +15,8 @@ import * as chinesecheckers from './games/chinesecheckers-tv.js';
 import * as quizboard from './games/quizboard-tv.js';
 import * as spinsolve from './games/spinsolve-tv.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve };
+import * as sudokurace from './games/sudokurace-tv.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace };
 
 
 const $ = (s) => document.querySelector(s);

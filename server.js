@@ -20,7 +20,7 @@ const APP_VERSION = process.env.APP_VERSION || 'dev';
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 12; // forget rooms idle for 12h
 
 // ---- Game registry -------------------------------------------------------
-const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'quizboard', 'spinsolve', 'dealnight'];
+const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'quizboard', 'spinsolve', 'dealnight', 'sudokurace'];
 const GAMES = {};
 for (const f of fs.readdirSync(path.join(__dirname, 'games'))) {
   if (!f.endsWith('.js')) continue;
@@ -36,7 +36,7 @@ const GROUPS = [
   { id: 'dice', name: 'Dice & tiles' },
   { id: 'action', name: 'Action & skill' },
 ];
-const DEFAULT_CATEGORY = { yacht: 'dice', wordtiles: 'words', wordhunt: 'words', spinsolve: 'words', seabattle: 'board', checkers: 'board', chinesecheckers: 'board', chess: 'board', connectfour: 'board', wildcards: 'cards', gofish: 'cards', poker: 'cards', quizboard: 'party' };
+const DEFAULT_CATEGORY = { sudokurace: 'words', yacht: 'dice', wordtiles: 'words', wordhunt: 'words', spinsolve: 'words', seabattle: 'board', checkers: 'board', chinesecheckers: 'board', chess: 'board', connectfour: 'board', wildcards: 'cards', gofish: 'cards', poker: 'cards', quizboard: 'party' };
 const categoryOf = (g) => g.category || DEFAULT_CATEGORY[g.id] || 'party';
 const orderOf = (id) => { const i = GAME_ORDER.indexOf(id); return i < 0 ? 999 : i; };
 const gameList = () => Object.values(GAMES).sort((a, b) => orderOf(a.id) - orderOf(b.id) || a.name.localeCompare(b.name));
