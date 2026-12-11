@@ -27,7 +27,8 @@ import * as orchard from './games/orchard-tv.js';
 import * as blackjack from './games/blackjack-tv.js';
 import * as cheat from './games/cheat-tv.js';
 import * as memory from './games/memory-tv.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory };
+import * as conquest from './games/conquest-tv.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest };
 
 
 const $ = (s) => document.querySelector(s);
