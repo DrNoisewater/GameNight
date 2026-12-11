@@ -20,7 +20,11 @@ import * as pawnrush from './games/pawnrush-tv.js';
 import * as solitaire from './games/solitaire-tv.js';
 import * as lifepath from './games/lifepath-tv.js';
 import * as landlord from './games/landlord-tv.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord };
+import * as poprace from './games/poprace-tv.js';
+import * as sweettrail from './games/sweettrail-tv.js';
+import * as ladders from './games/ladders-tv.js';
+import * as orchard from './games/orchard-tv.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard };
 
 
 const $ = (s) => document.querySelector(s);
