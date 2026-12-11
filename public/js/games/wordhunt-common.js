@@ -15,3 +15,23 @@ export function dieNode(letter, extra = {}) {
   const u = ['M', 'W', 'N', 'Z'].includes(letter); // underline letters that look alike upside down
   return el('div', { class: `wh-die${u ? ' u' : ''}`, ...extra }, letter === 'QU' ? el('span', { class: 'qu' }, 'Qu') : letter);
 }
+
+// ---- Race mode helpers (shared by TV and phone) ----
+export const isRace = (v) => v.mode === 'race';
+// Column lengths, longest first: 8 stands for "8+", down to the shortest allowed word.
+export function lengthCols(v) { const out = []; for (let l = 8; l >= v.minLen; l--) out.push(l); return out; }
+export const bucketOf = (len) => Math.min(8, len);
+export const lenLabel = (l) => (l >= 8 ? '8+' : String(l));
+// Claimed / possible per length column.
+export function colStats(v) {
+  const got = {};
+  for (const c of v.claims || []) got[bucketOf(c.w.length)] = (got[bucketOf(c.w.length)] || 0) + 1;
+  return lengthCols(v).map(l => ({ l, got: got[l] || 0, of: (v.possible || {})[l] || 0 }));
+}
+// Readable text colour for a chip painted in a player's colour.
+export function inkFor(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return '#fff';
+  const n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#14221b' : '#fff';
+}

@@ -6,6 +6,11 @@ const { rand, clone } = require('../lib/util');
 const WEIGHTS = { E: 12, A: 9, I: 8, O: 7.5, T: 8, N: 7, S: 7, R: 7, L: 5, H: 4, D: 4, U: 4, C: 3, M: 3, G: 3, P: 3, B: 2, F: 2, Y: 2, W: 2, K: 1, V: 1, X: 0.4, Z: 0.4, J: 0.4, Q: 0.5 };
 const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
 const POINTS = (len) => len <= 4 ? 1 : len === 5 ? 2 : len === 6 ? 3 : len === 7 ? 5 : 11;
+// Race mode: only the first player to claim a word scores, so short words are worth a little more.
+const RACE_POINTS = (len) => len <= 3 ? 1 : len === 4 ? 2 : len === 5 ? 3 : len === 6 ? 5 : len === 7 ? 8 : 12;
+const bucket = (len) => Math.min(8, len); // TV columns: 8+, 7, 6 ... down to the minimum length
+function possibleByLen(all) { const o = {}; for (const w of all) o[bucket(w.length)] = (o[bucket(w.length)] || 0) + 1; return o; }
+function raceScores(st) { const s = Object.fromEntries(st.order.map(id => [id, 0])); for (const c of st.claims) s[c.by] += c.pts; return s; }
 
 function pickLetter() {
   const total = Object.values(WEIGHTS).reduce((a, b) => a + b, 0);
@@ -71,6 +76,14 @@ function pathFor(grid, n, word) {
 
 function finish(st) {
   st.finished = true; st.wakeAt = null;
+  if (st.mode === 'race') {
+    st.scores = raceScores(st);
+    st.breakdown = Object.fromEntries(st.order.map(id => [id, st.claims.filter(c => c.by === id).map(c => ({ w: c.w, pts: c.pts, shared: false }))
+      .sort((a, b) => b.pts - a.pts || b.w.length - a.w.length || a.w.localeCompare(b.w))]));
+    const claimed = new Set(st.claims.map(c => c.w));
+    st.missed = st.all.filter(w => !claimed.has(w)).sort((a, b) => b.length - a.length || a.localeCompare(b)).slice(0, 12);
+    return;
+  }
   const count = {};
   for (const id of st.order) for (const w of st.found[id]) count[w] = (count[w] || 0) + 1;
   const scores = {}, breakdown = {};
@@ -93,28 +106,31 @@ module.exports = {
   id: 'wordhunt',
   name: 'Word Hunt',
   blurb: 'Shake the letter grid and find words before time runs out.',
-  help: ['Find words by linking touching letters — across, down or diagonally.', 'Each letter can be used once per word. Words need at least 3 letters (4 on the big grid).', 'Longer words score more. Words everyone finds may score nothing.', 'Most points when the timer ends wins.'],
+  help: ['Find words by linking touching letters — across, down or diagonally.', 'Each letter can be used once per word. Words need at least 3 letters (4 on the big grid).', 'Longer words score more. Words everyone finds may score nothing.', 'Race mode: the first player to enter a word gets the points for it, and nobody else can claim it. Classic mode: everyone hunts on their own and words found twice may score nothing.', 'Most points when the timer ends wins.'],
   minPlayers: 1,
   maxPlayers: 8,
   setup: {
     seatKinds: ['phone', 'keyboard'],
     options: [
+      { id: 'mode', label: 'Scoring', default: 'race', choices: [{ value: 'race', label: 'Race (first to find it scores)' }, { value: 'classic', label: 'Classic' }] },
       { id: 'size', label: 'Grid', default: 4, choices: [{ value: 4, label: '4 × 4' }, { value: 5, label: '5 × 5 (big)' }] },
       { id: 'time', label: 'Timer', default: 180, choices: [{ value: 120, label: '2 min' }, { value: 180, label: '3 min' }, { value: 240, label: '4 min' }] },
-      { id: 'shared', label: 'Words more than one player found', default: 'cancel', choices: [{ value: 'cancel', label: 'Score nothing' }, { value: 'keep', label: 'Still count' }] },
+      { id: 'minlen', label: 'Shortest word', default: 'auto', choices: [{ value: 'auto', label: 'Standard (3, or 4 on the big grid)' }, { value: 2, label: '2 letters' }, { value: 3, label: '3 letters' }, { value: 4, label: '4 letters' }] },
+      { id: 'shared', label: 'Classic only: words more than one player found', default: 'cancel', choices: [{ value: 'cancel', label: 'Score nothing' }, { value: 'keep', label: 'Still count' }] },
     ],
     note: 'Everyone hunts at the same time. Swipe across letters on your phone, or type on a keyboard.',
   },
-  POINTS, solve, pathFor,
+  POINTS, RACE_POINTS, solve, pathFor,
 
   create(seats, opts = {}) {
     if (!seats.length) throw new Error('Word Hunt needs at least one player.');
     const n = opts.size === 5 ? 5 : 4;
-    const minLen = n === 5 ? 4 : 3;
+    const mode = opts.mode === 'race' ? 'race' : 'classic'; // the setup screen defaults to Race
+    const minLen = [2, 3, 4].includes(Number(opts.minlen)) ? Number(opts.minlen) : n === 5 ? 4 : 3;
     const { g, words } = makeGrid(n, minLen);
     const now = Date.now();
     const st = {
-      order: [...seats], n, minLen, grid: g, all: words, cancelShared: opts.shared !== 'keep',
+      order: [...seats], n, minLen, mode, claims: [], grid: g, all: words, cancelShared: opts.shared !== 'keep',
       startsAt: now + 3500, endsAt: now + 3500 + (opts.time || 180) * 1000,
       found: {}, feedback: {}, done: {}, finished: false,
     };
@@ -160,6 +176,14 @@ module.exports = {
     if (!path) return fb('nopath');
     if (st.found[pid].includes(word)) return fb('dupe');
     if (!dict.has(word)) return fb('bad', { path });
+    if (st.mode === 'race') {
+      const taken = st.claims.find(c => c.w === word);
+      if (taken) return fb('taken', { by: taken.by, path });
+      const pts = RACE_POINTS(word.length);
+      st.claims.push({ w: word, by: pid, pts });
+      st.found[pid].push(word);
+      return fb('ok', { points: pts, path });
+    }
     st.found[pid].push(word);
     return fb('ok', { points: POINTS(word.length), path });
   },
@@ -169,8 +193,11 @@ module.exports = {
       game: 'wordhunt', n: st.n, grid: st.grid.map(face), minLen: st.minLen, order: st.order, current: null,
       startsAt: st.startsAt, endsAt: st.endsAt, total: st.all.length,
       counts: Object.fromEntries(st.order.map(id => [id, st.found[id].length])),
-      done: st.done, finished: st.finished,
+      done: st.done, finished: st.finished, mode: st.mode,
     };
+    if (st.mode === 'race') {
+      v.claims = st.claims; v.possible = possibleByLen(st.all); v.live = raceScores(st);
+    }
     if (st.finished) {
       v.breakdown = st.breakdown; v.scores = st.scores; v.missed = st.missed;
       const best = Math.max(...st.order.map(id => st.scores[id]));
