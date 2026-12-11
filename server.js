@@ -36,7 +36,7 @@ const GROUPS = [
   { id: 'dice', name: 'Dice & tiles' },
   { id: 'action', name: 'Action & skill' },
 ];
-const DEFAULT_CATEGORY = { euchre: 'cards', tensteps: 'cards', ginrummy: 'cards', stackwords: 'words', guessface: 'party', twentyq: 'party', hangman: 'words', conquest: 'board', memory: 'cards', cheat: 'cards', blackjack: 'cards', orchard: 'board', ladders: 'board', sweettrail: 'board', poprace: 'board', landlord: 'board', lifepath: 'board', solitaire: 'cards', pawnrush: 'board', sudokurace: 'words', yacht: 'dice', wordtiles: 'words', wordhunt: 'words', spinsolve: 'words', seabattle: 'board', checkers: 'board', chinesecheckers: 'board', chess: 'board', connectfour: 'board', wildcards: 'cards', gofish: 'cards', poker: 'cards', quizboard: 'party' };
+const DEFAULT_CATEGORY = { mystery: 'board', euchre: 'cards', tensteps: 'cards', ginrummy: 'cards', stackwords: 'words', guessface: 'party', twentyq: 'party', hangman: 'words', conquest: 'board', memory: 'cards', cheat: 'cards', blackjack: 'cards', orchard: 'board', ladders: 'board', sweettrail: 'board', poprace: 'board', landlord: 'board', lifepath: 'board', solitaire: 'cards', pawnrush: 'board', sudokurace: 'words', yacht: 'dice', wordtiles: 'words', wordhunt: 'words', spinsolve: 'words', seabattle: 'board', checkers: 'board', chinesecheckers: 'board', chess: 'board', connectfour: 'board', wildcards: 'cards', gofish: 'cards', poker: 'cards', quizboard: 'party' };
 const categoryOf = (g) => g.category || DEFAULT_CATEGORY[g.id] || 'party';
 const orderOf = (id) => { const i = GAME_ORDER.indexOf(id); return i < 0 ? 999 : i; };
 const gameList = () => Object.values(GAMES).sort((a, b) => orderOf(a.id) - orderOf(b.id) || a.name.localeCompare(b.name));
