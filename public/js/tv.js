@@ -19,7 +19,8 @@ import * as sudokurace from './games/sudokurace-tv.js';
 import * as pawnrush from './games/pawnrush-tv.js';
 import * as solitaire from './games/solitaire-tv.js';
 import * as lifepath from './games/lifepath-tv.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath };
+import * as landlord from './games/landlord-tv.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord };
 
 
 const $ = (s) => document.querySelector(s);
