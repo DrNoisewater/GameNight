@@ -17,7 +17,8 @@ import * as spinsolve from './games/spinsolve-tv.js';
 
 import * as sudokurace from './games/sudokurace-tv.js';
 import * as pawnrush from './games/pawnrush-tv.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush };
+import * as dealnight from './games/dealnight-tv.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, dealnight };
 
 
 const $ = (s) => document.querySelector(s);
