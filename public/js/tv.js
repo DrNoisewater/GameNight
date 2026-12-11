@@ -20,6 +20,7 @@ const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, 
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
+let catalog = { games: [], groups: [] };
 let room = null, view = null, prevView = null, session = null, joinInfo = null;
 let paused = false, overlay = null, setupFor = null;
 let focusKey = null;
@@ -63,13 +64,14 @@ async function openSession() {
 let checkTimer = null;
 function start() {
   connect(`/api/rooms/${session.code}/stream?role=tv&token=${encodeURIComponent(session.tvToken)}`, (msg) => {
+    if (msg.type === 'games') { catalog = { games: msg.games, groups: msg.groups }; return; }
     if (msg.type === 'state') {
       syncClock(msg.now);
       const wasGame = room?.game?.id;
-      prevView = view; room = msg.room; view = msg.view;
+      prevView = view; room = { ...msg.room, games: catalog.games, groups: catalog.groups }; view = msg.view;
       if (!room.game || room.game.id !== wasGame) prevView = null;
       if (room.game) setupFor = null;
-      render();
+      scheduleRender();
     } else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => {
     $('#conn').hidden = ok;
@@ -86,6 +88,13 @@ function act(action, pid) {
 }
 
 // ---- Rendering --------------------------------------------------------------
+// Updates that arrive within one frame are drawn once, on the next frame.
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
 function render() {
   const inGame = !!(room.game && view);
   $('#lobby').hidden = inGame;
@@ -112,11 +121,15 @@ function playersLabel(g) { return g.minPlayers === g.maxPlayers ? `${g.minPlayer
 
 function renderLobby() {
   const root = $('#lobby');
-  const cards = room.games.map(g => el('button', {
+  const card = (g) => el('button', {
     class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g),
   }, el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }),
      el('span', { class: 'gname' }, g.name), el('span', { class: 'gdesc' }, g.blurb || ''),
-     el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g))));
+     el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g)));
+  const groups = (room.groups || []).map(gr => ({ ...gr, games: room.games.filter(g => g.category === gr.id) })).filter(gr => gr.games.length);
+  const cards = groups.length ? groups.map(gr => el('section', { class: 'ggroup' },
+    el('h2', { class: 'ghead' }, gr.name, el('span', { class: 'n' }, gr.games.length)),
+    el('div', { class: 'games' }, gr.games.map(card)))) : [el('div', { class: 'games' }, room.games.map(card))];
 
   const players = room.players.length ? room.players.map(p => el('div', { class: `player-row${p.connected ? '' : ' offline'}` },
     el('span', { class: 'swatch', style: { background: p.color, width: '22px', height: '22px' } }),
@@ -128,10 +141,11 @@ function renderLobby() {
     el('button', { class: 'x', 'aria-label': `Remove ${p.name}`, 'data-nav': `rm:${p.id}`, onclick: () => removePlayer(p) }, '×')))
     : [el('div', { class: 'empty' }, 'Nobody has joined yet. Scan the code with a phone camera, or add a seat for someone playing on this screen.')];
 
+  const keepScroll = root.querySelector('.game-scroll')?.scrollTop || 0;
   root.replaceChildren(
     el('div', { class: 'lobby-main' },
       el('div', {}, el('div', { class: 'eyebrow' }, 'Game Night'), el('h1', { class: 'lobby-title' }, 'What are we playing?')),
-      el('div', { class: 'games' }, cards)),
+      el('div', { class: 'game-scroll' }, cards)),
     el('aside', { class: 'lobby-side' },
       el('div', { class: 'join' },
         el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to join this table' }),
@@ -146,6 +160,7 @@ function renderLobby() {
         el('button', { class: 'btn ghost', 'data-nav': 'add-kb', onclick: () => addLocal('keyboard') }, '+ Add keyboard & mouse player'),
         el('div', { class: 'hint' }, 'Controller players: press A on your controller to take a seat.'))),
   );
+  const sc = root.querySelector('.game-scroll'); if (sc) sc.scrollTop = keepScroll;
 }
 
 function renameLocal(p) {
@@ -249,6 +264,8 @@ function applyFocus() {
   let c = current();
   if (!c) { c = navItems()[0]; focusKey = c?.dataset.nav || null; }
   c?.classList.add('nav-focus');
+  // Keep the focused item on screen when the lobby list is longer than the TV.
+  if (c && c.closest('.game-scroll')) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function move(dir) {
   const items = navItems();

@@ -54,7 +54,15 @@ export function toast(message, ms = 2600) {
 
 // Small synthesized sounds (no audio files needed).
 let ctx;
-function ac() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); return ctx; }
+function ac() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { ctx = new AC({ latencyHint: 'interactive' }); } catch (_) { ctx = new AC(); }
+  }
+  // iOS suspends (or "interrupts") the context after a lock screen or call; wake it on use.
+  if (ctx.state !== 'running') { try { ctx.resume(); } catch (_) {} }
+  return ctx;
+}
 export const sfx = {
   rattle() {
     try {
@@ -121,7 +129,27 @@ export const sfx = {
     } catch (_) {}
   },
 };
-export function unlockAudio() { try { ac().resume(); } catch (_) {} }
+// iPhones only start Web Audio from inside a tap, and only if something is played right then.
+// They also mute it with the ring/silent switch unless the page asks for "playback" audio.
+// So: on every tap until audio is running, resume the context and play one silent sample.
+export function unlockAudio() {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+  } catch (_) {}
+  try {
+    const a = ac();
+    const src = a.createBufferSource();
+    src.buffer = a.createBuffer(1, 1, 22050);
+    src.connect(a.destination);
+    src.start(0);
+    if (a.state !== 'running') a.resume();
+  } catch (_) {}
+}
+if (typeof document !== 'undefined') {
+  const wake = () => { if (!ctx || ctx.state !== 'running') unlockAudio(); };
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, wake, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (_) {} } });
+}
 
 // ---- Server clock + countdowns ---------------------------------------------
 let clockOffset = 0;
