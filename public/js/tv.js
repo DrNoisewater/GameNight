@@ -28,7 +28,11 @@ import * as blackjack from './games/blackjack-tv.js';
 import * as cheat from './games/cheat-tv.js';
 import * as memory from './games/memory-tv.js';
 import * as conquest from './games/conquest-tv.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest };
+import * as hangman from './games/hangman-tv.js';
+import * as twentyq from './games/twentyq-tv.js';
+import * as guessface from './games/guessface-tv.js';
+import * as stackwords from './games/stackwords-tv.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords };
 
 
 const $ = (s) => document.querySelector(s);
