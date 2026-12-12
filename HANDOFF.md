@@ -65,13 +65,15 @@ Status of each item. Done in the first batch unless marked "queued".
 - iPhone sound: `unlockAudio` in net.js now runs on every tap until audio is running. It plays a silent sample and sets `navigator.audioSession.type = 'playback'`, so the silent switch doesn't mute it.
 - Fixes, one helper per game: Yacht (names cut off, clearer list of what's left, dice randomness test), Sea Battle (new fleet placement, TV clipping, cell borders, clearer hit/sink on phone), Wild Cards (card redesign, colour picker keeps the hand visible, direction arrows above the cards), Quiz Board (buzz and answer kept apart, clearer states, slower pace).
 - New in batch 1: Word Hunt "Race" scoring (the first to find a word scores; TV columns by word length), Sudoku Race (the TV shows colours, never digits), Pawn Rush (card-driven race home), Life Path (life-journey board). A stand-in Deal Night was built and then taken out (2026-12-11): the user has a finished Monopoly Deal-style game and will supply the code. Don't build any Monopoly Deal-style game.
-- Queued, roughly in this order. Each needs an original name and look (no trademarked names):
-  - Board: Trouble-style pop-dice race, Candy-style colour-card race, snakes-and-ladders style, Mancala, a property-trading board game, a deduction mystery game (Clue-style), a world-conquest game (Risk-style).
-  - Cards: Blackjack, Gin Rummy, Solitaire (solo, or a race), Euchre, a phase-based rummy game (Phase 10-style), BS / Cheat, a memory match game.
-  - Words & party: Hangman, 20 Questions, Guess-the-face (Guess Who-style), a stacking word board (Upwords-style).
-  - Dice & tiles: Dominoes, Mahjong, a fruit-picking spinner game for kids (Hi Ho! Cherry-O style).
-  - Action & skill (3D, three.js would need vendoring for offline use): pool, air hockey, cup pong, darts, a "do the action" reflex game (Bop It-style), tower-pull stacking (Jenga-style), hungry hippos-style marble grab, ice-tapping (Don't Break the Ice-style), a Don't Wake Daddy-style game, a Gooey Louie-style game, a Mouse Trap-style game.
-  - After that: a full visual consistency pass over every game, using the screenshots the user sent, and measuring phone-to-TV delay on the real LG TV.
+- Built and registered since then (2026-12-11 and 12), each with its own tests in `tests/<id>.test.js`: Solitaire Race, Life Path, Landlords (Monopoly-style), Pop Race, Sweet Trail, Ladders & Slides, Orchard Harvest, Blackjack, Call Bluff (BS), Memory Match, Conquest (Risk-style), Hangman, 20 Questions, Who's That? (Guess Who-style), Stack Words (Upwords-style), Gin Rummy, Ten Steps (Phase 10-style), Euchre, Manor Mystery (Clue-style), Pool Hall, Air Hockey, Darts. Every game can be played by 1 player, against the computer or solo.
+- 3D: three.js r162 is vendored at `public/vendor/three.module.min.js`. It is the last version with WebGL 1, which the old LG TV needs. The shared kit is `public/js/games/arcade3d-common.js`, and its header explains how to use it. Turn-based physics runs on the server (`lib/pool-physics.js`); real-time physics runs on the TV. Not yet measured on the real TV: if it is slow, turn off antialias or shadows in `renderer()`.
+- In progress: Mancala, Dominoes, Mahjong; then Cup Pong, Twist & Tap (Bop It-style), Tumble Tower (Jenga-style), Marble Munchers (Hippos-style), Ice Breaker, Shh! Grandpa's Napping, Goo Grab, Cheese Chase (Mouse Trap-style).
+- Registering a game: add it to `GAME_ORDER` (+ `DEFAULT_CATEGORY` unless the game sets `category`) in server.js, add its imports and `RENDERERS` entries in tv.js and play.js, and add an icon in icons.js.
+- Known to fix in the visual pass:
+  - Conquest: territory names are small on the TV, and the phone's last-battle dice can fall below the fold.
+  - Landlords: a player in jail with less than $50 after the third failed roll stays put.
+  - Deal Night: no Not Today! pause unless someone holds one (moot until the user's code arrives).
+- After that: a full visual consistency pass over every game on the real TV and phones, and measure phone-to-TV delay on the LG.
 
 ## Not done yet
 
