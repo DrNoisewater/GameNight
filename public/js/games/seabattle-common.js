@@ -9,36 +9,41 @@ export const CSS = `
 .sb-cols { grid-column: 2; grid-template-columns: repeat(10, minmax(0, 1fr)); }
 .sb-rows { grid-row: 2; grid-template-rows: repeat(10, minmax(0, 1fr)); padding-right: 4px; }
 .sb-board { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--sb-gap, 3px); background: #163a4a; padding: var(--sb-gap, 3px); border-radius: 12px; box-shadow: inset 0 0 0 2px #0f2c38; }
-.sb-cell { position: relative; aspect-ratio: 1; background: #22566c; border-radius: 4px; border: none; padding: 0; display: block; }
+.sb-cell { position: relative; aspect-ratio: 1; background: #22566c; border-radius: 4px; border: 0; padding: 0; margin: 0; display: block; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); box-sizing: border-box; }
 button.sb-cell { cursor: crosshair; }
 button.sb-cell:hover { background: #2b6a84; }
-.sb-cell.sel { background: #e6b85c !important; box-shadow: 0 0 0 3px #fff6; }
+.sb-cell.sel { background: #e6b85c !important; }
+.sb-cell.sel::after { content: ''; position: absolute; inset: 0; border-radius: 4px; box-shadow: inset 0 0 0 3px #fff; pointer-events: none; }
 .sb-cell.ship { background: #8b979c; }
 .sb-cell.ship.sunk { background: #5c4a3f; }
 .sb-cell.ship.e-l { border-radius: 40% 4px 4px 40%; } .sb-cell.ship.e-r { border-radius: 4px 40% 40% 4px; }
 .sb-cell.ship.e-t { border-radius: 40% 40% 4px 4px; } .sb-cell.ship.e-b { border-radius: 4px 4px 40% 40%; }
-.sb-cell.ghost { background: #e6b85c88; }
-.sb-cell.ghost.bad { background: #d2563c88; }
+.sb-cell.picked { background: #b3c0c5; }
+.sb-cell.lift { opacity: .4; }
+.sb-cell.ghost { background: #6fd39acc; }
+.sb-cell.ghost.bad { background: #e2553acc; }
 .sb-peg { position: absolute; inset: 28%; border-radius: 50%; }
-.sb-peg.m { background: #e9eef0; opacity: .85; box-shadow: 0 0 0 3px #ffffff22; }
-.sb-peg.h { background: #e2553a; box-shadow: 0 0 0 3px #f6a33a66, 0 0 12px #f08a3a; }
+.sb-peg.m { background: #e9eef0; opacity: .85; }
+.sb-peg.h { background: #e2553a; box-shadow: 0 0 10px #f08a3a; }
 .sb-cell.sunkx .sb-peg.h { background: #7a2a1c; box-shadow: none; }
 .sb-cell.last .sb-peg { animation: sbping 1s ease-out; }
-.sb-cell.last::after { content: ''; position: absolute; inset: -3px; border-radius: 6px; box-shadow: 0 0 0 3px var(--gold); animation: sbring 1.2s ease-out; }
-@keyframes sbping { 0% { transform: scale(2.6); opacity: 0 } 50% { opacity: 1 } 100% { transform: scale(1) } }
-@keyframes sbring { 0% { transform: scale(1.8); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
-.sb-fleet { display: flex; gap: 10px; flex-wrap: wrap; }
-.sb-ship { display: flex; align-items: center; gap: 6px; font-size: var(--sb-ffs, 14px); font-weight: 600; color: var(--cream); }
+.sb-cell.last::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--gold); pointer-events: none; animation: sblast 1.4s ease-in-out infinite; }
+@keyframes sbping { 0% { transform: scale(2.2); opacity: 0 } 50% { opacity: 1 } 100% { transform: scale(1) } }
+@keyframes sblast { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+.sb-fleet { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.sb-ship { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: var(--sb-ffs, 14px); font-weight: 600; color: var(--cream); white-space: nowrap; min-width: 0; }
 .sb-ship i { display: flex; gap: 2px; }
 .sb-ship i b { width: var(--sb-pip, 12px); height: var(--sb-pip, 12px); border-radius: 3px; background: #8b979c; }
 .sb-ship i b.h { background: #e2553a; }
-.sb-ship.sunk { color: #9fb3a7; text-decoration: line-through; }
+.sb-ship > span { text-decoration: none; }
+.sb-ship.sunk { color: #9fb3a7; }
+.sb-ship.sunk > span { text-decoration: line-through; text-decoration-thickness: 2px; }
 .sb-ship.sunk i b { background: #5c4a3f; }
 `;
 
 // Draw a 10x10 grid. opts: shots[], ships[{cells, sunk}], last, sel, ghost{cells,bad}, onCell(i), showShips
 export function board(opts) {
-  const { shots = [], ships = [], last = null, sel = null, ghost = null, onCell = null, navPrefix = null } = opts;
+  const { shots = [], ships = [], last = null, sel = null, ghost = null, onCell = null, navPrefix = null, picked = null } = opts;
   const shipAt = new Map();
   for (const s of ships) {
     const cs = [...s.cells].sort((a, b) => a - b);
@@ -57,6 +62,7 @@ export function board(opts) {
     if (sh) cls.push('ship', sh.end, sh.sunk ? 'sunk' : '');
     if (sh?.sunk) cls.push('sunkx');
     if (ghostSet.has(i)) cls.push('ghost', ghost.bad ? 'bad' : '');
+    if (picked && sh && picked.includes(i)) cls.push('picked');
     if (i === sel) cls.push('sel');
     if (i === last) cls.push('last');
     const clickable = onCell && !shots[i];
@@ -73,5 +79,5 @@ export function board(opts) {
 
 export function fleetStatus(status) {
   return el('div', { class: 'sb-fleet' }, status.map(s => el('span', { class: `sb-ship${s.sunk ? ' sunk' : ''}` },
-    el('i', {}, Array.from({ length: s.len }, (_, k) => el('b', { class: !s.sunk && k < s.hits ? 'h' : '' }))), s.name)));
+    el('i', {}, Array.from({ length: s.len }, (_, k) => el('b', { class: !s.sunk && k < s.hits ? 'h' : '' }))), el('span', {}, s.name))));
 }

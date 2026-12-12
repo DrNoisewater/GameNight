@@ -57,6 +57,24 @@ There are 13 working games. Each one has been played end to end in a headless br
   - Tested with a real Chromium 68 build (from the Chromium snapshot bucket, revision 561732) driven over CDP: the lobby and all 13 games render, and Spin & Solve plays. Not yet tried on the real TV.
   - New CSS in game renderers is fine as long as it sticks to features the shim handles. Avoid `:is()`/`:where()`/`:has()`, individual `translate:`/`rotate:` properties and container queries, or add them to the shim.
 
+## Notes batch of 2026-12-11 (from the user's game-night notes)
+
+Status of each item. Done in the first batch unless marked "queued".
+- Shared: the game list is sent once per connection (`{type:'games'}`), not with every update. The TV gets its update first, update streams have Nagle off, and the TV draws bursts of updates once per frame. That was for "slight lag on the TV".
+- Lobby: games are grouped by kind. `GROUPS` and `DEFAULT_CATEGORY` live in server.js, and a game can set `category` itself. Sections show on both the TV and phones, and the TV list scrolls to follow focus.
+- iPhone sound: `unlockAudio` in net.js now runs on every tap until audio is running. It plays a silent sample and sets `navigator.audioSession.type = 'playback'`, so the silent switch doesn't mute it.
+- Fixes, one helper per game: Yacht (names cut off, clearer list of what's left, dice randomness test), Sea Battle (new fleet placement, TV clipping, cell borders, clearer hit/sink on phone), Wild Cards (card redesign, colour picker keeps the hand visible, direction arrows above the cards), Quiz Board (buzz and answer kept apart, clearer states, slower pace).
+- New in batch 1: Word Hunt "Race" scoring (the first to find a word scores; TV columns by word length), Sudoku Race (the TV shows colours, never digits), Pawn Rush (card-driven race home), Life Path (life-journey board). A stand-in Deal Night was built and then taken out (2026-12-11): the user has a finished Monopoly Deal-style game and will supply the code. Don't build any Monopoly Deal-style game.
+- Built and registered since then (2026-12-11 and 12), each with its own tests in `tests/<id>.test.js`: Solitaire Race, Life Path, Landlords (Monopoly-style), Pop Race, Sweet Trail, Ladders & Slides, Orchard Harvest, Blackjack, Call Bluff (BS), Memory Match, Conquest (Risk-style), Hangman, 20 Questions, Who's That? (Guess Who-style), Stack Words (Upwords-style), Gin Rummy, Ten Steps (Phase 10-style), Euchre, Manor Mystery (Clue-style), Pool Hall, Air Hockey, Darts. Every game can be played by 1 player, against the computer or solo.
+- 3D: three.js r162 is vendored at `public/vendor/three.module.min.js`. It is the last version with WebGL 1, which the old LG TV needs. The shared kit is `public/js/games/arcade3d-common.js`, and its header explains how to use it. Turn-based physics runs on the server (`lib/pool-physics.js`); real-time physics runs on the TV. Not yet measured on the real TV: if it is slow, turn off antialias or shadows in `renderer()`.
+- Also built (2026-12-12): Mancala, Dominoes, Mahjong, Cup Pong, Twist & Tap (Bop It-style), Tumble Tower (Jenga-style), Marble Munchers (Hippos-style), Ice Breaker, Shh! Grandpa's Napping, Goo Grab, Cheese Chase (Mouse Trap-style). That covers every game on the user's list: 48 in all, with Deal Night still to come from the user's own code.
+- Registering a game: add it to `GAME_ORDER` (+ `DEFAULT_CATEGORY` unless the game sets `category`) in server.js, add its imports and `RENDERERS` entries in tv.js and play.js, and add an icon in icons.js.
+- Known to fix in the visual pass:
+  - Conquest: territory names are small on the TV, and the phone's last-battle dice can fall below the fold.
+  - Landlords: a player in jail with less than $50 after the third failed roll stays put.
+  - Deal Night: no Not Today! pause unless someone holds one (moot until the user's code arrives).
+- After that: a full visual consistency pass over every game on the real TV and phones, and measure phone-to-TV delay on the LG.
+
 ## Not done yet
 
 - **Deal Night:** the user's Monopoly Deal clone is to be integrated. The user will provide the code. `dealnight` is already in `GAME_ORDER` and has an icon in `tv.js`.

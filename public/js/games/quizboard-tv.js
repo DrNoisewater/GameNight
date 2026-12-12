@@ -159,11 +159,17 @@ export function render(root, v, ctx) {
       return el('button', { class: `qbt-ch${cls}`, disabled: !act, 'data-nav': act ? `ch:${i}` : null, onclick: act ? () => act(i) : null },
         el('span', { class: 'k' }, LETTERS[i]), t);
     }));
+  const earlyNote = () => {
+    const t = ctx.now();
+    const ids = Object.keys(v.early || {}).filter(id => v.early[id] > t);
+    if (ids.length) setTimeout(() => window.gnTv?.rerender(), Math.max(...ids.map(id => v.early[id])) - t + 40);
+    return ids.length ? el('div', { class: 'qbt-status bad' }, `${ids.map(name).join(', ')}: too early, locked out for a moment`) : null;
+  };
   const localBuzzers = () => {
     const locals = v.order.filter(id => ctx.seats[id] && !v.locked.includes(id));
     if (!locals.length) return null;
     return el('div', { class: 'qbt-buzzers' }, locals.map(id => el('button', { class: 'btn ghost', onclick: () => ctx.actAs(id, { type: 'buzz' }).catch(() => {}) },
-      `${name(id)}: ${ctx.seats[id].input === 'gamepad' ? 'press A' : 'Space'} or click to buzz`)));
+      `${name(id)}: ${ctx.seats[id].input === 'gamepad' ? 'press A' : 'Space'} to buzz`)));
   };
 
   if (c && ['read', 'buzz', 'answer', 'reveal', 'wager', 'ddread'].includes(v.phase)) {
@@ -179,20 +185,24 @@ export function render(root, v, ctx) {
     } else {
       body.push(el('div', { class: 'qbt-q' }, c.q));
       if (v.phase === 'read' || v.phase === 'ddread') {
-        body.push(el('div', { class: 'qbt-status' }, v.phase === 'ddread' ? `${name(v.chooser)} answers this one alone` : 'Buzzers open once the clue is read…'), bar(v, ctx));
+        const msg = v.phase === 'ddread' ? `${name(v.chooser)} answers this one alone`
+          : v.reopen && v.lastWrong ? `${name(v.lastWrong.id)} missed. Buzzers reopen in`
+          : 'Read the clue… buzzers open in';
+        body.push(el('div', { class: 'qbt-status' }, msg, v.phase === 'ddread' ? null : el('b', { 'data-ends': String(v.ends), 'data-fmt': 's', style: { color: 'var(--gold)', fontSize: '1.3em' } }, '')), bar(v, ctx), earlyNote());
         if (v.phase === 'read') body.push(localBuzzers());
       } else if (v.phase === 'buzz') {
-        body.push(el('div', { class: 'qbt-status open' }, v.lastWrong ? `${name(v.lastWrong.id)} missed. Anyone else? Buzz in!` : 'Buzz in!'), bar(v, ctx), localBuzzers());
+        body.push(el('div', { class: 'qbt-status open' }, v.lastWrong ? `BUZZ! ${name(v.lastWrong.id)} missed. Anyone else?` : 'BUZZ! First in answers'), bar(v, ctx), earlyNote(), localBuzzers());
       } else if (v.phase === 'answer') {
+        if (ctx.now() < (v.openAt || 0)) setTimeout(() => window.gnTv?.rerender(), (v.openAt - ctx.now()) + 40);
         body.push(el('div', { class: 'qbt-status' }, el('span', { class: 'sw', style: { background: color(v.answerer) } }),
-          `${name(v.answerer)} is answering`, el('span', { 'data-ends': String(v.ends), 'data-fmt': 's', style: { color: 'var(--gold)', fontWeight: 800 } }, '')),
+          `${name(v.answerer)} buzzed in!`, el('span', { 'data-ends': String(v.ends), 'data-fmt': 's', style: { color: 'var(--gold)', fontWeight: 800 } }, '')),
           choiceButtons(c.choices, { act: actor ? (i) => ctx.actAs(actor, { type: 'answer', choice: i }).catch(() => {}) : null }));
       } else if (v.phase === 'reveal') {
         const o = c.outcome || {};
         const status = o.ok ? el('div', { class: 'qbt-status good' }, `${name(o.id)} is right! +${fmt(o.delta)}`)
           : o.id ? el('div', { class: 'qbt-status bad' }, `${name(o.id)} missed it · ${fmt(o.delta)}`)
-          : el('div', { class: 'qbt-status' }, `Nobody got it. The answer was ${LETTERS[c.answer]}.`);
-        body.push(status, choiceButtons(c.choices, { answer: c.answer, picked: o.id && !o.ok ? o.choice : (v.lastWrong?.choice ?? null) }));
+          : el('div', { class: 'qbt-status' }, 'Nobody got it.');
+        body.push(status, el('div', { class: 'qbt-status' }, `Correct answer: ${LETTERS[c.answer]} · ${c.choices[c.answer]}`), choiceButtons(c.choices, { answer: c.answer, picked: o.id && !o.ok ? o.choice : (v.lastWrong?.choice ?? null) }));
       }
     }
     card = el('div', { class: 'qbt-clue' }, tag, ...body);
@@ -233,7 +243,7 @@ export function render(root, v, ctx) {
   const scores = el('div', { class: 'qbt-scores' }, v.order.map(id => {
     const ans = v.answerer === id && v.phase === 'answer';
     const pick = v.chooser === id && (v.phase === 'pick' || v.phase === 'wager');
-    const out = ['buzz', 'answer'].includes(v.phase) && v.locked.includes(id);
+    const out = ['read', 'buzz', 'answer'].includes(v.phase) && v.locked.includes(id);
     return el('div', { class: `qbt-p${ans ? ' ans' : ''}${pick ? ' pick' : ''}${out ? ' out' : ''}` },
       pick ? el('span', { class: 'tag' }, v.phase === 'wager' ? 'Wagering' : 'Picking') : ans ? el('span', { class: 'tag' }, 'Answering') : null,
       el('span', { class: 'sw', style: { background: color(id) } }), el('span', { class: 'nm' }, name(id)),

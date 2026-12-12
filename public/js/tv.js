@@ -15,11 +15,47 @@ import * as chinesecheckers from './games/chinesecheckers-tv.js';
 import * as quizboard from './games/quizboard-tv.js';
 import * as spinsolve from './games/spinsolve-tv.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve };
+import * as sudokurace from './games/sudokurace-tv.js';
+import * as pawnrush from './games/pawnrush-tv.js';
+import * as solitaire from './games/solitaire-tv.js';
+import * as lifepath from './games/lifepath-tv.js';
+import * as landlord from './games/landlord-tv.js';
+import * as poprace from './games/poprace-tv.js';
+import * as sweettrail from './games/sweettrail-tv.js';
+import * as ladders from './games/ladders-tv.js';
+import * as orchard from './games/orchard-tv.js';
+import * as blackjack from './games/blackjack-tv.js';
+import * as cheat from './games/cheat-tv.js';
+import * as memory from './games/memory-tv.js';
+import * as conquest from './games/conquest-tv.js';
+import * as hangman from './games/hangman-tv.js';
+import * as twentyq from './games/twentyq-tv.js';
+import * as guessface from './games/guessface-tv.js';
+import * as stackwords from './games/stackwords-tv.js';
+import * as ginrummy from './games/ginrummy-tv.js';
+import * as tensteps from './games/tensteps-tv.js';
+import * as euchre from './games/euchre-tv.js';
+import * as mystery from './games/mystery-tv.js';
+import * as pool from './games/pool-tv.js';
+import * as airhockey from './games/airhockey-tv.js';
+import * as darts from './games/darts-tv.js';
+import * as mancala from './games/mancala-tv.js';
+import * as dominoes from './games/dominoes-tv.js';
+import * as mahjong from './games/mahjong-tv.js';
+import * as icebreak from './games/icebreak-tv.js';
+import * as sleepydad from './games/sleepydad-tv.js';
+import * as snotgame from './games/snotgame-tv.js';
+import * as mousetrap from './games/mousetrap-tv.js';
+import * as cuppong from './games/cuppong-tv.js';
+import * as reflex from './games/reflex-tv.js';
+import * as stacktower from './games/stacktower-tv.js';
+import * as hippos from './games/hippos-tv.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos };
 
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
+let catalog = { games: [], groups: [] };
 let room = null, view = null, prevView = null, session = null, joinInfo = null;
 let paused = false, overlay = null, setupFor = null;
 let focusKey = null;
@@ -63,13 +99,14 @@ async function openSession() {
 let checkTimer = null;
 function start() {
   connect(`/api/rooms/${session.code}/stream?role=tv&token=${encodeURIComponent(session.tvToken)}`, (msg) => {
+    if (msg.type === 'games') { catalog = { games: msg.games, groups: msg.groups }; return; }
     if (msg.type === 'state') {
       syncClock(msg.now);
       const wasGame = room?.game?.id;
-      prevView = view; room = msg.room; view = msg.view;
+      prevView = view; room = { ...msg.room, games: catalog.games, groups: catalog.groups }; view = msg.view;
       if (!room.game || room.game.id !== wasGame) prevView = null;
       if (room.game) setupFor = null;
-      render();
+      scheduleRender();
     } else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => {
     $('#conn').hidden = ok;
@@ -86,6 +123,13 @@ function act(action, pid) {
 }
 
 // ---- Rendering --------------------------------------------------------------
+// Updates that arrive within one frame are drawn once, on the next frame.
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
 function render() {
   const inGame = !!(room.game && view);
   $('#lobby').hidden = inGame;
@@ -112,11 +156,15 @@ function playersLabel(g) { return g.minPlayers === g.maxPlayers ? `${g.minPlayer
 
 function renderLobby() {
   const root = $('#lobby');
-  const cards = room.games.map(g => el('button', {
+  const card = (g) => el('button', {
     class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g),
   }, el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }),
      el('span', { class: 'gname' }, g.name), el('span', { class: 'gdesc' }, g.blurb || ''),
-     el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g))));
+     el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g)));
+  const groups = (room.groups || []).map(gr => ({ ...gr, games: room.games.filter(g => g.category === gr.id) })).filter(gr => gr.games.length);
+  const cards = groups.length ? groups.map(gr => el('section', { class: 'ggroup' },
+    el('h2', { class: 'ghead' }, gr.name, el('span', { class: 'n' }, gr.games.length)),
+    el('div', { class: 'games' }, gr.games.map(card)))) : [el('div', { class: 'games' }, room.games.map(card))];
 
   const players = room.players.length ? room.players.map(p => el('div', { class: `player-row${p.connected ? '' : ' offline'}` },
     el('span', { class: 'swatch', style: { background: p.color, width: '22px', height: '22px' } }),
@@ -128,10 +176,11 @@ function renderLobby() {
     el('button', { class: 'x', 'aria-label': `Remove ${p.name}`, 'data-nav': `rm:${p.id}`, onclick: () => removePlayer(p) }, '×')))
     : [el('div', { class: 'empty' }, 'Nobody has joined yet. Scan the code with a phone camera, or add a seat for someone playing on this screen.')];
 
+  const keepScroll = root.querySelector('.game-scroll')?.scrollTop || 0;
   root.replaceChildren(
     el('div', { class: 'lobby-main' },
       el('div', {}, el('div', { class: 'eyebrow' }, 'Game Night'), el('h1', { class: 'lobby-title' }, 'What are we playing?')),
-      el('div', { class: 'games' }, cards)),
+      el('div', { class: 'game-scroll' }, cards)),
     el('aside', { class: 'lobby-side' },
       el('div', { class: 'join' },
         el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to join this table' }),
@@ -146,6 +195,7 @@ function renderLobby() {
         el('button', { class: 'btn ghost', 'data-nav': 'add-kb', onclick: () => addLocal('keyboard') }, '+ Add keyboard & mouse player'),
         el('div', { class: 'hint' }, 'Controller players: press A on your controller to take a seat.'))),
   );
+  const sc = root.querySelector('.game-scroll'); if (sc) sc.scrollTop = keepScroll;
 }
 
 function renameLocal(p) {
@@ -249,6 +299,8 @@ function applyFocus() {
   let c = current();
   if (!c) { c = navItems()[0]; focusKey = c?.dataset.nav || null; }
   c?.classList.add('nav-focus');
+  // Keep the focused item on screen when the lobby list is longer than the TV.
+  if (c && c.closest('.game-scroll')) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function move(dir) {
   const items = navItems();

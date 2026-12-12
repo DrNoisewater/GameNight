@@ -37,11 +37,21 @@ const css = `
 .qbp-list { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
 .qbp-row { display: flex; align-items: center; gap: 10px; font-size: 15px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .qbp-row .nm { flex: 1; } .qbp-row .sc { font-family: var(--serif); font-weight: 800; } .qbp-row.me .nm { font-weight: 700; }
+.qbp-state { font-family: var(--serif); font-size: 34px; font-weight: 800; text-align: center; letter-spacing: -.02em; padding: 14px 10px; border-radius: 18px; }
+.qbp-state.wait { background: rgba(255,255,255,.07); color: rgba(241,239,232,.7); }
+.qbp-state.go { background: rgba(244,185,66,.18); color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
+.qbp-state.bad { background: rgba(224,86,58,.25); color: #ff8a73; box-shadow: inset 0 0 0 2px #e0563a; }
+.qbp-state.out { background: rgba(255,255,255,.05); color: rgba(241,239,232,.5); font-size: 26px; }
+.qbp-hint { font-size: 13px; text-align: center; color: rgba(241,239,232,.5); }
+.qbp-q.small { font-size: 15px; font-weight: 600; opacity: .6; }
+.qbp-ch.locked button { opacity: .35; }
+.qbp-buzz { margin: 6px 0; }
 `;
 function ensureCss() { if (!document.getElementById('qb-play-css')) document.head.append(el('style', { id: 'qb-play-css' }, css)); }
 
 const LETTERS = ['A', 'B', 'C', 'D'];
-const S = { phaseKey: null, wager: null, wagerKey: null };
+const S = { phaseKey: null, wager: null, wagerKey: null, buzzKey: null, ansKey: null, shownAt: 0, shownEpoch: 0, down: null, timer: null };
+const HINT = 'Tap BUZZ when it lights up. First in gets to answer.';
 const fmt = (n) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString();
 const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
 
@@ -53,6 +63,9 @@ export function render(app, v, ctx) {
   const playing = v.order.includes(me);
   const act = (a) => ctx.act(a).catch(() => {});
   const c = v.clue;
+  // Re-render at the next moment the screen should change (penalty over, answers unlock).
+  clearTimeout(S.timer);
+  const schedule = (ms) => { S.timer = setTimeout(() => ctx.rerender?.(), Math.max(30, ms)); };
 
   // A little buzz when buzzers open or it becomes your move.
   const key = `${v.phase}:${v.seq}`;
@@ -97,24 +110,70 @@ export function render(app, v, ctx) {
       break;
     case 'read': case 'ddread': case 'buzz': {
       body = [tag(), el('div', { class: 'qbp-q' }, c.q)];
-      if (v.phase === 'ddread') body.push(el('div', { class: 'qbp-sub' }, v.chooser === me ? 'Get ready — the answers come up in a moment.' : `${name(v.chooser)} answers this one alone.`));
-      else if (!playing) body.push(el('div', { class: 'qbp-sub' }, 'You’re watching this game.'));
-      else if (v.locked.includes(me)) body.push(el('div', { class: 'qbp-sub', style: { marginTop: '30px' } }, 'You’ve had your go at this one.'));
-      else if (v.phase === 'read') body.push(el('button', { class: 'qbp-buzz wait', disabled: true }, 'Wait…'));
-      else body.push(el('button', { class: 'qbp-buzz', onpointerdown: (e) => { e.preventDefault(); buzz(40); act({ type: 'buzz' }); } }, 'BUZZ'));
+      const t = ctx.now();
+      const penalty = (v.early && v.early[me]) || 0;
+      const penLeft = penalty - t;
+      if (v.phase === 'ddread') { body.push(el('div', { class: 'qbp-state wait' }, v.chooser === me ? 'Get ready…' : `${name(v.chooser)}'s daily double`), el('div', { class: 'qbp-sub' }, v.chooser === me ? 'The answers come up in a moment. This one is yours alone.' : 'Only they can answer this one.')); break; }
+      if (!playing) { body.push(el('div', { class: 'qbp-sub' }, 'You’re watching this game.')); break; }
+      if (v.locked.includes(me)) {
+        body.push(el('div', { class: 'qbp-state out' }, 'Locked out this clue'), el('div', { class: 'qbp-sub' }, 'You already missed this one. The others can still buzz.'));
+        break;
+      }
+      const sent = S.buzzKey === key;
+      let state, sub, cls = 'qbp-buzz', label;
+      if (penLeft > 0) {
+        state = el('div', { class: 'qbp-state bad' }, 'Too early!'); sub = 'You buzzed before it lit up, so you’re locked out for half a second.';
+        cls += ' wait'; label = 'Locked'; schedule(penLeft + 30);
+      } else if (v.phase === 'read') {
+        state = el('div', { class: 'qbp-state wait' }, v.reopen && v.lastWrong ? `${name(v.lastWrong.id)} missed` : 'Read the clue…');
+        sub = el('span', {}, v.reopen ? 'Buzzers reopen in ' : 'Buzzers open in ', el('b', { class: 'qbp-timer', 'data-ends': String(v.ends), 'data-fmt': 's' }, ''), 's. Tapping too early locks you out for half a second.');
+        cls += ' wait'; label = 'Wait…';
+      } else {
+        state = el('div', { class: 'qbp-state go' }, 'BUZZ!'); sub = 'Tap the button. First in gets to answer.'; label = sent ? '…' : 'BUZZ';
+      }
+      const open = v.phase === 'buzz' && penLeft <= 0;
+      body.push(state,
+        el('button', { class: cls, onpointerdown: (e) => {
+          e.preventDefault();
+          if (S.buzzKey === key && v.phase === 'buzz') return; // one tap per buzz window
+          if (v.phase === 'buzz' && ctx.now() >= penalty) S.buzzKey = key;
+          buzz(open ? 40 : 15); act({ type: 'buzz' }); if (v.phase === 'read') ctx.rerender?.();
+        } }, label),
+        el('div', { class: 'qbp-sub' }, sub),
+        el('div', { class: 'qbp-hint' }, HINT));
       break;
     }
-    case 'answer':
-      body = [tag(), el('div', { class: 'qbp-q' }, c.q)];
-      if (v.answerer === me) body.push(el('div', { class: 'qbp-big' }, 'You’re up! ', timer()), choices(c.choices, { onPick: (i) => act({ type: 'answer', choice: i }) }));
-      else body.push(el('div', { class: 'qbp-sub' }, `${name(v.answerer)} is answering…`), choices(c.choices));
+    case 'answer': {
+      const mine = v.answerer === me;
+      const t = ctx.now();
+      const wait = Math.max(0, (v.openAt || 0) - t);
+      const ak = `answer:${v.seq}`;
+      if (S.ansKey !== ak) { S.ansKey = ak; S.shownAt = performance.now(); S.shownEpoch = Date.now(); S.down = null; }
+      if (wait > 0) schedule(wait + 30);
+      const ready = mine && wait <= 0;
+      if (mine) body = [tag(), el('div', { class: `qbp-state ${ready ? 'go' : 'wait'}` }, ready ? 'You’re in! Pick your answer' : 'You’re in!'),
+        el('div', { class: 'qbp-sub' }, ready ? ['Time left: ', timer()] : 'Answers unlock in a moment…')];
+      else body = [tag(), el('div', { class: 'qbp-state wait' }, `${name(v.answerer)} buzzed in — wait`), el('div', { class: 'qbp-sub' }, playing ? 'You can’t answer this one. Watch the TV.' : 'You’re watching this game.')];
+      const pick = (i) => {
+        // Ignore taps that started before the choices appeared or while they are still locked.
+        const d = S.down;
+        if (!d || d.i !== i || d.t < S.shownAt) return;
+        if (ctx.now() < (v.openAt || 0)) return;
+        sfx.tick(); act({ type: 'answer', choice: i });
+      };
+      const list = el('div', { class: `qbp-ch${ready ? '' : ' locked'}` }, c.choices.map((t2, i) =>
+        el('button', { disabled: !ready, onpointerdown: (e) => { const ts = e.timeStamp < 1e11 ? e.timeStamp : performance.now(); S.down = ready && ts >= S.shownAt ? { i, t: ts } : null; },
+          onclick: ready ? () => pick(i) : null }, el('span', { class: 'k' }, LETTERS[i]), t2)));
+      body.push(list, el('div', { class: 'qbp-q small' }, c.q));
       break;
+    }
     case 'reveal': {
       const o = c.outcome || {};
       const mine = o.id === me;
       body = [tag(), el('div', { class: 'qbp-q' }, c.q),
         el('div', { class: 'qbp-big', style: { color: o.ok ? '#7fe0a6' : o.id ? '#ff8a73' : 'var(--cream)' } },
           o.ok ? (mine ? `Correct! +${fmt(o.delta)}` : `${name(o.id)} got it`) : o.id ? (mine ? `Not quite · ${fmt(o.delta)}` : `${name(o.id)} missed`) : 'Nobody got it'),
+        el('div', { class: 'qbp-sub' }, `Answer: ${LETTERS[c.answer]} · ${c.choices[c.answer]}`),
         choices(c.choices, { answer: c.answer, picked: mine && !o.ok ? o.choice : null })];
       break;
     }

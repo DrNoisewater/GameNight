@@ -20,14 +20,29 @@ const APP_VERSION = process.env.APP_VERSION || 'dev';
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 12; // forget rooms idle for 12h
 
 // ---- Game registry -------------------------------------------------------
-const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'quizboard', 'spinsolve', 'dealnight'];
+const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'quizboard', 'spinsolve', 'dealnight', 'sudokurace'];
 const GAMES = {};
 for (const f of fs.readdirSync(path.join(__dirname, 'games'))) {
   if (!f.endsWith('.js')) continue;
   const g = require(path.join(__dirname, 'games', f));
   if (g && g.id) GAMES[g.id] = g;
 }
-const gameList = () => Object.values(GAMES).sort((a, b) => GAME_ORDER.indexOf(a.id) - GAME_ORDER.indexOf(b.id));
+// Lobby sections, in the order they appear. A game names its section with `category`.
+const GROUPS = [
+  { id: 'board', name: 'Board games' },
+  { id: 'cards', name: 'Card games' },
+  { id: 'words', name: 'Words & puzzles' },
+  { id: 'party', name: 'Trivia & party' },
+  { id: 'dice', name: 'Dice & tiles' },
+  { id: 'action', name: 'Action & skill' },
+];
+const DEFAULT_CATEGORY = { hippos: 'action', stacktower: 'action', reflex: 'action', cuppong: 'action', mousetrap: 'action', snotgame: 'action', sleepydad: 'action', icebreak: 'action', mahjong: 'dice', dominoes: 'dice', mancala: 'board', darts: 'action', airhockey: 'action', pool: 'action', mystery: 'board', euchre: 'cards', tensteps: 'cards', ginrummy: 'cards', stackwords: 'words', guessface: 'party', twentyq: 'party', hangman: 'words', conquest: 'board', memory: 'cards', cheat: 'cards', blackjack: 'cards', orchard: 'board', ladders: 'board', sweettrail: 'board', poprace: 'board', landlord: 'board', lifepath: 'board', solitaire: 'cards', pawnrush: 'board', sudokurace: 'words', yacht: 'dice', wordtiles: 'words', wordhunt: 'words', spinsolve: 'words', seabattle: 'board', checkers: 'board', chinesecheckers: 'board', chess: 'board', connectfour: 'board', wildcards: 'cards', gofish: 'cards', poker: 'cards', quizboard: 'party' };
+const categoryOf = (g) => g.category || DEFAULT_CATEGORY[g.id] || 'party';
+const orderOf = (id) => { const i = GAME_ORDER.indexOf(id); return i < 0 ? 999 : i; };
+const gameList = () => Object.values(GAMES).sort((a, b) => orderOf(a.id) - orderOf(b.id) || a.name.localeCompare(b.name));
+// The game list never changes while the server runs, so it is built once and sent
+// only when a screen connects (not with every move: that kept every update large).
+const GAMES_PAYLOAD = gameList().map(g => ({ id: g.id, name: g.name, blurb: g.blurb, help: g.help || null, category: categoryOf(g), minPlayers: g.minPlayers, maxPlayers: g.maxPlayers, setup: g.setup || {} }));
 
 // ---- Rooms ---------------------------------------------------------------
 const COLORS = ['#d9573b', '#3b7dd9', '#e6b85c', '#5bb07a', '#9b6bd1', '#e07aa8', '#47b5c4', '#c98a4b'];
@@ -72,13 +87,15 @@ function roomSnapshot(room) {
     code: room.code,
     players: room.players.map(publicPlayer),
     hostId: hostOf(room),
-    games: gameList().map(g => ({ id: g.id, name: g.name, blurb: g.blurb, help: g.help || null, minPlayers: g.minPlayers, maxPlayers: g.maxPlayers, setup: g.setup || {} })),
     game: room.game ? { id: room.game.id, name: GAMES[room.game.id].name, seats: room.game.seats } : null,
   };
 }
 
 function send(res, data) {
   try { res.write(`data: ${JSON.stringify(data)}\n\n`); } catch (_) { /* closed */ }
+}
+function sendRaw(res, json) {
+  try { res.write(`data: ${json}\n\n`); } catch (_) { /* closed */ }
 }
 
 function broadcast(room) {
@@ -87,7 +104,8 @@ function broadcast(room) {
   const g = room.game && GAMES[room.game.id];
   const pub = g ? g.publicView(room.game.state, room) : null;
   const now = Date.now();
-  for (const res of room.tvClients) send(res, { type: 'state', room: snap, view: pub, now });
+  // The TV goes first: it is the screen everyone watches.
+  if (room.tvClients.size) { const msg = JSON.stringify({ type: 'state', room: snap, view: pub, now }); for (const res of room.tvClients) sendRaw(res, msg); }
   for (const [pid, set] of room.playerClients) {
     const view = g ? g.privateView(room.game.state, pid, room) : null;
     for (const res of set) send(res, { type: 'state', room: snap, me: pid, view, now });
@@ -301,7 +319,9 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && sub === 'stream') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.socket?.setNoDelay(true); // send each update the moment it is written
       res.write('retry: 1500\n\n');
+      send(res, { type: 'games', games: GAMES_PAYLOAD, groups: GROUPS });
       const role = url.searchParams.get('role');
       let pid = null;
       if (role === 'tv') {

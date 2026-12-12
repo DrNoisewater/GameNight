@@ -15,12 +15,48 @@ import * as chinesecheckers from './games/chinesecheckers-play.js';
 import * as quizboard from './games/quizboard-play.js';
 import * as spinsolve from './games/spinsolve-play.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve };
+import * as sudokurace from './games/sudokurace-play.js';
+import * as pawnrush from './games/pawnrush-play.js';
+import * as solitaire from './games/solitaire-play.js';
+import * as lifepath from './games/lifepath-play.js';
+import * as landlord from './games/landlord-play.js';
+import * as poprace from './games/poprace-play.js';
+import * as sweettrail from './games/sweettrail-play.js';
+import * as ladders from './games/ladders-play.js';
+import * as orchard from './games/orchard-play.js';
+import * as blackjack from './games/blackjack-play.js';
+import * as cheat from './games/cheat-play.js';
+import * as memory from './games/memory-play.js';
+import * as conquest from './games/conquest-play.js';
+import * as hangman from './games/hangman-play.js';
+import * as twentyq from './games/twentyq-play.js';
+import * as guessface from './games/guessface-play.js';
+import * as stackwords from './games/stackwords-play.js';
+import * as ginrummy from './games/ginrummy-play.js';
+import * as tensteps from './games/tensteps-play.js';
+import * as euchre from './games/euchre-play.js';
+import * as mystery from './games/mystery-play.js';
+import * as pool from './games/pool-play.js';
+import * as airhockey from './games/airhockey-play.js';
+import * as darts from './games/darts-play.js';
+import * as mancala from './games/mancala-play.js';
+import * as dominoes from './games/dominoes-play.js';
+import * as mahjong from './games/mahjong-play.js';
+import * as icebreak from './games/icebreak-play.js';
+import * as sleepydad from './games/sleepydad-play.js';
+import * as snotgame from './games/snotgame-play.js';
+import * as mousetrap from './games/mousetrap-play.js';
+import * as cuppong from './games/cuppong-play.js';
+import * as reflex from './games/reflex-play.js';
+import * as stacktower from './games/stacktower-play.js';
+import * as hippos from './games/hippos-play.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos };
 const COLORS = ['#d9573b', '#3b7dd9', '#e6b85c', '#5bb07a', '#9b6bd1', '#e07aa8', '#47b5c4', '#c98a4b'];
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 
 let code = (params.get('room') || localStorage.getItem('gn.lastRoom') || '').toUpperCase();
+let catalog = { games: [], groups: [] };
 let pid = null, room = null, view = null, prevView = null, stream = null, sheet = null;
 
 const pidKey = () => `gn.pid.${code}`;
@@ -91,12 +127,19 @@ function lobbyScreen() {
           p.kind === 'phone' ? el('button', { class: 'btn ghost', style: small, onclick: () => { if (confirm(`Make ${p.name} the game master?`)) act({ type: 'host', target: p.id }).catch(() => {}); } }, 'Make GM') : null,
           el('button', { class: 'btn ghost', style: small, 'aria-label': `Remove ${p.name}`, onclick: () => { if (confirm(`Remove ${p.name} from the table?`)) act({ type: 'remove', target: p.id }).catch(() => {}); } }, '×')) : null)))),
     el('div', { class: 'glabel' }, canPick ? 'Pick a game' : 'Games'),
-    el('div', { class: 'glist' },
-      room.games.map(g => el('button', { class: 'gbtn', disabled: !canPick, style: canPick ? null : { opacity: '.55' }, onclick: () => openSheet(g) },
-        el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }), g.name,
-        el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`)))),
+    gameGroups().flatMap(gr => [
+      gr.name ? el('div', { class: 'gsub' }, gr.name) : null,
+      el('div', { class: 'glist' },
+        gr.games.map(g => el('button', { class: 'gbtn', disabled: !canPick, style: canPick ? null : { opacity: '.55' }, onclick: () => openSheet(g) },
+          el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }), g.name,
+          el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`))))]),
     el('button', { class: 'link', onclick: leave }, 'Leave table'),
     ...(sheet ? [sheetNode()] : []));
+}
+
+function gameGroups() {
+  const groups = (room.groups || []).map(gr => ({ ...gr, games: room.games.filter(g => g.category === gr.id) })).filter(gr => gr.games.length);
+  return groups.length ? groups : [{ name: '', games: room.games }];
 }
 
 function openSheet(g) {
@@ -166,10 +209,11 @@ function openHelp(g) {
 function begin() {
   stream?.close();
   stream = connect(`/api/rooms/${code}/stream?role=player&pid=${encodeURIComponent(pid)}`, (msg) => {
+    if (msg.type === 'games') { catalog = { games: msg.games, groups: msg.groups }; return; }
     if (msg.type === 'state') {
       syncClock(msg.now);
       const wasGame = room?.game?.id;
-      prevView = view; room = msg.room; view = msg.view;
+      prevView = view; room = { ...msg.room, games: catalog.games, groups: catalog.groups }; view = msg.view;
       if (!room.game || room.game.id !== wasGame) prevView = null;
       if (room.game) sheet = null;
       const wasMine = prevView && prevView.current === pid;

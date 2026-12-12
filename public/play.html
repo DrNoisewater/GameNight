@@ -31,6 +31,8 @@
   .plist { display: flex; flex-direction: column; gap: 8px; }
   .prow { display: flex; align-items: center; gap: 10px; font-size: 16px; }
   .prow .you { margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--gold); }
+  .gsub { font-size: 11px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; color: var(--mint); margin: 14px 2px 8px; display: flex; align-items: center; gap: 8px; }
+  .gsub::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   .glist { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .gbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; background: var(--panel); color: var(--cream); border: none; border-radius: 16px; padding: 12px 14px 13px; font-family: var(--serif); font-size: 17px; font-weight: 700; line-height: 1.15; box-shadow: inset 0 0 0 1px var(--line); transition: transform .1s; }
   .gbtn:active { transform: scale(.97); }
