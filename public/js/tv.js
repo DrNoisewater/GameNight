@@ -42,7 +42,11 @@ import * as darts from './games/darts-tv.js';
 import * as mancala from './games/mancala-tv.js';
 import * as dominoes from './games/dominoes-tv.js';
 import * as mahjong from './games/mahjong-tv.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong };
+import * as icebreak from './games/icebreak-tv.js';
+import * as sleepydad from './games/sleepydad-tv.js';
+import * as snotgame from './games/snotgame-tv.js';
+import * as mousetrap from './games/mousetrap-tv.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap };
 
 
 const $ = (s) => document.querySelector(s);
