@@ -17,15 +17,21 @@ test('goals count once, need the TV key, and first to 7 wins', () => {
   assert.equal(st.score.L, 7); assert.equal(st.winner, 'a');
   const v = A.publicView(st);
   assert.equal(v.results[0].id, 'a'); assert.ok(v.results[0].win);
-  assert.throws(() => A.action(st, 'a', { type: 'pad', u: 0.5, v: 0.5 }));
+  assert.throws(() => A.action(st, 'a', { type: 'goal', key, point: st.point, scorer: 'L' }), 'no goals after the game is over');
 });
 
-test('pads clamp to the player\'s half and watchers cannot move them', () => {
-  let st = A.create(['a', 'b'], { to: 5 });
+test('mallet input is not game state: the old pad action is gone and views carry no pads', () => {
+  const st = A.create(['a', 'b'], { to: 5 });
   assert.equal(st.to, 5);
-  st = A.action(st, 'b', { type: 'pad', u: 2, v: -1 });
-  assert.deepEqual(st.pads.R, [1, 0]);
-  assert.throws(() => A.action(st, 'z', { type: 'pad', u: 0, v: 0 }));
+  assert.throws(() => A.action(st, 'a', { type: 'pad', u: 0.5, v: 0.5 }));
+  assert.ok(!('pads' in A.publicView(st)) && !('pads' in A.privateView(st, 'a')));
+  assert.equal(A.privateView(st, 'a').mySide, 'L'); assert.equal(A.privateView(st, 'b').mySide, 'R'); assert.equal(A.privateView(st, 'z').mySide, null);
+});
+
+test('a goal needs the right point number and a real side', () => {
+  const st = A.create(['a', 'b']), key = A.publicView(st).simKey;
+  assert.equal(A.action(st, 'a', { type: 'goal', key, point: 3, scorer: 'L' }), st);
+  assert.equal(A.action(st, 'a', { type: 'goal', key, point: 0, scorer: 'X' }), st);
 });
 
 test('solo game gets a computer opponent', () => {
