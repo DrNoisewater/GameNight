@@ -395,6 +395,17 @@ function aiAction(st, pid) {
   }
 }
 
+// Pacing: the TV rolls the dice (DICE_MS), hops square by square (HOP_MS each), then shows what happened (LAND_MS).
+// Computer players wait until it is done; phones lock their buttons for the same time.
+const DICE_MS = 1500, HOP_MS = 300, LAND_MS = 2200, CARD_MS = 3200, SMALL_MS = 1100;
+const hops = (m) => m.mode === 'j' ? 2 : m.mode === 'b' ? ((m.from - m.to + 40) % 40) : ((m.to - m.from + 40) % 40);
+function holdFor(st, kind, evStart) {
+  if (kind !== 'roll') return SMALL_MS;
+  const fresh = st.log.filter(e => e.seq > evStart);
+  const n = st.moves.reduce((a, m) => a + hops(m), 0);
+  const card = fresh.some(e => e.k === 'card');
+  return DICE_MS + n * HOP_MS + (card ? CARD_MS : fresh.some(e => ['rent', 'tax', 'jail', 'salary', 'bankrupt'].includes(e.k)) ? LAND_MS : 1400);
+}
 function schedule(st) {
   const now = Date.now();
   let at = null;
@@ -406,7 +417,7 @@ function schedule(st) {
   }
   if (st.trades.some(t => isBot(t.to))) soon(now + 1500);
   const c = curOf(st);
-  if (isBot(c) && st.phase !== 'auction' && st.phase !== 'over') soon(now + (st.phase === 'roll' ? 1300 : 950));
+  if (isBot(c) && st.phase !== 'auction' && st.phase !== 'over') soon(Math.max(now + (st.phase === 'roll' ? 1300 : 950), st.readyAt || 0));
   st.wakeAt = at;
   return st;
 }
@@ -480,7 +491,7 @@ const M = module.exports = {
     if (!prev.order.includes(pid)) throw new Error("You're watching this game.");
     if (prev.finished) throw new Error('The game is over.');
     if (prev.bankrupt[pid]) throw new Error('You are out of the game.');
-    const st = clone(prev); st.moves = [];
+    const st = clone(prev); st.moves = []; const evStart = st.seq;
     const mine = curOf(st) === pid;
     const needTurn = (phase) => { if (!mine) throw new Error("It's not your turn."); if (st.phase !== phase) throw new Error('Not right now.'); };
     const sq = Number(a.sq);
@@ -563,6 +574,7 @@ const M = module.exports = {
       }
       default: throw new Error('Unknown action.');
     }
+    if (mine && !['bid', 'trade', 'trade_cancel', 'trade_answer'].includes(a.type)) st.readyAt = Math.max(prev.readyAt || 0, Date.now() + holdFor(st, a.type === 'roll' ? 'roll' : 'x', evStart));
     return schedule(st);
   },
 
@@ -573,7 +585,7 @@ const M = module.exports = {
       house: HOUSE, cash: st.cash, pos: st.pos, jail: st.jail, jcards: Object.fromEntries(Object.entries(st.jcards).map(([k, x]) => [k, x.length])),
       own: st.own, hs: st.hs, mort: st.mort, bankrupt: st.bankrupt, pot: st.pot, jackpot: st.opts.jackpot, rounds: st.opts.rounds, round: st.round,
       dice: st.dice, rseq: st.rseq, doubles: st.doubles, again: st.again, buy: st.buy, debt: st.debt, auction: st.auction ? { sq: st.auction.sq, bid: st.auction.bid, bidder: st.auction.bidder, ends: st.auction.ends } : null,
-      trades: st.trades, log: st.log, card: st.card, moves: st.moves, mseq: st.mseq, seq: st.seq,
+      trades: st.trades, log: st.log, card: st.card, moves: st.moves, mseq: st.mseq, seq: st.seq, hold: Math.max(0, (st.readyAt || 0) - Date.now()),
       worth: Object.fromEntries(st.order.map(id => [id, netWorth(st, id)])), finished: st.finished, winner: st.winner,
     };
     if (st.finished) {

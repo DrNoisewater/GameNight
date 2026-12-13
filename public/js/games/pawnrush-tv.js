@@ -1,6 +1,7 @@
 // Pawn Rush — TV.
 import { el, put } from '../net.js';
 import { CSS, makeBoard, sectorColors, cardEl, describe, moveLabel, CARD_INFO } from './pawnrush-common.js';
+import { playQueue } from './kidsboard-common.js';
 
 const css = CSS + `
 .prt { display: flex; gap: 36px; height: 100%; align-items: center; }
@@ -26,14 +27,16 @@ const css = CSS + `
 function ensureCss() { if (!document.getElementById('pr-tv-css')) document.head.append(el('style', { id: 'pr-tv-css' }, css)); }
 let board = null, host = null;
 
-export function render(root, v, ctx) {
+export function render(root, v, ctx) { playQueue('pr-tv', v, ctx, (view, before, animate) => draw(root, view, ctx, animate)); }
+
+function draw(root, v, ctx, animate) {
   ensureCss();
   if (!board) { board = makeBoard({ numbers: true }); host = el('div', { class: 'prt-board' }, board.node); }
   const P = ctx.players;
   const name = id => P.get(id)?.name || '?';
   const { sectorColor, colorOf } = sectorColors(v, P);
-  const fresh = ctx.prev && ctx.prev.seq !== v.seq && v.last;
-  board.update(v, { sectorColor, colorOf, animate: true });
+  const fresh = animate && v.last;
+  board.update(v, { sectorColor, colorOf, animate: !!animate });
   if (fresh) {
     if (v.last.drew || v.last.none) ctx.sfx.flip();
     else {
@@ -45,9 +48,11 @@ export function render(root, v, ctx) {
     }
   }
   const local = v.current && ctx.isLocal(v.current);
-  const cur = v.current;
+  const showMove = fresh && !v.last.drew && !v.last.none;
+  const cur = showMove ? v.last.by : v.current;
   let status, sub = '';
-  if (v.finished) { status = v.winner ? `${name(v.winner)} wins!` : 'Game over'; sub = 'All four pawns are Home'; }
+  if (showMove) { status = `${name(cur)} moves`; sub = describe(v.last, name); }
+  else if (v.finished) { status = v.winner ? `${name(v.winner)} wins!` : 'Game over'; sub = 'All four pawns are Home'; }
   else if (v.phase === 'draw') { status = `${name(cur)}'s turn`; sub = v.thinking ? 'Drawing a card…' : local ? (ctx.seats[cur]?.input === 'gamepad' ? 'Press A to draw' : 'Press Enter to draw') : 'Drawing from their phone'; }
   else if (v.phase === 'pass') { status = `${name(cur)} drew ${v.card === 'B' ? 'Bump' : v.card}`; sub = 'No move possible. Turn passes.'; }
   else { status = `${name(cur)} drew ${v.card === 'B' ? 'Bump' : v.card}`; sub = (v.card && CARD_INFO[v.card][1]) || ''; }
@@ -77,5 +82,6 @@ export function render(root, v, ctx) {
       v.order.map(row),
       el('div', { class: 'prt-log' }, lines.length ? lines : el('div', {}, 'Draw the first card to begin')),
       el('div', {}, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
+  return fresh && v.last.anim ? v.last.anim : 0;
 }
 export const resultsBehind = true;

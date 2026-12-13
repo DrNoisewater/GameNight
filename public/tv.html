@@ -33,6 +33,18 @@
   .game-card.live .gdesc { color: var(--mint); opacity: .85; }
   .game-card.live .gmeta { color: hsl(var(--h, 40), 85%, 80%); border-top: 1px solid hsla(var(--h, 40), 70%, 75%, .25); }
   .game-card.live:hover, .game-card.live.nav-focus { transform: translateY(-4px); background: linear-gradient(155deg, hsla(var(--h, 40), 70%, 54%, .62), hsla(var(--h, 40), 60%, 30%, .62) 70%); box-shadow: inset 0 0 0 1px rgba(244,185,66,.5), 0 18px 40px rgba(0,0,0,.4); }
+  /* Illustrated tiles (art from tile-art.js fills the card; text sits on a scrim at the bottom) */
+  .game-card.live { padding: 0; height: 206px; min-height: 0; overflow: hidden; background: hsl(var(--h, 40), 35%, 18%); box-shadow: 0 8px 22px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08); gap: 0; justify-content: flex-end; }
+  .game-card .gart { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: block; transition: transform .35s ease; }
+  .game-card .gart svg { width: 100%; height: 100%; display: block; }
+  .gart-icon { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 60px; color: hsl(var(--h, 40), 90%, 78%); background: radial-gradient(circle at 50% 35%, hsla(var(--h, 40), 70%, 50%, .55), hsla(var(--h, 40), 50%, 14%, 1) 75%); }
+  .gart-icon svg { width: 84px; height: 84px; }
+  .game-card .gtext { position: relative; display: flex; flex-direction: column; padding: 34px 16px 13px; background: linear-gradient(180deg, rgba(4,10,8,0), rgba(4,10,8,.78) 38%, rgba(4,10,8,.94)); }
+  .game-card .gkind { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold); text-shadow: 0 1px 6px rgba(0,0,0,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game-card .gname { font-size: 26px; margin-top: 2px; text-shadow: 0 2px 10px rgba(0,0,0,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game-card.live .gmeta { margin-top: 4px; padding-top: 0; border-top: none; font-size: 11px; color: rgba(236,230,214,.7); }
+  .game-card.live:hover, .game-card.live.nav-focus { transform: translateY(-5px) scale(1.02); background: hsl(var(--h, 40), 35%, 18%); box-shadow: 0 0 0 3px var(--gold), 0 22px 44px rgba(0,0,0,.55); z-index: 1; }
+  .game-card.live:hover .gart, .game-card.live.nav-focus .gart { transform: scale(1.06); }
   .game-card.soon { opacity: .75; cursor: default; }
   .gbadge { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: rgba(244,185,66,.14); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(244,185,66,.25); }
   .game-icon { width: 30px; height: 30px; }

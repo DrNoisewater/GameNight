@@ -1,13 +1,15 @@
-// Darts: flick to throw. The phone sends where you aimed plus the speed and direction of your flick; the server
-// turns that into a landing spot (with a little random wobble, from crypto) and scores it. 501/301 double-out or
-// Around the Clock, 1-6 players.
+// Darts: drag the reticle on the close-up board to aim, flick up to throw. The AIM decides where the dart goes: the
+// flick only starts the throw (its strength is sent as `pw` and only changes how the throw looks). The server adds a
+// small random wobble (WOBBLE_SIGMA mm, from crypto; the phone draws a circle of WOBBLE_R) and scores the landing spot.
+// 501/301 double-out or Around the Clock, 1-6 players.
 'use strict';
 const { rand } = require('../lib/util');
 
 // Board geometry in millimetres (regulation sizes), y up, 20 at the top, numbers clockwise.
 const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 const RING = { bull: 6.35, outer: 15.9, tripleIn: 99, tripleOut: 107, doubleIn: 162, doubleOut: 170, board: 225 };
-const IDEAL_SPEED = 2.2;   // px per ms of upward flick that flies true
+const WOBBLE_SIGMA = 6;   // mm of random wobble in each direction
+const WOBBLE_R = 15;      // mm: about 95% of darts land inside this circle around the aim
 const MAX_ROUNDS = 20;
 
 function scoreAt(x, y) {
@@ -30,12 +32,29 @@ function spotFor(n, ring = 'S') {
 const gauss = () => { const u = (rand(1e6) + 0.5) / 1e6, v = (rand(1e6) + 0.5) / 1e6; return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 
-// Where a throw lands: aim point (mm), flick velocity (px/ms, vy negative = upward). `noise` = wobble in mm.
-function landing(ax, ay, vx, vy, noise) {
-  const speed = -vy;
-  const up = Math.max(-90, Math.min(90, (speed - IDEAL_SPEED) * 28));   // too soft drops low, too hard flies high
-  const side = Math.max(-90, Math.min(90, Math.atan2(vx, speed) * 70)); // a sideways flick pulls the dart across
-  return [ax + side + noise[0], ay + up + noise[1]];
+// Where a throw lands: the aim point plus the wobble (mm). The flick velocity does not move it.
+function landing(ax, ay, vx, vy, noise = [0, 0]) {
+  return [ax + noise[0], ay + noise[1]];
+}
+
+// A way to check out from `left` with at most `darts` darts, finishing on a double or the bull: 'T20 T20 D20', or null.
+const SHOTS = (() => {
+  const o = [];
+  for (let n = 1; n <= 20; n++) { o.push({ l: String(n), p: n }, { l: 'D' + n, p: 2 * n, d: true }, { l: 'T' + n, p: 3 * n }); }
+  o.push({ l: '25', p: 25 }, { l: 'Bull', p: 50, d: true });
+  return o.sort((a, b) => b.p - a.p);
+})();
+const FINISH = SHOTS.filter(x => x.d);
+function checkout(left, darts = 3) {
+  if (left < 2 || left > 170 || darts < 1) return null;
+  const go = (rest, k) => {
+    for (const f of FINISH) if (f.p === rest) return [f.l];
+    if (k <= 1) return null;
+    for (const s of SHOTS) { if (s.p >= rest - 1) continue; const r = go(rest - s.p, k - 1); if (r) return [s.l, ...r]; }
+    return null;
+  };
+  const r = go(left, darts);
+  return r ? r.join(' ') : null;
 }
 
 function advance(st) {
@@ -59,7 +78,7 @@ module.exports = {
   category: 'action',
   blurb: 'Flick your phone to throw. 501 double-out or Around the Clock, for 1 to 6 players.',
   help: [
-    'Touch the little board on your phone to aim, then flick up from the dart to throw. A smooth, medium flick flies straight; too soft drops low, too hard flies high.',
+    'Drag the reticle on your phone\'s board to where you want the dart to land, then flick up to throw. Where you aim is where it goes; the circle shows the random wobble. The flick only throws it.',
     '501 / 301: count down to exactly zero. Your last dart must be a double (the outer ring) or the bull. Going below zero, or to 1, is a bust: the turn\'s score is undone.',
     'Around the Clock: hit 1, 2, 3 ... 20 in order (any ring counts), then the bull.',
     'Three darts per turn. After 20 rounds the closest player wins.',
@@ -70,7 +89,7 @@ module.exports = {
     options: [{ id: 'mode', label: 'Game', default: '501', choices: [{ value: '501', label: '501 double-out' }, { value: '301', label: '301 double-out' }, { value: 'clock', label: 'Around the Clock' }] }],
     notes: { solo: 'Practice on your own, or add players to compete.', multi: 'Players take turns: three darts each.' },
   },
-  scoreAt, spotFor, landing, RING, ORDER,
+  scoreAt, spotFor, landing, checkout, RING, ORDER, WOBBLE_R, WOBBLE_SIGMA,
 
   create(seats, opts = {}) {
     if (seats.length < 1 || seats.length > 6) throw new Error('Darts is for 1 to 6 players.');
@@ -92,12 +111,12 @@ module.exports = {
     const vx = num(a.vx, -20, 20), vy = num(a.vy, -20, 20);
     if (-vy < 0.5) throw new Error('Flick upward to throw.');
     const ax = num(a.x, -230, 230), ay = num(a.y, -230, 230);
-    const noise = rng ? rng() : [gauss() * 7, gauss() * 7];
+    const noise = rng ? rng() : [gauss() * WOBBLE_SIGMA, gauss() * WOBBLE_SIGMA];
     const [x, y] = landing(ax, ay, vx, vy, noise);
     const hit = scoreAt(x, y);
     let st = { ...prev, seq: prev.seq + 1, scores: { ...prev.scores }, aim: [Math.round(ax), Math.round(ay)] };
     if (st.turnStart === null) st.turnStart = prev.scores[pid];
-    const dart = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, label: hit.label, pts: hit.pts, by: pid, seq: st.seq };
+    const dart = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, ax: Math.round(ax), ay: Math.round(ay), pw: Math.round(num(-vy / 4, 0.1, 1) * 100) / 100, label: hit.label, pts: hit.pts, by: pid, seq: st.seq };
     st.turnDarts = [...prev.turnDarts, dart];
     st.dart = prev.dart + 1;
     let note = null, won = false, bust = false;
@@ -125,8 +144,9 @@ module.exports = {
     const v = {
       game: 'darts', mode: st.mode, order: st.order, scores: st.scores, current: st.finished ? null : st.order[st.turn], dart: st.dart, round: st.round, maxRounds: MAX_ROUNDS,
       turnDarts: st.turnDarts, lastTurn: st.lastTurn, aim: st.aim, last: st.last, busyUntil: st.busyUntil, finished: st.finished, winner: st.winner, seq: st.seq,
-      ring: RING, numbers: ORDER,
+      ring: RING, numbers: ORDER, wobble: WOBBLE_R,
     };
+    if (st.mode !== 'clock') v.hints = Object.fromEntries(st.order.map(id => [id, checkout(st.scores[id], id === st.order[st.turn] && !st.finished ? 3 - st.dart : 3)]));
     if (st.finished) {
       const clock = st.mode === 'clock';
       v.resultNote = st.byRounds ? `After ${MAX_ROUNDS} rounds` : clock ? 'Round the clock and the bull' : 'Checked out on a double';

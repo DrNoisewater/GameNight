@@ -9,13 +9,13 @@ const TEXT = { tap: 'Tap it!', swipe: 'Swipe it!', twist: 'Twist it!', shake: 'S
 const GRACE = 350;            // network allowance after the deadline
 const READY_MS = 3800;
 
-// How long (ms) players get for a call in round n (1-based): 2800 shrinking to 1100, a little longer for the hard moves.
+// How long (ms) players get for a call in round n (1-based): 3600 shrinking to 1400, a little longer for the hard moves.
 function windowMs(round, cmd) {
-  const base = Math.max(1100, 2800 - (round - 1) * 100);
+  const base = Math.max(1400, 3600 - (round - 1) * 110);
   return base + (cmd === 'shake' ? 500 : cmd === 'twist' ? 300 : 0);
 }
 // Pause between the end of one call and the next.
-function gapMs(round) { return Math.max(450, 1100 - round * 30); }
+function gapMs(round) { return Math.max(800, 1500 - round * 30); }
 
 const alive = (st) => st.order.filter(id => st.alive[id]);
 
@@ -51,7 +51,7 @@ module.exports = {
   blurb: 'The TV barks a command, your phone does it: tap, swipe, twist or shake. Faster every round.',
   help: [
     'Listen to the TV (or read it): "Tap it!", "Swipe it!", "Twist it!" or "Shake it!". Do that move on your phone before the bar runs out.',
-    'Tap: touch the pad once. Swipe: slide a finger across it. Twist: turn two fingers on the pad like a dial, or tilt your phone sharply. Shake: shake the phone (or tap the pad four times quickly if shaking is off).',
+    'Tap: touch the pad once. Swipe: slide a finger across it. Twist: draw a circle on the pad with one finger, turn two fingers like a dial, or tilt your phone sharply. Shake: shake the phone (or tap the pad four times quickly if shaking is off).',
     'The wrong move, or being too slow, puts you out. The calls come quicker every round.',
     'Last player standing wins. On your own, try to beat your best score.',
   ],

@@ -93,3 +93,14 @@ test('a full game of random eating always finishes with every marble counted onc
   assert.ok(st.finished);
   assert.equal(Object.values(st.eaten).reduce((a, b) => a + b, 0), 32);
 });
+
+test('chomping during the countdown only animates; it cannot eat, and the phone view keeps the cooldown but not the key', () => {
+  let st = H.create(['a', 'b']);
+  assert.equal(st.phase, 'ready');
+  st = H.action(st, 'a', { type: 'chomp' });
+  assert.equal(st.chomps[0], 1);
+  assert.equal(eat(st, 0, 0), st, 'no marble can be eaten before the wave is released');
+  const pv = H.privateView(st, 'a');
+  assert.equal(pv.cooldownMs, H.COOLDOWN_MS);
+  assert.ok(!('simKey' in pv));
+});

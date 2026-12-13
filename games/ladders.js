@@ -6,6 +6,9 @@ const { rand, shuffle, clone, makeBots, isBot } = require('../lib/util');
 const LADDERS = { 4: 25, 9: 31, 21: 42, 28: 56, 51: 67, 63: 81, 71: 91 };
 const SLIDES = { 16: 6, 47: 26, 49: 30, 62: 18, 74: 53, 89: 69, 95: 75, 99: 78 };
 const END = 100;
+// Pacing (ms): the TV spins the wheel (SPIN), the pawn hops square by square (HOP), the ladder/slide ride (RIDE), then the result is held (HOLD).
+const SPIN = 1900, HOP = 330, RIDE = 1700, BOUNCE = 1200, HOLD = 1600;
+const animFor = (r, from) => SPIN + (r.bounced ? BOUNCE : (r.landed - from) * HOP + (r.via ? RIDE : 0)) + HOLD;
 function wake(st, delay) { const cur = st.order[st.turn]; st.wakeAt = !st.finished && isBot(cur) ? Date.now() + delay : null; }
 
 // Pure rule: where does a pawn on `from` end up after spinning `roll`?
@@ -69,10 +72,12 @@ module.exports = {
     st.pos[pid] = r.to;
     st.seq++;
     const again = st.extra && roll === 6 && r.to < END;
-    st.last = { seq: st.seq, by: pid, roll, from, landed: r.landed, to: r.to, via: r.via, bounced: r.bounced, again };
+    const anim = animFor(r, from);
+    st.last = { seq: st.seq, by: pid, roll, from, landed: r.landed, to: r.to, via: r.via, bounced: r.bounced, again, anim };
+    st.readyAt = Date.now() + anim;
     if (r.to >= END) { st.finished = true; st.winner = pid; st.wakeAt = null; return st; }
     if (!again) st.turn = (st.turn + 1) % st.order.length;
-    wake(st, 3200);
+    wake(st, anim + 700);
     return st;
   },
 
@@ -80,7 +85,7 @@ module.exports = {
     const v = {
       game: 'ladders', order: st.order, bots: st.bots, pos: st.pos, exact: st.exact, ladders: LADDERS, slides: SLIDES,
       current: st.finished ? null : st.order[st.turn], last: st.last, seq: st.seq, finished: st.finished, winner: st.winner,
-      thinking: !st.finished && isBot(st.order[st.turn]),
+      thinking: !st.finished && isBot(st.order[st.turn]), hold: Math.max(0, (st.readyAt || 0) - Date.now()),
     };
     if (st.finished) {
       v.resultNote = 'Square 100!';

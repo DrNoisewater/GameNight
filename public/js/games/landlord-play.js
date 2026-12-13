@@ -42,7 +42,7 @@ const css = CSS + `
 `;
 function ensureCss() { if (!document.getElementById('ll-play-css')) document.head.append(el('style', { id: 'll-play-css' }, css)); }
 
-const S = { tab: 'play', to: null, gc: 0, tc: 0, gp: new Set(), tp: new Set(), sure: false, sent: false };
+const S = { lockUntil: 0, baseSeq: 0, lastSeq: null, tab: 'play', to: null, gc: 0, tc: 0, gp: new Set(), tp: new Set(), sure: false, sent: false };
 
 export function render(app, v, ctx) {
   ensureCss();
@@ -50,6 +50,9 @@ export function render(app, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const act = (a) => { ctx.act(a).catch(() => {}); };
   const redo = () => ctx.rerender();
+  // a roll is being shown on the TV: hold the buttons until it has finished, and show what happened here
+  if (S.lastSeq !== null && v.seq !== S.lastSeq && v.hold > 1200 && v.rseq !== S.lastR) { S.lockUntil = Date.now() + v.hold; S.baseSeq = S.lastSeq; setTimeout(() => { try { ctx.rerender(); } catch (e) { /* gone */ } }, v.hold + 80); }
+  S.lastSeq = v.seq; S.lastR = v.rseq;
   const inGame = v.order.includes(me);
   const out = v.bankrupt[me];
   const mine = v.current === me;
@@ -94,6 +97,14 @@ export function render(app, v, ctx) {
 function playTab(v, ctx, out, mine, act, redo, name) {
   const me = ctx.pid, b = (i) => v.board[i];
   const kids = [];
+  if (S.lockUntil > Date.now() && v.phase !== 'auction' && !out) {
+    const recent = v.log.filter(e => e.seq > S.baseSeq), roll = [...recent].reverse().find(e => e.k === 'roll');
+    const left = S.lockUntil - Date.now(), tumbling = left > 0 && Date.now() - (S.lockUntil - (v.hold || 0)) < 1500;
+    return el('div', { class: 'llp-box' }, el('div', { class: 'llp-big' }, roll ? `${roll.pid === me ? 'You' : name(roll.pid)} rolled ${roll.d[0] + roll.d[1]}` : 'Moving...'),
+      el('div', { class: 'llp-dice' }, v.dice.map(n => el('div', { class: `ll-die${tumbling ? ' rolling' : ''}` }, dieFace(n)))),
+      el('div', { class: 'llp-log' }, recent.filter(e => e.k !== 'roll').map(e => el('div', {}, eventText(e, name, v.board)))),
+      el('div', { class: 'llp-sub' }, mine ? 'Your buttons unlock when the TV has finished showing this.' : 'Watch the TV'));
+  }
   if (out) return el('div', { class: 'llp-box' }, el('div', { class: 'llp-big' }, 'You are out'), el('div', { class: 'llp-sub' }, 'Watch the rest on the TV.'));
   const dice = el('div', { class: 'llp-dice' }, v.dice.map(n => el('div', { class: 'll-die' }, dieFace(n))));
   if (v.phase === 'auction') {

@@ -7,7 +7,9 @@ const LOAN = 20000, LOAN_DUE = 25000, MAX_LOANS = 6;
 const START_CASH = 10000, LAND_BONUS = 10000, INVEST_PAY = 40000, INVEST_COST = 10000;
 const KID_BONUS = 20000, MEM_BONUS = 15000, PARTNER_BONUS = 10000;
 const RETIRE_BONUS = [100000, 70000, 50000, 30000, 20000, 10000];
-const SPIN_LAG = 5200, STEP_LAG = 1500;
+// Pacing (ms). The TV and phones play each step in order: wheel spin, car hops space by space, event card.
+// The server waits the same time before a computer player acts, and tells phones when it is safe to act.
+const SPIN_MS = 3000, STEP_MS = 330, MOVE_PAD = 500, CARD_READ = 3600, CARD_SPIN = 2000, CARD_SPIN2 = 3600, BOT_THINK = 1200;
 
 // ---- cards ------------------------------------------------------------------------------
 const BASIC_JOBS = [
@@ -192,7 +194,19 @@ function tally(st, id) {
 }
 
 // ---- turn engine -------------------------------------------------------------------------
-function setCard(st, id, e, text, extra = {}) { st.cseq++; st.card = { seq: st.cseq, pid: id, kind: e.k || extra.kind || 'info', ic: e.ic || 'info', title: e.title, text: text || e.text, ...extra }; }
+function setCard(st, id, e, text, extra = {}) {
+  st.cseq++;
+  const hold = CARD_READ + (extra.spin2 != null ? CARD_SPIN2 : extra.spin != null ? CARD_SPIN : 0);
+  st.card = { seq: st.cseq, pid: id, kind: e.k || extra.kind || 'info', ic: e.ic || 'info', title: e.title, text: text || e.text, hold, ...extra };
+}
+// Mark when the TV will have finished showing this step: choices appear at choiceAt, the next turn may start at readyAt.
+function pace(st, animMs) {
+  const now = Date.now(), cardMs = st.card && st.card.seq !== st.cardSeen ? st.card.hold : 600;
+  st.cardSeen = st.card ? st.card.seq : st.cardSeen;
+  st.choiceAt = now + animMs; st.readyAt = now + animMs + cardMs;
+  const cur = st.finished ? null : st.order[st.turn];
+  st.wakeAt = cur && isBot(cur) ? (st.phase === 'spin' || st.phase === 'fork' ? st.readyAt + BOT_THINK : st.choiceAt + 3200) : null;
+}
 function schedule(st, ms) {
   const cur = st.finished ? null : st.order[st.turn];
   st.wakeAt = cur && isBot(cur) ? Date.now() + ms : null;
@@ -203,12 +217,12 @@ function beginTurn(st) {
   if (SP[p.pos].next.length > 1 && p.branch == null) { st.phase = 'fork'; st.pend = { rem: 0, start: true }; }
   else st.phase = 'spin';
 }
-function endTurn(st, lag = STEP_LAG) {
+function endTurn(st) {
   st.pend = null;
   let n = st.order.length;
   do { st.turn = (st.turn + 1) % st.order.length; n--; } while (n > 0 && st.pl[st.order[st.turn]].retired);
   if (st.order.every(id => st.pl[id].retired)) return finish(st);
-  beginTurn(st); schedule(st, lag);
+  beginTurn(st); pace(st, 0);
 }
 function finish(st) {
   st.finished = true; st.phase = 'over'; st.wakeAt = null;
@@ -333,6 +347,7 @@ function botAct(st, id) {
 
 module.exports = {
   id: 'lifepath',
+  PACE: { SPIN_MS, STEP_MS, MOVE_PAD, CARD_READ },
   name: 'Life Path',
   blurb: 'Spin and roll through school or work, family or adventure, buy a house, and retire the richest.',
   help: [
@@ -356,10 +371,10 @@ module.exports = {
     if (seats.length + nb < 2) throw new Error('Life Path needs at least 2 players: add a computer player.');
     const bots = makeBots(nb, null);
     const order = shuffle([...seats, ...bots.map(b => b.id)]);
-    const st = { order, bots, pl: {}, turn: 0, phase: 'spin', pend: null, retiredCount: 0, seq: 0, cseq: 0, card: null, last: null, log: [], finished: false, tally: null, wakeAt: null,
+    const st = { cardSeen: 0, readyAt: 0, choiceAt: 0, order, bots, pl: {}, turn: 0, phase: 'spin', pend: null, retiredCount: 0, seq: 0, cseq: 0, card: null, last: null, log: [], finished: false, tally: null, wakeAt: null,
       basicDeck: shuffle(BASIC_JOBS.map(c => ({ ...c }))), degreeDeck: shuffle(DEGREE_JOBS.map(c => ({ ...c }))), houseDeck: shuffle(HOUSES.map(h => ({ ...h }))) };
     for (const id of order) st.pl[id] = newPlayer();
-    beginTurn(st); schedule(st, 1500);
+    beginTurn(st); schedule(st, 3000); st.readyAt = st.choiceAt = Date.now();
     return st;
   },
   tick(prev) {
@@ -372,7 +387,6 @@ module.exports = {
     if (prev.finished) throw new Error('The game is over.');
     if (prev.order[prev.turn] !== pid) throw new Error("It's not your turn.");
     const st = clone(prev), p = st.pl[pid];
-    const lag = (r) => { schedule(st, r); return st; };
     switch (a.type) {
       case 'loan':
         if (p.loans >= MAX_LOANS) throw new Error('The bank will not lend you more.');
@@ -385,24 +399,28 @@ module.exports = {
         if (st.phase !== 'spin') throw new Error('Not time to spin.');
         const v = rand(10) + 1;
         st.seq++;
-        st.last = { seq: st.seq, pid, spin: v, path: [p.pos], pays: [], invest: [] };
+        st.last = { seq: st.seq, pid, spin: v, path: [p.pos], pays: [], invest: [], from: p.pos };
         for (const o of st.order) if (st.pl[o].invest === v) { st.pl[o].cash += INVEST_PAY; st.last.invest.push({ id: o, amt: INVEST_PAY }); }
         st.card = null;
         const done = walk(st, pid, v, st.last.path);
         if (done) land(st, pid);
-        return lag(SPIN_LAG);
+        st.last.anim = SPIN_MS + (st.last.path.length - 1) * STEP_MS + MOVE_PAD;
+        pace(st, st.last.anim);
+        return st;
       }
       case 'fork': {
         if (st.phase !== 'fork') throw new Error('No fork here.');
         const opts = SP[p.pos].opts, i = Number(a.i);
         if (!(i >= 0 && i < opts.length)) throw new Error('Pick a road.');
         p.branch = i;
-        if (st.pend.start) { beginSpinAfterFork(st); return lag(900); }
+        if (st.pend.start) { beginSpinAfterFork(st); schedule(st, 1500); st.readyAt = st.choiceAt = Date.now(); return st; }
         const rem = st.pend.rem; st.pend = null; st.phase = 'spin';
         st.seq++; st.last = { ...st.last, seq: st.seq, path: [p.pos], pays: [], invest: [], cont: true };
         const done = walk(st, pid, rem, st.last.path);
         if (done) land(st, pid);
-        return lag(SPIN_LAG);
+        st.last.anim = (st.last.path.length - 1) * STEP_MS + MOVE_PAD;
+        pace(st, st.last.anim);
+        return st;
       }
       case 'pick': {
         if (st.phase === 'career') {
@@ -453,7 +471,7 @@ module.exports = {
       players[id] = { pos: p.pos, cash: p.cash, loans: p.loans, college: p.college, career: p.career ? { name: p.career.name, salary: p.career.salary, bonus: p.career.bonus + p.raise } : null, house: p.house ? { name: p.house.name, sale: p.house.sale } : null, partner: p.partner, kids: p.kids, mem: p.mem, insured: p.insured, invest: p.invest, retired: p.retired, rank: p.retireRank };
     }
     const cur = st.finished ? null : st.order[st.turn];
-    const v = { game: 'lifepath', board: LAYOUT, opts: OPTS, order: st.order, bots: st.bots, players, current: cur, phase: st.phase, pend: st.pend, card: st.card, last: st.last, seq: st.seq, log: st.log, finished: st.finished, thinking: !!cur && isBot(cur), constants: { loan: LOAN, due: LOAN_DUE, investCost: INVEST_COST, investPay: INVEST_PAY, kid: KID_BONUS, mem: MEM_BONUS } };
+    const v = { game: 'lifepath', board: LAYOUT, opts: OPTS, order: st.order, bots: st.bots, players, current: cur, phase: st.phase, pend: st.pend, card: st.card, last: st.last, seq: st.seq, log: st.log, finished: st.finished, hold: Math.max(0, (st.readyAt || 0) - Date.now()), choiceIn: Math.max(0, (st.choiceAt || 0) - Date.now()), thinking: !!cur && isBot(cur), constants: { loan: LOAN, due: LOAN_DUE, investCost: INVEST_COST, investPay: INVEST_PAY, kid: KID_BONUS, mem: MEM_BONUS } };
     if (st.finished) {
       v.tally = st.tally;
       const best = Math.max(...st.order.map(id => st.tally[id].total));

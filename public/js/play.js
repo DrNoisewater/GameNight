@@ -1,6 +1,7 @@
 // Player controller: phones (touch) and PCs (keyboard + mouse) in a browser.
-import { connect, post, el, toast, unlockAudio, syncClock, serverNow, playerMap, setupPanel } from './net.js';
+import { connect, post, el, toast, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
+import { tileArt, KIND } from './tile-art.js';
 import * as yacht from './games/yacht-play.js';
 import * as wordtiles from './games/wordtiles-play.js';
 import * as wordhunt from './games/wordhunt-play.js';
@@ -131,8 +132,11 @@ function lobbyScreen() {
       gr.name ? el('div', { class: 'gsub' }, gr.name) : null,
       el('div', { class: 'glist' },
         gr.games.map(g => el('button', { class: 'gbtn', disabled: !canPick, style: { '--h': tileHue(room.games, g.id), opacity: canPick ? null : '.55' }, onclick: () => openSheet(g) },
-          el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }), g.name,
-          el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`))))]),
+          el('span', { class: 'gart', html: tileArt(g.id) || `<span class="gart-icon">${ICONS[g.id] || ICONS.yacht}</span>` }),
+          el('span', { class: 'gtext' },
+            el('span', { class: 'gname' }, g.name),
+            el('span', { class: 'gkind' }, KIND[g.id] || ''),
+            el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`)))))]),
     el('button', { class: 'link', onclick: leave }, 'Leave table'),
     ...(sheet ? [sheetNode()] : []));
 }
@@ -166,33 +170,62 @@ async function leave() {
   localStorage.removeItem(pidKey()); pid = null; stream?.close(); joinScreen();
 }
 
+let turnTimer = null, pendingBuzz = false;
+function buzz() { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
+
 function render() {
   if (!room) return;
   if (room.game && view) {
     const r = RENDERERS[view.game];
-    r.render(app, view, { room, pid, act, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
+    r.render(app, view, { room, pid, act, live, onLive, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
     addHelpButton();
     // Only the game master (or anyone, if there isn't one) gets "Play again" / "Back to games".
     if (room.hostId && room.hostId !== pid) {
       const hs = app.querySelectorAll('[data-host]');
       if (hs.length) { hs[0].replaceWith(el('div', { class: 'sub', style: { textAlign: 'center' } }, 'Waiting for the game master to pick what’s next…')); hs.forEach(n => n.remove()); }
     }
-    document.body.classList.toggle('my-turn', view.current === pid && !view.finished);
+    // Paced games send view.hold (ms the TV still needs to finish showing the last move): announce the turn after it.
+    const mine = view.current === pid && !view.finished;
+    clearTimeout(turnTimer);
+    if (mine && view.hold > 0) { document.body.classList.remove('my-turn'); turnTimer = setTimeout(() => { if (view.current === pid && !view.finished) { document.body.classList.add('my-turn'); buzz(); } }, view.hold); }
+    else { if (mine && !document.body.classList.contains('my-turn') && pendingBuzz) buzz(); document.body.classList.toggle('my-turn', mine); }
+    pendingBuzz = false;
   } else { closeHelp(); document.body.classList.remove('my-turn'); lobbyScreen(); }
 }
 
 // ---- In-game "How to play" (a "?" button in the header bar opens a bottom sheet) ----
+// Fast lane for real-time games: positions go straight to the TV, never through the game state.
+let liveSend = null, liveCode = null;
+function live(data) { if (liveCode !== code) { liveCode = code; liveSend = liveSender(`/api/rooms/${code}/live`, () => ({ pid })); } liveSend(data); }
+
 let helpEl = null;
 function closeHelp() { helpEl?.remove(); helpEl = null; }
 function addHelpButton() {
   const g = room?.games?.find(x => x.id === view.game);
-  if (!g?.help?.length) return;
   const bar = app.querySelector('.bar');
-  if (!bar) return;
+  if (!bar || bar.querySelector('.help-fab')) return;
+  const btns = [];
+  if (g?.help?.length) btns.push(el('button', { class: 'help-fab', type: 'button', 'aria-label': 'How to play', onclick: () => openHelp(g) }, '?'));
+  // The game master (or anyone, when nobody is) can always end the game from any screen.
+  if (!room.hostId || room.hostId === pid) btns.push(el('button', { class: 'help-fab gm-fab', type: 'button', 'aria-label': 'Game master menu', onclick: () => openGmMenu(g) }, '☰'));
+  if (!btns.length) return;
   const right = bar.lastElementChild && bar.children.length > 1 ? bar.lastElementChild : null;
-  const btn = el('button', { class: 'help-fab', type: 'button', 'aria-label': 'How to play', onclick: () => openHelp(g) }, '?');
-  if (right) { const wrap = el('span', { class: 'bar-end' }); bar.replaceChild(wrap, right); wrap.append(right, btn); }
-  else bar.append(btn);
+  if (right) { const wrap = el('span', { class: 'bar-end' }); bar.replaceChild(wrap, right); wrap.append(right, ...btns); }
+  else bar.append(...btns);
+}
+function openGmMenu(g) {
+  closeHelp();
+  const restart = () => { closeHelp(); act({ type: 'start', game: view.game, seats: room.game?.seats, options: room.game?.options }).catch(e => toast(e.message)); };
+  const end = () => { closeHelp(); act({ type: 'lobby' }).catch(e => toast(e.message)); };
+  helpEl = el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target.classList.contains('sheet-bg')) closeHelp(); } },
+    el('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Game master' },
+      el('div', { class: 'eyebrow', style: { color: 'var(--gold-deep)' } }, 'Game master'),
+      el('h2', {}, g?.name || 'This game'),
+      el('p', { class: 'sub' }, 'Not feeling it? End this game for everyone and pick another, or start it over.'),
+      el('button', { class: 'btn wide', onclick: end }, view.finished ? 'Back to games' : 'End game · back to games'),
+      el('button', { class: 'btn ghost wide', style: { marginTop: '10px' }, onclick: restart }, 'Start this game over'),
+      el('button', { class: 'link', style: { marginTop: '12px', color: 'var(--ink-soft)' }, onclick: closeHelp }, 'Keep playing')));
+  document.body.append(helpEl);
 }
 function openHelp(g) {
   closeHelp();
@@ -217,9 +250,10 @@ function begin() {
       if (!room.game || room.game.id !== wasGame) prevView = null;
       if (room.game) sheet = null;
       const wasMine = prevView && prevView.current === pid;
-      if (view && view.current === pid && !wasMine && !view.finished) { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
+      if (view && view.current === pid && !wasMine && !view.finished) pendingBuzz = true;
       render();
-    } else if (msg.type === 'gone') {
+    } else if (msg.type === 'live') { if (msg.game === room?.game?.id) emitLive(msg); }
+    else if (msg.type === 'gone') {
       localStorage.removeItem(pidKey()); pid = null; joinScreen('You were removed from the table.');
     } else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => { document.getElementById('conn').hidden = ok; });

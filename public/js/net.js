@@ -15,6 +15,23 @@ export function connect(url, onMessage, onStatus) {
   return { close() { dead = true; es.close(); }, get dead() { return dead; } };
 }
 
+// ---- Live lane (real-time games) ----
+// liveSender(url, extra) returns send(data): fire-and-forget, newest wins (one request in flight, the latest
+// message waits behind it), so a slow network never builds a queue of stale positions.
+export function liveSender(url, extra) {
+  let busy = false, next = null;
+  const go = (data) => {
+    busy = true;
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...extra(), data }), keepalive: true })
+      .catch(() => {}).finally(() => { busy = false; if (next) { const d = next; next = null; go(d); } });
+  };
+  return (data) => { if (busy) next = data; else go(data); };
+}
+// One listener per key (a renderer re-registers on every render without piling up listeners).
+const liveFns = new Map();
+export function onLive(key, fn) { if (fn) liveFns.set(key, fn); else liveFns.delete(key); }
+export function emitLive(msg) { for (const fn of liveFns.values()) { try { fn(msg.data, msg); } catch (e) { console.error(e); } } }
+
 export async function post(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await r.json().catch(() => ({}));
@@ -32,7 +49,7 @@ export function el(tag, attrs = {}, ...kids) {
     else if (k === 'html') n.innerHTML = v;
     else n.setAttribute(k, v === true ? '' : v);
   }
-  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
   return n;
 }
 
@@ -237,7 +254,7 @@ export function paintSides(prefix, seats, players) {
     if (c) root.setProperty(`--${prefix}-${side}`, c); else root.removeProperty(`--${prefix}-${side}`);
   }
 }
-export function put(node, ...kids) { node.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); }
+export function put(node, ...kids) { node.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false)); }
 
 // Sidebar helpers shared by TV renderers.
 export function helpBox(lines, title = 'How to play') {

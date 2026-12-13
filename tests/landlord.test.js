@@ -198,3 +198,14 @@ test('landlord: views carry the board and per-player manage flags', () => {
   assert.equal(v.board.length, 40); assert.equal(v.you, 'a'); assert.equal(v.can[1].m, true); assert.equal(v.can[1].b, true);
   assert.equal(L.publicView(st).can, undefined);
 });
+
+test('landlord: a roll is held long enough for the TV (dice, hops) before the next computer move', () => {
+  const st = L.create(['a'], { bots: 1 }); st.order = ['a', st.order.find(x => x !== 'a')]; st.turn = 0;
+  const t0 = Date.now();
+  const after = L.action(st, 'a', { type: 'roll' });
+  const hops = after.moves.reduce((n, m) => n + (m.mode === 'j' ? 2 : m.mode === 'b' ? (m.from - m.to + 40) % 40 : (m.to - m.from + 40) % 40), 0);
+  assert.ok(after.readyAt - t0 >= 1500 + hops * 300, 'dice time plus every hop');
+  assert.ok(L.publicView(after).hold > 1500);
+  const next = after.order[after.turn];
+  if (next !== 'a' && after.wakeAt) assert.ok(after.wakeAt >= after.readyAt, 'the computer waits for the show');
+});

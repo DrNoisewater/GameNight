@@ -1,10 +1,10 @@
 // Orchard Harvest — TV.
 import { el } from '../net.js';
-import { ensureCss, svgNode, COLORS, DARK, nameOf, tvLayout, tvButton, tvTag, cancelTimeline, at, spinnerNode } from './kidsboard-common.js';
+import { ensureCss, svgNode, COLORS, DARK, nameOf, tvLayout, tvButton, tvTag, cancelTimeline, at, spinnerNode, playQueue, banner, narrate } from './kidsboard-common.js';
 import { SEGS, fruitSvg, kindText } from './orchard-common.js';
 
-const CSS = `.oc-in { animation: ocin .45s cubic-bezier(.3,1.6,.5,1) both; animation-delay: 1.8s; transform-box: fill-box; transform-origin: center; } @keyframes ocin { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
-.oc-float { animation: ocfl 1.6s ease-out 1.8s both; } @keyframes ocfl { 0% { opacity: 0; transform: translateY(20px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-50px); } }`;
+const CSS = `.oc-in { animation: ocin .45s cubic-bezier(.3,1.6,.5,1) both; transform-box: fill-box; transform-origin: center; } @keyframes ocin { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
+.oc-float { animation: ocfl 1.6s ease-out both; } @keyframes ocfl { 0% { opacity: 0; transform: translateY(20px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-50px); } }`;
 const SPOTS = [[-60, -40], [0, -62], [60, -40], [-84, 6], [-30, -8], [30, -8], [84, 6], [-58, 44], [0, 30], [58, 44], [-20, 62], [24, 66]];
 const BSP = [[-40, 0], [-14, -2], [14, 0], [40, -2], [-28, -24], [0, -26], [28, -24], [-14, -46], [14, -46], [-42, -24], [42, -24], [0, -64]];
 
@@ -24,44 +24,65 @@ function panel(k, i, total, tree, basket, prevT, prevB, active, label) {
 }
 function lastTextFor(v, ctx) { return v.last ? kindText(v.last, v.coop ? 'The team' : nameOf(ctx, v.last.by)) : 'Spin to pick fruit!'; }
 
-export function render(root, v, ctx) {
+export function render(root, v, ctx) { playQueue('oc-tv', v, ctx, (view, before, animate) => draw(root, view, ctx, animate ? before : null)); }
+
+// before = the view shown before this event (only when the event is being played), so the fruit can move one piece at a time.
+function draw(root, v, ctx, before) {
   ensureCss('kb-css-oc-tv', CSS);
   cancelTimeline();
-  const l = v.last, prev = ctx.prev;
-  const fresh = !!(prev && l && prev.last?.seq !== l.seq);
-  let s = `<svg viewBox="0 0 880 880"><defs><linearGradient id="ocbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#cdeeb3"/></linearGradient></defs><rect x="4" y="4" width="872" height="872" rx="46" fill="url(#ocbg)" stroke="#fff" stroke-width="8"/>`;
-  if (v.coop) {
-    const k = 'team', pt = fresh ? prev.tree[k] : null, pb = fresh ? prev.basket[k] : null;
-    s += `<g transform="translate(40 40) scale(2.0)">${panel(k, 0, v.fruit, v.tree[k], v.basket[k], pt, pb, true, 'Team orchard')}</g>`;
-  } else {
-    v.order.forEach((id, n) => {
-      const x = 20 + (n % 2) * 435, y = 20 + Math.floor(n / 2) * 435;
-      const pt = fresh ? prev.tree[id] : null, pb = fresh ? prev.basket[id] : null;
-      s += `<g transform="translate(${x} ${y}) scale(1.03)">${panel(id, n, v.fruit, v.tree[id], v.basket[id], pt, pb, v.current === id, nameOf(ctx, id))}</g>`;
-    });
-  }
-  if (fresh && l.delta) {
-    const n = Math.max(0, v.order.indexOf(l.by));
-    const bx = v.coop ? 440 : 20 + (n % 2) * 435 + 200, by = v.coop ? 700 : 20 + Math.floor(n / 2) * 435 + 300;
-    s += `<text class="oc-float" x="${bx}" y="${by}" text-anchor="middle" font-size="64" font-weight="800" fill="${l.delta > 0 ? '#2fbf71' : '#ef476f'}" stroke="#fff" stroke-width="5" paint-order="stroke">${l.delta > 0 ? '+' : ''}${l.delta}</text>`;
-  }
-  s += '</svg>';
-  const board = svgNode(s);
-  const sp = spinnerNode('oc-tv', SEGS, l ? l.wedge : null, v.seq, fresh, 190);
+  const l = v.last, fresh = !!(before && l);
+  const mk = (n, popT, popB, floatTxt) => {   // n = how many fruit have moved so far (0..|delta|)
+    const sgn = l && l.delta > 0 ? 1 : -1, k0 = l ? l.key : null;
+    const cnt = (k) => (fresh && k === k0 ? { t: before.tree[k] - sgn * n, b: before.basket[k] + sgn * n } : { t: v.tree[k], b: v.basket[k] });
+    let s = `<svg viewBox="0 0 880 880"><defs><linearGradient id="ocbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#cdeeb3"/></linearGradient></defs><rect x="4" y="4" width="872" height="872" rx="46" fill="url(#ocbg)" stroke="#fff" stroke-width="8"/>`;
+    if (v.coop) {
+      const c = cnt('team');
+      s += `<g transform="translate(40 40) scale(2.0)">${panel('team', 0, v.fruit, c.t, c.b, popT, popB, true, 'Team orchard')}</g>`;
+    } else {
+      v.order.forEach((id, n2) => {
+        const x = 20 + (n2 % 2) * 435, y = 20 + Math.floor(n2 / 2) * 435, c = cnt(id), mover = fresh && id === k0;
+        s += `<g transform="translate(${x} ${y}) scale(1.03)">${panel(id, n2, v.fruit, c.t, c.b, mover ? popT : null, mover ? popB : null, (fresh ? l.by : v.current) === id, nameOf(ctx, id))}</g>`;
+      });
+    }
+    if (floatTxt) {
+      const idx = Math.max(0, v.order.indexOf(l.by));
+      const bx = v.coop ? 440 : 20 + (idx % 2) * 435 + 200, by = v.coop ? 700 : 20 + Math.floor(idx / 2) * 435 + 300;
+      s += `<text class="oc-float" x="${bx}" y="${by}" text-anchor="middle" font-size="64" font-weight="800" fill="${l.delta > 0 ? '#2fbf71' : '#ef476f'}" stroke="#fff" stroke-width="5" paint-order="stroke">${floatTxt}</text>`;
+    }
+    return s + '</svg>';
+  };
+  let cur = svgNode(mk(0, null, null));
+  const sp = spinnerNode('oc-tv', SEGS, l ? l.wedge : null, v.seq, fresh, 250);
+  let total = 0;
   if (fresh) {
     ctx.sfx.rattle();
-    at(1800, () => (l.kind === 'pick' ? ctx.sfx.chime(true) : ctx.sfx.boom()));
-    if (v.finished && !v.lost) at(2400, () => ctx.sfx.chime(true));
+    const nm = v.coop ? 'The team' : nameOf(ctx, l.by), sgn = l.delta > 0 ? 1 : -1;
+    narrate(root, [[1900, kindText(l, nm), l.delta ? '' : 'Nothing to move']]);
+    at(1900, () => (l.kind === 'pick' ? ctx.sfx.chime(true) : ctx.sfx.boom()));
+    const tone = l.kind === 'pick' ? (l.delta ? 'good' : 'gold') : 'bad';
+    banner(root, l.kind === 'pick' ? (l.delta ? `Pick ${l.delta}!` : 'Nothing to pick') : l.kind === 'spill' ? 'Spill!' : l.kind === 'bird' ? 'A bird!' : 'A dog!', tone, 1900, 1500);
+    for (let i = 1; i <= Math.abs(l.delta); i++) {
+      const T = 2500 + (i - 1) * Math.min(450, 3000 / Math.abs(l.delta));
+      at(T, () => {
+        const n = svgNode(mk(i, sgn > 0 ? null : (cnt0(before, l) + i) - 1, sgn > 0 ? (before.basket[l.key] + i) - 1 : null, i === Math.abs(l.delta) ? `${l.delta > 0 ? '+' : ''}${l.delta}` : null));
+        cur.replaceWith(n); cur = n; ctx.sfx.tick();
+      });
+    }
+    total = l.anim || 4500;
   }
+  const board = cur;
   const local = v.current && ctx.isLocal(v.current);
-  const action = !v.finished && local ? tvButton('Spin!', 'spin', () => ctx.act({ type: 'spin' }))
-    : !v.finished ? el('span', { class: 'kb-hint' }, v.thinking ? 'Thinking…' : 'Waiting for their phone') : null;
-  tvLayout(root, v, ctx, {
+  const action = !fresh && !v.finished && local ? tvButton('Spin!', 'spin', () => ctx.act({ type: 'spin' }))
+    : !v.finished ? el('span', { class: 'kb-hint' }, fresh ? '' : v.thinking ? 'Thinking…' : 'Waiting for their phone') : null;
+  const showWho = fresh ? l.by : v.current;
+  tvLayout(root, { ...v, current: showWho }, ctx, {
     title: v.coop ? 'Orchard Harvest · Team' : 'Orchard Harvest',
-    status: v.finished ? (v.coop ? (v.lost ? 'The sun set first!' : 'Harvest complete!') : `${nameOf(ctx, v.winner)} wins!`) : `${nameOf(ctx, v.current)}, spin!`,
-    sub: v.coop && !v.finished ? `${lastTextFor(v, ctx)} · ${v.maxSpins - v.spins} spins before sunset` : lastTextFor(v, ctx),
+    status: v.finished && !fresh ? (v.coop ? (v.lost ? 'The sun set first!' : 'Harvest complete!') : `${nameOf(ctx, v.winner)} wins!`) : fresh ? `${v.coop ? 'The team' : nameOf(ctx, l.by)} spins...` : `${nameOf(ctx, v.current)}, spin!`,
+    sub: fresh ? 'Round and round...' : v.coop && !v.finished ? `${lastTextFor(v, ctx)} · ${v.maxSpins - v.spins} spins before sunset` : lastTextFor(v, ctx),
     action, board, visual: sp.node, noHelp: true,
-    cards: v.order.map(id => ({ id, sub: (v.coop ? '' : `Basket ${v.basket[id]}`) + tvTag(ctx, id), big: v.coop ? null : v.tree[id] })),
+    cards: v.order.map(id => ({ id, sub: (v.coop ? '' : `Basket ${fresh && id === l.by ? before.basket[id] : v.basket[id]}`) + tvTag(ctx, id), big: v.coop ? null : (fresh && id === l.by ? before.tree[id] : v.tree[id]) })),
   });
+  return total;
 }
+const cnt0 = (before, l) => before.tree[l.key];
 export const resultsBehind = true;

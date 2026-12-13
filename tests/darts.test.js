@@ -16,12 +16,31 @@ test('board scoring', () => {
   assert.equal(D.scoreAt(150, 0).n, 6);
 });
 
-test('a straight medium flick lands on the aim; soft drops, hard rises', () => {
-  const [x, y] = D.landing(10, 20, 0, -2.2, [0, 0]);
-  assert.equal(x, 10); assert.equal(y, 20);
-  assert.ok(D.landing(0, 0, 0, -1, [0, 0])[1] < -20);
-  assert.ok(D.landing(0, 0, 0, -4, [0, 0])[1] > 20);
-  assert.ok(D.landing(0, 0, 1, -2.2, [0, 0])[0] > 10);
+test('the aim decides where the dart lands; the flick strength and direction do not move it', () => {
+  assert.deepEqual(D.landing(10, 20, 0, -2.2, [0, 0]), [10, 20]);
+  assert.deepEqual(D.landing(10, 20, 3, -0.6, [0, 0]), [10, 20]);
+  assert.deepEqual(D.landing(10, 20, -1, -6, [2, -3]), [12, 17]);
+  const st = D.create(['a']);
+  const soft = D.action({ ...st, busyUntil: 0 }, 'a', { type: 'throw', x: 0, y: 103, vx: 0, vy: -0.6 }, () => [0, 0]);
+  const hard = D.action({ ...st, busyUntil: 0 }, 'a', { type: 'throw', x: 0, y: 103, vx: 1, vy: -6 }, () => [0, 0]);
+  assert.equal(soft.last.label, 'T20'); assert.equal(hard.last.label, 'T20');
+  assert.ok(hard.last.pw > soft.last.pw, 'flick strength is only reported for the throw animation');
+  assert.ok(D.WOBBLE_R > D.WOBBLE_SIGMA * 2 && D.WOBBLE_R < 30);
+});
+
+test('checkout hints: finish on a double, within the darts left', () => {
+  assert.equal(D.checkout(170), 'T20 T20 Bull');
+  assert.equal(D.checkout(40), 'D20');
+  assert.equal(D.checkout(50), 'Bull');
+  assert.equal(D.checkout(1), null);
+  assert.equal(D.checkout(169), null);
+  assert.equal(D.checkout(60, 1), null);
+  assert.equal(D.checkout(60, 2).split(' ').length, 2);
+  const v = D.publicView(D.create(['a', 'b']));
+  assert.equal(v.hints.a, null); // 501 is too far to check out
+  const st = D.create(['a']); st.scores.a = 32;
+  assert.equal(D.publicView(st).hints.a, 'D16');
+  assert.equal(D.publicView(D.create(['a'], { mode: 'clock' })).hints, undefined);
 });
 
 test('501: bust below zero, on 1, or on zero without a double; checkout on a double or bull', () => {

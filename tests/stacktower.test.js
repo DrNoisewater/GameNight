@@ -114,7 +114,7 @@ test('placing the block badly can topple the tower too', () => {
   assert.ok(before > 0);
   const placed = place(st, 'a', 0);               // new layer 12 slot 0: shifts the COM
   assert.equal(placed.layers.length, 13);
-  assert.equal(placed.finished, S.stability(placed.layers).margin < 0);
+  assert.equal(placed.loser === 'a', S.stability(placed.layers).margin < 0);   // (no safe pulls left is a draw, loser null)
 });
 
 test('a phone cannot claim a slower pull than the time that really passed', () => {
@@ -139,4 +139,22 @@ test('solo run scores pulls; a full random game finishes', () => {
   assert.ok(st.finished, 'sloppy solo play eventually topples it');
   const v = S.publicView(st);
   assert.equal(v.results[0].score, st.pulls.a); assert.ok(v.results[0].win);
+});
+
+test('the highest complete layer is locked while a new top layer is being built', () => {
+  let st = S.create(['a', 'b'], { layers: 12 });
+  assert.ok(S.legalPull(st.layers, 10, 0) && !S.legalPull(st.layers, 11, 0));
+  st = pull(st, 'a', 3, 0); st = place(st, 'a', 0);
+  assert.equal(st.layers.length, 13);
+  assert.ok(S.legalPull(st.layers, 10, 0), 'two below the top is fine');
+  assert.ok(!S.legalPull(st.layers, 11, 0), 'full layer under the unfinished top is locked');
+  assert.ok(!S.legalPull(st.layers, 12, 0));
+  assert.throws(() => S.action(ready(st), 'b', { type: 'select', layer: 11, slot: 0 }), /can't take/);
+});
+
+test('the view tells phones what to draw: selection and the last pull', () => {
+  let st = S.create(['a', 'b'], { layers: 12 });
+  st = S.action(ready(st), 'a', { type: 'select', layer: 4, slot: 2 });
+  const v = S.publicView(st);
+  assert.deepEqual(v.sel, { layer: 4, slot: 2 }); assert.equal(v.current, 'a'); assert.equal(v.phase, 'pick');
 });

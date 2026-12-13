@@ -236,7 +236,7 @@ export function render(root, v, ctx) {
           el('span', { class: `d ${r.ok ? 'up' : 'down'}` }, `${r.ok ? '+' : '−'}${fmt(r.wager)}`),
           el('span', { class: 'tot' }, fmt(v.scores[r.id]))]))];
     }
-    card = el('div', { class: 'qbt-clue' }, tag, ...body.flat());
+    card = el('div', { class: 'qbt-clue' }, tag, ...body.flat(Infinity));
   }
 
   // ---- Scores

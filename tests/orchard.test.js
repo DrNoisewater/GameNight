@@ -45,3 +45,13 @@ test('orchard: guards, no mutation, computer ticks', () => {
   const b = oc.create(['a'], { bots: 1 }); b.order = ['cpu1', 'a']; b.turn = 0; b.tree = { cpu1: 10, a: 10 }; b.basket = { cpu1: 0, a: 0 };
   assert.equal(oc.tick(b).seq, 1);
 });
+
+test('orchard: a spin is held long enough for the wheel and the fruit to move one by one', () => {
+  const st = oc.create(['a', 'b'], { bots: 0 });
+  const t0 = Date.now();
+  const after = oc.action(st, st.order[st.turn], { type: 'spin' }); // the first player is random
+  assert.ok(after.last.anim >= 1900 + 1800, 'wheel + result pause at least');
+  assert.ok(after.last.anim >= 1900 + 700 + Math.min(3000, Math.abs(after.last.delta) * 450) + 1800 - 5);
+  assert.ok(oc.publicView(after).hold > 1500);
+  void t0;
+});

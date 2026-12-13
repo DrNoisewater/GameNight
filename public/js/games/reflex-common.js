@@ -1,10 +1,11 @@
 // Twist & Tap: shared bits (no three.js here).
 export const CMD_TEXT = { tap: 'Tap it!', swipe: 'Swipe it!', twist: 'Twist it!', shake: 'Shake it!' };
 export const CMD_COL = { tap: '#e6b85c', swipe: '#5bb07a', twist: '#b27bd9', shake: '#e0664a' };
+export const CMD_ICON = { tap: '●', swipe: '➜', twist: '⟳', shake: '≋' };
 export const CMD_HOW = {
   tap: 'Touch the pad once',
   swipe: 'Slide a finger across the pad',
-  twist: 'Turn two fingers like a dial, or tilt the phone hard',
+  twist: 'Draw a circle with one finger, or tilt the phone hard',
   shake: 'Shake the phone (or tap the pad 4 times fast)',
 };
 

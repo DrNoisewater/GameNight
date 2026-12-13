@@ -1,10 +1,10 @@
 // Sweet Trail — TV.
 import { el } from '../net.js';
-import { ensureCss, svgNode, pawnG, DARK, COLORS, nameOf, tvLayout, tvButton, tvTag, cancelTimeline, at, movePawn, walkPawn } from './kidsboard-common.js';
+import { ensureCss, svgNode, pawnG, DARK, COLORS, nameOf, tvLayout, tvButton, tvTag, cancelTimeline, at, movePawn, walkPawn, playQueue, banner, narrate } from './kidsboard-common.js';
 import { HEX, LAST, SHORTCUTS, STICKY, PICS, colorAt, shape, icon, cardSvg, cardText } from './sweettrail-common.js';
 
 const CSS = `
-.stt-card { animation: sttflip .55s ease-out; }
+.stt-card { animation: sttflip .8s ease-out; }
 @keyframes sttflip { 0% { transform: rotateY(90deg) scale(.7); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .stt-cap { font-size: 22px; font-weight: 800; line-height: 1.2; } .stt-cap small { display: block; font-size: 16px; font-weight: 600; color: var(--mint); }
 `;
@@ -62,11 +62,12 @@ function lastText(v, ctx) {
   return t;
 }
 
-export function render(root, v, ctx) {
+export function render(root, v, ctx) { playQueue('st-tv', v, ctx, (view, before, animate) => draw(root, view, ctx, animate)); }
+
+function draw(root, v, ctx, animate) {
   ensureCss('kb-css-st-tv', CSS);
   cancelTimeline();
-  const l = v.last, prev = ctx.prev;
-  const fresh = !!(prev && l && prev.last?.seq !== l.seq);
+  const l = v.last, fresh = !!(animate && l);
   let s = boardMarkup();
   v.order.forEach((id, i) => {
     let tile = v.pos[id];
@@ -76,30 +77,41 @@ export function render(root, v, ctx) {
   });
   s += '</svg>';
   const board = svgNode(s);
+  let total = 0;
   if (fresh) {
     ctx.sfx.flip();
-    const id = l.by, pts = [];
+    const id = l.by, nm = nameOf(ctx, id), pts = [];
     if (l.landed > l.from) {
       const stride = Math.max(1, Math.ceil((l.landed - l.from) / 7));
       for (let t = l.from + stride; t < l.landed; t += stride) pts.push(pawnPos(v, id, t));
       pts.push(pawnPos(v, id, l.landed));
     } else if (l.landed < l.from) pts.push(pawnPos(v, id, l.landed));
-    let t = 900;
-    if (l.landed < l.from) { at(t, () => movePawn(board, id, pts[0][0], pts[0][1], { cls: 'slow' })); t += 800; }
-    else t = walkPawn(board, id, pts, t, 220);
-    if (l.special?.kind === 'shortcut') at(t + 100, () => { const p = pawnPos(v, id, l.to); movePawn(board, id, p[0], p[1], { cls: 'zip' }); ctx.sfx.chime(true); });
-    if (l.special?.kind === 'sticky') at(t + 50, () => ctx.sfx.splash());
-    if (l.to >= LAST) at(t + 200, () => ctx.sfx.chime(true));
+    narrate(root, [[0, `${nm} draws a card...`, 'Flip!'], [800, `${nm} drew ${cardText(l.card)}`, l.card.t === 'pic' ? 'Zip straight to the picture!' : l.card.t === 'two' ? 'Hop to the 2nd square of this colour' : 'Hop to the next square of this colour']]);
+    let t = 1300;
+    if (l.landed < l.from) { at(t, () => movePawn(board, id, pts[0][0], pts[0][1], { cls: 'slow' })); banner(root, `Back to ${PICS.find(p => p.id === l.card.pic)?.name || 'the picture'}!`, 'gold', t, 900); t += 1000; }
+    else t = walkPawn(board, id, pts, t, 380);
+    if (l.special?.kind === 'shortcut') {
+      banner(root, `${l.special.name}! Zoom ahead`, 'good', t + 100, 1400);
+      at(t + 300, () => { const p = pawnPos(v, id, l.to); movePawn(board, id, p[0], p[1], { cls: 'zip' }); ctx.sfx.chime(true); });
+      t += 1700;
+    } else if (l.special?.kind === 'sticky') {
+      at(t + 50, () => ctx.sfx.splash());
+      banner(root, `Stuck in the ${l.special.name}!`, 'bad', t + 100, 1300);
+      t += 1500;
+    } else if (l.to >= LAST) { at(t + 200, () => ctx.sfx.chime(true)); banner(root, 'The Treat Palace!', 'good', t + 100, 1500); }
+    total = Math.max(l.anim || 0, t + 1500);
   }
-  const card = el('div', { class: fresh ? 'stt-card' : '' }, cardSvg(l?.card, 96));
-  const visual = [card, el('div', { class: 'stt-cap' }, l ? cardText(l.card) : 'Colour cards', el('small', {}, l ? (l.card.t === 'pic' ? 'Zip straight to the picture!' : l.card.t === 'two' ? 'Hop to the 2nd square of this colour' : 'Hop to the next square of this colour') : 'Shuffled and ready'))];
+  const card = el('div', { class: fresh ? 'stt-card' : '' }, cardSvg(l?.card, 140));
+  const visual = [card, el('div', { class: 'stt-cap' }, l ? cardText(l.card) : 'Colour cards', el('small', {}, l ? (l.card.t === 'pic' ? 'Zip straight to the picture!' : l.card.t === 'two' ? 'Hop to the 2nd square of this colour' : 'Hop to the next square of this colour') : 'Hop to the next square of that colour'))];
   const local = v.current && ctx.isLocal(v.current);
-  const action = !v.finished && local ? tvButton('Draw a card', 'draw', () => ctx.act({ type: 'draw' }))
-    : !v.finished ? el('span', { class: 'kb-hint' }, v.thinking ? 'Thinking…' : 'Waiting for their phone') : null;
-  tvLayout(root, v, ctx, {
-    title: 'Sweet Trail', status: v.finished ? `${nameOf(ctx, v.winner)} wins!` : `${nameOf(ctx, v.current)}, draw a card!`,
-    sub: lastText(v, ctx), action, board, visual, noHelp: true,
-    cards: v.order.map(id => ({ id, sub: `${v.skip[id] ? 'Stuck! misses a turn' : v.pos[id] === 0 ? 'At the start' : 'Square ' + v.pos[id]}${tvTag(ctx, id)}`, big: v.pos[id] >= LAST ? 'Palace' : `${v.pos[id]}/63` })),
+  const action = !fresh && !v.finished && local ? tvButton('Draw a card', 'draw', () => ctx.act({ type: 'draw' }))
+    : !v.finished ? el('span', { class: 'kb-hint' }, fresh ? '' : v.thinking ? 'Thinking…' : 'Waiting for their phone') : null;
+  const sq = (id) => (fresh && l.by === id ? l.from : v.pos[id]);
+  tvLayout(root, fresh ? { ...v, current: l.by } : v, ctx, {
+    title: 'Sweet Trail', status: v.finished && !fresh ? `${nameOf(ctx, v.winner)} wins!` : fresh ? `${nameOf(ctx, l.by)} draws a card...` : `${nameOf(ctx, v.current)}, draw a card!`,
+    sub: fresh ? 'Flip!' : lastText(v, ctx), action, board, visual, noHelp: true,
+    cards: v.order.map(id => ({ id, sub: `${v.skip[id] && !fresh ? 'Stuck! misses a turn' : sq(id) === 0 ? 'At the start' : 'Square ' + sq(id)}${tvTag(ctx, id)}`, big: sq(id) >= LAST ? 'Palace' : `${sq(id)}/63` })),
   });
+  return total;
 }
 export const resultsBehind = true;

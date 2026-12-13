@@ -5,7 +5,7 @@ export const N = 60, PER = 15, START = -1, LANE = 100, HOME = 200;
 export const FALLBACK = ['#e0583c', '#3c9be0', '#e8b84a', '#4fc08d'];
 const SLIDE_DEF = [[5, 7], [10, 13]];
 const NS = 'http://www.w3.org/2000/svg';
-const STEP_MS = 150;
+const STEP_MS = 300, DIRECT_MS = 700;
 
 export const CARD_INFO = {
   1: ['1', 'Leave Start or move 1'], 2: ['2', 'Leave Start or move 2, then draw again'], 3: ['3', 'Move 3'], 4: ['4', 'Move back 4'],
@@ -35,7 +35,7 @@ export function posXY(sector, pos, i) {
 function S(tag, attrs = {}, ...kids) {
   const n = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) n.setAttribute(k, v);
-  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
   return n;
 }
 
@@ -132,7 +132,9 @@ export function makeBoard({ numbers = true } = {}) {
     gStatic.replaceChildren();
     gStatic.append(
       S('rect', { x: -0.2, y: -0.2, width: 16.4, height: 16.4, rx: 0.6, fill: '#0b1b21' }),
-      S('rect', { x: 0.9, y: 0.9, width: 14.2, height: 14.2, rx: 0.5, fill: '#12303a', stroke: '#1d4654', 'stroke-width': 0.08 }));
+      S('defs', {}, (() => { const g = S('radialGradient', { id: 'prbg', cx: '50%', cy: '40%', r: '75%' }); g.append(S('stop', { offset: '0', 'stop-color': '#1f5666' }), S('stop', { offset: '1', 'stop-color': '#0d2830' })); return g; })()),
+      S('rect', { x: 1.0, y: 1.1, width: 14.2, height: 14.2, rx: 0.5, fill: 'rgba(0,0,0,.4)' }),
+      S('rect', { x: 0.9, y: 0.9, width: 14.2, height: 14.2, rx: 0.5, fill: 'url(#prbg)', stroke: '#2a6578', 'stroke-width': 0.1 }));
     for (let s = 0; s < 4; s++) {
       const c = cols[s], g = S('g');
       const [sx, sy] = rot(s, START_C[0], START_C[1]);
@@ -155,7 +157,7 @@ export function makeBoard({ numbers = true } = {}) {
       let slideOf = null;
       for (const [a, b] of SLIDE_DEF) if (local >= a && local <= b) slideOf = { a, b };
       if (slideOf) { fill = cols[s]; stroke = '#07151b'; sw = 0.05; }
-      gStatic.append(S('rect', { x: x - 0.45, y: y - 0.45, width: 0.9, height: 0.9, rx: 0.14, fill, stroke, 'stroke-width': sw }));
+      gStatic.append(S('rect', { x: x - 0.42, y: y - 0.36, width: 0.9, height: 0.9, rx: 0.14, fill: 'rgba(0,0,0,.35)' }), S('rect', { x: x - 0.45, y: y - 0.45, width: 0.9, height: 0.9, rx: 0.14, fill, stroke, 'stroke-width': sw }), S('rect', { x: x - 0.4, y: y - 0.42, width: 0.8, height: 0.28, rx: 0.12, fill: '#fff', opacity: 0.22 }));
       if (slideOf) {
         const head = local === slideOf.a, tail = local === slideOf.b;
         gStatic.append(S('g', { transform: `translate(${x} ${y}) rotate(${s * 90})` },
@@ -199,9 +201,10 @@ export function makeBoard({ numbers = true } = {}) {
     const animOf = new Map();
     if (doAnim) for (const a of v.last.anims) animOf.set(`${a.pid}:${a.i}`, a);
     // stop whatever is still moving, then plan new walks
-    for (const pw of pawns.values()) { if (pw.raf) cancelAnimationFrame(pw.raf); pw.raf = 0; pw.x = pw.tx; pw.y = pw.ty; }
+    // (a redraw of the same view, e.g. picking a move on the phone, must not cut a walk short)
+    for (const pw of pawns.values()) { if (!seqChanged && pw.raf) continue; if (pw.raf) cancelAnimationFrame(pw.raf); pw.raf = 0; pw.x = pw.tx; pw.y = pw.ty; }
     let moverMs = 0;
-    for (const a of animOf.values()) if (!a.late) moverMs = Math.max(moverMs, (a.path.length - 1) * (isDirect(a) ? 520 : STEP_MS));
+    for (const a of animOf.values()) if (!a.late) moverMs = Math.max(moverMs, (a.path.length - 1) * (isDirect(a) ? DIRECT_MS : STEP_MS));
     const live = new Set();
     for (const id of v.order) {
       const s = v.sector[id], col = (o.colorOf && o.colorOf(id)) || cols[s];
@@ -228,8 +231,8 @@ export function makeBoard({ numbers = true } = {}) {
           const pts = an.path.map(p => posXY(s, p, i));
           const direct = isDirect(an);
           gPawns.append(pw.g);
-          walk(pw, pts, an.late ? moverMs : 0, direct ? 520 : STEP_MS, direct);
-        } else place(pw, pw.tx, pw.ty);
+          walk(pw, pts, an.late ? moverMs : 0, direct ? DIRECT_MS : STEP_MS, direct);
+        } else if (seqChanged || !pw.raf) place(pw, pw.tx, pw.ty);
       });
     }
     for (const [k, pw] of pawns) if (!live.has(k)) { pw.g.remove(); pawns.delete(k); }

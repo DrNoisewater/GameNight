@@ -1,58 +1,65 @@
-// Tumble Tower: TV. The wooden tower in 3D. The server decides pulls, placements and collapses; the TV animates the
-// block sliding out, hovering, dropping on top, the wobble, and (seeded by the server) the tumble when it falls.
+// Tumble Tower: TV. A wooden tower on a round table. The phone of the player whose turn it is shows the same tower and
+// streams the slide (ctx.live 'st': which block, how far it is out, how wobbly); the TV mirrors it in real time, then plays
+// the server's result slowly: block out, lifted, carried to the top, dropped on, or (seeded by the server) the tumble.
 import * as THREE from '../../vendor/three.module.min.js';
 import { el, put } from '../net.js';
-import { stage, lights, canvasTex, lambert, banner, addCss, lerp, clamp, ease } from './arcade3d-common.js';
+import { stage, look, room, mat, tex, roundedBox, director, tween, wait, caption, banner, addCss, lerp, clamp, ease, easeOut, QUALITY } from './arcade3d-common.js';
 
 addCss('st-tv-css', `
-.st-side { left: 24px; top: 24px; width: 400px; }
-.st-side h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 28px; color: var(--gold); }
-.st-p { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; border: 2px solid transparent; font-size: 24px; font-weight: 700; }
+.st-side { left: 24px; top: 24px; width: 360px; }
+.st-side h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 26px; color: var(--gold); }
+.st-p { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 14px; border: 2px solid transparent; font-size: 24px; font-weight: 700; }
 .st-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .st-p i { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
 .st-p .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.st-p b { font-family: var(--serif); font-size: 32px; }
-.st-turn { right: 24px; top: 24px; width: 380px; text-align: center; }
+.st-p b { font-family: var(--serif); font-size: 30px; }
+.st-turn { right: 24px; top: 24px; width: 360px; text-align: center; }
 .st-turn .who { font-family: var(--serif); font-size: 30px; font-weight: 800; }
 .st-turn .do { font-size: 21px; color: var(--mint); margin-top: 4px; }
-.st-meter { right: 24px; bottom: 24px; width: 380px; }
-.st-meter small { display: block; font-size: 16px; color: var(--mint); margin-bottom: 6px; }
+.st-meter { right: 24px; bottom: 24px; width: 360px; }
+.st-meter small { display: block; font-size: 17px; color: var(--mint); margin-bottom: 6px; font-weight: 700; }
 .st-meter .bar { height: 18px; border-radius: 10px; background: rgba(255,255,255,.12); overflow: hidden; }
-.st-meter .bar i { display: block; height: 100%; border-radius: 10px; }
+.st-meter .bar i { display: block; height: 100%; border-radius: 10px; transition: width .25s, background .25s; }
 `);
 
-const U = 0.25, BL = 0.75, BH = 0.15;   // block width, length, height (world units)
-const pos = (i, s) => { const c = s - 1; return i % 2 === 0 ? [0, c * U] : [c * U, 0]; };
+const U = 0.25, BL = 0.75, BH = 0.15;      // block width, length, height (world units; a real tower block is 1 : 3 : 0.6)
+const pos = (i, s) => { const c = (s - 1) * U; return i % 2 === 0 ? [0, c] : [c, 0]; };   // even layers lie along x
 function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-let mats = null;
-function palette() {
-  if (mats) return mats;
-  const grain = canvasTex(THREE, 128, 64, (g, w, h) => {
-    g.fillStyle = '#d9b27c'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(110,70,30,${0.08 + (i % 5) * 0.04})`; g.lineWidth = 1 + (i % 3) * 0.6; g.beginPath(); const y = (i * 7 + 3) % h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + 3, w * 0.6, y - 3, w, y + 1); g.stroke(); }
-    g.strokeStyle = 'rgba(70,40,15,.45)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
-  });
-  mats = [0xffffff, 0xf0dcc0, 0xe6c79a, 0xfbe9cf, 0xd9c09a].map(c => new THREE.MeshLambertMaterial({ color: c, map: grain, emissive: 0x000000 }));
-  return mats;
+let kit = null;
+function blocks() {
+  if (kit) return kit;
+  const maps = [['#e3bd86', '#8d5b2c', 3], ['#d8a96b', '#7a4a22', 8], ['#ecc994', '#9a6a38', 13], ['#cf9d62', '#6e4220', 21]].map(([a, b, seed]) => tex.wood(THREE, { a, b, seed }));
+  kit = { geo: roundedBox(THREE, BL, BH * 0.985, U * 0.985, 0.01), maps };
+  return kit;
 }
 function makeBlock(i, s) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(BL, BH * 0.98, U * 0.98), palette()[(i * 3 + s) % 5].clone());
+  const K = blocks(), n = (i * 7 + s * 3 + (i >> 1)) % 4, tints = [0xffffff, 0xf6e4cc, 0xe9cfae, 0xfff2de, 0xdcc09a, 0xf3d9b5];
+  const m = new THREE.Mesh(K.geo, mat(THREE, 'wood', tints[(i * 5 + s * 2) % tints.length], { map: K.maps[n] }));
   m.castShadow = m.receiveShadow = true;
-  if (i % 2 === 1) m.rotation.y = Math.PI / 2;
+  m.rotation.y = i % 2 ? Math.PI / 2 : 0;
   const [x, z] = pos(i, s); m.position.set(x, i * BH + BH / 2, z);
   return m;
 }
+const setGlow = (m, on) => { if (m.material.emissive) m.material.emissive.setHex(on ? 0x6a4500 : 0); };
+const topY = (v) => v.layers.length * BH;
+// where the carried block waits: right of the tower as the camera sees it, above the top
+const hoverPos = (v) => new THREE.Vector3(0.95, topY(v) + 0.32, -0.65);
 
 function build(S) {
-  const T = THREE, sc = S.scene;
-  S.camera.fov = 40; S.camera.updateProjectionMatrix();
-  lights(S, { size: 6, target: [0, 1, 0], from: [2.2, 5, 2.4], key: 2.2, fill: 1.5 });
-  const table = new T.Mesh(new T.CylinderGeometry(1.6, 1.6, 0.12, 40), lambert(THREE, 0x2c4a3d)); table.position.y = -0.06; table.receiveShadow = true; sc.add(table);
-  const floor = new T.Mesh(new T.PlaneGeometry(30, 30), lambert(THREE, 0x0d1713)); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.12; floor.receiveShadow = true; sc.add(floor);
-  const D = S.data;
+  const T = THREE, sc = S.scene, D = S.data, hi = QUALITY.high;
+  S.camera.fov = 38; S.camera.updateProjectionMatrix();
+  look(S, { bg: 0x120c08, fog: [7, 20], exposure: 1.12, target: [0, 1.1, 0], key: { from: [2.4, 5, 2.8], size: 7, intensity: 2.8 }, rim: 0.9, fill: 0.9, warm: 0.7 });
+  room(S, { floorY: -0.95, floor: 'wood', wall: 0x2a1b12, lamp: hi ? { at: [0, 3.4, 0], color: 0x7a3b1c, width: 1.5, power: 26, angle: 0.8 } : null });
+  const top = new T.Mesh(new T.CylinderGeometry(1.5, 1.5, 0.1, hi ? 64 : 36), mat(T, 'wood', 0xffffff, { map: tex.wood(T, { a: '#9a6a3c', b: '#4e2d14', seed: 5, planks: 5, repeat: [2, 2] }) }));
+  top.position.y = -0.05; top.receiveShadow = true; top.castShadow = true; sc.add(top);
+  const leg = new T.Mesh(new T.CylinderGeometry(0.12, 0.2, 0.9, 16), mat(T, 'wood', 0x6b4426)); leg.position.y = -0.55; sc.add(leg);
+  const foot = new T.Mesh(new T.CylinderGeometry(0.7, 0.75, 0.05, 32), mat(T, 'wood', 0x5a3a20)); foot.position.y = -0.925; sc.add(foot);
+  D.ring = new T.Mesh(new T.TorusGeometry(0.62, 0.014, 8, 72), new T.MeshBasicMaterial({ color: 0xffffff })); D.ring.rotation.x = Math.PI / 2; D.ring.position.y = 0.006; sc.add(D.ring);
   D.tower = new T.Group(); sc.add(D.tower);
-  D.blocks = new Map(); D.say = banner(S); D.seen = -1; D.ready = false; D.fall = null; D.pull = null; D.hover = null; D.drop = null;
+  D.blocks = new Map(); D.hold = new Set(); D.say = banner(S); D.cap = caption(S); D.seen = -1; D.ready = false; D.fall = null; D.hover = null;
+  D.live = { p: 0, wob: 0, at: 0, layer: -1, slot: -1 }; D.shownP = 0; D.wobNow = 0; D.camKey = '';
+  D.cam = director(S, { pos: [3.4, 2.4, 3.4], look: [0, 1, 0], drift: 0.02 });
   D.hud = { side: el('div', { class: 'a3-pill st-side' }), turn: el('div', { class: 'a3-pill st-turn' }), meter: el('div', { class: 'a3-pill st-meter' }) };
   S.hud.append(D.hud.side, D.hud.turn, D.hud.meter);
 }
@@ -60,99 +67,152 @@ function build(S) {
 function sync(S, v) {
   const D = S.data, want = new Set();
   v.layers.forEach((l, i) => l.forEach((on, s) => {
-    if (!on) return;
-    const k = `${i}:${s}`; want.add(k);
-    if (!D.blocks.has(k)) { const m = makeBlock(i, s); D.tower.add(m); D.blocks.set(k, m); if (D.dropKey === k) { D.drop = { m, t0: performance.now(), from: D.dropFrom, tgt: m.position.clone() }; m.position.copy(D.dropFrom); } }
+    const k = `${i}:${s}`;
+    if (!on || D.hold.has(k)) return;
+    want.add(k);
+    if (!D.blocks.has(k)) { const m = makeBlock(i, s); D.tower.add(m); D.blocks.set(k, m); }
   }));
-  for (const [k, m] of D.blocks) if (!want.has(k) && !(D.pull && D.pull.m === m)) { D.tower.remove(m); D.blocks.delete(k); }
+  for (const [k, m] of D.blocks) if (!want.has(k)) { D.tower.remove(m); D.blocks.delete(k); }
 }
 
-function startFall(S, v, l, delay) {
-  const D = S.data, rnd = rng(l.collapse.seed), [dx, dz] = l.collapse.dir, from = Math.max(0, l.collapse.layer);
-  const list = [];
+// Camera framing. Same viewpoint as the phone's picture (looking at the tower's x+ / z+ corner).
+function frame(S, v, mode, layer) {
+  const D = S.data, n = v.layers.length, h = n * BH;
+  const key = `${mode}:${layer}:${n}`;
+  if (key === D.camKey) return; D.camKey = key;
+  if (mode === 'pick') { const y = layer * BH + BH / 2; D.cam.to({ pos: [3.1, y + 1.0, 3.1], look: [0.1, y - 0.05, 0.1], ms: 1100 }); }
+  else if (mode === 'top') D.cam.to({ pos: [3.3, h + 0.95, 3.3], look: [0.3, h - 0.45, -0.1], ms: 1100 });
+  else { const d = 2.2 + n * 0.1; D.cam.to({ pos: [d, h * 0.62 + 0.8, d], look: [0, h * 0.45, 0], ms: 1400 }); }
+}
+
+function startFall(S, v, l, extra) {
+  const D = S.data, rnd = rng(l.collapse.seed), [dx, dz] = l.collapse.dir, from = Math.max(0, l.collapse.layer), list = [];
   for (const [k, m] of D.blocks) {
     const i = +k.split(':')[0]; if (i <= from) continue;
     const h = (i - from) / Math.max(1, v.layers.length - from), sp = 0.5 + rnd() * 0.9 + h * 0.8;
     list.push({ m, vx: dx * sp + (rnd() - 0.5) * 0.9, vz: dz * sp + (rnd() - 0.5) * 0.9, vy: rnd() * 0.8, wx: (rnd() - 0.5) * 6, wy: (rnd() - 0.5) * 4, wz: (rnd() - 0.5) * 6, rest: false });
   }
-  if (D.hover) list.push({ m: D.hover, vx: 1, vz: 0, vy: 0.3, wx: 2, wy: 1, wz: 2, rest: false });
-  D.fall = { t0: performance.now() + delay, list };
-  setTimeout(() => { if (S.wrap.isConnected) { D.ctx.sfx.rattle(); setTimeout(() => D.ctx.sfx.boom(), 500); D.say('TIMBER!', 2400); } }, delay);
+  for (const m of extra || []) list.push({ m, vx: 0.8, vz: 0.2, vy: 0.4, wx: 2, wy: 1, wz: 2, rest: false });
+  D.fall = { t0: performance.now(), list };
+  D.cam.shake(0.05, 700);
+  D.ctx.sfx.rattle(); setTimeout(() => D.ctx.sfx.boom(), 450);
+  D.say('TIMBER!', 2600);
+  D.cap('');
+  D.cam.to({ pos: [3.6, 2.3, 3.9], look: [0, 0.5, 0], ms: 1600 });
+}
+
+// ---- the queued, slowed-down steps -----------------------------------------------------------------------------
+function playPull(S, v, l, name) {
+  const D = S.data, k = `${l.layer}:${l.slot}`;
+  const m = D.blocks.get(k); D.blocks.delete(k);
+  if (!m) return;
+  const axis = l.layer % 2 === 0 ? 'x' : 'z', base = m.position[axis];
+  const p0 = D.live.layer === l.layer && D.live.slot === l.slot ? Math.max(D.shownP, D.live.p) : 0;
+  D.carry = m; D.live.p = 0; D.shownP = 0;
+  S.queue.add(async () => {
+    frame(S, v, 'pick', l.layer);
+    D.cap(`${name} is easing it out…`);
+    const dur = clamp(l.ms * (1 - p0), 350, 2600);
+    if (p0 < 1) await tween(S, dur, t => { m.position[axis] = base + lerp(p0, 1, t) * (BL * 0.98); }, x => x);
+    m.position[axis] = base + BL * 0.98;
+    D.ctx.sfx.flip();
+    if (v.finished && l.collapse) { await wait(S, 250); D.carry = null; startFall(S, v, l, [m]); return; }
+    await wait(S, 350);
+    frame(S, v, 'top', 0);
+    D.cap(`${name} lifts it to the top…`);
+    const a = m.position.clone(), b = hoverPos(v), r0 = m.rotation.y;
+    const placeLayer = v.layers[v.layers.length - 1].filter(Boolean).length ? v.layers.length - 1 : v.layers.length;
+    const r1 = placeLayer % 2 ? Math.PI / 2 : 0;
+    await tween(S, 1100, t => { m.position.lerpVectors(a, b, t); m.position.y += Math.sin(t * Math.PI) * 0.25; m.rotation.y = lerp(r0, r1 + (Math.round((r0 - r1) / Math.PI) * Math.PI), t); });
+    D.hover = m; D.carry = null;
+    D.cap(`${name} is choosing where to put it…`);
+  });
+}
+function playPlace(S, v, l, name) {
+  const D = S.data, k = `${l.layer}:${l.slot}`;
+  D.hold.add(k);
+  S.queue.add(async () => {
+    const m = D.hover || makeBlock(0, 1); D.hover = null;
+    if (!m.parent) { m.position.copy(hoverPos(v)); D.tower.add(m); }
+    const [x, z] = pos(l.layer, l.slot), y = l.layer * BH + BH / 2, a = m.position.clone(), r1 = l.layer % 2 ? Math.PI / 2 : 0, r0 = m.rotation.y;
+    D.cap(`${name} places it…`);
+    frame(S, v, 'top', 0);
+    await tween(S, 650, t => { m.position.set(lerp(a.x, x, t), lerp(a.y, y + 0.22, t), lerp(a.z, z, t)); m.rotation.y = lerp(r0, r1 + Math.round((r0 - r1) / Math.PI) * Math.PI, t); });
+    await tween(S, 330, t => { m.position.y = lerp(y + 0.22, y, t * t); }, x => x);
+    m.rotation.y = r1; m.position.set(x, y, z);
+    D.hold.delete(k); D.blocks.set(k, m);
+    D.ctx.sfx.tick(); D.cam.shake(0.012, 250); D.bump = performance.now();
+    if (v.finished && l.collapse) { await wait(S, 500); startFall(S, v, l, []); return; }
+    await wait(S, 500);
+    D.cap('');
+    frame(S, v, 'all', 0);
+  });
 }
 
 function hud(S, v, ctx) {
-  const D = S.data, P = ctx.players;
-  put(D.hud.side, el('h3', {}, v.solo ? 'Blocks pulled' : 'Players'), v.order.map(id => el('div', { class: `st-p${id === v.current ? ' on' : ''}` }, el('i', { style: { background: P.get(id)?.color || '#888' } }), el('span', { class: 'nm' }, P.get(id)?.name || '?'), el('b', {}, String(v.pulls[id])))));
-  const who = v.finished ? (v.loser ? `${P.get(v.loser)?.name} toppled it!` : 'No safe blocks left') : `${P.get(v.current)?.name || '?'}`;
-  const doing = v.finished ? `${v.total} blocks pulled in all` : v.phase === 'place' ? 'Place it on top' : v.sel ? 'Sliding it out…' : 'Choosing a block…';
+  const D = S.data, P = ctx.players, name = (id) => P.get(id)?.name || '?';
+  put(D.hud.side, el('h3', {}, v.solo ? 'Blocks pulled' : 'Players'), v.order.map(id => el('div', { class: `st-p${id === v.current ? ' on' : ''}` }, el('i', { style: { background: P.get(id)?.color || '#888' } }), el('span', { class: 'nm' }, name(id)), el('b', {}, String(v.pulls[id])))));
+  const who = v.finished ? (v.loser ? `${name(v.loser)} toppled it!` : 'No safe blocks left') : name(v.current);
+  const doing = v.finished ? `${v.total} blocks pulled in all` : v.phase === 'place' ? 'Placing it on top' : v.sel ? 'Easing a block out…' : 'Choosing a block…';
   put(D.hud.turn, el('div', { class: 'who' }, who), el('div', { class: 'do' }, doing));
-  const risk = clamp(1 - (v.margin - 0.1) / 1.3 + v.wobble * 0.25, 0, 1);
-  put(D.hud.meter, el('small', {}, v.finished ? 'Final tower' : risk > 0.7 ? 'Very wobbly!' : risk > 0.4 ? 'Getting shaky' : 'Steady'), el('div', { class: 'bar' }, el('i', { style: { width: `${Math.round(Math.max(0.06, risk) * 100)}%`, background: risk > 0.7 ? '#e0664a' : risk > 0.4 ? '#e6b85c' : '#5bb07a' } })));
+  D.risk = clamp(1 - (v.margin - 0.1) / 1.3 + v.wobble * 0.25, 0, 1);
+  put(D.hud.meter, el('small', {}, v.finished ? 'Final tower' : D.risk > 0.7 ? 'Very wobbly!' : D.risk > 0.4 ? 'Getting shaky' : 'Steady'),
+    el('div', { class: 'bar' }, el('i', { style: { width: `${Math.round(Math.max(0.06, D.risk) * 100)}%`, background: D.risk > 0.7 ? '#e0664a' : D.risk > 0.4 ? '#e6b85c' : '#5bb07a' } })));
+  const c = new THREE.Color(P.get(v.current)?.color || '#ffffff'); D.ring.material.color.copy(c); D.ring.visible = !v.finished;
 }
 
 export function render(root, v, ctx) {
   const S = stage(THREE, root, 'stacktower', build);
   if (!S) return;
   const D = S.data; D.v = v; D.ctx = ctx;
+  const name = ctx.players.get(v.last?.by)?.name || 'Someone';
+  ctx.onLive('st-tv', (d, msg) => {
+    if (!d || d.k !== 'st' || msg?.tv) return;
+    if (d.t === 'end') { D.live.p = 0; D.live.wob = 0; return; }
+    D.live = { layer: d.layer, slot: d.slot, p: clamp(d.p || 0, 0, 1), wob: d.w || 0, at: performance.now() };
+    if (d.t === 'sel') D.live.p = 0;
+    ctx.live({ k: 'st', t: d.t, layer: d.layer, slot: d.slot, p: d.p, w: d.w, relay: 1 });   // so the other phones can watch too
+  });
   hud(S, v, ctx);
   const l = v.last;
   if (!D.ready) {
     D.ready = true; D.seen = v.seq; sync(S, v);
-    if (v.phase === 'place' && v.hand) { D.hover = makeBlock(0, 1); D.tower.add(D.hover); }
-    if (v.finished && l && l.collapse) startFall(S, v, l, 0);
+    if (v.phase === 'place' && v.hand) { D.hover = makeBlock(v.layers.length - 1, 1); D.hover.position.copy(hoverPos(v)); D.tower.add(D.hover); frame(S, v, 'top', 0); }
+    else frame(S, v, 'all', 0);
+    if (v.finished && l?.collapse) startFall(S, v, l, []);
   } else if (l && v.seq !== D.seen) {
     D.seen = v.seq;
-    if (l.kind === 'pull') {
-      const k = `${l.layer}:${l.slot}`, m = D.blocks.get(k);
-      if (m) { m.material.emissive.setHex(0); D.pull = { m, t0: performance.now(), dur: clamp(l.ms, 700, 2600), layer: l.layer, axis: l.layer % 2 === 0 ? 'x' : 'z', x0: m.position.x, z0: m.position.z }; D.blocks.delete(k); }
-      ctx.sfx.flip();
-      sync(S, v);
-      if (v.finished && l.collapse) startFall(S, v, l, (D.pull ? D.pull.dur : 800) + 100);
-    } else if (l.kind === 'place') {
-      if (D.hover) { D.dropFrom = D.hover.position.clone(); D.tower.remove(D.hover); D.hover = null; } else D.dropFrom = new THREE.Vector3(1, v.layers.length * BH + 0.8, 0);
-      D.dropKey = `${l.layer}:${l.slot}`;
-      sync(S, v); D.dropKey = null;
-      ctx.sfx.tick();
-      if (v.finished && l.collapse) startFall(S, v, l, 450);
-    }
+    if (l.kind === 'pull') { playPull(S, v, l, name); sync(S, v); }
+    else if (l.kind === 'place') { playPlace(S, v, l, name); sync(S, v); }
   } else sync(S, v);
+  if (!S.queue.busy && !D.fall) {
+    if (!v.finished && v.phase === 'pick' && v.sel) { frame(S, v, 'pick', v.sel.layer); D.cap(`${ctx.players.get(v.current)?.name || '?'} is easing out a block…`); }
+    else if (!v.finished && v.phase === 'pick') { frame(S, v, 'all', 0); D.cap(`${ctx.players.get(v.current)?.name || '?'} is choosing a block…`); }
+    else if (!v.finished && v.phase === 'place') { frame(S, v, 'top', 0); D.cap(`${ctx.players.get(v.current)?.name || '?'} is choosing where to put it…`); }
+  }
   S.frame = (dt, t) => {
-    const vv = D.v, now = performance.now(), T = t / 1000, n = vv.layers.length;
-    // camera: frames the whole tower and drifts a little
-    const dist = 2.7 + n * 0.17, a = 0.7 + Math.sin(T * 0.12) * 0.25, hgt = n * BH;
-    S.camera.position.set(Math.sin(a) * dist, hgt * 0.62 + 0.7, Math.cos(a) * dist);
-    S.camera.lookAt(0, hgt * 0.46, 0);
-    // wobble sway of the standing tower
-    const sway = vv.finished ? 0 : Math.sin(T * 17) * Math.min(0.03, vv.wobble * 0.012 + (vv.phase === 'pick' && vv.sel ? 0.002 : 0));
-    D.tower.rotation.z = sway; D.tower.rotation.x = sway * 0.7;
-    // highlight the chosen block
-    for (const [k, m] of D.blocks) {
-      const sel = vv.sel && !vv.finished && k === `${vv.sel.layer}:${vv.sel.slot}`;
-      m.material.emissive.setHex(sel ? 0x8a5a00 : 0);
+    const vv = D.v, now = performance.now(), T = t / 1000;
+    // mirror the phone's slide: the selected block creeps out as the finger moves
+    const sel = vv.sel, lv = D.live, fresh = now - lv.at < 700;
+    const target = sel && fresh && lv.layer === sel.layer && lv.slot === sel.slot ? lv.p : 0;
+    D.shownP += (target - D.shownP) * Math.min(1, dt * 9);
+    D.wobNow += (((fresh ? lv.wob : 0) + vv.wobble * 0.6) - D.wobNow) * Math.min(1, dt * 5);
+    if (!D.fall) for (const [k, m] of D.blocks) {
+      const isSel = sel && !vv.finished && k === `${sel.layer}:${sel.slot}`;
+      setGlow(m, isSel);
+      const ax = isSel && sel.layer % 2 === 0 ? 'x' : 'z', c0 = pos(...k.split(':').map(Number));
+      if (isSel) { m.position.x = c0[0]; m.position.z = c0[1]; m.position[ax] += D.shownP * BL * 0.98; }
+      else if (m !== D.hover) { m.position.x = c0[0]; m.position.z = c0[1]; }
     }
-    // the block being pulled out, then carried to hover beside the top
-    const P = D.pull;
-    if (P) {
-      const k = (now - P.t0) / P.dur, out = ease(clamp(k, 0, 1)) * (BL + 0.1);
-      if (k < 1) { P.m.position[P.axis] = (P.axis === 'x' ? P.x0 : P.z0) + out; }
-      else if (vv.phase === 'place' && !vv.finished) { // carry it up beside the top, then it hovers there
-        if (!P.end) P.end = P.m.position.clone();
-        const k2 = ease(clamp((now - P.t0 - P.dur) / 600, 0, 1)), top = vv.layers.length * BH + 0.25;
-        P.m.position.set(lerp(P.end.x, 1.15, k2), lerp(P.end.y, top, k2), lerp(P.end.z, 0.25, k2));
-        if (k2 >= 1) { D.hover = P.m; D.pull = null; }
-      }
-    }
-    if (D.hover) { const top = D.v.layers.length * BH + 0.25; D.hover.position.set(1.15, top + Math.sin(T * 2.5) * 0.03, 0.25); D.hover.rotation.y += dt * 0.6; }
-    if (D.drop) {
-      const k = clamp((now - D.drop.t0) / 450, 0, 1), { m, from, tgt } = D.drop;
-      m.position.set(lerp(from.x, tgt.x, ease(k)), lerp(from.y, tgt.y, k * k), lerp(from.z, tgt.z, ease(k)));
-      if (k >= 1) D.drop = null;
-    }
-    // collapse
+    // the standing tower sways with how hard it is being pushed (and a little thump when a block lands)
+    const bump = Math.max(0, 1 - (now - (D.bump || 0)) / 600) * 0.006;
+    const amp = vv.finished ? 0 : Math.min(0.045, D.wobNow * 0.02 + 0.0008) + bump;
+    D.tower.rotation.z = Math.sin(T * 14) * amp; D.tower.rotation.x = Math.sin(T * 11 + 1) * amp * 0.7;
+    if (D.hover) { D.hover.position.set(0.95, topY(vv) + 0.32 + Math.sin(T * 2.4) * 0.025, -0.65); }
     const F = D.fall;
     if (F && now >= F.t0) for (const b of F.list) {
-      const m = b.m;
-      if (b.rest) continue;
+      const m = b.m; if (b.rest) continue;
+      if (m.parent !== D.tower) D.tower.add(m);
       b.vy -= 9 * dt; m.position.x += b.vx * dt; m.position.y += b.vy * dt; m.position.z += b.vz * dt;
       m.rotation.x += b.wx * dt; m.rotation.y += b.wy * dt; m.rotation.z += b.wz * dt;
       if (m.position.y < BH / 2) {
@@ -164,3 +224,6 @@ export function render(root, v, ctx) {
   };
 }
 export const resultsBehind = true;
+
+// Let the tower crash and the TIMBER! banner play before the game-over card.
+export const resultsDelay = 4000;

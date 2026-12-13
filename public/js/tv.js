@@ -1,6 +1,7 @@
 // TV screen: lobby, game setup, game boards, and local seats (keyboard/mouse + gamepads on this machine).
-import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, playerMap, setupPanel } from './net.js';
+import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
+import { tileArt, KIND } from './tile-art.js';
 import * as yacht from './games/yacht-tv.js';
 import * as wordtiles from './games/wordtiles-tv.js';
 import * as wordhunt from './games/wordhunt-tv.js';
@@ -107,7 +108,8 @@ function start() {
       if (!room.game || room.game.id !== wasGame) prevView = null;
       if (room.game) setupFor = null;
       scheduleRender();
-    } else if (msg.type === 'toast') toast(msg.message);
+    } else if (msg.type === 'live') { if (msg.game === room?.game?.id) emitLive(msg); }
+    else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => {
     $('#conn').hidden = ok;
     clearTimeout(checkTimer);
@@ -117,6 +119,9 @@ function start() {
     }, 4000);
   });
 }
+
+let liveSend = null;
+function live(data) { (liveSend ||= liveSender(`/api/rooms/${session.code}/live`, () => ({ tvToken: session.tvToken })))(data); }
 
 function act(action, pid) {
   return post(`/api/rooms/${session.code}/action`, { tvToken: session.tvToken, pid, action }).catch(e => { toast(e.message); throw e; });
@@ -158,9 +163,11 @@ function renderLobby() {
   const root = $('#lobby');
   const card = (g) => el('button', {
     class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g), style: { '--h': tileHue(room.games, g.id) },
-  }, el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }),
-     el('span', { class: 'gname' }, g.name), el('span', { class: 'gdesc' }, g.blurb || ''),
-     el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g)));
+  }, el('span', { class: 'gart', html: tileArt(g.id) || `<span class="gart-icon">${ICONS[g.id] || ICONS.yacht}</span>` }),
+     el('span', { class: 'gtext' },
+       el('span', { class: 'gkind' }, KIND[g.id] || ''),
+       el('span', { class: 'gname' }, g.name),
+       el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g))));
   const groups = (room.groups || []).map(gr => ({ ...gr, games: room.games.filter(g => g.category === gr.id) })).filter(gr => gr.games.length);
   const cards = groups.length ? groups.map(gr => el('section', { class: 'ggroup' },
     el('h2', { class: 'ghead' }, gr.name, el('span', { class: 'n' }, gr.games.length)),
@@ -228,6 +235,7 @@ function gameCtx() {
     seats: s,
     isLocal: (pid) => !!s[pid],
     act: (action) => act(action, view.current).catch(() => {}),
+    live, onLive,
     actAs: (pid, action) => act(action, pid),
     restart: () => act({ type: 'start', game: view.game, seats: room.game.seats, options: room.game.options }).catch(() => {}),
     toLobby: () => act({ type: 'lobby' }).catch(() => {}),
@@ -255,7 +263,7 @@ function renderOverlay() {
       el('div', { class: 'row-btns' },
         el('button', { class: 'btn', 'data-nav': 'su:start', onclick: () => startGame(g.id, setupFor.panel.getChoice()) }, `Start ${g.name}`),
         el('button', { class: 'btn ghost', 'data-nav': 'su:cancel', onclick: () => { setupFor = null; render(); } }, 'Cancel'))));
-  } else if (room.game && view?.finished && view.results && !RENDERERS[view.game]?.ownResults) {
+  } else if (room.game && view?.finished && view.results && !RENDERERS[view.game]?.ownResults && resultsReady()) {
     const P = playerMap(room, view);
     const ranks = view.results.map(r => ({ ...r, name: P.get(r.id)?.name || '?', color: P.get(r.id)?.color }));
     const winners = ranks.filter(x => x.win);
@@ -270,7 +278,7 @@ function renderOverlay() {
       el('div', { class: 'row-btns' },
         el('button', { class: 'btn', 'data-nav': 'again', onclick: () => act({ type: 'start', game: view.game, seats: room.game.seats, options: room.game.options }).catch(() => {}) }, 'Play again'),
         el('button', { class: 'btn ghost', 'data-nav': 'tolobby', onclick: () => act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'))));
-    if (!prevView?.finished) sfx.chime();
+    if (chimedFor !== resultsKey) { chimedFor = resultsKey; sfx.chime(); }
     if (RENDERERS[view.game]?.resultsBehind) overlay.classList.add('peek');
   } else if (room.game && paused) {
     overlay = el('div', { class: 'overlay' }, el('div', { class: 'card' },
@@ -290,6 +298,15 @@ function renderOverlay() {
 }
 
 // ---- Focus navigation (keyboard + gamepad) ---------------------------------
+// Games can let their final animation play before the game-over card: export resultsDelay (ms, or fn(view) -> ms).
+let resultsKey = null, resultsAt = 0, resultsTimer = null, chimedFor = null;
+function resultsReady() {
+  const r = RENDERERS[view.game], d = typeof r?.resultsDelay === 'function' ? r.resultsDelay(view) : (r?.resultsDelay || 0);
+  const key = `${view.game}:${room.game?.seats?.join(',')}:${JSON.stringify(view.results)}`;
+  if (key !== resultsKey) { resultsKey = key; resultsAt = Date.now() + d; clearTimeout(resultsTimer); if (d > 0) resultsTimer = setTimeout(() => render(), d + 20); }
+  return Date.now() >= resultsAt;
+}
+
 function scopeEl() { return overlay || (room?.game && view ? $('#game') : $('#lobby')); }
 function navItems() { return [...scopeEl().querySelectorAll('[data-nav]')].filter(e => !e.disabled && e.offsetParent !== null); }
 function current() { return navItems().find(e => e.dataset.nav === focusKey); }

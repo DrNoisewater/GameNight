@@ -24,6 +24,15 @@ function target(card, from) {
   for (let i = from + 1; i < LAST; i++) if (colorAt(i) === card.c && --need === 0) return i;
   return LAST;
 }
+// Pacing (ms): the card flips (FLIP), the pawn hops square by square (HOP), a shortcut/puddle gets its moment, then the result is held.
+const FLIP = 1300, HOP = 380, BACK = 1000, RIDE = 1700, STUCK = 1500, HOLD = 1700;
+function hopsFor(from, landed) {
+  if (landed <= from) return 0;
+  const stride = Math.max(1, Math.ceil((landed - from) / 7)); let n = 0;
+  for (let t = from + stride; t < landed; t += stride) n++;
+  return n + 1;
+}
+const animFor = (from, landed, special, skipped) => FLIP + (landed < from ? BACK : hopsFor(from, landed) * HOP) + (special ? (special.kind === 'shortcut' ? RIDE : STUCK) : 0) + HOLD + (skipped ? 900 : 0);
 function wake(st, delay) { const cur = st.order[st.turn]; st.wakeAt = !st.finished && isBot(cur) ? Date.now() + delay : null; }
 
 module.exports = {
@@ -84,7 +93,9 @@ module.exports = {
     st.pos[pid] = to;
     st.seq++;
     st.last = { seq: st.seq, by: pid, card, from, landed, to, special, skipped: [] };
-    if (to >= LAST) { st.finished = true; st.winner = pid; st.wakeAt = null; return st; }
+    const anim = animFor(from, landed, special, false);
+    st.readyAt = Date.now() + anim;
+    if (to >= LAST) { st.last.anim = anim; st.finished = true; st.winner = pid; st.wakeAt = null; return st; }
     // next player (skipping anyone stuck in a puddle, once)
     let guard = 0;
     do {
@@ -93,7 +104,9 @@ module.exports = {
       if (st.skip[nid] && guard < st.order.length) { st.skip[nid] = false; st.last.skipped.push(nid); guard++; continue; }
       break;
     } while (true);
-    wake(st, 3000);
+    st.last.anim = anim + (st.last.skipped.length ? 900 : 0);
+    st.readyAt = Date.now() + st.last.anim;
+    wake(st, st.last.anim + 600);
     return st;
   },
 
@@ -101,7 +114,7 @@ module.exports = {
     const v = {
       game: 'sweettrail', order: st.order, bots: st.bots, pos: st.pos, skip: st.skip,
       current: st.finished ? null : st.order[st.turn], last: st.last, seq: st.seq, finished: st.finished, winner: st.winner,
-      thinking: !st.finished && isBot(st.order[st.turn]), left: st.deck.length,
+      thinking: !st.finished && isBot(st.order[st.turn]), left: st.deck.length, hold: Math.max(0, (st.readyAt || 0) - Date.now()),
     };
     if (st.finished) {
       v.resultNote = 'First to the Treat Palace!';

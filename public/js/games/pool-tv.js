@@ -1,227 +1,411 @@
-// Pool Hall: TV. A low-poly 3D table; shots are replayed from the server's recorded frames.
+// Pool Hall: TV. A pool hall scene built with the arcade kit: hanging lamps, mahogany rails with diamond inlays, felt,
+// leather pockets, glossy numbered balls and a detailed cue. Shooters aim on their phones; the aim arrives over the live
+// lane (smoothed here), the shot is replayed from the server's recorded frames at real speed, the camera glides.
 import * as THREE from '../../vendor/three.module.min.js';
 import { el, put } from '../net.js';
-import { stage, lights, canvasTex, lambert, phong, banner, addCss, clamp, lerp } from './arcade3d-common.js';
-import { ballColor, isStripe, teamName, groupLabel, aimGuide } from './pool-common.js';
+import { stage, look, mat, tex, roundedBox, room, director, tween, wait, caption, banner, canvasTex, blob, addCss, QUALITY } from './arcade3d-common.js';
+import { ballColor, isStripe, teamName, groupLabel, aimGuide, makeReplay, makeAimSmoother, strokePose, pullGap, shotText, clampN, lerpN, HIT_MS } from './pool-common.js';
 
 addCss('pool-tv-css', `
-.pl-team { top: 22px; width: 380px; font-size: 20px; transition: background .2s, border-color .2s; }
+.pl-team { top: 22px; width: 360px; font-size: 20px; transition: background .25s, border-color .25s, opacity .25s; opacity: .85; }
 .pl-team.a { left: 24px; } .pl-team.b { right: 24px; text-align: right; }
-.pl-team.on { border-color: var(--gold); background: rgba(40,32,10,.85); }
-.pl-team .nm { font-family: var(--serif); font-size: 30px; font-weight: 800; line-height: 1.1; }
-.pl-team .gr { color: var(--mint); margin-top: 4px; }
-.pl-team .balls { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.pl-team.on { border-color: var(--gold); background: rgba(40,32,10,.85); opacity: 1; }
+.pl-team .nm { font-family: var(--serif); font-size: 28px; font-weight: 800; line-height: 1.1; }
+.pl-team .gr { color: var(--mint); margin-top: 4px; font-size: 18px; }
+.pl-team .balls { display: flex; gap: 5px; margin-top: 10px; flex-wrap: wrap; }
 .pl-team.b .balls { justify-content: flex-end; }
-.pl-team .balls i { width: 26px; height: 26px; border-radius: 50%; font-style: normal; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: #111; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
-.pl-team .balls i.gone { opacity: .18; }
-.pl-msg { left: 50%; bottom: 22px; transform: translateX(-50%); text-align: center; min-width: 560px; max-width: 1100px; }
-.pl-msg .st { font-family: var(--serif); font-size: 36px; font-weight: 800; }
-.pl-msg .sb { font-size: 20px; color: var(--mint); margin-top: 4px; }
-.pl-msg .sb.foul { color: #ff9b7a; }
-.pl-title { left: 50%; top: 22px; transform: translateX(-50%); font-family: var(--serif); color: var(--gold); font-size: 24px; font-weight: 800; letter-spacing: .5px; }
+.pl-team .balls i { width: 26px; height: 26px; border-radius: 50%; font-style: normal; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: #111; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.4); }
+.pl-team .balls i.gone { opacity: .16; }
+.a3-caption { bottom: 30px; font-size: 28px; }
 `);
 
-const BALL_Y = (R) => R;
-// (table x, table y) -> three (x, z): the far cushion on screen is +y.
-const P3 = (x, y) => [x, -y];
+const R = 0.0286, CW = 0.05, RWD = 0.115, H_RAIL = 0.055, FLOOR = -0.82;
+const P3 = (x, y) => [x, -y]; // table (x, y) -> three (x, z): the far cushion on screen is +y
+const HIGH = () => QUALITY.high;
 
+// ---- textures ----------------------------------------------------------------------------------------------------
+function rngFn(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// Equirectangular ball skin: the number sits on a white disc on two opposite sides, stripes are a band around the middle.
 function ballTexture(i) {
-  return canvasTex(THREE, 256, 128, (g, w, h) => {
-    const col = ballColor(i);
-    g.fillStyle = isStripe(i) ? '#f4f1e6' : col; g.fillRect(0, 0, w, h);
-    if (isStripe(i)) { g.fillStyle = col; g.fillRect(0, h * 0.27, w, h * 0.46); }
-    if (i === 0) { g.fillStyle = '#c33'; for (const u of [0.25, 0.75]) { g.beginPath(); g.arc(w * u, h / 2, 5, 0, 7); g.fill(); } return; }
+  const w = HIGH() ? 1024 : 512, h = w / 2, col = ballColor(i);
+  const t = canvasTex(THREE, w, h, (g) => {
+    g.fillStyle = isStripe(i) || i === 0 ? '#f6f2e6' : col; g.fillRect(0, 0, w, h);
+    if (isStripe(i)) { g.fillStyle = col; g.fillRect(0, h * 0.3, w, h * 0.4); }
+    const rnd = rngFn(i * 77 + 5);
+    for (let n = 0; n < w * 1.5; n++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},.025)`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+    if (i === 0) { g.fillStyle = 'rgba(190,40,30,.85)'; for (const [u, v] of [[0, .5], [.25, .5], [.5, .5], [.75, .5], [.5, .06], [.5, .94]]) { g.beginPath(); g.arc(w * u, h * v, h * 0.018, 0, 7); g.fill(); } return; }
     for (const u of [0.25, 0.75]) {
-      g.fillStyle = '#f8f6ee'; g.beginPath(); g.ellipse(w * u, h / 2, 17, 22, 0, 0, 7); g.fill();
-      g.fillStyle = '#111'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i), w * u, h / 2 + 1);
+      g.fillStyle = '#fbf9f1'; g.beginPath(); g.arc(w * u, h / 2, h * 0.17, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = h * 0.004; g.stroke();
+      g.fillStyle = '#101010'; g.font = `800 ${Math.round(h * (i > 9 ? 0.2 : 0.26))}px "Helvetica Neue", Arial, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i), w * u, h / 2 + h * 0.012);
     }
+  });
+  t.anisotropy = HIGH() ? 8 : 2;
+  return t;
+}
+
+// The cloth: grain, a brighter pool of light in the middle, head string and spots printed on.
+function clothTexture(L, W, inL, inW, headX) {
+  const w = HIGH() ? 2048 : 1024, h = Math.round(w * inW / inL);
+  const t = canvasTex(THREE, w, h, (g) => {
+    const rnd = rngFn(21);
+    const gr = g.createRadialGradient(w / 2, h / 2, h * 0.05, w / 2, h / 2, w * 0.55);
+    gr.addColorStop(0, '#198056'); gr.addColorStop(0.55, '#116a45'); gr.addColorStop(1, '#0a4a2f');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let n = 0; n < w * h / 90; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.5, 1); }
+    for (let n = 0; n < 60; n++) { g.strokeStyle = `rgba(255,255,255,${0.012 + rnd() * 0.02})`; g.lineWidth = 2 + rnd() * 6; const y = rnd() * h; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + (rnd() - 0.5) * 20); g.stroke(); }
+    const X = (x) => (x + inL / 2) / inL * w, Y = (y) => (inW / 2 - y) / inW * h;
+    g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = Math.max(2, w / 700); g.beginPath(); g.moveTo(X(headX), Y(W / 2)); g.lineTo(X(headX), Y(-W / 2)); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.45)'; for (const x of [headX, 0, L / 4]) { g.beginPath(); g.arc(X(x), Y(0), w / 400, 0, 7); g.fill(); }
+  });
+  t.anisotropy = HIGH() ? 8 : 2;
+  return t;
+}
+
+function pocketTexture() {
+  return canvasTex(THREE, 256, 256, (g, w) => {
+    const gr = g.createRadialGradient(w / 2, w / 2, 6, w / 2, w / 2, w / 2);
+    gr.addColorStop(0, '#000'); gr.addColorStop(0.7, '#050403'); gr.addColorStop(1, '#2a180c');
+    g.fillStyle = gr; g.fillRect(0, 0, w, w);
+    g.strokeStyle = 'rgba(120,80,45,.35)'; g.lineWidth = 1.4;
+    for (let r = 30; r < w / 2; r += 16) { g.beginPath(); g.arc(w / 2, w / 2, r, 0, 7); g.stroke(); }
+    for (let a = 0; a < 24; a++) { g.beginPath(); g.moveTo(w / 2, w / 2); g.lineTo(w / 2 + Math.cos(a / 24 * 6.283) * w / 2, w / 2 + Math.sin(a / 24 * 6.283) * w / 2); g.stroke(); }
   });
 }
 
+function dashTexture() {
+  const t = canvasTex(THREE, 64, 4, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(0, 0, w * 0.6, h); });
+  t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; return t;
+}
+function fadeTexture() {
+  const t = canvasTex(THREE, 64, 4, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,.15)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  t.colorSpace = THREE.NoColorSpace; return t;
+}
+
+function roundRectPath(p, x, y, w, h, r) {
+  p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.quadraticCurveTo(x + w, y, x + w, y + r); p.lineTo(x + w, y + h - r); p.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  p.lineTo(x + r, y + h); p.quadraticCurveTo(x, y + h, x, y + h - r); p.lineTo(x, y + r); p.quadraticCurveTo(x, y, x + r, y);
+}
+
+// ---- the scene --------------------------------------------------------------------------------------------------
 function build(S, v) {
-  const { L, W, R, pockets, cornerMouth: cm, sideMouth: sm } = v.table;
-  const sc = S.scene;
-  S.camera.position.set(0, 2.05, 1.38); S.camera.lookAt(0, 0, 0.12);
-  lights(S, { size: 2.8, from: [0.3, 2.6, 0.6], key: 2.2, fill: 1.5 });
-  // the lamp glow on the floor and the room
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 6), lambert(THREE, 0x14100c)); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.76; sc.add(floor);
-  // felt bed with head string and foot spot printed in
-  const felt = canvasTex(THREE, 512, 256, (g, w, h) => {
-    g.fillStyle = '#1c6b4a'; g.fillRect(0, 0, w, h);
-    const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.6); gr.addColorStop(0, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.22)');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 4, 0); g.lineTo(w / 4, h); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(w * 0.75, h / 2, 3, 0, 7); g.fill();
-  });
-  const bed = new THREE.Mesh(new THREE.BoxGeometry(L + 0.1, 0.04, W + 0.1), lambert(THREE, 0xffffff, { map: felt }));
-  bed.position.y = -0.02; bed.receiveShadow = true; sc.add(bed);
-  // cushions (green) between pockets, wooden rails outside, legs below
-  const cushion = lambert(THREE, 0x175a3d), wood = phong(THREE, 0x5a2f17, { shininess: 30 }), CH = 0.036, CW = 0.05;
-  const rail = (x0, x1, y, alongX) => {
-    const len = Math.abs(x1 - x0), m = new THREE.Mesh(new THREE.BoxGeometry(alongX ? len : CW, CH, alongX ? CW : len), cushion);
-    const [px, pz] = alongX ? P3((x0 + x1) / 2, y) : P3(y, (x0 + x1) / 2);
-    m.position.set(px, CH / 2, pz); m.receiveShadow = true; m.castShadow = false; sc.add(m);
+  const T = THREE, hi = HIGH(), { L, W, pockets, cornerMouth: cm, sideMouth: sm } = v.table, sc = S.scene, D = S.data;
+  look(S, { bg: 0x07100c, fog: [7, 24], exposure: hi ? 1.05 : 1.15, target: [0, 0, 0], key: { from: [0.9, 3.2, 1.3], size: 3.4, intensity: hi ? 1.1 : 1.1 }, rim: 0.4, fill: 0.5, warm: 0.65 });
+  const rm = room(S, { floorY: FLOOR, size: 16, floor: 'carpet', wall: 0x0c1411 });
+  rm.floor.material.color.set(HIGH() ? 0x505050 : 0xa0a0a0);
+  S.cam = director(S, { pos: [0, 1.85, 2.3], look: [0, 0, 0.1], drift: 0.008 });
+  S.camera.fov = 38; S.camera.updateProjectionMatrix();
+
+  const inL = L + 2 * CW, inW = W + 2 * CW, outL = inL + 2 * RWD, outW = inW + 2 * RWD;
+  const woodMap = tex.wood(T, { a: '#8a4d27', b: '#3b1b0a', repeat: [1.6, 1.6] });
+  const woodDark = tex.wood(T, { a: '#5a3018', b: '#26110a', seed: 3, repeat: [1.2, 1.2] });
+  const wood = mat(T, 'wood', 0xffffff, { map: woodMap }), woodD = mat(T, 'wood', 0xffffff, { map: woodDark });
+
+  // felt bed
+  const bedMap = clothTexture(L, W, inL, inW, v.table.headX);
+  const bed = new T.Mesh(new T.PlaneGeometry(inL, inW), mat(T, 'felt', 0xffffff, { map: bedMap }));
+  bed.rotation.x = -Math.PI / 2; bed.receiveShadow = true; sc.add(bed);
+  const under = new T.Mesh(new T.BoxGeometry(inL, 0.06, inW), mat(T, 'matte', 0x0f3a28)); under.position.y = -0.031; sc.add(under);
+
+  // wooden frame (one extrusion with the cloth opening cut out)
+  const sh = new T.Shape(); roundRectPath(sh, -outL / 2, -outW / 2, outL, outW, 0.07);
+  const hole = new T.Path(); roundRectPath(hole, -inL / 2, -inW / 2, inL, inW, 0.012); sh.holes.push(hole);
+  const depth = 0.16, bt = 0.012;
+  const fg = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bt, bevelSize: 0.012, bevelSegments: hi ? 4 : 1, curveSegments: hi ? 10 : 4 });
+  fg.rotateX(-Math.PI / 2); fg.translate(0, H_RAIL - depth - bt, 0);
+  const frame = new T.Mesh(fg, wood); frame.castShadow = true; frame.receiveShadow = true; sc.add(frame);
+  // cabinet under the rails, and legs
+  const skirt = new T.Mesh(roundedBox(T, outL - 0.07, 0.2, outW - 0.07, 0.035), woodD); skirt.position.y = -0.21; skirt.castShadow = true; skirt.receiveShadow = true; sc.add(skirt);
+  const trim = new T.Mesh(roundedBox(T, outL - 0.02, 0.025, outW - 0.02, 0.01), mat(T, 'brass', 0xb08a3a)); trim.position.y = -0.1; sc.add(trim);
+  for (const sx of [1, -1]) for (const sz of [1, -1]) {
+    const leg = new T.Mesh(roundedBox(T, 0.17, FLOOR * -1 - 0.3, 0.17, 0.03), woodD); leg.position.set(sx * (outL / 2 - 0.2), (FLOOR - 0.31) / 2, sz * (outW / 2 - 0.2)); leg.castShadow = true; sc.add(leg);
+    const foot = new T.Mesh(roundedBox(T, 0.2, 0.05, 0.2, 0.02), mat(T, 'brass', 0x9a7a35)); foot.position.set(leg.position.x, FLOOR + 0.025, leg.position.z); sc.add(foot);
+  }
+
+  // cushions: green rubber, angled at the pocket ends
+  const feltM = mat(T, 'felt', 0xffffff, { map: tex.felt(T, { color: '#1a7550', repeat: [6, 6] }) });
+  const cushion = (len, ang, cx, cz) => {
+    const m = CW * 0.9, s = new T.Shape(); s.moveTo(-len / 2, 0); s.lineTo(len / 2, 0); s.lineTo(len / 2 - m, CW); s.lineTo(-len / 2 + m, CW); s.closePath();
+    const g = new T.ExtrudeGeometry(s, { depth: 0.032, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 });
+    g.rotateX(-Math.PI / 2);
+    const mesh = new T.Mesh(g, feltM); mesh.rotation.y = ang; mesh.position.set(cx, 0.002, cz); mesh.castShadow = true; mesh.receiveShadow = true; sc.add(mesh);
   };
-  for (const s of [1, -1]) {
-    rail(-L / 2 + cm, -sm, s * (W / 2 + CW / 2), true); rail(sm, L / 2 - cm, s * (W / 2 + CW / 2), true);
-    rail(-W / 2 + cm, W / 2 - cm, s * (L / 2 + CW / 2), false);
+  for (const s of [1, -1]) for (const q of [1, -1]) {
+    const x0 = sm, x1 = L / 2 - cm;
+    cushion(x1 - x0, s > 0 ? 0 : Math.PI, q * (x0 + x1) / 2, -s * W / 2);
   }
-  const RW = 0.14, outerL = L + 2 * (CW + RW), outerW = W + 2 * (CW + RW);
-  for (const s of [1, -1]) {
-    const a = new THREE.Mesh(new THREE.BoxGeometry(outerL, 0.06, RW), wood); a.position.set(0, 0.012, s * (W / 2 + CW + RW / 2)); a.castShadow = true; sc.add(a);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(RW, 0.06, outerW - 2 * RW), wood); b.position.set(s * (L / 2 + CW + RW / 2), 0.012, 0); sc.add(b);
-  }
-  const skirt = new THREE.Mesh(new THREE.BoxGeometry(outerL, 0.2, outerW), wood); skirt.position.y = -0.14; sc.add(skirt);
-  for (const sx of [1, -1]) for (const sz of [1, -1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.16), wood); leg.position.set(sx * (L / 2 - 0.1), -0.5, sz * (W / 2 - 0.05)); sc.add(leg); }
-  // sights (diamonds) on the rails
-  const dia = lambert(THREE, 0xe9dfc4);
-  for (let k = 1; k < 8; k++) if (k !== 4) for (const s of [1, -1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.009, 6), dia); d.rotation.x = -Math.PI / 2; d.position.set(-L / 2 + k * L / 8, 0.043, s * (W / 2 + CW + RW / 2)); sc.add(d); }
-  // pockets: black holes cut over the cushion corners, with leather drops
-  const hole = new THREE.MeshBasicMaterial({ color: 0x030303 });
+  for (const s of [1, -1]) cushion(W - 2 * cm, s > 0 ? -Math.PI / 2 : Math.PI / 2, s * L / 2, 0);
+
+  // diamonds (mother of pearl) in the rails
+  const pearl = mat(T, 'ceramic', 0xf3ead2), dg = new T.CylinderGeometry(0.0105, 0.0105, 0.004, 4);
+  const dia = (x, z) => { const m = new T.Mesh(dg, pearl); m.position.set(x, H_RAIL + 0.002, z); m.rotation.y = Math.PI / 4; m.scale.set(0.75, 1, 1); sc.add(m); };
+  const off = CW + RWD / 2;
+  for (let j = 1; j < 8; j++) if (j !== 4) for (const s of [1, -1]) dia(-L / 2 + j * L / 8, s * (W / 2 + off));
+  for (let j = 1; j < 4; j++) for (const s of [1, -1]) { const m = new T.Mesh(dg, pearl); m.position.set(s * (L / 2 + off), H_RAIL + 0.002, -W / 2 + j * W / 4); m.scale.set(0.75, 1, 1); m.rotation.y = Math.PI / 4 + Math.PI / 2; sc.add(m); }
+
+  // pockets: black leather cups with a brass ring
+  const pt = pocketTexture(), brass = mat(T, 'brass', 0xc9a24a), leather = mat(T, 'rubber', 0x1e1109);
   for (const p of pockets) {
-    const [x, z] = P3(p.x, p.y);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(p.r + 0.012, p.r + 0.012, 0.05, 16), hole); m.position.set(x, 0.02, z); sc.add(m);
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(p.r + 0.016, 0.008, 4, 16), lambert(THREE, 0x2a1a10)); lip.rotation.x = Math.PI / 2; lip.position.set(x, 0.046, z); sc.add(lip);
+    const [x, z] = P3(p.x, p.y), pr = p.r * 1.04;
+    const disc = new T.Mesh(new T.CircleGeometry(pr, hi ? 40 : 24), new T.MeshBasicMaterial({ map: pt })); disc.rotation.x = -Math.PI / 2; disc.position.set(x, H_RAIL + 0.0015, z); sc.add(disc);
+    const collar = new T.Mesh(new T.TorusGeometry(pr + 0.003, 0.0125, 10, hi ? 40 : 24), leather); collar.rotation.x = Math.PI / 2; collar.position.set(x, H_RAIL + 0.004, z); collar.castShadow = true; sc.add(collar);
+    const ring = new T.Mesh(new T.TorusGeometry(pr + 0.017, 0.0042, 8, hi ? 40 : 24), brass); ring.rotation.x = Math.PI / 2; ring.position.set(x, H_RAIL + 0.002, z); sc.add(ring);
   }
+  // a chalk cube on a corner of the rail
+  const chalk = new T.Mesh(roundedBox(T, 0.032, 0.03, 0.032, 0.004), mat(T, 'matte', 0x3f7fb5)); chalk.position.set(L / 2 - 0.45, H_RAIL + 0.016, W / 2 + off + 0.002); chalk.rotation.y = 0.5; chalk.castShadow = true; sc.add(chalk);
+
+  // hanging lamp: three shades on one bar, warm light pools on the cloth
+  const lampY = 1.0, lampMat = mat(T, 'plastic', 0x1a4630, { side: T.DoubleSide, roughness: 0.6 });
+  const lamp = new T.Group();
+  const bar = new T.Mesh(roundedBox(T, 1.9, 0.045, 0.05, 0.015), mat(T, 'brass', 0x8a6a2a)); bar.position.y = 0.2; lamp.add(bar);
+  const profile = [[0.05, 0.19], [0.07, 0.17], [0.15, 0.1], [0.26, 0.02], [0.3, 0]].map(([r, y]) => new T.Vector2(r, y));
+  const lathe = new T.LatheGeometry(profile, hi ? 40 : 24);
+  for (const x of [-0.7, 0, 0.7]) {
+    const g = new T.Group(); g.position.x = x;
+    g.add(new T.Mesh(lathe, lampMat));
+    const bulb = new T.Mesh(new T.SphereGeometry(0.045, 16, 12), new T.MeshBasicMaterial({ color: 0xfff7e0 })); bulb.position.y = 0.06; g.add(bulb);
+    const rod = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.18, 6), mat(T, 'brass', 0x8a6a2a)); rod.position.y = 0.27; g.add(rod);
+    lamp.add(g);
+    const sp = new T.SpotLight(0xffe0aa, hi ? 4 : 3.5, 6, 0.62, 1, 1.5); sp.position.set(x, 0.03, 0); sp.target.position.set(x * 0.8, -lampY, 0); lamp.add(sp, sp.target);
+  }
+  for (const x of [-0.8, 0.8]) { const ch = new T.Mesh(new T.CylinderGeometry(0.004, 0.004, 3, 4), mat(T, 'metal', 0x222222)); ch.position.set(x, 1.7, 0); lamp.add(ch); }
+  lamp.position.y = lampY;
+  sc.add(lamp);
+
   // balls
-  const geo = new THREE.SphereGeometry(R, 20, 14);
-  S.data.balls = Array.from({ length: 16 }, (_, i) => {
-    const m = new THREE.Mesh(geo, phong(THREE, 0xffffff, { map: ballTexture(i), shininess: 90, specular: 0x666666 }));
-    m.castShadow = true; m.position.y = BALL_Y(R); m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+  const geo = new T.SphereGeometry(R, hi ? 56 : 28, hi ? 40 : 20);
+  D.balls = Array.from({ length: 16 }, (_, i) => {
+    const m = new T.Mesh(geo, mat(T, 'gloss', 0xffffff, { map: ballTexture(i) }));
+    m.castShadow = true; m.position.y = R; m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    const b = blob(T, R * 1.9, 0.42); b.position.y = 0.0012; sc.add(b); m.userData.blob = b;
     sc.add(m); return m;
   });
-  // cue stick (pivoted at its tip), aim guide and ghost ball
-  const cue = new THREE.Group();
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.015, 1.45, 10), phong(THREE, 0xd8b27a, { shininess: 40 }));
-  shaft.rotation.z = Math.PI / 2; shaft.position.x = -0.725; cue.add(shaft);
-  const butt = new THREE.Mesh(new THREE.CylinderGeometry(0.0152, 0.016, 0.45, 10), phong(THREE, 0x261510)); butt.rotation.z = Math.PI / 2; butt.position.x = -1.23; cue.add(butt);
-  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.0066, 0.0066, 0.012, 8), lambert(THREE, 0x3b6fb3)); tip.rotation.z = Math.PI / 2; tip.position.x = -0.004; cue.add(tip);
-  cue.traverse(o => { o.castShadow = true; });
-  sc.add(cue); S.data.cue = cue;
-  const guideMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
-  const line = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.004), guideMat); m.rotation.x = -Math.PI / 2; const g = new THREE.Group(); g.add(m); m.position.x = 0.5; g.position.y = 0.002; sc.add(g); return g; };
-  S.data.guide = line(); S.data.objLine = line();
-  const ghost = new THREE.Mesh(new THREE.RingGeometry(R - 0.003, R, 24), guideMat); ghost.rotation.x = -Math.PI / 2; ghost.position.y = 0.003; sc.add(ghost); S.data.ghost = ghost;
+  D.pos = Array(16).fill(null);
+
+  // cue: tip at the origin, butt towards -x
+  const cue = new T.Group();
+  const cyl = (r0, r1, len, at, m) => { const c = new T.Mesh(new T.CylinderGeometry(r1, r0, len, 16), m); c.rotation.z = Math.PI / 2; c.position.x = -(at + len / 2); cue.add(c); return c; };
+  cyl(0.0064, 0.0064, 0.012, 0, mat(T, 'rubber', 0x3a78b8));
+  cyl(0.0066, 0.0066, 0.026, 0.012, mat(T, 'ceramic', 0xf4f0e6));
+  cyl(0.0066, 0.0108, 0.80, 0.038, mat(T, 'wood', 0xe6c690));
+  cyl(0.0108, 0.0112, 0.014, 0.838, mat(T, 'brass', 0xc9a24a));
+  cyl(0.0112, 0.0142, 0.40, 0.852, mat(T, 'wood', 0x3a1f12));
+  cyl(0.0142, 0.0148, 0.012, 1.252 - 0.2, mat(T, 'brass', 0xc9a24a));
+  cyl(0.0132, 0.0138, 0.20, 1.0, mat(T, 'cloth', 0x15151a));
+  cyl(0.0142, 0.0152, 0.18, 1.252, mat(T, 'wood', 0x2a150c));
+  cyl(0.0152, 0.0152, 0.022, 1.432, mat(T, 'rubber', 0x101010));
+  cue.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  sc.add(cue); D.cue = cue;
+
+  // aim guides: dashed aim line, ghost ball, object ball path, cue ball deflection
+  const dash = dashTexture(), fade = fadeTexture(), unit = new T.PlaneGeometry(1, 1); unit.translate(0.5, 0, 0);
+  const mk = (color, map, opacity, width) => {
+    const m = new T.Mesh(unit, new T.MeshBasicMaterial({ color, map, transparent: true, opacity, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.scale.y = width; m.renderOrder = 2;
+    const g = new T.Group(); g.position.y = 0.0045; g.add(m); sc.add(g); g.userData.m = m; return g;
+  };
+  const dashMap = dash.clone(); dashMap.needsUpdate = true;
+  D.line = mk(0xffffff, dashMap, 0.8, 0.0045); D.objLine = mk(0xffd36b, fade, 0.95, 0.007); D.cueLine = mk(0x8fdcff, fade, 0.8, 0.0045); D.bounce = mk(0xffffff, dash.clone(), 0.35, 0.003);
+  D.objLine.userData.m.material.map.needsUpdate = true;
+  const ghost = new T.Group();
+  const ring = new T.Mesh(new T.RingGeometry(R - 0.0032, R, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }));
+  const fill = new T.Mesh(new T.CircleGeometry(R, 32), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false }));
+  ring.rotation.x = fill.rotation.x = -Math.PI / 2; ghost.add(ring, fill); ghost.position.y = 0.0046; sc.add(ghost); D.ghost = ghost;
+  const hand = new T.Mesh(new T.RingGeometry(R * 1.35, R * 1.6, 40), new T.MeshBasicMaterial({ color: 0xf4b942, transparent: true, opacity: 0.9, depthWrite: false }));
+  hand.rotation.x = -Math.PI / 2; hand.position.y = 0.005; sc.add(hand); D.hand = hand;
+
   // HUD
   const team = (cls) => el('div', { class: `a3-pill pl-team ${cls}` });
-  S.data.hud = { a: team('a'), b: team('b'), msg: el('div', { class: 'a3-pill pl-msg' }), title: el('div', { class: 'pl-title' }, 'Pool Hall') };
-  S.hud.append(S.data.hud.a, S.data.hud.b, S.data.hud.msg, S.data.hud.title);
-  S.data.say = banner(S);
-  S.data.pos = Array(16).fill(null);
-  S.data.aimAngle = 0; S.data.aimPower = 0;
+  D.hud = { a: team('a'), b: team('b') };
+  S.hud.append(D.hud.a, D.hud.b);
+  D.say = banner(S); D.cap = caption(S);
+  D.aim = makeAimSmoother(); D.shot = null; D.spd = Array(16).fill(0);
+  D.camP = new T.Vector3(0, 1.85, 2.3); D.camL = new T.Vector3(0, 0, 0.1); D.focus = [0, 0];
+  D.lastHit = 0;
 }
 
-function setBall(S, i, p, R) {
-  const m = S.data.balls[i], prev = S.data.pos[i];
-  if (!p) { m.visible = false; S.data.pos[i] = null; return; }
-  m.visible = true;
+// ---- balls -------------------------------------------------------------------------------------------------------
+const AX = new THREE.Vector3();
+function setBall(S, i, p, drop = 0, dt = 0.016) {
+  const D = S.data, m = D.balls[i], prev = D.pos[i];
+  if (!p || drop >= 1) { m.visible = false; m.userData.blob.visible = false; D.pos[i] = null; D.spd[i] = 0; return; }
+  m.visible = true; m.userData.blob.visible = drop < 0.2;
   const [x, z] = P3(p[0], p[1]);
-  if (prev) { // roll: rotate about the axis perpendicular to the motion
+  D.spd[i] = 0;
+  if (prev) {
     const dx = x - prev[0], dz = z - prev[1], d = Math.hypot(dx, dz);
-    if (d > 1e-5 && d < 0.5) { m.rotateOnWorldAxis(new THREE.Vector3(dz / d, 0, -dx / d), d / R); }
+    if (d > 1e-6 && d < 0.4) { m.rotateOnWorldAxis(AX.set(dz / d, 0, -dx / d), d / R); D.spd[i] = d / Math.max(dt, 1e-3); }
   }
-  m.position.x = x; m.position.z = z; S.data.pos[i] = [x, z];
+  m.position.set(x, R - drop * 0.075, z); m.scale.setScalar(1 - drop * 0.25);
+  const b = m.userData.blob; b.position.x = x; b.position.z = z;
+  D.pos[i] = [x, z];
 }
+function settle(S, v) { for (let i = 0; i < 16; i++) setBall(S, i, v.balls[i]); }
 
-function replayFrame(S, v, t) {
-  const rp = S.data.replay, R = v.table.R, f = t * 30, i0 = Math.floor(f), k = f - i0;
-  const F = rp.frames, a = F[Math.min(i0, F.length - 1)], b = F[Math.min(i0 + 1, F.length - 1)];
-  for (let i = 0; i < 16; i++) {
-    const pa = a[i], pb = b[i];
-    if (!pa) { setBall(S, i, null, R); continue; }
-    if (!pb) { // dropping into a pocket this frame: slide toward it
-      const p = v.table.pockets[rp.pockets?.[i] ?? 0];
-      setBall(S, i, [lerp(pa[0] / 1000, p.x, k), lerp(pa[1] / 1000, p.y, k)], R); continue;
-    }
-    setBall(S, i, [lerp(pa[0], pb[0], k) / 1000, lerp(pa[1], pb[1], k) / 1000], R);
-  }
-  while (rp.ev < rp.events.length && rp.events[rp.ev].t <= t) {
-    const e = rp.events[rp.ev++];
-    if (e.k === 'hit' && e.v > 0.15) rp.ctx.sfx.tick();
-    else if (e.k === 'rail' && e.v > 0.6) rp.ctx.sfx.flip();
-    else if (e.k === 'pot') rp.ctx.sfx.rattle();
-  }
+// ---- cue and guides ----------------------------------------------------------------------------------------------
+function poseCue(S, c, a, gap, sx, sy, show) {
+  const D = S.data; D.cue.visible = !!show;
+  if (!show) return;
+  const dirx = Math.cos(a), dirz = -Math.sin(a), rx = Math.sin(a), rz = Math.cos(a), [x, z] = P3(c[0], c[1]);
+  const lat = (sx || 0) * R * 0.5, up = (sy || 0) * R * 0.5;
+  D.cue.position.set(x - dirx * (R + gap) + rx * lat, R + up + 0.002, z - dirz * (R + gap) + rz * lat);
+  D.cue.rotation.set(0, a, -0.07);
 }
-
-function placeCue(S, v, show) {
-  const D = S.data, c = v.balls[0];
-  const vis = !!(show && c);
-  D.cue.visible = D.guide.visible = vis;
-  D.ghost.visible = D.objLine.visible = false;
-  if (!vis) return;
-  const R = v.table.R, a = D.aimAngle, [x, z] = P3(c[0], c[1]);
-  const back = 0.012 + D.aimPower * 0.22;
-  D.cue.position.set(x - Math.cos(a) * (R + back), R + 0.03, z + Math.sin(a) * (R + back));
-  D.cue.rotation.set(0, a, 0.05); // three's y rotation turns +x toward -z, matching table +y
-  const g = aimGuide(v, a);
-  if (!g) return;
-  const len = Math.hypot(g.x - c[0], g.y - c[1]);
-  D.guide.position.set(x, 0.002, z); D.guide.rotation.y = a; D.guide.scale.x = Math.max(0.001, len);
+function placeGuides(S, v, balls, a, on) {
+  const D = S.data, c = balls[0];
+  const hide = () => { D.line.visible = D.objLine.visible = D.cueLine.visible = D.ghost.visible = D.bounce.visible = false; };
+  if (!on || !c) return hide();
+  const g = aimGuide({ ...v, balls }, a); if (!g) return hide();
+  const [x, z] = P3(c[0], c[1]), len = Math.hypot(g.x - c[0], g.y - c[1]);
+  D.line.visible = true; D.line.position.set(x, 0.0045, z); D.line.rotation.y = a; D.line.scale.x = Math.max(0.001, len - 0.0);
+  D.line.userData.m.material.map.repeat.x = Math.max(1, len / 0.035);
+  D.objLine.visible = D.cueLine.visible = D.ghost.visible = D.bounce.visible = false;
+  const [gx, gz] = P3(g.x, g.y);
   if (g.kind === 'ball') {
-    const [gx, gz] = P3(g.x, g.y);
-    D.ghost.visible = true; D.ghost.position.set(gx, 0.003, gz);
-    const [bx, bz] = P3(...v.balls[g.id]);
-    D.objLine.visible = true; D.objLine.position.set(bx, 0.002, bz); D.objLine.rotation.y = Math.atan2(g.oy, g.ox); D.objLine.scale.x = 0.25;
+    const b = balls[g.id], [bx, bz] = P3(b[0], b[1]);
+    D.ghost.visible = true; D.ghost.position.set(gx, 0.0046, gz);
+    D.objLine.visible = true; D.objLine.position.set(bx, 0.0045, bz); D.objLine.rotation.y = Math.atan2(g.oy, g.ox); D.objLine.scale.x = Math.max(0.01, g.objLen);
+    if (g.cueLen > 0.04) { D.cueLine.visible = true; D.cueLine.position.set(gx, 0.0045, gz); D.cueLine.rotation.y = Math.atan2(g.cueDy, g.cueDx); D.cueLine.scale.x = g.cueLen; }
+  } else {
+    D.ghost.visible = true; D.ghost.position.set(gx, 0.0046, gz);
+    D.bounce.visible = true; D.bounce.position.set(gx, 0.0045, gz); D.bounce.rotation.y = Math.atan2(g.by, g.bx); D.bounce.scale.x = Math.max(0.01, g.bounceLen);
+    D.bounce.userData.m.material.map.repeat.x = Math.max(1, g.bounceLen / 0.04);
   }
 }
 
+// ---- HUD ---------------------------------------------------------------------------------------------------------
 function hud(S, v, ctx) {
   const P = ctx.players, H = S.data.hud;
   const team = (node, side) => {
     const g = v.groups?.[side];
     const ids = g === 'solids' ? [1, 2, 3, 4, 5, 6, 7] : g === 'stripes' ? [9, 10, 11, 12, 13, 14, 15] : [];
     node.classList.toggle('on', !v.finished && v.side === side);
-    const shooter = v.side === side && v.current ? ` · ${P.get(v.current)?.name || ''} to shoot` : '';
-    put(node, el('div', { class: 'nm' }, teamName(v, P, side)), el('div', { class: 'gr' }, groupLabel(g) + (v.teams[side].length > 1 ? shooter : '')),
-      ids.length ? el('div', { class: 'balls' }, ids.map(i => el('i', { class: v.balls[i] ? '' : 'gone', style: { background: isStripe(i) ? `linear-gradient(180deg,#f4f1e6 28%,${ballColor(i)} 28% 72%,#f4f1e6 72%)` : ballColor(i), color: i === 8 || [2, 4, 7].includes(i) ? '#fff' : '#111' } }, String(i)))) : null);
+    const shooter = v.side === side && v.current && v.teams[side].length > 1 ? ` · ${P.get(v.current)?.name || ''}` : '';
+    put(node, el('div', { class: 'nm' }, teamName(v, P, side)), el('div', { class: 'gr' }, groupLabel(g) + shooter),
+      ids.length ? el('div', { class: 'balls' }, ids.map(i => el('i', { class: v.balls[i] ? '' : 'gone', style: { background: isStripe(i) ? `linear-gradient(180deg,#f4f1e6 28%,${ballColor(i)} 28% 72%,#f4f1e6 72%)` : ballColor(i), color: [2, 4, 7].includes(i) ? '#fff' : '#111' } }, String(i)))) : null);
   };
   team(H.a, 0); team(H.b, 1);
-  const rolling = ctx.now() < v.busyUntil;
-  let st, sb = v.last?.text || '';
-  if (v.finished) st = `${teamName(v, P, v.winner)} win${v.teams[v.winner].length > 1 ? '' : 's'}!`;
-  else if (rolling) { st = 'Rolling…'; sb = ''; }
-  else if (v.ballInHand && !v.balls[0]) st = `${P.get(v.current)?.name}: ball in hand`, sb = (v.ballInHand === 'kitchen' ? 'Place the cue ball behind the line to break' : (v.last?.text || '') + ' · place the cue ball anywhere');
-  else st = `${P.get(v.current)?.name || '?'} to ${v.isBreak ? 'break' : 'shoot'}`;
-  put(H.msg, el('div', { class: 'st' }, st), sb ? el('div', { class: `sb${v.last?.foul && !rolling ? ' foul' : ''}` }, sb) : null);
+}
+function idleText(v, P) {
+  const n = P.get(v.current)?.name || '?';
+  if (v.finished) return v.resultTitle || '';
+  if (v.thinking) return `${n} is lining up a shot`;
+  if (v.ballInHand === 'kitchen') return `${n} places the cue ball to break`;
+  if (v.ballInHand) return `${n} has ball in hand`;
+  return v.isBreak ? `${n} is about to break` : `${n} is lining up a shot`;
 }
 
+// ---- playing a shot ----------------------------------------------------------------------------------------------
+async function playShot(S, v) {
+  const D = S.data, shot = v.shot, ctx = D.ctx, rp = makeReplay(shot, v.table), now = performance.now(), t00 = now;
+  const cur = D.aim.step(0);
+  D.shot = { shot, rp, a0: now, t0: 0, phase: 'stroke', p0: cur ? cur.p : shot.power * 0.6, ev: 0 };
+  D.cap('');
+  await tween(S, HIT_MS, () => {}, x => x);
+  D.shot.phase = 'roll'; D.shot.t0 = performance.now();
+  ctx.sfx.tick();
+  await tween(S, rp.dur * 1000 + 120, () => {}, x => x);
+  D.shot.phase = 'done';
+  settle(S, v);
+  const text = shotText(v, ctx.players);
+  D.capHold = performance.now() + 2600; D.capText = text; D.cap(text);
+  if (v.last?.foul) D.say('Foul!', 1500);
+  if (v.finished) { ctx.sfx.chime(); D.say(v.resultTitle || 'Game over', 2800); }
+  await wait(S, 700);
+  D.shot = null; D.lastTxt = null;
+  if (!(D.liveAt > t00)) D.aim.reset();
+  D.liveCue = null;
+  settle(S, D.v); hud(S, D.v, ctx);
+}
+
+// ---- entry point -------------------------------------------------------------------------------------------------
 export function render(root, v, ctx) {
-  const S = stage(THREE, root, 'pool', (S) => build(S, v));
+  const S = stage(THREE, root, 'pool', (S) => build(S, v), { fov: 38, bg: 0x07100c });
   if (!S) return;
-  const D = S.data;
+  const D = S.data, prev = D.v;
   D.v = v; D.ctx = ctx;
-  if (v.aim && (!D.replay || D.replay.done)) { D.aimAngle = v.aim.angle; D.aimPower = v.aim.power * (v.aim.pull ? 1 : 0); }
-  // A new shot with frames: replay it. (Frames arrive once; later updates drop them, so keep our own copy.)
-  if (v.shot && v.shot.frames && D.shotSeq !== v.shot.seq) {
-    if (D.shotSeq !== undefined || !S.fresh) {
-      D.replay = { frames: v.shot.frames, events: v.shot.events || [], pockets: v.shot.pockets, t0: performance.now(), dur: v.shot.dur, ev: 0, ctx, done: false };
-      D.aimPower = 0; ctx.sfx.tick();
+  ctx.onLive('pool', (d, msg) => {
+    if (msg.tv || !D.v || msg.from !== D.v.current) return;
+    if (d.k === 'aim') { D.aim.push(d); D.liveAt = performance.now(); ctx.live(d); }
+    else if (d.k === 'cue') { D.liveCue = { x: d.x, y: d.y, seq: D.v.seq }; ctx.live(d); }
+  });
+  if (S.fresh) {
+    settle(S, v); hud(S, v, ctx); D.seen = v.shot?.seq; D.lastCur = v.current; D.lastTxt = '';
+    D.wantText = idleText(v, ctx.players);
+  } else {
+    if (v.shot && v.shot.pk && v.shot.seq !== D.seen) {
+      D.seen = v.shot.seq;
+      const snap = v; S.queue.add(() => playShot(S, snap));
     }
-    D.shotSeq = v.shot.seq;
-  } else if (v.shot && D.shotSeq === undefined) D.shotSeq = v.shot.seq;
-  if (v.last && D.lastSeq !== v.last.seq && D.lastSeq !== undefined && !v.finished) D.pendingSay = v.last.foul ? 'Foul!' : null;
-  if (v.last) D.lastSeq = v.last.seq;
-  if (S.fresh || !D.replay || D.replay.done) for (let i = 0; i < 16; i++) setBall(S, i, v.balls[i], v.table.R);
-  hud(S, v, ctx);
-  S.frame = () => {
-    const vv = D.v, rp = D.replay;
-    if (rp && !rp.done) {
-      const t = (performance.now() - rp.t0) / 1000;
-      replayFrame(S, vv, t);
-      placeCue(S, vv, false);
-      if (t > rp.dur + 0.1) {
-        rp.done = true;
-        for (let i = 0; i < 16; i++) setBall(S, i, vv.balls[i], vv.table.R);
-        if (vv.finished) { D.ctx.sfx.chime(); D.say('8-ball!', 2000); }
-        else if (D.pendingSay) D.say(D.pendingSay);
-        D.pendingSay = null;
-        hud(S, vv, D.ctx);
+    if (v.current !== D.lastCur) { D.aim.reset(); D.liveCue = null; D.lastCur = v.current; }
+    if (!S.queue.busy && !D.shot) { settle(S, v); hud(S, v, ctx); }
+    D.wantText = idleText(v, ctx.players);
+  }
+  if (D.liveCue && v.seq > D.liveCue.seq) D.liveCue = null;
+  if (S.fresh) {
+    S.frame = (dt, t) => frame(S, dt, t);
+    D.capHold = 0;
+  }
+}
+
+function frame(S, dt, t) {
+  const D = S.data, v = D.v, ctx = D.ctx, now = performance.now(), table = v.table;
+  const shot = D.shot;
+  let focus = null;
+  if (shot) {
+    const tms = now - shot.a0;
+    let pose;
+    if (shot.phase === 'stroke') pose = strokePose(tms, shot.p0, shot.shot.power);
+    else pose = strokePose(Math.max(HIT_MS, now - shot.a0), shot.p0, shot.shot.power);
+    const start = shot.rp.at(0), c0 = start[0] || { x: v.balls[0]?.[0] || 0, y: v.balls[0]?.[1] || 0 };
+    if (shot.phase === 'roll') {
+      const tt = (now - shot.t0) / 1000, pos = shot.rp.at(tt);
+      let sx = 0, sz = 0, n = 0;
+      for (let i = 0; i < 16; i++) { const p = pos[i]; setBall(S, i, p ? [p.x, p.y] : null, p ? p.drop : 0, dt); if (p && D.spd[i] > 0.12) { const w = i === 0 ? 1.5 : 1; sx += p.x * w; sz += p.y * w; n += w; } }
+      if (n) focus = [sx / n, sz / n];
+      const evs = shot.rp.events;
+      while (shot.ev < evs.length && evs[shot.ev].t <= tt) {
+        const e = evs[shot.ev++];
+        if (e.k === 'hit' && e.v > 0.1 && now - D.lastHit > 30) { ctx.sfx.tick(); D.lastHit = now; if (e.v > 2.6) S.cam.shake(0.012, 280); }
+        else if (e.k === 'rail' && e.v > 0.5 && now - D.lastHit > 30) { ctx.sfx.flip(); D.lastHit = now; }
+        else if (e.k === 'pot') { ctx.sfx.rattle(); S.cam.shake(0.006, 200); }
       }
-      return;
+    } else if (shot.phase === 'stroke') {
+      for (let i = 0; i < 16; i++) setBall(S, i, start[i] ? [start[i].x, start[i].y] : null, 0, dt);
     }
-    if (D.v.busyUntil && D.ctx.now() > D.v.busyUntil && !D.hudSettled) { D.hudSettled = true; hud(S, vv, D.ctx); }
-    if (D.ctx.now() < D.v.busyUntil) D.hudSettled = false;
-    placeCue(S, vv, !vv.finished && !!vv.current);
-  };
+    poseCue(S, [c0.x, c0.y], shot.shot.angle, pose.gap, shot.shot.sx, shot.shot.sy, pose.a > 0.04 && shot.phase !== 'done');
+    placeGuides(S, v, [], 0, false); D.hand.visible = false;
+  } else {
+    // aiming: human shooters stream their aim from the phone, the computer through the game state
+    const c = v.balls[0] ? (D.liveCue && v.ballInHand ? [D.liveCue.x, D.liveCue.y] : v.balls[0]) : null;
+    if (c && v.ballInHand && D.liveCue) setBall(S, 0, c, 0, dt);
+    if (v.thinking) D.aim.push({ a: v.aim.angle, p: v.aim.pull ? v.aim.power : 0, sx: 0, sy: 0 });
+    else if (!D.aim.has) D.aim.push({ a: v.aim.angle, p: 0, sx: 0, sy: 0 });
+    const a = D.aim.step(dt), on = !v.finished && !!v.current && !!c && !!a;
+    if (on) {
+      poseCue(S, c, a.a, pullGap(a.p) + 0.004, a.sx, a.sy, true);
+      const balls = v.balls.slice(); balls[0] = c;
+      placeGuides(S, v, balls, a.a, true);
+    } else { D.cue.visible = false; placeGuides(S, v, [], 0, false); }
+    D.hand.visible = !!(on && v.ballInHand);
+    if (D.hand.visible) { D.hand.position.x = P3(c[0], c[1])[0]; D.hand.position.z = P3(c[0], c[1])[1]; D.hand.material.opacity = 0.55 + Math.sin(now / 240) * 0.3; }
+    D.focusCue = c;
+    // caption follows the state once a result has been shown for a while
+    if (now > (D.capHold || 0) && D.lastTxt !== D.wantText) { D.lastTxt = D.wantText; D.cap(D.wantText); }
+  }
+  // camera: overview while aiming (leaning a little toward the cue ball), a gentle follow during the shot
+  const cue = D.focusCue;
+  let tp, tl, k = 1 - Math.exp(-dt * 1.5);
+  if (shot && shot.phase === 'roll') {
+    const f = focus || D.focus; D.focus = f;
+    tl = [f[0] * 0.5, 0, -f[1] * 0.5 + 0.06]; tp = [f[0] * 0.45, 1.55, 1.85 - f[1] * 0.3];
+  } else if (shot) { tl = [D.camL.x, 0, D.camL.z]; tp = [D.camP.x, D.camP.y, D.camP.z]; }
+  else if (cue && !v.finished) { tl = [cue[0] * 0.22, 0, -cue[1] * 0.22 + 0.1]; tp = [cue[0] * 0.2, 1.8, 2.25 - cue[1] * 0.1]; k = 1 - Math.exp(-dt * 1.1); }
+  else { tl = [0, 0, 0.1]; tp = [0, 1.85, 2.3]; }
+  D.camP.x = lerpN(D.camP.x, tp[0], k); D.camP.y = lerpN(D.camP.y, tp[1], k); D.camP.z = lerpN(D.camP.z, tp[2], k);
+  D.camL.x = lerpN(D.camL.x, tl[0], k); D.camL.y = lerpN(D.camL.y, tl[1], k); D.camL.z = lerpN(D.camL.z, tl[2], k);
+  S.cam.pos.copy(D.camP); S.cam.look.copy(D.camL);
 }
 export const resultsBehind = true;

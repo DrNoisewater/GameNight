@@ -1,6 +1,7 @@
 // Pawn Rush — phone.
 import { el, put, sfx } from '../net.js';
 import { CSS, makeBoard, sectorColors, cardEl, describe, moveLabel, CARD_INFO } from './pawnrush-common.js';
+import { playQueue } from './kidsboard-common.js';
 
 const css = CSS + `
 .prp-status { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.1; }
@@ -23,9 +24,12 @@ const css = CSS + `
 function ensureCss() { if (!document.getElementById('pr-play-css')) document.head.append(el('style', { id: 'pr-play-css' }, css)); }
 const S = { seq: null, sel: null, pawn: null, split: null, turnKey: null };
 let board = null, host = null, last = null;
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => last && draw(last.app, last.v, last.ctx, false);
 
-export function render(app, v, ctx) {
+// every view goes through the queue: a draw or a move is shown to the end (card flip, hops) before the next one starts
+export function render(app, v, ctx) { playQueue('pr-play', v, ctx, (view, before, animate) => draw(app, view, ctx, animate)); }
+
+function draw(app, v, ctx, animate) {
   ensureCss();
   last = { app, v, ctx };
   if (!board) { board = makeBoard({ numbers: true }); host = el('div', { class: 'prp-board' }, board.node); }
@@ -57,7 +61,7 @@ export function render(app, v, ctx) {
     if (own.length === 1) { S.sel = own[0][1]; S.pawn = null; } else { S.pawn = i; S.sel = null; S.split = null; }
     redraw();
   } : null;
-  board.update(v, { sectorColor, colorOf, animate: true, highlight: mine && v.phase === 'move' ? pawnSet : null, ghosts, onPawn });
+  board.update(v, { sectorColor, colorOf, animate: !!animate, highlight: mine && v.phase === 'move' ? pawnSet : null, ghosts, onPawn });
 
   // status
   let status, sub = '';
@@ -77,7 +81,7 @@ export function render(app, v, ctx) {
       el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'pawnrush', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
       el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')];
   } else if (mine && v.phase === 'draw') {
-    actions = [el('button', { class: 'btn wide prp-draw', onclick: () => { sfx.flip(); act({ type: 'draw' }); } }, 'Draw')];
+    actions = [el('button', { class: 'btn wide prp-draw', disabled: !!animate, onclick: () => { sfx.flip(); act({ type: 'draw' }); } }, 'Draw')];
   } else if (mine && v.phase === 'move') {
     const splits = moves.map((m, k) => [m, k]).filter(([m]) => m.k === 'split');
     let list;
@@ -108,9 +112,10 @@ export function render(app, v, ctx) {
   put(app,
     el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Pawn Rush'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deckLeft} cards left`)),
     mine && !v.finished ? el('div', { class: 'prp-turn' }, 'Your turn') : null,
-    el('div', { class: 'prp-top' }, cardEl(v.card, { fresh: v.last && v.last.seq === v.seq && (v.last.drew || v.last.none), style: { '--pr-cw': '104px', flexShrink: '0' } }), el('div', {}, el('div', { class: 'prp-status' }, status), el('div', { class: 'prp-sub' }, sub))),
+    el('div', { class: 'prp-top' }, cardEl(v.card, { fresh: !!animate && v.last && v.last.seq === v.seq && (v.last.drew || v.last.none), style: { '--pr-cw': '104px', flexShrink: '0' } }), el('div', {}, el('div', { class: 'prp-status' }, status), el('div', { class: 'prp-sub' }, sub))),
     host,
     el('div', { class: 'prp-log' }, v.last ? describe(v.last, name) : ''),
     el('div', { class: 'prp-ps' }, v.order.map(id => el('span', { class: id === v.current ? 'on' : '' }, el('i', { style: { background: colorOf(id) } }), `${name(id)} ${v.home[id]}/4`))),
     ...actions);
+  return animate && v.last && v.last.anim ? v.last.anim : 0;
 }

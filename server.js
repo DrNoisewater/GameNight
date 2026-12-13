@@ -87,7 +87,7 @@ function roomSnapshot(room) {
     code: room.code,
     players: room.players.map(publicPlayer),
     hostId: hostOf(room),
-    game: room.game ? { id: room.game.id, name: GAMES[room.game.id].name, seats: room.game.seats } : null,
+    game: room.game ? { id: room.game.id, name: GAMES[room.game.id].name, seats: room.game.seats, options: room.game.options } : null,
   };
 }
 
@@ -364,6 +364,21 @@ const server = http.createServer(async (req, res) => {
       broadcast(room);
       const h = hostOf(room);
       return json(res, 200, { pid: p.id, host: h === p.id, hostName: h ? room.players.find(x => x.id === h).name : null });
+    }
+
+    // POST /live: the fast lane for real-time games. A small JSON message is relayed straight to the other side
+    // (phone -> TV, TV -> every phone) without touching the game state or re-sending anyone's full view, so aim lines,
+    // mallets and pucks cost one tiny SSE line each. Nothing here is trusted for scoring: that still goes through /action.
+    if (req.method === 'POST' && sub === 'live') {
+      const body = await readBody(req);
+      const fromTv = body.tvToken === room.tvToken;
+      const from = fromTv ? (body.pid || 'tv') : body.pid;
+      if (!room.game || (!fromTv && !room.players.some(p => p.id === from))) return json(res, 204, {});
+      const msg = JSON.stringify({ type: 'live', game: room.game.id, from, tv: fromTv, data: body.data });
+      if (msg.length > 4096) return json(res, 413, { error: 'Too big' });
+      if (fromTv) { for (const set of room.playerClients.values()) for (const r of set) sendRaw(r, msg); }
+      else { for (const r of room.tvClients) sendRaw(r, msg); }
+      res.writeHead(204); return res.end();
     }
 
     if (req.method === 'POST' && sub === 'action') {

@@ -142,22 +142,31 @@ function bestMove(st, moves) {
 }
 
 // ---- state flow --------------------------------------------------------------
-function schedule(st) {
+// Pacing (ms): the TV shows the drawn card (CARD), pawns hop one square at a time (SEG; slides, bumps and swaps glide in DIRECT),
+// then the result is held (HOLD). Computer players and the next turn wait for all of it.
+const SEG = 300, DIRECT = 700, CARD = 1500, HOLD = 1500, PASS_SHOW = 1800;
+const isDirect = (a) => !!(a.late || a.direct || a.path.includes(START));
+function animMs(anims) {
+  let mover = 0, late = 0;
+  for (const a of anims) { const ms = (a.path.length - 1) * (isDirect(a) ? DIRECT : SEG); if (a.late) late = Math.max(late, ms); else mover = Math.max(mover, ms); }
+  return mover + late;
+}
+function schedule(st, delay = 1000) {
   const cur = st.order[st.turn], bot = isBot(cur);
+  st.readyAt = Date.now() + (st.last && st.last.anim ? st.last.anim : 0);
   if (st.finished) st.wakeAt = null;
-  else if (st.phase === 'pass') st.wakeAt = Date.now() + 2400;
-  else if (st.phase === 'draw') st.wakeAt = bot ? Date.now() + (st.last ? 1500 : 1000) : null;
-  else st.wakeAt = bot ? Date.now() + 1500 : null;
+  else if (st.phase === 'pass') st.wakeAt = Date.now() + delay;
+  else st.wakeAt = bot ? Date.now() + delay : null;
   return st;
 }
 function homeCount(st, id) { return st.pawns[id].filter(p => p === HOME).length; }
-function nextTurn(st) {
+function nextTurn(st, delay = 1000) {
   const again = st.card === '2';
   st.discard.push(st.card);
   if (!again) st.turn = (st.turn + 1) % st.order.length;
   st.phase = 'draw';
   if (st.turns > 2500) finish(st, null);
-  return schedule(st);
+  return schedule(st, delay);
 }
 function finish(st, winner) {
   st.finished = true; st.winner = winner; st.phase = 'done'; st.wakeAt = null;
@@ -168,10 +177,10 @@ function drawCard(prev) {
   if (!st.deck.length) { st.deck = shuffle(st.discard); st.discard = []; }
   st.card = st.deck.pop();
   const moves = genMoves(st.pawns, st.order, st.sector, pid, st.card);
-  if (!moves.length) { st.phase = 'pass'; st.last = { seq: st.seq, by: pid, card: st.card, none: true, again: st.card === '2' }; }
-  else { st.phase = 'move'; st.last = { seq: st.seq, by: pid, card: st.card, drew: true }; }
+  if (!moves.length) { st.phase = 'pass'; st.last = { seq: st.seq, by: pid, card: st.card, none: true, again: st.card === '2', anim: CARD + PASS_SHOW }; }
+  else { st.phase = 'move'; st.last = { seq: st.seq, by: pid, card: st.card, drew: true, anim: CARD }; }
   st.log.push(st.last); if (st.log.length > 6) st.log.shift();
-  return schedule(st);
+  return schedule(st, st.last.anim + (moves.length ? 1100 : 600));
 }
 function doMove(prev, pid, idx) {
   const moves = genMoves(prev.pawns, prev.order, prev.sector, pid, prev.card);
@@ -180,10 +189,10 @@ function doMove(prev, pid, idx) {
   const r = apply(prev.pawns, prev.order, prev.sector, pid, mv);
   const st = { ...prev, pawns: r.P, discard: prev.discard.slice(), log: prev.log.slice(), seq: prev.seq + 1 };
   const { fx: _f, ...plain } = mv;
-  st.last = { seq: st.seq, by: pid, card: prev.card, move: plain, fx: { bump: r.fx.bump, home: r.fx.home, slide: r.fx.slide }, anims: r.anims, again: prev.card === '2' };
+  st.last = { seq: st.seq, by: pid, card: prev.card, move: plain, fx: { bump: r.fx.bump, home: r.fx.home, slide: r.fx.slide }, anims: r.anims, again: prev.card === '2', anim: animMs(r.anims) + HOLD + (r.fx.bump.length || r.fx.home ? 800 : 0) };
   st.log.push(st.last); if (st.log.length > 6) st.log.shift();
   if (homeCount(st, pid) === 4) { st.discard.push(st.card); finish(st, pid); return st; }
-  return nextTurn(st);
+  return nextTurn(st, st.last.anim + 600);
 }
 
 module.exports = {
@@ -225,7 +234,7 @@ module.exports = {
   tick(prev) {
     if (prev.finished) return { ...prev, wakeAt: null };
     const cur = prev.order[prev.turn];
-    if (prev.phase === 'pass') return nextTurn({ ...prev, discard: prev.discard.slice() });
+    if (prev.phase === 'pass') { const n = { ...prev, discard: prev.discard.slice() }; n.last = { ...prev.last, anim: 0 }; n.log = prev.log.slice(); n.log[n.log.length - 1] = prev.log[prev.log.length - 1]; return nextTurn(n, 900); }
     if (isBot(cur) && prev.phase === 'draw') return drawCard(prev);
     if (isBot(cur) && prev.phase === 'move') {
       const moves = genMoves(prev.pawns, prev.order, prev.sector, cur, prev.card);
@@ -253,7 +262,7 @@ module.exports = {
       game: 'pawnrush', order: st.order, bots: st.bots, sector: st.sector, pawns: st.pawns, home,
       current: st.finished ? null : st.order[st.turn], phase: st.phase, card: st.card, last: st.last, log: st.log,
       deckLeft: st.deck.length, finished: st.finished, winner: st.winner, seq: st.seq,
-      thinking: !st.finished && isBot(st.order[st.turn]),
+      thinking: !st.finished && isBot(st.order[st.turn]), hold: Math.max(0, (st.readyAt || 0) - Date.now()),
     };
     if (!st.finished && st.phase === 'move') v.moves = genMoves(st.pawns, st.order, st.sector, st.order[st.turn], st.card); // the board and card are public, so are the choices
     if (st.finished) {

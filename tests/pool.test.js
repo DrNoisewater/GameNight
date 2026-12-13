@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../games/pool');
-const { simulate, canPlace, TABLE } = require('../lib/pool-physics');
+const { simulate, canPlace, TABLE, packFrames } = require('../lib/pool-physics');
 
 const fresh = () => ({ ...P.create(['a', 'b', 'c'], { break: 'first' }), isBreak: false, ballInHand: null });
 const res = (st, o) => ({ balls: st.balls.map((p, i) => (o.potted || []).includes(i) ? null : p), potted: [], firstHit: 1, railAfterHit: true, ...o });
@@ -20,7 +20,8 @@ test('teams alternate seats and rotate shooters', () => {
 test('scratch is a foul: other side gets ball in hand anywhere', () => {
   const st = fresh();
   const s = P.judge(st, res(st, { potted: [0, 3], firstHit: 3 }), 'a');
-  assert.equal(s.side, 1); assert.equal(s.ballInHand, 'anywhere'); assert.equal(s.balls[0], null); assert.ok(s.last.foul);
+  assert.equal(s.side, 1); assert.equal(s.ballInHand, 'anywhere'); assert.ok(s.last.scratch); assert.ok(s.last.foul);
+  assert.ok(s.balls[0] && canPlace(s.balls, s.balls[0][0], s.balls[0][1], false), 'the cue ball waits on a free spot');
   assert.equal(s.groups, null, 'no group from a foul');
 });
 
@@ -96,7 +97,8 @@ test('a full game with random aimed shots finishes', () => {
   assert.ok(st.finished, 'game should finish');
   const v = P.publicView(st, { players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] });
   assert.equal(v.results.filter(r => r.win).length, 1);
-  assert.equal(P.privateView(st, 'a').shot.frames, undefined, 'phones never get replay frames');
+  const pv = P.privateView(st, 'a');
+  assert.ok(pv.shot.pk.length > 0 && pv.shot.frames === undefined, 'phones get the compact replay, not raw frames');
 });
 
 test('solo: the computer breaks, aims and plays its turns', () => {
@@ -113,4 +115,53 @@ test('solo: the computer breaks, aims and plays its turns', () => {
     }
     assert.ok(botShots > 0 && st.finished, level);
   }
+});
+
+test('a foul without a scratch leaves the cue ball where it stopped', () => {
+  const st = { ...fresh(), groups: ['solids', 'stripes'] };
+  const s = P.judge(st, res(st, { firstHit: 12 }), 'a');
+  assert.ok(s.last.foul && !s.last.scratch);
+  assert.deepEqual(s.balls[0], st.balls[0]); assert.equal(s.ballInHand, 'anywhere'); assert.equal(s.side, 1);
+});
+
+test('the 8 on an open table (not the break) loses; hitting it first is a foul', () => {
+  const st = fresh();
+  let s = P.judge(st, res(st, { firstHit: 8 }), 'a');
+  assert.ok(s.last.foul && /8-ball/.test(s.last.text));
+  s = P.judge(st, res(st, { firstHit: 1, potted: [8] }), 'a');
+  assert.ok(s.finished); assert.equal(s.winner, 1);
+});
+
+test('a legal shot that pots both groups on an open table takes the first ball potted', () => {
+  const st = fresh();
+  const s = P.judge(st, res(st, { potted: [10, 2], firstHit: 10 }), 'a');
+  assert.deepEqual(s.groups, ['stripes', 'solids']); assert.equal(s.side, 0);
+});
+
+test('compact replay frames: first frame is complete, later ones only list what moved', () => {
+  const balls = Array(16).fill(null); balls[0] = [0.3, -0.26]; balls[1] = [0.7, 0.14]; balls[2] = [-0.5, 0.3];
+  const r = simulate(balls, { angle: Math.PI / 4, speed: 3 });
+  const pk = packFrames(r.frames);
+  assert.equal(pk.length, r.frames.length);
+  assert.equal(pk[0].length, 3 * 16);
+  assert.ok(pk.slice(1).some(f => f.length < 3 * 16 && f.length > 0));
+  const cur = Array(16).fill(null);   // rebuild like the client does
+  pk.forEach((row, n) => { for (let k = 0; k < row.length; k += 3) cur[row[k]] = row[k + 1] === -9999 ? null : [row[k + 1], row[k + 2]]; assert.deepEqual(cur, r.frames[n]); });
+});
+
+test('the computer takes its time: lines up for a couple of seconds before it shoots', () => {
+  let st = P.create(['a'], { break: 'first' });
+  st = P.action(st, 'a', { type: 'shoot', angle: 0.02, power: 0.5 }); // gives the turn to the computer unless a ball dropped
+  st = { ...st, side: 1, turnIdx: [0, 0], busyUntil: 0 };
+  const t0 = Date.now(), s1 = P.tick(st, t0);
+  assert.ok(s1.plan && s1.aim.pull && s1.wakeAt - t0 >= 2000, 'plan step leaves time to watch the aim');
+  const early = P.tick({ ...s1, busyUntil: t0 + 5000 }, t0);
+  assert.ok(early.wakeAt >= t0 + 5000, 'does not move while the balls are still rolling');
+});
+
+test('a shot keeps the TV and phones busy for the stroke, the roll and a short settle', () => {
+  let st = P.create(['a', 'b'], { break: 'first' });
+  const t0 = Date.now();
+  st = P.action(st, 'a', { type: 'shoot', angle: 0.01, power: 0.9 });
+  assert.ok(st.busyUntil - t0 >= st.shot.dur * 1000 + 1300);
 });

@@ -44,3 +44,27 @@ test('random full games finish', () => {
     assert.ok(st.finished); assert.equal(G.publicView(st).results.length, st.order.length);
   }
 });
+
+test('a move takes long enough to watch: die, one hop per tile, landing; the next turn waits for it', () => {
+  const st = G.create(['a', 'b']);
+  const before = Date.now();
+  const x = G.action(free(st), 'a', { type: 'roll' });
+  const d = x.event.roll;
+  assert.ok(x.busyUntil - before >= G.moveMs(d) - 5, 'busy covers the whole show');
+  assert.ok(G.moveMs(d) >= 3000, 'a roll plays for at least three seconds');
+  assert.deepEqual(Object.keys(G.publicView(x).timing).sort(), ['hop', 'land', 'roll']);
+  assert.throws(() => G.action(x, x.order[x.turn], { type: 'roll' }), /wait|turn/, 'cannot roll while the show is on');
+  assert.ok(G.CHAIN_MS >= 11000, 'the trap chain reaction gets its full time');
+});
+test('computer mice wait for the show to end before they roll', () => {
+  const st = G.create(['a']);          // a solo game adds a computer mouse
+  assert.ok(st.order.length === 2);
+  const x = G.action(free(st), 'a', { type: 'roll' });
+  if (x.order[x.turn] !== 'a') assert.ok(x.wakeAt >= x.busyUntil, 'the computer wakes after the animation');
+});
+test('the finishing move still gets its show before the game ends', () => {
+  const st = G.create(['a', 'b']); st.parts = G.PARTS.slice(); st.pos = { a: 6, b: 0 };
+  const t = until(st, 'a', s => s.phase === 'trap');
+  const e = G.action(free(t), 'a', { type: 'trigger', target: 'b' });
+  assert.ok(e.finished && e.busyUntil - Date.now() >= G.CHAIN_MS - 100);
+});
