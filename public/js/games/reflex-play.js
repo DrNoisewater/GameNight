@@ -2,7 +2,7 @@
 // sensors (asked for with a tap on iPhones). When shake is called, four quick taps count too, so it always works.
 import { el, put, sfx } from '../net.js';
 import { addCss, keepScreen } from './arcade3d-common.js';
-import { CMD_COL, CMD_TEXT, CMD_HOW } from './reflex-common.js';
+import { CMD_COL, CMD_TEXT, CMD_HOW, CMD_ICON } from './reflex-common.js';
 
 addCss('rx-play-css', `
 .rxp { display: flex; flex-direction: column; gap: 10px; }
@@ -13,8 +13,12 @@ addCss('rx-play-css', `
 .rxp-pad.ok { box-shadow: inset 0 0 0 6px #5bb07a; }
 .rxp-pad.bad { box-shadow: inset 0 0 0 6px #e0664a; }
 .rxp-pad.out { opacity: .5; }
-.rxp-bar { height: 14px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; }
-.rxp-bar i { display: block; height: 100%; width: 100%; border-radius: 8px; transform-origin: left; }
+.rxp-ico { font-size: 110px; line-height: 1; margin-bottom: 8px; font-family: var(--serif); }
+.rxp-ico.tap { animation: rxtap .7s ease-in-out infinite; } .rxp-ico.swipe { animation: rxswipe .8s ease-in-out infinite; } .rxp-ico.twist { animation: rxtwist 1.1s linear infinite; } .rxp-ico.shake { animation: rxshake .35s linear infinite; }
+@keyframes rxtap { 50% { transform: scale(.7); } } @keyframes rxswipe { 0% { transform: translateX(-50px); opacity: .3; } 70% { transform: translateX(50px); opacity: 1; } 100% { transform: translateX(50px); opacity: 0; } }
+@keyframes rxtwist { to { transform: rotate(360deg); } } @keyframes rxshake { 25% { transform: translateX(-12px) rotate(-8deg); } 75% { transform: translateX(12px) rotate(8deg); } }
+.rxp-bar { height: 22px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; }
+.rxp-bar i { display: block; height: 100%; width: 100%; border-radius: 12px; transform-origin: left; }
 .rxp-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--mint); }
 .rxp-top b { font-family: var(--serif); font-size: 30px; color: var(--gold); }
 .rxp-sens { min-height: 44px; }
@@ -45,6 +49,7 @@ export function render(app, v, ctx) {
       const right = gesture === v.cmd;
       pad.classList.add(right ? 'ok' : 'bad'); sfx[right ? 'tick' : 'boom']();
       try { navigator.vibrate?.(right ? 25 : [60, 40, 60]); } catch {}
+      ctx.live?.({ k: 'rx', t: 'did', seq: v.seq, ok: right ? 1 : 0 });
       ctx.act({ type: 'do', gesture, seq: v.seq }).catch(() => {});
     };
     K.send = send;
@@ -53,7 +58,7 @@ export function render(app, v, ctx) {
     pad.addEventListener('pointerdown', (e) => {
       try { pad.setPointerCapture(e.pointerId); } catch {}
       K.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (K.pts.size === 1) g = { x0: e.clientX, y0: e.clientY, t0: performance.now(), far: 0, multi: false, done: false, a0: null };
+      if (K.pts.size === 1) { const r = pad.getBoundingClientRect(); g = { x0: e.clientX, y0: e.clientY, t0: performance.now(), far: 0, multi: false, done: false, a0: null, cx: r.left + r.width / 2, cy: r.top + r.height / 2, circ: 0, ca: null }; }
       if (K.pts.size === 2 && g) { g.multi = true; const [a, b] = [...K.pts.values()]; g.a0 = rot(a, b); g.rot = 0; g.last = g.a0; }
       e.preventDefault();
     });
@@ -61,6 +66,15 @@ export function render(app, v, ctx) {
       if (!K.pts.has(e.pointerId) || !g) return;
       K.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       g.far = Math.max(g.far, Math.hypot(e.clientX - g.x0, e.clientY - g.y0));
+      if (K.pts.size === 1 && !g.done) {   // one finger drawing a circle (a straight swipe never turns more than half a circle)
+        const dx = e.clientX - g.cx, dy = e.clientY - g.cy;
+        if (Math.hypot(dx, dy) > 30) {
+          const ang = Math.atan2(dy, dx);
+          if (g.ca !== null) { let d = ang - g.ca; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 2.2) g.circ += d; }
+          g.ca = ang;
+          if (Math.abs(g.circ) > 3.6) { g.done = true; send('twist'); }
+        }
+      }
       if (K.pts.size >= 2 && g.a0 !== null && !g.done) {
         const [a, b] = [...K.pts.values()], ang = rot(a, b);
         let d = ang - g.last; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
@@ -114,7 +128,7 @@ export function render(app, v, ctx) {
       } }, 'Turn on shake & tilt');
       sens.append(b);
     }
-    box.append(el('div', { class: 'rxp' }, top, tbar, pad, sens));
+    box.append(el('div', { class: 'rxp' }, tbar, top, pad, sens));
     Object.assign(K, { top, timer, pad, sens });
     return K;
   });
@@ -132,7 +146,7 @@ export function render(app, v, ctx) {
   else if (v.phase === 'ready') { head = 'Get ready…'; sub = 'Hold your phone upright and wait for the call.'; }
   else if (v.phase === 'gap') { head = 'Wait for it…'; sub = 'Don\'t move yet.'; }
   else { head = CMD_TEXT[v.cmd]; sub = done ? 'Got it!' : CMD_HOW[v.cmd]; }
-  put(K.pad, el('b', { style: { color: v.phase === 'call' && alive ? col : '' } }, head), el('span', {}, sub));
+  put(K.pad, v.phase === 'call' && alive && !done ? el('div', { class: `rxp-ico ${v.cmd}`, style: { color: col } }, CMD_ICON[v.cmd]) : null, el('b', { style: { color: v.phase === 'call' && alive ? col : '' } }, head), el('span', {}, sub));
   // time bar: shrinks over the call's window (CSS animation, restarted for each call)
   const tm = K.timer;
   if (v.phase === 'call' && alive) {

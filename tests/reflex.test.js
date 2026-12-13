@@ -10,9 +10,9 @@ const wrong = (st) => R.CMDS.find(c => c !== st.cmd);
 
 test('windows shrink with the rounds but never below the floor', () => {
   assert.ok(R.windowMs(1, 'tap') > R.windowMs(10, 'tap'));
-  assert.equal(R.windowMs(50, 'tap'), 1100);
+  assert.equal(R.windowMs(50, 'tap'), 1400);
   assert.ok(R.windowMs(50, 'shake') > R.windowMs(50, 'tap'), 'shake gets extra time');
-  assert.ok(R.gapMs(1) > R.gapMs(30) && R.gapMs(99) === 450);
+  assert.ok(R.gapMs(1) > R.gapMs(30) && R.gapMs(99) === 800);
 });
 
 test('a call is only open after the countdown; moves before it do not count', () => {
@@ -84,4 +84,10 @@ test('late actions past the grace are ignored (tick decides)', () => {
   let st = start(R.create(['a', 'b']));
   st = { ...st, deadline: Date.now() - R.GRACE - 50 };
   assert.equal(right(st, 'a'), st);
+});
+
+test('calls are slow enough to follow: the first call gets a few seconds, and a pause separates calls', () => {
+  assert.ok(R.windowMs(1, 'tap') >= 3000);
+  assert.ok(R.gapMs(1) >= 1000 && R.gapMs(40) >= 800);
+  assert.ok(R.windowMs(30, 'tap') >= 1400, 'never faster than 1.4 s');
 });
