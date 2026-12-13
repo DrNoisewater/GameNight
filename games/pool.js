@@ -150,7 +150,7 @@ function judge(st, res, pid) {
 
 module.exports = {
   id: 'pool',
-  name: 'Pool Hall',
+  name: 'Pool',
   category: 'action',
   blurb: '8-ball on a 3D table. Aim on your phone, pull back for power, add spin.',
   help: [
@@ -171,7 +171,7 @@ module.exports = {
   TABLE, judge,
 
   create(seats, opts = {}) {
-    if (seats.length < 1 || seats.length > 4) throw new Error('Pool Hall is for 1 to 4 players.');
+    if (seats.length < 1 || seats.length > 4) throw new Error('Pool is for 1 to 4 players.');
     const bots = seats.length === 1 ? makeBots(1, 'Computer') : [];
     seats = [...seats, ...bots.map(b => b.id)];
     const teams = [seats.filter((_, i) => i % 2 === 0), seats.filter((_, i) => i % 2 === 1)];

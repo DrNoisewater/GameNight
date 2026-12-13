@@ -116,7 +116,7 @@ function shotOver(K, now) { return !K.rp || now >= K.rp.t0 + K.rp.rp.dur * 1000;
 export function render(app, v, ctx) {
   const P = ctx.players, me = ctx.pid, mySide = v.teams.findIndex(t => t.includes(me));
   const g0 = mySide >= 0 ? v.groups?.[mySide] : null;
-  const bar = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Pool Hall'), el('span', { class: 'muted', style: { fontSize: '13px' } }, mySide < 0 ? 'Watching' : groupLabel(g0)));
+  const bar = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Pool'), el('span', { class: 'muted', style: { fontSize: '13px' } }, mySide < 0 ? 'Watching' : groupLabel(g0)));
   const K = keepScreen(app, 'pool', bar, (box) => build(box, ctx));
   K.ctx = ctx;
   ctx.onLive('pool', K.onLive);
