@@ -170,6 +170,9 @@ async function leave() {
   localStorage.removeItem(pidKey()); pid = null; stream?.close(); joinScreen();
 }
 
+let turnTimer = null, pendingBuzz = false;
+function buzz() { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
+
 function render() {
   if (!room) return;
   if (room.game && view) {
@@ -181,7 +184,12 @@ function render() {
       const hs = app.querySelectorAll('[data-host]');
       if (hs.length) { hs[0].replaceWith(el('div', { class: 'sub', style: { textAlign: 'center' } }, 'Waiting for the game master to pick what’s next…')); hs.forEach(n => n.remove()); }
     }
-    document.body.classList.toggle('my-turn', view.current === pid && !view.finished);
+    // Paced games send view.hold (ms the TV still needs to finish showing the last move): announce the turn after it.
+    const mine = view.current === pid && !view.finished;
+    clearTimeout(turnTimer);
+    if (mine && view.hold > 0) { document.body.classList.remove('my-turn'); turnTimer = setTimeout(() => { if (view.current === pid && !view.finished) { document.body.classList.add('my-turn'); buzz(); } }, view.hold); }
+    else { if (mine && !document.body.classList.contains('my-turn') && pendingBuzz) buzz(); document.body.classList.toggle('my-turn', mine); }
+    pendingBuzz = false;
   } else { closeHelp(); document.body.classList.remove('my-turn'); lobbyScreen(); }
 }
 
@@ -242,7 +250,7 @@ function begin() {
       if (!room.game || room.game.id !== wasGame) prevView = null;
       if (room.game) sheet = null;
       const wasMine = prevView && prevView.current === pid;
-      if (view && view.current === pid && !wasMine && !view.finished) { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
+      if (view && view.current === pid && !wasMine && !view.finished) pendingBuzz = true;
       render();
     } else if (msg.type === 'live') { if (msg.game === room?.game?.id) emitLive(msg); }
     else if (msg.type === 'gone') {
