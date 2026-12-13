@@ -63,9 +63,9 @@ test('wrong answer locks you out, others get a pause then buzz', () => {
 test('a full solo game with computer players finishes', () => {
   let st = mk({ pace: 'fast', rounds: 1 }), t = Date.now(), guard = 0;
   while (!st.finished && guard++ < 5000) {
-    if (st.phase === 'pick' && st.chooser === 'p1') st = g.action(st, 'p1', { type: 'pick', ...pick(st) });
+    if (st.phase === 'pick' && ['p1', 'p2'].includes(st.chooser)) st = g.action(st, st.chooser, { type: 'pick', ...pick(st) });
     else if (st.phase === 'wager' && st.phase) st = g.action(st, st.chooser, { type: 'wager', amount: 5 });
-    else if (st.phase === 'fwager') st = g.action(st, st.finalists[0], { type: 'wager', amount: 0 });
+    else if (st.phase === 'fwager' && st.finalists.includes('p1') && !('p1' in st.final.wagers)) st = g.action(st, 'p1', { type: 'wager', amount: 0 });
     else { t = Math.max(t, st.wakeAt || t) + 50; st = g.tick(st, t); }
     // Never freeze: a human-less step must always have a wake time.
     if (!st.finished) assert.ok(st.wakeAt != null || ['pick', 'wager', 'fwager'].includes(st.phase) || st.phase === 'fanswer');
