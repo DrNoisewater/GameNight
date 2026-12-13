@@ -1,6 +1,6 @@
 // Ladders & Slides — TV.
 import { el } from '../net.js';
-import { ensureCss, svgNode, pawnG, DARK, COLORS, nameOf, tvLayout, tvButton, tvTag, cancelTimeline, at, movePawn, walkPawn, spinnerNode } from './kidsboard-common.js';
+import { ensureCss, svgNode, pawnG, DARK, COLORS, nameOf, tvLayout, tvButton, tvTag, cancelTimeline, at, movePawn, walkPawn, spinnerNode, playQueue, banner, narrate } from './kidsboard-common.js';
 import { SEGS } from './ladders-common.js';
 
 const CELL = 78, M = 50;
@@ -58,11 +58,12 @@ function lastText(v, ctx) {
   return t;
 }
 
-export function render(root, v, ctx) {
+export function render(root, v, ctx) { playQueue('ld-tv', v, ctx, (view, before, animate) => draw(root, view, ctx, animate)); }
+
+function draw(root, v, ctx, animate) {
   ensureCss('kb-css-ld-tv', '');
   cancelTimeline();
-  const l = v.last, prev = ctx.prev;
-  const fresh = !!(prev && l && prev.last?.seq !== l.seq);
+  const l = v.last, fresh = !!(animate && l);
   let s = boardMarkup(v);
   const pw = [];
   v.order.forEach((id, i) => {
@@ -73,27 +74,36 @@ export function render(root, v, ctx) {
   pw.sort((a, b) => a.y - b.y);
   s += pw.map(p => p.m).join('') + '</svg>';
   const board = svgNode(s);
-  const sp = spinnerNode('ld-tv', SEGS, l ? l.roll - 1 : null, v.seq, fresh, 190);
+  const sp = spinnerNode('ld-tv', SEGS, l ? l.roll - 1 : null, v.seq, fresh, 250);
+  let total = 0;
   if (fresh) {
     ctx.sfx.rattle();
-    const id = l.by, steps = [];
+    const id = l.by, nm = nameOf(ctx, id), steps = [];
     for (let n = l.from + 1; n <= l.landed && !l.bounced; n++) steps.push(posOf(v, id, n));
     let t = 1900;
-    if (l.bounced) at(t, () => ctx.sfx.chime(false));
-    else t = walkPawn(board, id, steps, t, 200);
+    narrate(root, [[1900, `${nm} spun a ${l.roll}!`, l.bounced ? 'Too many for square 100...' : `Moving from ${l.from || 'the start'} to ${l.landed}`]]);
+    if (l.bounced) { at(t, () => ctx.sfx.chime(false)); banner(root, `Too many! ${nm} stays on ${l.from}`, 'gold', t, 900); t += 1100; }
+    else t = walkPawn(board, id, steps, t, 330);
     if (l.via) {
-      const p = posOf(v, id, l.to);
-      at(t + 100, () => { movePawn(board, id, p[0], p[1], { cls: l.via === 'ladder' ? 'zip' : 'slow', hop: false }); l.via === 'ladder' ? ctx.sfx.chime(true) : ctx.sfx.splash(); });
-    }
-    if (v.finished) at(t + 700, () => ctx.sfx.chime(true));
+      const p = posOf(v, id, l.to), up = l.via === 'ladder';
+      banner(root, up ? `Ladder! ${l.landed} up to ${l.to}` : `Slide! ${l.landed} down to ${l.to}`, up ? 'good' : 'bad', t + 150, 1400);
+      at(t + 150, () => { movePawn(board, id, p[0], p[1], { cls: up ? 'zip' : 'slow', hop: false }); up ? ctx.sfx.chime(true) : ctx.sfx.splash(); });
+      narrate(root, [[t + 150, null, up ? `Up the ladder to ${l.to}!` : `Whoosh! Down the slide to ${l.to}`]]);
+      t += 1700;
+    } else if (!l.bounced) banner(root, `Square ${l.landed}`, '', t, 900);
+    if (l.again) narrate(root, [[t + 200, null, `${nm} rolled a 6: spin again!`]]);
+    if (v.finished) at(t + 400, () => ctx.sfx.chime(true));
+    total = Math.max(l.anim || 0, t + 1200);
   }
   const local = v.current && ctx.isLocal(v.current);
-  const action = !v.finished && local ? tvButton('Spin!', 'spin', () => ctx.act({ type: 'spin' }))
-    : !v.finished ? el('span', { class: 'kb-hint' }, v.thinking ? 'Thinking…' : 'Waiting for their phone') : null;
-  tvLayout(root, v, ctx, {
-    title: 'Ladders & Slides', status: v.finished ? `${nameOf(ctx, v.winner)} wins!` : `${nameOf(ctx, v.current)}, spin!`,
-    sub: lastText(v, ctx), action, board, visual: sp.node, noHelp: true,
-    cards: v.order.map(id => ({ id, sub: `${v.pos[id] === 0 ? 'Waiting to start' : 'Square ' + v.pos[id]}${tvTag(ctx, id)}`, big: v.pos[id] || '-' })),
+  const action = !fresh && !v.finished && local ? tvButton('Spin!', 'spin', () => ctx.act({ type: 'spin' }))
+    : !v.finished ? el('span', { class: 'kb-hint' }, fresh ? '' : v.thinking ? 'Thinking…' : 'Waiting for their phone') : null;
+  const sq = (id) => (fresh && l.by === id ? l.from : v.pos[id]);
+  tvLayout(root, fresh ? { ...v, current: l.by } : v, ctx, {
+    title: 'Ladders & Slides', status: v.finished && !fresh ? `${nameOf(ctx, v.winner)} wins!` : fresh ? `${nameOf(ctx, l.by)} spins...` : `${nameOf(ctx, v.current)}, spin!`,
+    sub: fresh ? 'Round and round...' : lastText(v, ctx), action, board, visual: sp.node, noHelp: true,
+    cards: v.order.map(id => ({ id, sub: `${sq(id) === 0 ? 'Waiting to start' : 'Square ' + sq(id)}${tvTag(ctx, id)}`, big: sq(id) || '-' })),
   });
+  return total;
 }
 export const resultsBehind = true;

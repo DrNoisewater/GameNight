@@ -6,6 +6,8 @@ const { rand, shuffle, clone, makeBots, isBot } = require('../lib/util');
 // Spinner wedges: 0-3 pick 1-4, 4 bird, 5 dog, 6 spill
 const WEDGES = ['pick1', 'pick2', 'pick3', 'pick4', 'bird', 'dog', 'spill'];
 const FRUIT = 10, TEAM_FRUIT = 12, TEAM_SPINS = 28;
+// Pacing (ms): the wheel spins (SPIN), the fruit moves one piece at a time (PER fruit), then the result is held (HOLD).
+const SPIN = 1900, PER = 450, MOVE0 = 700, HOLD = 1800;
 function wake(st, delay) { const cur = st.order[st.turn]; st.wakeAt = !st.finished && isBot(cur) ? Date.now() + delay : null; }
 const keyOf = (st, pid) => st.coop ? 'team' : pid;
 
@@ -70,11 +72,13 @@ module.exports = {
     const r = apply(st.tree[k], st.basket[k], wedge);
     st.tree[k] = r.tree; st.basket[k] = r.basket; st.spins++;
     st.seq++;
-    st.last = { seq: st.seq, by: pid, key: k, wedge, kind: r.kind, delta: r.delta };
+    const anim = SPIN + MOVE0 + Math.min(3000, Math.abs(r.delta) * PER) + HOLD;
+    st.last = { seq: st.seq, by: pid, key: k, wedge, kind: r.kind, delta: r.delta, anim };
+    st.readyAt = Date.now() + anim;
     if (r.tree === 0) { st.finished = true; st.winner = pid; st.wakeAt = null; return st; }
     if (st.coop && st.spins >= TEAM_SPINS) { st.finished = true; st.lost = true; st.winner = null; st.wakeAt = null; return st; }
     st.turn = (st.turn + 1) % st.order.length;
-    wake(st, 3000);
+    wake(st, anim + 700);
     return st;
   },
 
@@ -83,7 +87,7 @@ module.exports = {
       game: 'orchard', order: st.order, bots: st.bots, coop: st.coop, tree: st.tree, basket: st.basket, fruit: st.coop ? TEAM_FRUIT : FRUIT,
       spins: st.spins, maxSpins: st.coop ? TEAM_SPINS : null,
       current: st.finished ? null : st.order[st.turn], last: st.last, seq: st.seq, finished: st.finished, winner: st.winner, lost: st.lost,
-      thinking: !st.finished && isBot(st.order[st.turn]),
+      thinking: !st.finished && isBot(st.order[st.turn]), hold: Math.max(0, (st.readyAt || 0) - Date.now()),
     };
     if (st.finished) {
       if (st.coop) {

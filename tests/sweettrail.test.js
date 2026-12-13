@@ -73,3 +73,12 @@ test('sweettrail: computer turns run through tick', () => {
   const r = stz.tick(st);
   assert.equal(r.seq, 1); assert.equal(r.order[r.turn], 'a'); assert.equal(r.wakeAt, null);
 });
+
+test('sweettrail: a draw is held long enough for the card flip and the hops', () => {
+  const st = fresh(['a', 'b']);
+  const t0 = Date.now();
+  const after = stz.action(st, 'a', { type: 'draw' });
+  assert.ok(after.last.anim >= 1300 + 1700, 'flip + result pause at least');
+  assert.ok(after.readyAt - t0 >= after.last.anim - 5);
+  assert.ok(stz.publicView(after).hold > 1500);
+});

@@ -193,3 +193,13 @@ test('computer-only games finish', () => {
     assert.ok(fullGame(1, 3).v.finished);
   }
 });
+
+test('pacing: a drawn card and a move are each held for the TV before the next step', () => {
+  const st = mk([0, S, S, S], [S, S, S, S], '3', { phase: 'draw' });
+  const d = g.action({ ...st, deck: ['3', ...st.deck] }, 'a', { type: 'draw' });
+  assert.ok(d.last.anim >= 1500, 'card show time');
+  assert.ok(g.publicView(d).hold >= 1000);
+  const st2 = mk([0, S, S, S], [S, S, S, S], '3');
+  const after = play(st2, (m) => m.k === 'fwd');
+  assert.ok(after.last.anim >= 3 * 300 + 1500, 'three hops and a pause');
+});

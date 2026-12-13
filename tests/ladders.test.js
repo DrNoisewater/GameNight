@@ -58,3 +58,14 @@ test('ladders: computer players act on tick', () => {
   const r = ld.tick(st);
   assert.equal(r.seq, 1);
 });
+
+test('ladders: a spin is held long enough for the TV to spin, hop and show the result', () => {
+  const st = ld.create(['a'], { bots: 1 }); st.order = ['a', st.order.find(x => x !== 'a')]; st.turn = 0;
+  const t0 = Date.now();
+  const after = ld.action(st, 'a', { type: 'spin' });
+  const L = after.last, steps = L.bounced ? 0 : L.landed - L.from;
+  assert.ok(L.anim >= 1900 + steps * 330 + 1000, 'wheel + every hop + a pause');
+  assert.ok(after.readyAt - t0 >= L.anim - 5);
+  assert.ok(ld.publicView(after).hold > 1000);
+  if (after.wakeAt) assert.ok(after.wakeAt - t0 >= L.anim, 'the computer waits for the show');
+});

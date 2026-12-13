@@ -6,7 +6,12 @@ const css = CSS + `
 .llt { display: flex; gap: 30px; height: 100%; align-items: flex-start; }
 .llt-board { position: relative; width: 840px; height: 840px; flex-shrink: 0; }
 .llt-board > svg { display: block; width: 840px; height: 840px; border-radius: 18px; box-shadow: 0 16px 44px rgba(0,0,0,.5); }
-.llt-tg { transition: transform .12s linear; }
+.llt-tg { transition: transform .3s ease-in-out; }
+.llt-hop { animation: llhop .3s ease-out; }
+@keyframes llhop { 45% { transform: translateY(-14px) scale(1.12, .9); } 100% { transform: none; } }
+.llt-fly { animation: llfly 2s ease-out forwards; font-family: var(--serif); font-weight: 800; font-size: 30px; stroke: #10211b; stroke-width: 7px; paint-order: stroke; text-anchor: middle; }
+@keyframes llfly { from { transform: translateY(0); opacity: 1; } 75% { opacity: 1; } to { transform: translateY(-60px); opacity: 0; } }
+.llt-board > svg { filter: drop-shadow(0 18px 26px rgba(0,0,0,.55)); }
 .llt-c { position: absolute; left: 105px; top: 105px; width: 630px; height: 630px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px 18px 18px; pointer-events: none; }
 .llt-title { text-align: center; line-height: 1; }
 .llt-title b { display: block; font-family: var(--serif); font-size: 46px; font-weight: 800; letter-spacing: 5px; color: #f6e3a6; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
@@ -51,7 +56,7 @@ const css = CSS + `
 `;
 function ensureCss() { if (!document.getElementById('ll-tv-css')) document.head.append(el('style', { id: 'll-tv-css' }, css)); }
 
-const S = { wrap: null, svg: null, cells: [], toks: {}, disp: {}, mseq: null, rseq: null, seq: null, queue: [], running: false, v: null, center: null, pot: null, ctx: null };
+const S = { caps: [], rolling: false, faces: null, diceBox: null, again: null, wrap: null, svg: null, cells: [], toks: {}, disp: {}, mseq: null, rseq: null, seq: null, queue: [], running: false, v: null, center: null, pot: null, ctx: null };
 
 // ---- building the board (once) ------------------------------------------------------------------
 function lines(n) {
@@ -79,7 +84,7 @@ function drawCell(i, b) {
   const ref = {};
   FLIP = p.rot === 180;
   if (p.corner) {
-    g.append(svg('rect', { x: -60, y: -60, width: 120, height: 120, fill: '#efe9d6', stroke: '#35493f', 'stroke-width': 1.5 }));
+    g.append(svg('rect', { x: -60, y: -60, width: 120, height: 120, fill: 'url(#llpaper)', stroke: '#35493f', 'stroke-width': 1.5 }));
     if (b.t === 'start') {
       g.append(svg('path', { d: 'M38 0H-32M-14 -20L-34 0L-14 20', fill: 'none', stroke: '#d9453b', 'stroke-width': 11, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(0 -10)' }),
         txt('OPENING DAY', 0, 28, 14.5), txt('Collect $200', 0, 46, 13, { 'font-weight': 600 }));
@@ -97,10 +102,10 @@ function drawCell(i, b) {
     }
     return { g, ref };
   }
-  g.append(svg('rect', { x: -40, y: -60, width: 80, height: 120, fill: '#efe9d6', stroke: '#35493f', 'stroke-width': 1.5 }));
+  g.append(svg('rect', { x: -40, y: -60, width: 80, height: 120, fill: 'url(#llpaper)', stroke: '#35493f', 'stroke-width': 1.5 }));
   const nl = lines(b.n); if (FLIP) nl.reverse();
   if (b.t === 'prop') {
-    g.append(svg('rect', { x: -40, y: -60, width: 80, height: 30, fill: GCOL[b.g], stroke: '#35493f', 'stroke-width': 1.5 }));
+    g.append(svg('rect', { x: -40, y: -60, width: 80, height: 30, fill: GCOL[b.g], stroke: '#35493f', 'stroke-width': 1.5 }), svg('rect', { x: -40, y: -60, width: 80, height: 30, fill: 'url(#llgloss)' }));
     ref.hs = svg('g', {}); g.append(ref.hs);
     nl.forEach((l, k) => g.append(txt(l, 0, -10 + k * 16 - (nl.length === 1 ? -8 : 0), 14.5)));
   } else {
@@ -120,14 +125,23 @@ const buyableT = (b) => b.t === 'prop' || b.t === 'tram' || b.t === 'util';
 
 function build(v) {
   const root = svg('svg', { viewBox: '0 0 960 960' });
+  const stop = (o, c, a) => svg('stop', { offset: o, 'stop-color': c, 'stop-opacity': a == null ? 1 : a });
+  root.append(svg('defs', {},
+    svg('linearGradient', { id: 'llgloss', x1: 0, y1: 0, x2: 0, y2: 1 }, stop(0, '#fff', .5), stop(.5, '#fff', .08), stop(1, '#000', .18)),
+    svg('linearGradient', { id: 'llpaper', x1: 0, y1: 0, x2: 1, y2: 1 }, stop(0, '#fbf7e8'), stop(1, '#e6dec3')),
+    svg('radialGradient', { id: 'llsea', cx: '50%', cy: '45%', r: '70%' }, stop(0, '#2f7a68'), stop(.7, '#1d5645'), stop(1, '#143b30'))));
   root.append(svg('rect', { width: 960, height: 960, rx: 18, fill: '#16342b' }),
-    svg('rect', { x: 120, y: 120, width: 720, height: 720, fill: '#1f4e40' }));
+    svg('rect', { x: 120, y: 120, width: 720, height: 720, fill: 'url(#llsea)' }));
   // harbour waves in the middle
-  const waves = svg('g', { fill: 'none', stroke: 'rgba(255,255,255,.07)', 'stroke-width': 3 });
+  const waves = svg('g', { fill: 'none', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 3 });
   for (let k = 0; k < 12; k++) waves.append(svg('path', { d: `M120 ${150 + k * 58}q45 -22 90 0t90 0t90 0t90 0t90 0t90 0t90 0t90 0` }));
   root.append(waves);
+  // little boats and a lighthouse so the harbour is not empty
+  const boat = (x, y, c, r) => svg('g', { transform: `translate(${x} ${y}) rotate(${r})` }, svg('ellipse', { cx: 4, cy: 12, rx: 30, ry: 7, fill: 'rgba(0,0,0,.25)' }), svg('path', { d: 'M-28 0H28L20 14H-20Z', fill: c, stroke: '#0e211a', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }), svg('path', { d: 'M0 -34V0M0 -34L20 -6H0Z', fill: '#f4efde', stroke: '#0e211a', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
+  root.append(boat(250, 330, '#d9453b', -4), boat(700, 610, '#3a63c4', 5), boat(690, 250, '#e0a21e', 3));
+  root.append(svg('g', { transform: 'translate(240 700)' }, svg('ellipse', { cx: 6, cy: 34, rx: 40, ry: 9, fill: 'rgba(0,0,0,.3)' }), svg('path', { d: 'M-18 34L-10 -30H10L18 34Z', fill: '#f4efde', stroke: '#0e211a', 'stroke-width': 3, 'stroke-linejoin': 'round' }), svg('path', { d: 'M-14 8H14M-12 -12H12', stroke: '#d9453b', 'stroke-width': 7 }), svg('rect', { x: -12, y: -48, width: 24, height: 18, rx: 3, fill: '#f6d86a', stroke: '#0e211a', 'stroke-width': 3 }), svg('path', { d: 'M-16 -48L0 -62L16 -48Z', fill: '#d9453b', stroke: '#0e211a', 'stroke-width': 3, 'stroke-linejoin': 'round' })));
   S.cells = v.board.map((b, i) => { const c = drawCell(i, b); root.append(c.g); return c.ref; });
-  S.tokG = svg('g', {}); root.append(S.tokG);
+  S.tokG = svg('g', {}); S.fx = svg('g', {}); root.append(S.tokG, S.fx);
   S.svg = root;
   S.center = el('div', { class: 'llt-c' });
   S.wrap = el('div', { class: 'llt-board' }, root, S.center);
@@ -141,10 +155,12 @@ function tokenEl(v, pid, ctx) {
   let t = S.toks[pid];
   if (!t) {
     const g = svg('g', { class: 'llt-tg' });
-    const inner = svg('g', { transform: 'scale(.95)' }, svg('path', { d: SHAPES[idx % SHAPES.length], stroke: '#0b1612', 'stroke-width': 3, 'stroke-linejoin': 'round' }),
+    const hopg = svg('g', {});
+    const inner = svg('g', { transform: 'scale(1.2)' }, svg('ellipse', { cx: 1, cy: 14, rx: 15, ry: 5, fill: 'rgba(0,0,0,.45)' }), svg('path', { d: SHAPES[idx % SHAPES.length], stroke: '#0b1612', 'stroke-width': 3, 'stroke-linejoin': 'round' }),
+      svg('ellipse', { cx: -4, cy: -8, rx: 5, ry: 3, fill: '#fff', opacity: .45 }),
       svg('path', { class: 'bars', d: 'M-9 -9V9M-3 -9V9M3 -9V9M9 -9V9', stroke: '#fff', 'stroke-width': 2.5, display: 'none' }));
-    g.append(inner); S.tokG.append(g);
-    t = S.toks[pid] = { g, shape: inner.firstChild, bars: inner.lastChild };
+    hopg.append(inner); g.append(hopg); S.tokG.append(g);
+    t = S.toks[pid] = { g, hop: hopg, shape: inner.children[1], bars: inner.lastChild };
   }
   t.shape.setAttribute('fill', color);
   return t;
@@ -177,15 +193,42 @@ function stepsOf(m) {
   while (at !== m.to && out.length < 40) { at = (at + dir + 40) % 40; out.push(at); }
   return out;
 }
+const HOP_MS = 300, DICE_MS = 1500;
 function runQueue(ctx) {
   if (S.running) return;
   const step = S.queue.shift();
-  if (!step) { S.disp = {}; if (S.v) { placeTokens(S.v, ctx); } return; }
+  if (!step) {
+    S.disp = {}; S.rolling = false;
+    if (S.v) { placeTokens(S.v, ctx); flushCaps(); S.again && S.again(); }
+    return;
+  }
   S.running = true;
+  if (step.dice) {
+    S.rolling = true; S.again && S.again();
+    try { ctx.sfx.rattle(); } catch (e) { /* sound is optional */ }
+    const iv = setInterval(() => { S.faces = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]; paintDice(); }, 110);
+    setTimeout(() => { clearInterval(iv); S.rolling = false; S.faces = null; S.again && S.again(); S.running = false; runQueue(ctx); }, step.wait);
+    return;
+  }
   S.disp[step.pid] = step.sq;
   if (S.v) placeTokens(S.v, ctx);
+  if (step.tick) { const t = S.toks[step.pid]; if (t) { t.hop.classList.remove('llt-hop'); t.g.getBoundingClientRect(); t.hop.classList.add('llt-hop'); } }
   try { if (step.tick) ctx.sfx.tick(); } catch (e) { /* sound is optional */ }
   setTimeout(() => { S.running = false; runQueue(ctx); }, step.wait);
+}
+function paintDice() {
+  if (!S.diceBox || !S.faces) return;
+  S.diceBox.replaceChildren(dieNode(S.faces[0], true), dieNode(S.faces[1], true));
+}
+// floating captions ("+$200", "-$60 rent") over the square they happened on, shown once the token has landed
+function flushCaps() {
+  const caps = S.caps; S.caps = [];
+  caps.forEach((c, k) => setTimeout(() => {
+    if (!S.fx) return;
+    const p = sqPos(c.sq);
+    const t = svg('text', { x: p.x, y: p.y - 30 - (k % 2) * 6, class: 'llt-fly', fill: c.up ? '#8be8a8' : c.up === false ? '#ff9b86' : '#f6e3a6' }); t.textContent = c.text;
+    S.fx.append(t); setTimeout(() => t.remove(), 2100);
+  }, k * 350));
 }
 
 // ---- painting owners, houses, centre ---------------------------------------------------------------
@@ -220,6 +263,7 @@ function dieNode(n, rolling) {
   return el('div', { class: `ll-die${rolling ? ' rolling' : ''}` }, dieFace(n));
 }
 function centerInfo(v, name, ctx) {
+  if (S.queue.length || S.running) return el('div', { class: 'llt-note', style: { fontSize: '30px' } }, S.rolling ? `${name(v.current)} rolls...` : 'On the move...');
   const lastRoll = [...v.log].reverse().find(e => e.k === 'roll');
   const cardFresh = v.card && (!lastRoll || v.card.seq > lastRoll.seq);
   if (v.auction) {
@@ -273,28 +317,38 @@ export function render(root, v, ctx) {
   const P = ctx.players;
   const name = id => P.get(id)?.name || '?';
   if (!S.svg) build(v);
-  S.v = v; S.ctx = ctx;
+  S.v = v; S.ctx = ctx; S.again = () => render(root, S.v, S.ctx);
   const first = S.mseq === null;
   // movement: queue the hops, otherwise snap
   if (first) { S.disp = {}; S.queue = []; }
   else if (v.mseq !== S.mseq && v.moves.length) {
+    if (v.rseq !== S.rseq) S.queue.push({ dice: true, wait: DICE_MS });
     for (const m of v.moves) {
+      if (S.disp[m.pid] === undefined) S.disp[m.pid] = m.from;
       const hops = stepsOf(m);
-      hops.forEach((sq, k) => S.queue.push({ pid: m.pid, sq, wait: m.mode === 'j' ? 450 : 170, tick: m.mode !== 'j' && k < hops.length }));
-      if (m.mode !== 'j') S.queue.push({ pid: m.pid, sq: m.to, wait: 220 });
+      hops.forEach((sq, k) => S.queue.push({ pid: m.pid, sq, wait: m.mode === 'j' ? 700 : HOP_MS, tick: true }));
+      if (m.mode !== 'j') S.queue.push({ pid: m.pid, sq: m.to, wait: 260 });
     }
-  }
+  } else if (v.rseq !== S.rseq && !first) S.queue.push({ dice: true, wait: DICE_MS });
   S.mseq = v.mseq;
   const rolling = S.rseq !== null && v.rseq !== S.rseq; S.rseq = v.rseq;
+  if (!first) for (const e of v.log) if (e.seq > S.seq) {
+    if (e.k === 'salary') S.caps.push({ sq: 0, text: `+${money(e.amt)}`, up: true });
+    else if (e.k === 'rent') S.caps.push({ sq: e.sq, text: `-${money(e.amt)} rent`, up: false });
+    else if (e.k === 'tax') S.caps.push({ sq: e.sq, text: `-${money(e.amt)} tax`, up: false });
+    else if (e.k === 'buy') S.caps.push({ sq: e.sq, text: `Bought for ${money(e.amt)}`, up: null });
+    else if (e.k === 'jail') S.caps.push({ sq: 10, text: 'Straight to the cells!', up: false });
+  }
   sounds(v, ctx, first);
   paintCells(v, ctx);
   placeTokens(v, ctx);
   if (S.queue.length && !S.running) runQueue(ctx);
+  else if (!S.queue.length && !S.running) flushCaps();
 
   S.center.replaceChildren(
     el('div', { class: 'llt-title' }, el('b', {}, 'LANDLORDS'), el('span', {}, 'Marlow Bay')),
     el('div', { class: 'llt-slot' }, centerInfo(v, name, ctx)),
-    el('div', { class: 'llt-dice' }, dieNode(v.dice[0], rolling), dieNode(v.dice[1], rolling)));
+    (S.diceBox = el('div', { class: 'llt-dice' }, S.rolling ? (S.faces || v.dice).map(n => dieNode(n, true)) : [dieNode(v.dice[0], rolling), dieNode(v.dice[1], rolling)])));
 
   const [status, sub] = statusOf(v, name, ctx);
   const rows = v.order.map((pid, idx) => {

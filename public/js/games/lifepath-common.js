@@ -35,8 +35,8 @@ export const CSS = `
 .lp-wheel { position: relative; flex-shrink: 0; }
 .lp-wheel .rot { position: absolute; inset: 0; border-radius: 50%; }
 .lp-wheel .rot svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
-.lp-wheel .ptr { position: absolute; left: 50%; top: -6px; width: 0; height: 0; margin-left: -14px; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 30px solid var(--gold); filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); z-index: 2; }
-.lp-wheel .hub { position: absolute; left: 50%; top: 50%; width: 26%; height: 26%; margin: -13% 0 0 -13%; border-radius: 50%; background: #10291f; box-shadow: inset 0 0 0 4px var(--gold), 0 4px 10px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-weight: 800; color: var(--cream); z-index: 2; }
+.lp-wheel .ptr { position: absolute; left: 50%; top: -6px; width: 0; height: 0; margin-left: -14px; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 32px solid #ff5a47; filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); z-index: 2; }
+.lp-wheel .hub { position: absolute; left: 50%; top: 50%; width: 26%; height: 26%; margin: -13% 0 0 -13%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2f6a55, #10291f 70%); box-shadow: inset 0 0 0 4px var(--gold), 0 4px 10px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-weight: 800; color: var(--cream); z-index: 2; }
 .lp-card { display: flex; flex-direction: column; gap: 6px; text-align: left; border: 2px solid rgba(255,255,255,.14); background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); color: var(--cream); border-radius: 18px; padding: 14px 16px; min-width: 0; font-family: inherit; }
 button.lp-card { cursor: pointer; width: 100%; min-height: 64px; }
 button.lp-card:active { transform: scale(.98); border-color: var(--gold); }
@@ -62,12 +62,15 @@ const SEG = ['#e0654f', '#f4b942', '#4fb286', '#4d8fd1', '#a974d6', '#e88aa6', '
 export function makeWheel(size) {
   const r = 100, cx = 100, cy = 100;
   const pt = (deg, rad) => { const a = (deg - 90) * Math.PI / 180; return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)]; };
-  let svg = `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="99" fill="#f4b942"/>`;
+  let svg = `<svg viewBox="0 0 200 200"><defs><radialGradient id="lpw-rim" cx="35%" cy="25%" r="90%"><stop offset="0" stop-color="#ffe49a"/><stop offset=".55" stop-color="#e9a92c"/><stop offset="1" stop-color="#8d5a10"/></radialGradient><radialGradient id="lpw-gl" cx="50%" cy="50%" r="50%"><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient></defs><circle cx="100" cy="100" r="99" fill="url(#lpw-rim)"/><circle cx="100" cy="100" r="95.5" fill="#10291f"/>`;
   for (let k = 0; k < 10; k++) {
-    const [x1, y1] = pt(k * 36 - 18, r - 5), [x2, y2] = pt(k * 36 + 18, r - 5), [tx, ty] = pt(k * 36, 74);
-    svg += `<path d="M100 100L${x1.toFixed(1)} ${y1.toFixed(1)}A95 95 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}z" fill="${SEG[k]}" stroke="#10291f" stroke-width="1.6"/>`;
-    svg += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${k * 36} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="central" font-family="Plus Jakarta Sans, Inter, sans-serif" font-weight="800" font-size="25" fill="${k === 9 || k === 1 ? '#10291f' : '#fff'}">${k + 1}</text>`;
+    const [x1, y1] = pt(k * 36 - 18, r - 6), [x2, y2] = pt(k * 36 + 18, r - 6), [tx, ty] = pt(k * 36, 72);
+    svg += `<path d="M100 100L${x1.toFixed(1)} ${y1.toFixed(1)}A94 94 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}z" fill="${SEG[k]}" stroke="#fff6dc" stroke-width="1.4" stroke-linejoin="round"/>`;
+    svg += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${k * 36} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="central" font-family="Plus Jakarta Sans, Inter, sans-serif" font-weight="800" font-size="27" fill="${k === 9 || k === 1 ? '#10291f' : '#fff'}" stroke="${k === 9 || k === 1 ? 'none' : 'rgba(0,0,0,.35)'}" stroke-width="2.2" paint-order="stroke">${k + 1}</text>`;
+    const [sx, sy] = pt(k * 36 + 18, 97.5);
+    svg += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="2.3" fill="#fff4cf" stroke="#8d5a10" stroke-width=".6"/>`;
   }
+  svg += '<circle cx="100" cy="100" r="94" fill="url(#lpw-gl)"/><path d="M30 60A78 78 0 0 1 100 22" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>';
   svg += '</svg>';
   const rot = el('div', { class: 'rot', html: svg, style: { transform: 'rotate(0deg)' } });
   const hub = el('div', { class: 'hub', style: { fontSize: Math.round(size * 0.1) + 'px' } }, '');

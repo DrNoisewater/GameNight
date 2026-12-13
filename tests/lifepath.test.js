@@ -197,3 +197,22 @@ test('house, career, offers and lucky stake choices', () => {
   assert.throws(() => act(st, id, { type: 'number', n: 11 }));
   void p;
 });
+
+test('pacing: the next computer turn waits for the spin, the walk and the event card', () => {
+  const st0 = mk(2); const id = cur(st0);
+  const st = clone(st0); st.phase = 'spin'; st.pl[id].pos = G.SP.findIndex(s => s.t === 'pay');
+  const bots = st.order.filter(isBot);
+  const nextBot = st.order.find(x => x !== id && isBot(x));
+  const t0 = Date.now();
+  const after = fixedSpin(4).action(st, id, { type: 'spin' });
+  const { SPIN_MS, STEP_MS, CARD_READ } = G.PACE;
+  const steps = after.last.path.length - 1;
+  assert.ok(steps >= 1);
+  assert.ok(after.last.anim >= SPIN_MS + steps * STEP_MS, 'animation time covers wheel and every hop');
+  assert.ok(after.readyAt - t0 >= after.last.anim, 'turn handoff is after the animation');
+  if (after.card && after.card.seq) assert.ok(after.card.hold >= CARD_READ, 'event cards are held long enough to read');
+  const v = G.publicView(after);
+  assert.ok(v.hold > 0 && v.choiceIn > 0 && v.choiceIn <= v.hold + 5, 'phones are told when to unlock');
+  if (isBot(cur(after))) assert.ok(after.wakeAt >= after.choiceAt + 2000, 'a computer player waits before acting');
+  void bots; void nextBot;
+});

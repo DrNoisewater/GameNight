@@ -27,12 +27,21 @@ export const CSS = `
 .kb-act { display: flex; gap: 12px; align-items: center; min-height: 74px; }
 .kb-act .btn { font-size: 26px; padding: 16px 34px; border-radius: 20px; }
 .kb-hint { font-size: 17px; color: var(--mint); }
-.kb-pawn { transition: transform .17s linear; }
+.kb-pawn { transition: transform .3s ease-in-out; }
 .kb-pawn.slow { transition: transform .7s ease-in-out; }
 .kb-pawn.zip { transition: transform .45s cubic-bezier(.5,0,.3,1); }
 .kb-pawn.fly { transition: transform .5s cubic-bezier(.3,0,.5,1); }
-.kb-pawn-in.hop { animation: kbhop .2s ease-out; }
-@keyframes kbhop { 40% { transform: translateY(-14px) scale(1.06, .94); } 100% { transform: none; } }
+.kb-pawn-in.hop { animation: kbhop .32s ease-out; }
+@keyframes kbhop { 45% { transform: translateY(-20px) scale(1.08, .92); } 100% { transform: none; } }
+.kb-boardbox { filter: drop-shadow(0 16px 24px rgba(0,0,0,.45)); }
+.kb-banner { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 5; max-width: 90%; text-align: center; font-family: var(--serif); font-weight: 800; font-size: 40px; line-height: 1.1; color: #fff; padding: 12px 30px; border-radius: 999px; background: #10291f; border: 4px solid #fff6dc; box-shadow: 0 10px 0 rgba(0,0,0,.3); animation: kbban .5s cubic-bezier(.3,1.5,.5,1) both; pointer-events: none; }
+.kb-banner.good { background: #1f7a4b; } .kb-banner.bad { background: #b3361f; } .kb-banner.gold { background: #b87a0c; }
+.kb-banner.out { animation: kbbanout .4s ease-in both; }
+@keyframes kbban { from { opacity: 0; transform: translateX(-50%) translateY(-30px) scale(.6); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes kbbanout { to { opacity: 0; transform: translateX(-50%) translateY(-20px) scale(.8); } }
+.kb-pban { text-align: center; font-family: var(--serif); font-weight: 800; font-size: 26px; padding: 10px 16px; border-radius: 20px; color: #fff; background: #10291f; border: 3px solid rgba(255,255,255,.7); animation: kbpban .45s cubic-bezier(.3,1.5,.5,1) both; }
+.kb-pban.good { background: #1f7a4b; } .kb-pban.bad { background: #b3361f; } .kb-pban.gold { background: #b87a0c; }
+@keyframes kbpban { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 .kb-pawn.me .kb-pawn-in { animation: kbbob .9s ease-in-out infinite alternate; }
 @keyframes kbbob { to { transform: translateY(-6px); } }
 .kb-late { animation: kbfade .35s ease-out both; animation-delay: var(--kb-d, 0s); }
@@ -70,13 +79,17 @@ export function svgNode(markup) {
 // ---- pawn --------------------------------------------------------------------
 // Origin is the middle of the pawn's base.
 export function pawnBody(color, dark, scale = 1, num) {
-  return `<g transform="scale(${scale})"><ellipse cx="0" cy="1" rx="19" ry="7" fill="rgba(0,0,0,.28)"/>
-<path d="M-17 0C-17-10-9-20-6-28H6C9-20 17-10 17 0Z" fill="${color}" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>
-<circle cx="0" cy="-38" r="14" fill="${color}" stroke="${dark}" stroke-width="3"/>
-<ellipse cx="-5" cy="-44" rx="5" ry="3.5" fill="#fff" opacity=".45"/>
-<circle cx="-5" cy="-37" r="2.2" fill="#2b1b12"/><circle cx="5" cy="-37" r="2.2" fill="#2b1b12"/>
-<path d="M-5 -31Q0 -27 5 -31" fill="none" stroke="#2b1b12" stroke-width="2" stroke-linecap="round"/>
-${num ? `<text x="0" y="-8" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" stroke="${dark}" stroke-width=".6">${num}</text>` : ''}</g>`;
+  return `<g transform="scale(${scale})"><ellipse cx="3" cy="3" rx="23" ry="8" fill="rgba(0,0,0,.35)"/>
+<ellipse cx="0" cy="-1" rx="20" ry="8" fill="${dark}" stroke="${dark}" stroke-width="2"/>
+<path d="M-18 -1C-18-11-10-21-6-29H6C10-21 18-11 18-1Z" fill="${color}" stroke="${dark}" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M-12 -3C-12-11-7-18-4-26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".38"/>
+<ellipse cx="0" cy="-1" rx="18" ry="6" fill="none" stroke="#fff" stroke-width="2" opacity=".35"/>
+<circle cx="0" cy="-40" r="15.5" fill="${color}" stroke="${dark}" stroke-width="3.5"/>
+<ellipse cx="-6" cy="-47" rx="6" ry="4" fill="#fff" opacity=".55"/>
+<circle cx="-5.5" cy="-39" r="2.6" fill="#2b1b12"/><circle cx="5.5" cy="-39" r="2.6" fill="#2b1b12"/>
+<circle cx="-4.7" cy="-39.9" r=".9" fill="#fff"/><circle cx="6.3" cy="-39.9" r=".9" fill="#fff"/>
+<path d="M-5 -32Q0 -27.500 5 -32" fill="none" stroke="#2b1b12" stroke-width="2.200" stroke-linecap="round"/>
+${num ? `<text x="0" y="-9" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" stroke="${dark}" stroke-width=".6">${num}</text>` : ''}</g>`;
 }
 export function pawnG(key, color, dark, x, y, o = {}) {
   return `<g class="kb-pawn${o.cls ? ' ' + o.cls : ''}" data-k="${key}" style="transform:translate(${x}px,${y}px)"><g class="kb-pawn-in">${pawnBody(color, dark, o.scale || 1, o.num)}</g></g>`;
@@ -101,7 +114,7 @@ export function movePawn(root, key, x, y, { hop = true, cls = '' } = {}) {
   }
 }
 // Walk a pawn along points starting at `start` ms; returns the end time.
-export function walkPawn(root, key, pts, start, stepMs = 210, soundEvery = true) {
+export function walkPawn(root, key, pts, start, stepMs = 330, soundEvery = true) {
   pts.forEach((p, i) => at(start + i * stepMs, () => { movePawn(root, key, p[0], p[1]); if (soundEvery) sfx.tick(); }));
   return start + pts.length * stepMs;
 }
@@ -111,7 +124,7 @@ const SPIN = {};
 export const spinState = SPIN;
 // segs: [{fill, label, labelColor, icon}] icon = svg markup centred on 0,0 (about 40 units). Returns {node, delay}
 export function spinnerNode(id, segs, result, seq, fresh, size = 360) {
-  const n = segs.length, R = 160, seg = 360 / n;
+  const n = segs.length, R = 158, seg = 360 / n;
   const st = SPIN[id] || (SPIN[id] = { angle: 0, seq: null });
   let start = st.angle, end = st.angle;
   const animate = fresh && result != null && st.seq !== seq;
@@ -130,11 +143,17 @@ export function spinnerNode(id, segs, result, seq, fresh, size = 360) {
     const rot = (a0 + a1) / 2;
     wedges += `<g transform="translate(${mid}) rotate(${rot})">${s.icon || ''}${s.label != null ? `<text x="0" y="${s.icon ? 34 : 14}" text-anchor="middle" font-size="${s.icon ? 17 : 46}" font-weight="800" fill="${s.labelColor || '#fff'}" stroke="rgba(0,0,0,.25)" stroke-width="${s.icon ? 0 : 1.2}">${s.label}</text>` : ''}</g>`;
   });
-  const markup = `<svg viewBox="-190 -200 380 390" width="${size}" height="${size * 390 / 380}">
-<circle r="178" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width="4"/>
+  let studs = '';
+  for (let k = 0; k < 16; k++) { const [sx, sy] = pt(k * 22.5, 168); studs += `<circle cx="${sx}" cy="${sy}" r="4" fill="#fff6cf" stroke="#b87a0c" stroke-width="1.2"/>`; }
+  const markup = `<svg viewBox="-190 -200 380 390" width="${size}" height="${size * 390 / 380}"><defs><radialGradient id="kbrim" cx="35%" cy="25%" r="90%"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".55" stop-color="#f0b030"/><stop offset="1" stop-color="#a86a10"/></radialGradient><radialGradient id="kbgl" cx="50%" cy="50%" r="50%"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient></defs>
+<ellipse cx="4" cy="10" rx="180" ry="176" fill="rgba(0,0,0,.28)"/>
+<circle r="180" fill="url(#kbrim)" stroke="#7a4a0f" stroke-width="3"/>
+<circle r="158" fill="#fff"/>
 <g class="kb-wheel" style="transform:rotate(${start}deg)">${wedges}</g>
-<circle r="26" fill="#fff" stroke="rgba(0,0,0,.2)" stroke-width="3"/><circle r="11" fill="#ffb703"/>
-<path d="M-17 -196L17 -196L0 -158Z" fill="#ef476f" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>`;
+<circle r="158" fill="url(#kbgl)"/>${studs}
+<path d="M-110 -100A150 150 0 0 1 -30 -148" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="9" stroke-linecap="round"/>
+<circle r="28" fill="url(#kbrim)" stroke="#7a4a0f" stroke-width="3"/><circle r="11" fill="#ef476f" stroke="#fff" stroke-width="3"/>
+<path d="M-19 -198L19 -198L0 -154Z" fill="#ef476f" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>`;
   const node = svgNode(markup);
   if (animate) {
     const w = node.querySelector('.kb-wheel');
@@ -205,3 +224,47 @@ export function phoneLayout(app, v, ctx, o) {
 export function act(ctx, move) { ctx.act(move).catch(() => {}); }
 export const turnText = (v, ctx) => v.current === ctx.pid ? 'Your turn!' : `${nameOf(ctx, v.current)}'s turn`;
 export { sfx };
+
+
+// ---- playback queue ----------------------------------------------------------------
+// The TV/phone render() of a kids' board game hands every view to playQueue(). A view with a new `seq` is an event that
+// must be shown from start to end: draw(view, shownBefore, true) returns how long (ms) the show lasts. Views that arrive
+// meanwhile wait in line (they never cut the show short); views with nothing new just redraw once things are quiet.
+const QS = {};
+export function kbBusy(id) { const q = QS[id]; return !!(q && q.busy); }
+export function playQueue(id, v, ctx, draw) {
+  const q = QS[id] || (QS[id] = { items: [], busy: false, shown: null, latest: null, timer: 0, key: null });
+  const key = v.order.join();
+  if (q.key !== key || (q.shown && v.seq < q.shown.seq)) { clearTimeout(q.timer); cancelTimeline(); q.items = []; q.busy = false; q.shown = null; q.key = key; }
+  q.latest = v;
+  if (!q.shown) { q.shown = v; draw(v, null, false); return; }
+  const tail = q.items.length ? q.items[q.items.length - 1] : q.shown;
+  if (v.seq !== tail.seq) q.items.push(v);
+  else if (!q.busy && !q.items.length) { q.shown = v; draw(v, null, false); return; }
+  if (!q.busy) nextShow(q, draw);
+}
+function nextShow(q, draw) {
+  const v = q.items.shift();
+  if (!v) { q.busy = false; if (q.shown !== q.latest) { q.shown = q.latest; draw(q.latest, null, false); } else draw(q.shown, null, false); return; }
+  q.busy = true;
+  const before = q.shown; q.shown = v;
+  const ms = draw(v, before, true) || 2500;
+  q.timer = setTimeout(() => { q.busy = false; nextShow(q, draw); }, ms);
+}
+// A banner over the TV board (or a card on the phone) for a moment: "Ladder! 28 to 56".
+export function banner(root, text, tone, startMs, lenMs) {
+  at(startMs, () => {
+    const box = root.querySelector('.kb-boardbox') || root.querySelector('.kb-vis') || root;
+    const b = el('div', { class: (box.classList.contains('kb-boardbox') ? 'kb-banner ' : 'kb-pban ') + (tone || '') }, text);
+    box.append(b);
+    at(lenMs, () => { b.classList.add('out'); setTimeout(() => b.remove(), 420); });
+  });
+}
+// Change the status/sub lines at given times (works on the TV and phone layouts).
+export function narrate(root, list) {
+  for (const [ms, status, sub] of list) at(ms, () => {
+    const s = root.querySelector('.kb-status, .kb-pstatus'), u = root.querySelector('.kb-sub, .kb-psub');
+    if (s && status != null) s.textContent = status;
+    if (u && sub != null) u.textContent = sub;
+  });
+}
