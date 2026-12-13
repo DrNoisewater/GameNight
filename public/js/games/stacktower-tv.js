@@ -224,3 +224,6 @@ export function render(root, v, ctx) {
   };
 }
 export const resultsBehind = true;
+
+// Let the tower crash and the TIMBER! banner play before the game-over card.
+export const resultsDelay = 4000;

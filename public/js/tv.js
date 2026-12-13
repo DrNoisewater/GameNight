@@ -263,7 +263,7 @@ function renderOverlay() {
       el('div', { class: 'row-btns' },
         el('button', { class: 'btn', 'data-nav': 'su:start', onclick: () => startGame(g.id, setupFor.panel.getChoice()) }, `Start ${g.name}`),
         el('button', { class: 'btn ghost', 'data-nav': 'su:cancel', onclick: () => { setupFor = null; render(); } }, 'Cancel'))));
-  } else if (room.game && view?.finished && view.results && !RENDERERS[view.game]?.ownResults) {
+  } else if (room.game && view?.finished && view.results && !RENDERERS[view.game]?.ownResults && resultsReady()) {
     const P = playerMap(room, view);
     const ranks = view.results.map(r => ({ ...r, name: P.get(r.id)?.name || '?', color: P.get(r.id)?.color }));
     const winners = ranks.filter(x => x.win);
@@ -278,7 +278,7 @@ function renderOverlay() {
       el('div', { class: 'row-btns' },
         el('button', { class: 'btn', 'data-nav': 'again', onclick: () => act({ type: 'start', game: view.game, seats: room.game.seats, options: room.game.options }).catch(() => {}) }, 'Play again'),
         el('button', { class: 'btn ghost', 'data-nav': 'tolobby', onclick: () => act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'))));
-    if (!prevView?.finished) sfx.chime();
+    if (chimedFor !== resultsKey) { chimedFor = resultsKey; sfx.chime(); }
     if (RENDERERS[view.game]?.resultsBehind) overlay.classList.add('peek');
   } else if (room.game && paused) {
     overlay = el('div', { class: 'overlay' }, el('div', { class: 'card' },
@@ -298,6 +298,15 @@ function renderOverlay() {
 }
 
 // ---- Focus navigation (keyboard + gamepad) ---------------------------------
+// Games can let their final animation play before the game-over card: export resultsDelay (ms, or fn(view) -> ms).
+let resultsKey = null, resultsAt = 0, resultsTimer = null, chimedFor = null;
+function resultsReady() {
+  const r = RENDERERS[view.game], d = typeof r?.resultsDelay === 'function' ? r.resultsDelay(view) : (r?.resultsDelay || 0);
+  const key = `${view.game}:${room.game?.seats?.join(',')}:${JSON.stringify(view.results)}`;
+  if (key !== resultsKey) { resultsKey = key; resultsAt = Date.now() + d; clearTimeout(resultsTimer); if (d > 0) resultsTimer = setTimeout(() => render(), d + 20); }
+  return Date.now() >= resultsAt;
+}
+
 function scopeEl() { return overlay || (room?.game && view ? $('#game') : $('#lobby')); }
 function navItems() { return [...scopeEl().querySelectorAll('[data-nav]')].filter(e => !e.disabled && e.offsetParent !== null); }
 function current() { return navItems().find(e => e.dataset.nav === focusKey); }

@@ -302,3 +302,6 @@ export function render(root, v, ctx) {
   };
 }
 export const resultsBehind = true;
+
+// The trap chain and the victim being caged play before the game-over card.
+export const resultsDelay = 9000;

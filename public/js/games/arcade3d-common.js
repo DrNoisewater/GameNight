@@ -664,10 +664,13 @@ export function miniCanvas({ aspect = 0.5, maxHeight = '62vh', draw } = {}) {
     const g = canvas.getContext('2d'), d = canvas.width / Math.max(1, box.clientWidth);
     g.setTransform(d, 0, 0, d, 0, 0);
     g.clearRect(0, 0, canvas.width, canvas.height);
+    drawing = true;
     try { draw?.(g, box.clientWidth, canvas.height / d, now); } catch (e) { console.error(e); }
+    drawing = false;
     raf = requestAnimationFrame(loopFn);
   };
-  const kick = () => { if (!raf) raf = requestAnimationFrame(loopFn); };
+  let drawing = false; // kick() from inside draw() must not start a second loop
+  const kick = () => { if (!raf && !drawing) raf = requestAnimationFrame(loopFn); };
   requestAnimationFrame(() => { fit(); kick(); });
   addEventListener('resize', () => { fit(); kick(); });
   return {
