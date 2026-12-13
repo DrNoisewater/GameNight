@@ -15,6 +15,23 @@ export function connect(url, onMessage, onStatus) {
   return { close() { dead = true; es.close(); }, get dead() { return dead; } };
 }
 
+// ---- Live lane (real-time games) ----
+// liveSender(url, extra) returns send(data): fire-and-forget, newest wins (one request in flight, the latest
+// message waits behind it), so a slow network never builds a queue of stale positions.
+export function liveSender(url, extra) {
+  let busy = false, next = null;
+  const go = (data) => {
+    busy = true;
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...extra(), data }), keepalive: true })
+      .catch(() => {}).finally(() => { busy = false; if (next) { const d = next; next = null; go(d); } });
+  };
+  return (data) => { if (busy) next = data; else go(data); };
+}
+// One listener per key (a renderer re-registers on every render without piling up listeners).
+const liveFns = new Map();
+export function onLive(key, fn) { if (fn) liveFns.set(key, fn); else liveFns.delete(key); }
+export function emitLive(msg) { for (const fn of liveFns.values()) { try { fn(msg.data, msg); } catch (e) { console.error(e); } } }
+
 export async function post(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await r.json().catch(() => ({}));

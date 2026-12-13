@@ -1,5 +1,5 @@
 // TV screen: lobby, game setup, game boards, and local seats (keyboard/mouse + gamepads on this machine).
-import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, playerMap, setupPanel } from './net.js';
+import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
 import * as yacht from './games/yacht-tv.js';
 import * as wordtiles from './games/wordtiles-tv.js';
@@ -107,7 +107,8 @@ function start() {
       if (!room.game || room.game.id !== wasGame) prevView = null;
       if (room.game) setupFor = null;
       scheduleRender();
-    } else if (msg.type === 'toast') toast(msg.message);
+    } else if (msg.type === 'live') { if (msg.game === room?.game?.id) emitLive(msg); }
+    else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => {
     $('#conn').hidden = ok;
     clearTimeout(checkTimer);
@@ -117,6 +118,9 @@ function start() {
     }, 4000);
   });
 }
+
+let liveSend = null;
+function live(data) { (liveSend ||= liveSender(`/api/rooms/${session.code}/live`, () => ({ tvToken: session.tvToken })))(data); }
 
 function act(action, pid) {
   return post(`/api/rooms/${session.code}/action`, { tvToken: session.tvToken, pid, action }).catch(e => { toast(e.message); throw e; });
@@ -228,6 +232,7 @@ function gameCtx() {
     seats: s,
     isLocal: (pid) => !!s[pid],
     act: (action) => act(action, view.current).catch(() => {}),
+    live, onLive,
     actAs: (pid, action) => act(action, pid),
     restart: () => act({ type: 'start', game: view.game, seats: room.game.seats, options: room.game.options }).catch(() => {}),
     toLobby: () => act({ type: 'lobby' }).catch(() => {}),

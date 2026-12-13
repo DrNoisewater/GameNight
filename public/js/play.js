@@ -1,5 +1,5 @@
 // Player controller: phones (touch) and PCs (keyboard + mouse) in a browser.
-import { connect, post, el, toast, unlockAudio, syncClock, serverNow, playerMap, setupPanel } from './net.js';
+import { connect, post, el, toast, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
 import * as yacht from './games/yacht-play.js';
 import * as wordtiles from './games/wordtiles-play.js';
@@ -170,7 +170,7 @@ function render() {
   if (!room) return;
   if (room.game && view) {
     const r = RENDERERS[view.game];
-    r.render(app, view, { room, pid, act, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
+    r.render(app, view, { room, pid, act, live, onLive, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
     addHelpButton();
     // Only the game master (or anyone, if there isn't one) gets "Play again" / "Back to games".
     if (room.hostId && room.hostId !== pid) {
@@ -182,6 +182,10 @@ function render() {
 }
 
 // ---- In-game "How to play" (a "?" button in the header bar opens a bottom sheet) ----
+// Fast lane for real-time games: positions go straight to the TV, never through the game state.
+let liveSend = null, liveCode = null;
+function live(data) { if (liveCode !== code) { liveCode = code; liveSend = liveSender(`/api/rooms/${code}/live`, () => ({ pid })); } liveSend(data); }
+
 let helpEl = null;
 function closeHelp() { helpEl?.remove(); helpEl = null; }
 function addHelpButton() {
@@ -236,7 +240,8 @@ function begin() {
       const wasMine = prevView && prevView.current === pid;
       if (view && view.current === pid && !wasMine && !view.finished) { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
       render();
-    } else if (msg.type === 'gone') {
+    } else if (msg.type === 'live') { if (msg.game === room?.game?.id) emitLive(msg); }
+    else if (msg.type === 'gone') {
       localStorage.removeItem(pidKey()); pid = null; joinScreen('You were removed from the table.');
     } else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => { document.getElementById('conn').hidden = ok; });
