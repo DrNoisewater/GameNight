@@ -50,8 +50,10 @@ function pullStress(ms, jitter, above) {
   return Math.min(0.5, above * 0.01) * 0.5 + haste + clamp(jitter, 0, 1) * 0.6;
 }
 
-const legalPull = (layers, i, s) => i >= 0 && i < layers.length - 1 && !!layers[i] && !!layers[i][s] && present(layers[i]).length >= 2;
-const anyPull = (layers) => layers.some((l, i) => i < layers.length - 1 && present(l).length >= 2);
+// Like the real game: the top layer is off limits, and so is the highest complete layer when the top one is still being built.
+const lowestLocked = (layers) => layers.length - (present(layers[layers.length - 1]).length >= 3 ? 1 : 2);
+const legalPull = (layers, i, s) => i >= 0 && i < lowestLocked(layers) && !!layers[i] && !!layers[i][s] && present(layers[i]).length >= 2;
+const anyPull = (layers) => layers.some((l, i) => legalPull(layers, i, 0) || legalPull(layers, i, 1) || legalPull(layers, i, 2));
 const freeSlots = (layers) => { const top = layers[layers.length - 1]; return present(top).length >= 3 ? [0, 1, 2] : [0, 1, 2].filter(s => !top[s]); };
 
 function finish(st, loser, note) {
@@ -64,9 +66,9 @@ module.exports = {
   category: 'action',
   blurb: 'Pull wooden blocks out of a tall tower, slowly, and stack them on top. Don\'t be the one who makes it fall.',
   help: [
-    'On your turn, tap a block in the tower diagram on your phone. Its row is shown from the top of the tower down.',
-    'Then slide the handle across slowly and steadily. A fast or jerky pull shakes the tower more. Blocks lower down take more care.',
-    'Next, tap a free spot on the top layer to place the block you pulled.',
+    'On your turn, tap a block end on the tower picture on your phone (the arrows nudge the choice). The top layer, and the top full layer while a new one is being built, are off limits.',
+    'Then drag the big handle across slowly and steadily: the block slides out on your phone and on the TV. A fast or jerky push shakes the tower more, and blocks lower down take more care.',
+    'Next, tap a free spot on the top layer to place the block you pulled. Wobble you cause lingers for the next player.',
     'The tower stands as long as the weight above each layer rests on the blocks still there. Take too many from one side and it tips. Whoever makes it fall loses.',
     'Playing alone? Pull as many blocks as you can before it falls.',
   ],

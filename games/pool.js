@@ -2,11 +2,13 @@
 // result is the same for everyone; the TV replays the recorded frames in 3D. Phones aim, set power and spin.
 'use strict';
 const { rand, shuffle, makeBots, isBot } = require('../lib/util');
-const { TABLE, simulate, rack, canPlace } = require('../lib/pool-physics');
+const { TABLE, simulate, rack, canPlace, packFrames, freeSpot } = require('../lib/pool-physics');
 
 const SOLIDS = [1, 2, 3, 4, 5, 6, 7], STRIPES = [9, 10, 11, 12, 13, 14, 15];
 const GROUP_BALLS = { solids: SOLIDS, stripes: STRIPES };
 const MIN_SPEED = 0.4, MAX_SPEED = 6.5;
+// Pacing: the TV and phones play a short cue stroke, then the recorded frames at real speed, then settle.
+const STROKE_MS = 700, SETTLE_MS = 700, BOT_THINK_MS = 2600, BOT_AIM_MS = 2400;
 const groupOf = (id) => id >= 1 && id <= 7 ? 'solids' : id >= 9 ? 'stripes' : null;
 const other = (g) => g === 'solids' ? 'stripes' : 'solids';
 const num = (v, lo, hi, d = 0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
@@ -52,7 +54,7 @@ function botPlan(st) {
     place = [TABLE.headX - 0.12, (rand(21) - 10) / 100];
     return { place, angle: Math.atan2(-place[1], TABLE.footX - place[0]), power: 0.95, sx: 0, sy: 0 };
   }
-  if (!balls[0]) { // ball in hand: try spots lined up behind each makeable pot
+  if (st.ballInHand === 'anywhere' || !balls[0]) { // ball in hand: try spots lined up behind each makeable pot
     let best = null;
     for (let k = 0; k < 60; k++) {
       const p = [(rand(2000) / 1000 - 1) * (TABLE.L / 2 - 0.1), (rand(2000) / 1000 - 1) * (TABLE.W / 2 - 0.1)];
@@ -130,7 +132,9 @@ function judge(st, res, pid) {
     out.finished = true; out.winner = win;
   } else if (foul) {
     msg.unshift(`Foul: ${foul}`);
-    out.balls[0] = null;
+    // The cue ball is picked up: after a scratch it waits on the head spot, otherwise where it stopped. The next
+    // shooter may drag it anywhere (a 'place' move) or just shoot from there.
+    if (scratch || !out.balls[0]) out.balls[0] = freeSpot(out.balls, false);
     out.side = 1 - side; out.ballInHand = 'anywhere';
     out.turnIdx = st.turnIdx.slice(); out.turnIdx[side]++;
   } else if (scored.length) {
@@ -140,7 +144,7 @@ function judge(st, res, pid) {
     out.side = 1 - side;
     out.turnIdx = st.turnIdx.slice(); out.turnIdx[side]++;
   }
-  out.last = { text: msg.join(' · '), foul: !!foul, by: pid, potted, seq: out.seq };
+  out.last = { text: msg.join(' · '), foul: !!foul, by: pid, potted, first: res.firstHit, scratch, seq: out.seq };
   return out;
 }
 
@@ -175,21 +179,21 @@ module.exports = {
     const st = {
       bots, level: ['easy', 'normal', 'hard'].includes(opts.cpu) ? opts.cpu : 'normal', plan: null,
       teams, order: seats.slice(), side, turnIdx: [0, 0], balls: rack(shuffle), groups: null, isBreak: true, ballInHand: 'kitchen',
-      aim: { angle: 0, power: 0.6, sx: 0, sy: 0, n: 0 }, shot: null, busyUntil: 0, last: null, finished: false, winner: null, seq: 0, wakeAt: null,
+      aim: { angle: 0, power: 0.6, sx: 0, sy: 0, pull: false, n: 0 }, shot: null, busyUntil: 0, last: null, finished: false, winner: null, seq: 0, wakeAt: null,
     };
-    st.wakeAt = isBot(current(st)) ? Date.now() + 1500 : null;
+    st.wakeAt = isBot(current(st)) ? Date.now() + BOT_THINK_MS : null;
     return st;
   },
   // Computer turn in two steps: line up (visible on the TV), then shoot.
   tick(st, now = Date.now()) {
     if (st.finished || !isBot(current(st))) return { ...st, wakeAt: null };
-    if (now < st.busyUntil) return { ...st, wakeAt: st.busyUntil + 700 };
+    if (now < st.busyUntil) return { ...st, wakeAt: st.busyUntil + BOT_THINK_MS };
     const pid = current(st);
     if (!st.plan) {
       const plan = botPlan(st);
       let s = st;
       if (plan.place) s = module.exports.action(s, pid, { type: 'place', x: plan.place[0], y: plan.place[1] });
-      return { ...s, plan, aim: { ...s.aim, angle: plan.angle, power: plan.power, pull: false, n: s.aim.n + 1 }, wakeAt: now + 1300 };
+      return { ...s, plan, aim: { ...s.aim, angle: plan.angle, power: plan.power, pull: true, n: s.aim.n + 1 }, wakeAt: now + BOT_AIM_MS };
     }
     const s = module.exports.action({ ...st, plan: null }, pid, { type: 'shoot', angle: st.plan.angle, power: st.plan.power, sx: st.plan.sx, sy: st.plan.sy });
     return s;
@@ -202,7 +206,7 @@ module.exports = {
     if (a.type === 'aim') {
       if (busy) return prev; // balls still rolling on the TV: ignore quietly
       const aim = { angle: num(a.angle, -10, 10), power: num(a.power, 0, 1, prev.aim.power), pull: !!a.pull, sx: num(a.sx, -1, 1), sy: num(a.sy, -1, 1), n: prev.aim.n + 1 };
-      return { ...prev, aim, shot: prev.shot && prev.shot.frames ? { ...prev.shot, frames: null, events: null } : prev.shot };
+      return { ...prev, aim, shot: prev.shot && prev.shot.frames ? { ...prev.shot, frames: null, pk: null, events: null } : prev.shot };
     }
     if (busy) throw new Error('Wait for the balls to stop.');
     if (a.type === 'place') {
@@ -211,7 +215,7 @@ module.exports = {
       const kitchen = prev.ballInHand === 'kitchen';
       if (!canPlace(prev.balls, x, y, kitchen)) throw new Error(kitchen ? 'On the break, place the cue ball behind the line, clear of other balls.' : "The cue ball can't go there.");
       const balls = prev.balls.slice(); balls[0] = [Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000];
-      return { ...prev, balls, seq: prev.seq + 1, shot: prev.shot && { ...prev.shot, frames: null, events: null } };
+      return { ...prev, balls, seq: prev.seq + 1, shot: prev.shot && { ...prev.shot, frames: null, pk: null, events: null } };
     }
     if (a.type === 'shoot') {
       if (!prev.balls[0]) throw new Error('Place the cue ball first.');
@@ -220,11 +224,11 @@ module.exports = {
       const speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * power * power ** 0.3;
       const res = simulate(prev.balls, { angle, speed, side: num(a.sx, -1, 1), follow: num(a.sy, -1, 1) });
       const st = judge(prev, res, pid);
-      st.shot = { seq: st.seq, by: pid, angle, power, sx: num(a.sx, -1, 1), sy: num(a.sy, -1, 1), dur: res.dur, frames: res.frames, events: res.events, pockets: res.pockets, start: prev.balls };
-      st.busyUntil = Date.now() + Math.round(res.dur * 1000) + 600;
+      st.shot = { seq: st.seq, by: pid, angle, power, sx: num(a.sx, -1, 1), sy: num(a.sy, -1, 1), dur: res.dur, frames: res.frames, pk: packFrames(res.frames), events: res.events, pockets: res.pockets, start: prev.balls };
+      st.busyUntil = Date.now() + Math.round(res.dur * 1000) + STROKE_MS + SETTLE_MS;
       st.aim = { ...prev.aim, angle, power, pull: false, n: prev.aim.n + 1 };
       st.plan = null;
-      st.wakeAt = !st.finished && isBot(current(st)) ? st.busyUntil + 900 : null;
+      st.wakeAt = !st.finished && isBot(current(st)) ? st.busyUntil + BOT_THINK_MS : null;
       if (st.balls[0] && !st.finished) { // point the next shooter at the nearest ball of theirs
         const g = st.groups && st.groups[st.side];
         const targets = (g ? (remaining(st, st.side) ? GROUP_BALLS[g] : [8]) : [...SOLIDS, ...STRIPES]).filter(i => st.balls[i]);
@@ -240,8 +244,9 @@ module.exports = {
     const v = {
       game: 'pool', bots: st.bots, level: st.level, thinking: !st.finished && isBot(current(st)), table: { L: TABLE.L, W: TABLE.W, R: TABLE.R, pockets: TABLE.pockets, headX: TABLE.headX, cornerMouth: TABLE.cornerMouth, sideMouth: TABLE.sideMouth },
       order: st.order, teams: st.teams, side: st.side, current: st.finished ? null : current(st), balls: st.balls, groups: st.groups,
-      remaining: [remaining(st, 0), remaining(st, 1)], isBreak: st.isBreak, ballInHand: st.ballInHand, aim: st.aim, shot: st.shot,
-      busyUntil: st.busyUntil, last: st.last, finished: st.finished, winner: st.winner, seq: st.seq,
+      remaining: [remaining(st, 0), remaining(st, 1)], isBreak: st.isBreak, ballInHand: st.ballInHand, aim: st.aim,
+      shot: st.shot && { seq: st.shot.seq, by: st.shot.by, angle: st.shot.angle, power: st.shot.power, sx: st.shot.sx, sy: st.shot.sy, dur: st.shot.dur, pk: st.shot.pk, events: st.shot.events, pockets: st.shot.pockets },
+      busyUntil: st.busyUntil, strokeMs: STROKE_MS, last: st.last, finished: st.finished, winner: st.winner, seq: st.seq,
     };
     if (st.finished) {
       const names = (ids) => ids.map(id => room?.players?.find(p => p.id === id)?.name || '?').join(' & ');
@@ -251,9 +256,8 @@ module.exports = {
     }
     return v;
   },
-  // Phones get everything except the replay frames (big, and only the TV draws them).
+  // The TV and the phones all replay the shot, so everyone gets the same compact frames (see packFrames).
   privateView(st, pid, room) {
-    const v = module.exports.publicView(st, room);
-    return { ...v, shot: st.shot && { seq: st.shot.seq, by: st.shot.by, dur: st.shot.dur }, you: pid };
+    return { ...module.exports.publicView(st, room), you: pid };
   },
 };

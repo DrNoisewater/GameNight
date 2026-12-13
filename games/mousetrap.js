@@ -6,7 +6,11 @@
 const { rand } = require('../lib/util');
 const S = require('../lib/suspense');
 
-const N = 24, WHEEL = 12, MAX_ROUNDS = 22, CHAIN_MS = 9000;
+const N = 24, WHEEL = 12, MAX_ROUNDS = 22, CHAIN_MS = 11500;
+// How long the TV (and every phone) takes to show a move, so people can follow it: the die tumbles, the mouse hops
+// tile by tile, then the landing (cheese, a new part, the trap) gets its moment. The next turn waits for all of it.
+const TIMING = { roll: 1750, hop: 400, land: 1500 };
+const moveMs = (d) => TIMING.roll + d * TIMING.hop + TIMING.land;
 const PARTS = ['crank', 'boot', 'bucket', 'ball', 'slide', 'cage'];
 const TYPES = Array(N).fill('plain');
 for (const i of [1, 4, 8, 13, 17, 21]) TYPES[i] = 'cheese';
@@ -25,14 +29,14 @@ const game = {
   id: 'mousetrap', name: 'Cheese Chase', category: 'action',
   blurb: 'Race mice round the track, build a wild contraption, then spring the trap on a rival!',
   help: [
-    'Roll the die on your phone and run your mouse round the track. Cheese spaces give you a piece of cheese.',
+    'Tap ROLL on your phone: the die tumbles on the TV and your mouse hops round the track. Cheese spaces give you a piece of cheese.',
     'Build spaces add the next part to the contraption on the TV: crank, boot, bucket, ball, slide, cage.',
     'When all six parts are built, landing on a trap space lets you set it off on a rival (mice on the cheese wheel first). The whole chain runs and the victim is caged.',
     'Last free mouse wins; after 22 rounds the mouse with the most cheese wins.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: S.setup('One player races a computer.', 'Take turns rolling and running.'),
-  N, WHEEL, PARTS, TYPES, targetsFor,
+  N, WHEEL, PARTS, TYPES, targetsFor, TIMING, moveMs, CHAIN_MS,
 
   create(seats, opts = {}) {
     const { order, bots } = S.roster(seats, opts);
@@ -47,7 +51,7 @@ const game = {
     const end = (busy) => {
       const free = freeIds(st);
       const t = free.length ? S.nextActive(st, prev.turn, id => !st.caged[id]) : prev.turn, wraps = t <= prev.turn;
-      if (free.length <= 1 || (st.round >= MAX_ROUNDS && wraps)) return finish(st, free);
+      if (free.length <= 1 || (st.round >= MAX_ROUNDS && wraps)) return finish(st, free, busy);
       st.turn = t;
       if (wraps) st.round++;
       st.phase = 'roll'; st.roll = null;
@@ -64,9 +68,9 @@ const game = {
       st.event = { type: 'move', by: pid, roll: d, from: prev.pos[pid], to, space: type, note, seq: st.seq };
       if (type === 'trap' && st.parts.length === PARTS.length && targetsFor(st, pid).length) {
         st.phase = 'trap'; st.roll = d;
-        return S.pace(st, 1200 + d * 150, 300);
+        return S.pace(st, moveMs(d), 300);
       }
-      return end(1200 + d * 150);
+      return end(moveMs(d));
     }
     if (a.type === 'trigger' || a.type === 'pass') {
       if (prev.phase !== 'trap') throw new Error('There is no trap to set off.');
@@ -82,7 +86,7 @@ const game = {
     throw new Error('Unknown action.');
   },
   publicView(st) {
-    const v = { game: 'mousetrap', order: st.order, bots: st.bots, n: N, wheel: WHEEL, types: TYPES, partNames: PARTS, pos: st.pos, cheese: st.cheese, caged: st.caged, parts: st.parts, builders: st.builders, phase: st.phase, roll: st.roll, event: st.event, chain: st.chain, current: st.finished ? null : st.order[st.turn], round: st.round, maxRounds: MAX_ROUNDS, finished: st.finished, winner: st.winner, seq: st.seq, busyUntil: st.busyUntil, canTrap: st.phase === 'trap' ? targetsFor(st, st.order[st.turn]) : [] };
+    const v = { game: 'mousetrap', order: st.order, bots: st.bots, n: N, wheel: WHEEL, types: TYPES, partNames: PARTS, pos: st.pos, cheese: st.cheese, caged: st.caged, parts: st.parts, builders: st.builders, phase: st.phase, roll: st.roll, event: st.event, chain: st.chain, current: st.finished ? null : st.order[st.turn], round: st.round, maxRounds: MAX_ROUNDS, finished: st.finished, winner: st.winner, seq: st.seq, busyUntil: st.busyUntil, timing: TIMING, canTrap: st.phase === 'trap' ? targetsFor(st, st.order[st.turn]) : [] };
     if (st.finished) {
       v.resultNote = st.byRounds ? 'Most cheese after the last round' : 'Last mouse free';
       v.results = st.order.map(id => ({ id, win: id === st.winner, score: (id === st.winner ? 1000 : st.caged[id] ? 0 : 100) + st.cheese[id], label: `${st.cheese[id]} cheese${st.caged[id] ? ' · caged' : ''}` })).sort((a, b) => b.score - a.score);
@@ -91,10 +95,10 @@ const game = {
   },
   privateView(st, pid) { return { ...game.publicView(st), you: pid }; },
 };
-function finish(st, free) {
+function finish(st, free, busy = 2000) {
   const pool = free.length ? free : st.order;
   const w = pool.reduce((b, id) => st.cheese[id] > st.cheese[b] ? id : b, pool[0]);
-  st.finished = true; st.winner = w; st.byRounds = free.length > 1; st.wakeAt = null; st.busyUntil = Date.now() + 2000;
+  st.finished = true; st.winner = w; st.byRounds = free.length > 1; st.wakeAt = null; st.busyUntil = Date.now() + busy;
   return st;
 }
 module.exports = game;
