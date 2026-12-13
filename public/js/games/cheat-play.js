@@ -39,7 +39,7 @@ export function render(app, v, ctx) {
   last = { app, v, ctx };
   const P = ctx.players, name = id => P.get(id)?.name || '?', me = ctx.pid;
   const rn = (r) => rankLabel(v, r);
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Call Bluff'), el('span', { class: 'muted', style: { fontSize: '14px' } }, v.pile ? `${plural(v.pile, 'card')} in pile` : 'Pile is empty'));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Cheat'), el('span', { class: 'muted', style: { fontSize: '14px' } }, v.pile ? `${plural(v.pile, 'card')} in pile` : 'Pile is empty'));
   if (!v.order.includes(me)) { put(app, header, el('div', { class: 'spect' }, "You're watching. Follow along on the TV.")); return; }
 
   if (v.finished) {

@@ -67,7 +67,7 @@ export function render(root, v, ctx) {
     stage = el('div', { class: 'cht-stage' },
       el('div', { class: 'cht-say' }, el('em', {}, name(v.last.pid)), ` plays ${v.last.n} × ${rn(v.last.rank)}`),
       el('div', { class: 'cht-cards' }, Array.from({ length: v.last.n }, (_, i) => cardNode(null, { w: 110, cls: justPlayed ? '' : '', attrs: { style: { animationDelay: `${i * .08}s`, transform: `rotate(${(i - (v.last.n - 1) / 2) * 6}deg)` } } }))),
-      el('div', { class: 'cht-timer' }, 'Think they’re fibbing? Call Bluff!', el('b', { 'data-ends': String(v.ends), 'data-fmt': 's' }, '')));
+      el('div', { class: 'cht-timer' }, 'Think they’re fibbing? Call Cheat!', el('b', { 'data-ends': String(v.ends), 'data-fmt': 's' }, '')));
   } else if (v.phase === 'play' && v.current) {
     stage = el('div', { class: 'cht-stage' },
       el('div', { class: 'cht-say' }, el('em', {}, name(v.current)), ' is up'),
@@ -85,7 +85,7 @@ export function render(root, v, ctx) {
       el('div', { class: 'fan' }, Array.from({ length: Math.min(n, 5) }, () => cardNode(null, { w: 42 })), el('span', { class: 'ct' }, el('b', {}, n), n === 1 ? ' card' : ' cards')));
   }));
   put(root, el('div', { class: 'cht' },
-    el('div', { class: 'cht-top' }, el('span', { class: 'cht-title' }, 'Call Bluff'),
+    el('div', { class: 'cht-top' }, el('span', { class: 'cht-title' }, 'Cheat'),
       el('span', { class: 'chip' }, `Next rank: ${rn(v.required)}`),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     ribbon,
