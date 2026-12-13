@@ -186,13 +186,30 @@ let helpEl = null;
 function closeHelp() { helpEl?.remove(); helpEl = null; }
 function addHelpButton() {
   const g = room?.games?.find(x => x.id === view.game);
-  if (!g?.help?.length) return;
   const bar = app.querySelector('.bar');
-  if (!bar) return;
+  if (!bar || bar.querySelector('.help-fab')) return;
+  const btns = [];
+  if (g?.help?.length) btns.push(el('button', { class: 'help-fab', type: 'button', 'aria-label': 'How to play', onclick: () => openHelp(g) }, '?'));
+  // The game master (or anyone, when nobody is) can always end the game from any screen.
+  if (!room.hostId || room.hostId === pid) btns.push(el('button', { class: 'help-fab gm-fab', type: 'button', 'aria-label': 'Game master menu', onclick: () => openGmMenu(g) }, '☰'));
+  if (!btns.length) return;
   const right = bar.lastElementChild && bar.children.length > 1 ? bar.lastElementChild : null;
-  const btn = el('button', { class: 'help-fab', type: 'button', 'aria-label': 'How to play', onclick: () => openHelp(g) }, '?');
-  if (right) { const wrap = el('span', { class: 'bar-end' }); bar.replaceChild(wrap, right); wrap.append(right, btn); }
-  else bar.append(btn);
+  if (right) { const wrap = el('span', { class: 'bar-end' }); bar.replaceChild(wrap, right); wrap.append(right, ...btns); }
+  else bar.append(...btns);
+}
+function openGmMenu(g) {
+  closeHelp();
+  const restart = () => { closeHelp(); act({ type: 'start', game: view.game, seats: room.game?.seats, options: room.game?.options }).catch(e => toast(e.message)); };
+  const end = () => { closeHelp(); act({ type: 'lobby' }).catch(e => toast(e.message)); };
+  helpEl = el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target.classList.contains('sheet-bg')) closeHelp(); } },
+    el('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Game master' },
+      el('div', { class: 'eyebrow', style: { color: 'var(--gold-deep)' } }, 'Game master'),
+      el('h2', {}, g?.name || 'This game'),
+      el('p', { class: 'sub' }, 'Not feeling it? End this game for everyone and pick another, or start it over.'),
+      el('button', { class: 'btn wide', onclick: end }, view.finished ? 'Back to games' : 'End game · back to games'),
+      el('button', { class: 'btn ghost wide', style: { marginTop: '10px' }, onclick: restart }, 'Start this game over'),
+      el('button', { class: 'link', style: { marginTop: '12px', color: 'var(--ink-soft)' }, onclick: closeHelp }, 'Keep playing')));
+  document.body.append(helpEl);
 }
 function openHelp(g) {
   closeHelp();

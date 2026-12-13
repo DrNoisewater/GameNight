@@ -87,7 +87,7 @@ function roomSnapshot(room) {
     code: room.code,
     players: room.players.map(publicPlayer),
     hostId: hostOf(room),
-    game: room.game ? { id: room.game.id, name: GAMES[room.game.id].name, seats: room.game.seats } : null,
+    game: room.game ? { id: room.game.id, name: GAMES[room.game.id].name, seats: room.game.seats, options: room.game.options } : null,
   };
 }
 

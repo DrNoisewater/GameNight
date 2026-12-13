@@ -32,7 +32,7 @@ export function el(tag, attrs = {}, ...kids) {
     else if (k === 'html') n.innerHTML = v;
     else n.setAttribute(k, v === true ? '' : v);
   }
-  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
   return n;
 }
 
@@ -237,7 +237,7 @@ export function paintSides(prefix, seats, players) {
     if (c) root.setProperty(`--${prefix}-${side}`, c); else root.removeProperty(`--${prefix}-${side}`);
   }
 }
-export function put(node, ...kids) { node.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); }
+export function put(node, ...kids) { node.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false)); }
 
 // Sidebar helpers shared by TV renderers.
 export function helpBox(lines, title = 'How to play') {

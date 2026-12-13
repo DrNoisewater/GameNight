@@ -44,7 +44,7 @@ const css = CSS + `
 function ensureCss() { if (!document.getElementById('lp-tv-css')) document.head.append(el('style', { id: 'lp-tv-css' }, css)); }
 
 const NS = 'http://www.w3.org/2000/svg';
-const svgEl = (tag, attrs = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, v); for (const k of kids.flat()) if (k != null) n.append(k); return n; };
+const svgEl = (tag, attrs = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, v); for (const k of kids.flat(Infinity)) if (k != null) n.append(k); return n; };
 const TONE = { g: '#5cc08b', b: '#e5705b', n: '#f2c35e' };
 const STOP_LABEL = { start: ['START', 0, 46, 'middle'], careerday: ['CAREER DAY', 22, -38, 'start'], wedding: ['WEDDING', 0, 48, 'middle'], house: ['HOUSE HUNT', 0, 48, 'middle'], retire: ['RETIRE', 0, -42, 'middle'] };
 const SPIN_MS = 2500, STEP_MS = 290;
