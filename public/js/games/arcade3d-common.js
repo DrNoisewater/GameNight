@@ -582,7 +582,7 @@ export function director(S, { pos = [0, 3, 4], look = [0, 0, 0], drift = 0.015 }
   let from = null, to = null, t0 = 0, dur = 0, done = null, shakeAmt = 0, shakeEnd = 0;
   const cam = {
     drift, pos: P, look: L,
-    set(p, l) { if (p) P.set(...p); if (l) L.set(...l); from = to = null; },
+    set(p, l) { if (p) P.set(...p); if (l) L.set(...l); from = to = null; const d = done; done = null; d?.(); }, // a pending to() resolves at once
     to({ pos: p, look: l, ms = 1200, curve = ease } = {}) {
       done?.(); from = { p: P.clone(), l: L.clone() }; to = { p: p ? new T.Vector3(...p) : P.clone(), l: l ? new T.Vector3(...l) : L.clone(), curve };
       t0 = performance.now(); dur = ms;
