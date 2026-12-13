@@ -23,6 +23,8 @@ function knockOut(grid, i) {
   return { grid: g, fell };
 }
 const critterDrops = (grid) => CRIT.filter(i => grid[i]).length < 2;
+// How long the TV needs to play a turn (hammer, block flying, chain falls, a nervous wobble), then the ending.
+const PLAY_MS = 3800, CHAIN_MS = 300, END_MS = 8200;
 
 function bot(st) {
   const opts = [];
@@ -36,20 +38,23 @@ const game = {
   id: 'icebreak', name: 'Ice Breaker', category: 'action',
   blurb: 'Knock out ice blocks one by one. Whoever makes the little critter fall loses!',
   help: [
-    'On your turn, tap an ice block on your phone to knock it out.',
+    'On your turn, slide your finger over the ice on your phone to aim, then press SMASH to knock that block out.',
     'Blocks that lose their grip on the frame fall too, so one tap can shake loose a whole chain.',
     'The critter stands on the four middle blocks. When it has lost its footing and drops, the player who knocked the last block loses.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: S.setup('One player plays against a computer. Add computer players if you like.', 'Take turns knocking out blocks.'),
-  R, C, CRIT, held, knockOut, critterDrops,
+  R, C, CRIT, held, knockOut, critterDrops, PLAY_MS, END_MS,
 
   create(seats, opts = {}) {
     const { order, bots } = S.roster(seats, opts);
-    const st = { order, bots, turn: 0, grid: new Array(R * C).fill(true), last: null, finished: false, loser: null, seq: 0, busyUntil: 0, wakeAt: null };
+    const st = { order, bots, turn: 0, grid: new Array(R * C).fill(true), last: null, finished: false, ending: false, loser: null, seq: 0, busyUntil: 0, wakeAt: null };
     return S.pace(st, 600);
   },
-  tick: S.makeTick(() => game, bot),
+  tick(prev, now) {
+    if (prev.ending) return { ...prev, ending: false, finished: true, wakeAt: null, busyUntil: 0 };
+    return S.makeTick(() => game, bot)(prev, now);
+  },
   action(prev, pid, a) {
     S.checkTurn(prev, pid);
     if (a.type !== 'knock') throw new Error('Unknown action.');
@@ -59,12 +64,13 @@ const game = {
     const st = { ...prev, grid, seq: prev.seq + 1 };
     const drop = critterDrops(grid);
     st.last = { i, fell, by: pid, critter: drop, seq: st.seq };
-    if (drop) { st.finished = true; st.loser = pid; st.wakeAt = null; st.busyUntil = Date.now() + 2600; return st; }
+    // The last block gives way: the TV plays the whole fall first ("ending"), then tick() shows the results card.
+    if (drop) { st.ending = true; st.loser = pid; st.busyUntil = Date.now() + END_MS + fell.length * CHAIN_MS; st.wakeAt = st.busyUntil; return st; }
     st.turn = (prev.turn + 1) % prev.order.length;
-    return S.pace(st, 1100 + fell.length * 250);
+    return S.pace(st, PLAY_MS + fell.length * CHAIN_MS, 1500);
   },
   publicView(st) {
-    const v = { game: 'icebreak', rows: R, cols: C, critter: CRIT, order: st.order, bots: st.bots, grid: st.grid, current: st.finished ? null : st.order[st.turn], last: st.last, finished: st.finished, loser: st.loser, seq: st.seq, busyUntil: st.busyUntil, left: st.grid.filter(Boolean).length };
+    const v = { game: 'icebreak', rows: R, cols: C, critter: CRIT, order: st.order, bots: st.bots, grid: st.grid, current: st.finished || st.ending ? null : st.order[st.turn], last: st.last, finished: st.finished, ending: !!st.ending, loser: st.loser, seq: st.seq, busyUntil: st.busyUntil, left: st.grid.filter(Boolean).length, steady: CRIT.filter(i => st.grid[i]).length };
     if (st.finished) {
       v.resultTitle = 'The critter fell!'; v.resultNote = 'The player who dropped it loses';
       v.results = st.order.map(id => ({ id, win: id !== st.loser, score: id === st.loser ? 0 : 1, label: id === st.loser ? 'Dropped it' : 'Safe' })).sort((a, b) => b.score - a.score);
