@@ -7,11 +7,10 @@ const ready = (st) => ({ ...st, busyUntil: 0 });
 // Throw straight at cup `id` of the opposing team with a perfect flick and no wobble.
 function at(st, pid, cupId, roll = 0.9, dx = 0, dd = 0) {
   const foe = 1 - st.turn.team, cup = st.teams[foe].cups.find(c => c.id === cupId);
-  const speed = C.idealSpeed(cup.d + dd);
-  return C.action(ready(st), pid, { type: 'throw', x: cup.x + dx, d: cup.d + dd, vx: 0, vy: -speed }, () => [0, 0, roll]);
+  return C.action(ready(st), pid, { type: 'throw', x: cup.x + dx, d: cup.d + dd }, () => [0, 0, roll]);
 }
 const cur = (st) => C.publicView(st).current;
-const miss = (st, pid) => C.action(ready(st), pid, { type: 'throw', x: 0.28, d: 1.75, vx: 0, vy: -C.idealSpeed(1.75) }, () => [0, 0, 0.9]);
+const miss = (st, pid) => C.action(ready(st), pid, { type: 'throw', x: 0.28, d: 1.75 }, () => [0, 0, 0.9]);
 
 test('formations are tight triangles with the right counts', () => {
   for (const n of [10, 6, 3, 1]) assert.equal(C.formation(n).length, n);
@@ -19,13 +18,13 @@ test('formations are tight triangles with the right counts', () => {
   assert.ok(f.every(c => Math.abs(c.x) < 0.2 && c.d > 1.9 && c.d < 2.3));
 });
 
-test('landing: ideal flick lands on the aim, soft falls short, hard flies long, sideways pulls', () => {
+test('landing: the throw lands where the pull aimed, plus only the wobble', () => {
   const aim = { x: 0.05, d: 2.0 };
-  const p = C.landing(aim, 0, -C.idealSpeed(2.0), [0, 0]);
-  assert.ok(Math.abs(p.x - 0.05) < 1e-9 && Math.abs(p.d - 2.0) < 1e-9);
-  assert.ok(C.landing(aim, 0, -1, [0, 0]).d < 1.97);
-  assert.ok(C.landing(aim, 0, -4, [0, 0]).d > 2.05);
-  assert.ok(C.landing(aim, 1, -2, [0, 0]).x > 0.05);
+  const p = C.landing(aim, [0, 0]);
+  assert.ok(p.x === 0.05 && p.d === 2.0);
+  const q = C.landing(aim, [1, -1]);
+  assert.ok(Math.abs(q.x - 0.05 - C.SIGMA) < 1e-9 && Math.abs(q.d - 2.0 + C.SIGMA) < 1e-9);
+  assert.ok(C.WOBBLE_R > C.SIGMA * 2 && C.WOBBLE_R < C.SINK, 'the wobble circle is smaller than a cup mouth');
 });
 
 test('judge: sunk, rim (roll decides) and miss', () => {
@@ -42,7 +41,7 @@ test('two balls a turn, then the other team; thrower rotates within the team', (
   const first = st.turn.team;
   const who = cur(st);
   assert.ok(st.teams[first].ids.includes(who));
-  assert.throws(() => C.action(ready(st), st.teams[1 - first].ids[0], { type: 'throw', x: 0, d: 2, vx: 0, vy: -2 }), /not your turn/);
+  assert.throws(() => C.action(ready(st), st.teams[1 - first].ids[0], { type: 'throw', x: 0, d: 2 }), /not your turn/);
   st = miss(st, who); assert.equal(st.turn.ball, 2); assert.equal(cur(st), who);
   st = miss(st, who);
   assert.equal(st.turn.team, 1 - first); assert.equal(st.turn.ball, 1);
@@ -76,11 +75,17 @@ test('re-rack at 6 cups (once per size) keeps ids and tightens the triangle', ()
   assert.equal(st.teams[foe].reracked[6], true);
 });
 
-test('last cup wins and the results are filled in', () => {
+test('last cup starts a redemption turn; a miss ends the game for the cup winners', () => {
   let st = C.create(['a', 'b']);
   const t = st.turn.team, p = cur(st), foe = 1 - t;
   st.teams[foe].cups = st.teams[foe].cups.slice(0, 1);
   st = at(st, p, st.teams[foe].cups[0].id);
+  assert.ok(!st.finished); assert.equal(st.turn.team, foe); assert.deepEqual(st.redeem, { winner: t });
+  const q = cur(st);
+  assert.ok(st.teams[foe].ids.includes(q));
+  st = at(st, q, st.teams[t].cups[0].id);          // redemption: sinks one, keeps going
+  assert.ok(!st.finished); assert.equal(st.turn.team, foe);
+  st = miss(st, q);
   assert.ok(st.finished); assert.equal(st.winnerTeam, t);
   const v = C.publicView(st);
   assert.equal(v.results.find(r => r.id === p).win, true);
@@ -88,13 +93,17 @@ test('last cup wins and the results are filled in', () => {
   assert.throws(() => C.action(ready(st), p, { type: 'aim', x: 0, d: 2 }), /over/);
 });
 
-test('busy window blocks a second throw; watchers cannot throw; weak flick refused', () => {
+test('redemption that clears every cup goes to 3-cup overtime', () => {
   let st = C.create(['a', 'b']);
-  const p = cur(st);
-  assert.throws(() => C.action(st, p, { type: 'throw', x: 0, d: 2, vx: 0, vy: -2 }), /flying/);
-  assert.throws(() => C.action(ready(st), 'zed', { type: 'aim', x: 0, d: 2 }), /watching/);
-  assert.throws(() => C.action(ready(st), p, { type: 'throw', x: 0, d: 2, vx: 0, vy: -0.1 }), /Flick/);
-  st = C.action(st, p, { type: 'aim', x: 9, d: 0 }); assert.deepEqual(st.aim, { x: 0.3, d: 1.7 });
+  const t = st.turn.team, p = cur(st), foe = 1 - t;
+  st.teams[foe].cups = st.teams[foe].cups.slice(0, 1);
+  st.teams[t].cups = st.teams[t].cups.slice(0, 1);
+  st = at(st, p, st.teams[foe].cups[0].id);
+  const q = cur(st);
+  st = at(st, q, st.teams[t].cups[0].id);
+  assert.ok(!st.finished); assert.ok(st.overtime); assert.equal(st.redeem, null);
+  assert.equal(st.teams[0].cups.length, 3); assert.equal(st.teams[1].cups.length, 3);
+  assert.equal(st.turn.team, t, 'the team that was winning throws first');
 });
 
 test('solo game: the computer plays its turns from tick and a full game finishes', () => {
@@ -104,7 +113,7 @@ test('solo game: the computer plays its turns from tick and a full game finishes
     if (cur(st) === 'cpu1') st = C.tick({ ...st, busyUntil: 0 });
     else {
       const foe = 1 - st.turn.team, cups = st.teams[foe].cups, c = cups[i % cups.length];
-      st = C.action(ready(st), 'a', { type: 'throw', x: c.x, d: c.d, vx: 0, vy: -C.idealSpeed(c.d) });
+      st = C.action(ready(st), 'a', { type: 'throw', x: c.x, d: c.d });
     }
   }
   assert.ok(st.finished, 'game ends');
@@ -118,7 +127,7 @@ test('random play with 3 and 6 players finishes (crypto wobble)', () => {
     let st = C.create(seats);
     for (let i = 0; i < 6000 && !st.finished; i++) {
       const foe = 1 - st.turn.team, cups = st.teams[foe].cups, c = cups[i % cups.length];
-      st = C.action(ready(st), cur(st), { type: 'throw', x: c.x, d: c.d, vx: 0, vy: -C.idealSpeed(c.d) - (i % 3) * 0.15 });
+      st = C.action(ready(st), cur(st), { type: 'throw', x: c.x + (i % 3) * 0.02, d: c.d });
     }
     assert.ok(st.finished, n + ' players');
   }
