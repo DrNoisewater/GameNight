@@ -127,7 +127,7 @@ function lobbyScreen() {
           p.kind === 'phone' ? el('button', { class: 'btn ghost', style: small, onclick: () => { if (confirm(`Make ${p.name} the game master?`)) act({ type: 'host', target: p.id }).catch(() => {}); } }, 'Make GM') : null,
           el('button', { class: 'btn ghost', style: small, 'aria-label': `Remove ${p.name}`, onclick: () => { if (confirm(`Remove ${p.name} from the table?`)) act({ type: 'remove', target: p.id }).catch(() => {}); } }, '×')) : null)))),
     el('div', { class: 'glabel' }, canPick ? 'Pick a game' : 'Games'),
-    gameGroups().flatMap(gr => [
+    ...gameGroups().flatMap(gr => [
       gr.name ? el('div', { class: 'gsub' }, gr.name) : null,
       el('div', { class: 'glist' },
         gr.games.map(g => el('button', { class: 'gbtn', disabled: !canPick, style: canPick ? null : { opacity: '.55' }, onclick: () => openSheet(g) },
