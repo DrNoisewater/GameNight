@@ -18,6 +18,13 @@ There are 13 working games. Each one has been played end to end in a headless br
 - Quiz Board (added Dec 2026: category grid on the TV, buzz on phones, four-choice answers, daily doubles, final wager round. Questions live in `data/quiz-bank.txt` (30 categories, 2+ clues per level, 25 finals; one clue per level is picked at random each game; format notes at the top of the file; the server refuses to start if the file is malformed). TV renderers can export `onIntent(source, k, view, ctx)` to claim a button press before focus handling; Quiz Board uses it for controller buzzing. Keyboard and controller seats on the TV have not been tried in a browser yet.)
 - Spin & Solve (wheel + word puzzle; original name, puzzle bank in `lib/spinsolve-puzzles.js`)
 
+## Graphics and feel overhaul (2026-12-13, in progress on claude/laughing-pascal-vhsaju)
+
+From the user's notes of 2026-12-12: 3D games look rough and their phone controls are confusing; players must see the action on their own phone (TV is for everyone else); Life and other board games move too fast; game master must be able to quit any game; `[object HTMLElement]` text showed in 20 Questions.
+- Done (shared): game master ☰ menu on phones in every game (end / restart); `el()`/`put()` flatten nested lists (the `[object …]` bug); live lane `POST /api/rooms/:code/live` + `ctx.live` / `ctx.onLive` for positions and aim (no game-state round trip); 3D kit rewrite in `arcade3d-common.js` (see its header: `look`, `mat`, `tex`, `roundedBox`, `room`, `director`, `tween`/`wait`/`S.queue`, `caption`, `miniCanvas`, `smoother`, `nudgeRow`; two quality tiers, `?gfx=low|high`).
+- `tools/shot.cjs <game>` screenshots the TV and phones (about 20 s).
+- Per-game rebuilds handed out: Pool; Air Hockey; Cup Pong + Darts; Tumble Tower, Marble Munchers, Cheese Chase, Twist & Tap; Ice Breaker, Grandpa's Napping, Goo Grab; Life Path + the kids' board games (pacing).
+
 ## Architecture (read this first)
 
 - `server.js` is a zero-dependency Node server. It handles rooms, join codes and QR codes, pushes live updates with SSE, and accepts moves as JSON POSTs.
