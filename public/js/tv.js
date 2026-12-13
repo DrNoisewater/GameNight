@@ -1,6 +1,7 @@
 // TV screen: lobby, game setup, game boards, and local seats (keyboard/mouse + gamepads on this machine).
 import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
+import { tileArt, KIND } from './tile-art.js';
 import * as yacht from './games/yacht-tv.js';
 import * as wordtiles from './games/wordtiles-tv.js';
 import * as wordhunt from './games/wordhunt-tv.js';
@@ -162,9 +163,11 @@ function renderLobby() {
   const root = $('#lobby');
   const card = (g) => el('button', {
     class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g), style: { '--h': tileHue(room.games, g.id) },
-  }, el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }),
-     el('span', { class: 'gname' }, g.name), el('span', { class: 'gdesc' }, g.blurb || ''),
-     el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g)));
+  }, el('span', { class: 'gart', html: tileArt(g.id) || `<span class="gart-icon">${ICONS[g.id] || ICONS.yacht}</span>` }),
+     el('span', { class: 'gtext' },
+       el('span', { class: 'gkind' }, KIND[g.id] || ''),
+       el('span', { class: 'gname' }, g.name),
+       el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g))));
   const groups = (room.groups || []).map(gr => ({ ...gr, games: room.games.filter(g => g.category === gr.id) })).filter(gr => gr.games.length);
   const cards = groups.length ? groups.map(gr => el('section', { class: 'ggroup' },
     el('h2', { class: 'ghead' }, gr.name, el('span', { class: 'n' }, gr.games.length)),

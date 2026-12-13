@@ -85,7 +85,7 @@ function resolveCall(st, caller) {
 
 module.exports = {
   id: 'cheat',
-  name: 'Call Bluff',
+  name: 'Cheat',
   category: 'cards',
   blurb: 'Sneak cards onto the pile, or call out the fibbers.',
   help: [
