@@ -34,11 +34,11 @@
   .gsub { font-size: 11px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; color: var(--mint); margin: 14px 2px 8px; display: flex; align-items: center; gap: 8px; }
   .gsub::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   .glist { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .gbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; background: var(--panel); color: var(--cream); border: none; border-radius: 16px; padding: 12px 14px 13px; font-family: var(--serif); font-size: 17px; font-weight: 700; line-height: 1.15; box-shadow: inset 0 0 0 1px var(--line); transition: transform .1s; }
+  .gbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; background: var(--panel); color: var(--cream); border: none; border-radius: 16px; padding: 12px 14px 13px; font-family: var(--serif); font-size: 17px; font-weight: 700; line-height: 1.15; transition: transform .1s; background: linear-gradient(155deg, hsla(var(--h, 40), 62%, 46%, .42), hsla(var(--h, 40), 58%, 24%, .5) 70%); box-shadow: inset 0 0 0 1px hsla(var(--h, 40), 70%, 70%, .28); }
   .gbtn:active { transform: scale(.97); }
-  .gbtn .gbadge { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: rgba(244,185,66,.14); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(244,185,66,.25); }
+  .gbtn .gbadge { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: hsla(var(--h, 40), 80%, 62%, .22); color: hsl(var(--h, 40), 90%, 78%); box-shadow: inset 0 0 0 1px hsla(var(--h, 40), 80%, 70%, .35); }
   .gbtn .gbadge svg { width: 23px; height: 23px; }
-  .gbtn .gmeta { font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold); }
+  .gbtn .gmeta { font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: hsl(var(--h, 40), 85%, 80%); }
   .glabel { font-size: 12px; font-weight: 700; letter-spacing: 2.2px; text-transform: uppercase; color: var(--gold); margin: 4px 0 -4px; }
   .link { background: none; border: none; color: var(--mint); text-decoration: underline; font-size: 15px; padding: 10px; align-self: center; }
   .err { background: #f6d8cf; color: #7a2412; border-radius: 12px; padding: 10px 14px; font-weight: 600; }

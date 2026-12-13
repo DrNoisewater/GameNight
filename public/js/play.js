@@ -1,6 +1,6 @@
 // Player controller: phones (touch) and PCs (keyboard + mouse) in a browser.
 import { connect, post, el, toast, unlockAudio, syncClock, serverNow, playerMap, setupPanel } from './net.js';
-import { ICONS } from './icons.js';
+import { ICONS, tileHue } from './icons.js';
 import * as yacht from './games/yacht-play.js';
 import * as wordtiles from './games/wordtiles-play.js';
 import * as wordhunt from './games/wordhunt-play.js';
@@ -127,10 +127,10 @@ function lobbyScreen() {
           p.kind === 'phone' ? el('button', { class: 'btn ghost', style: small, onclick: () => { if (confirm(`Make ${p.name} the game master?`)) act({ type: 'host', target: p.id }).catch(() => {}); } }, 'Make GM') : null,
           el('button', { class: 'btn ghost', style: small, 'aria-label': `Remove ${p.name}`, onclick: () => { if (confirm(`Remove ${p.name} from the table?`)) act({ type: 'remove', target: p.id }).catch(() => {}); } }, '×')) : null)))),
     el('div', { class: 'glabel' }, canPick ? 'Pick a game' : 'Games'),
-    gameGroups().flatMap(gr => [
+    ...gameGroups().flatMap(gr => [
       gr.name ? el('div', { class: 'gsub' }, gr.name) : null,
       el('div', { class: 'glist' },
-        gr.games.map(g => el('button', { class: 'gbtn', disabled: !canPick, style: canPick ? null : { opacity: '.55' }, onclick: () => openSheet(g) },
+        gr.games.map(g => el('button', { class: 'gbtn', disabled: !canPick, style: { '--h': tileHue(room.games, g.id), opacity: canPick ? null : '.55' }, onclick: () => openSheet(g) },
           el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }), g.name,
           el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`))))]),
     el('button', { class: 'link', onclick: leave }, 'Leave table'),

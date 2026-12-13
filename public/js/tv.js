@@ -1,6 +1,6 @@
 // TV screen: lobby, game setup, game boards, and local seats (keyboard/mouse + gamepads on this machine).
 import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, playerMap, setupPanel } from './net.js';
-import { ICONS } from './icons.js';
+import { ICONS, tileHue } from './icons.js';
 import * as yacht from './games/yacht-tv.js';
 import * as wordtiles from './games/wordtiles-tv.js';
 import * as wordhunt from './games/wordhunt-tv.js';
@@ -157,7 +157,7 @@ function playersLabel(g) { return g.minPlayers === g.maxPlayers ? `${g.minPlayer
 function renderLobby() {
   const root = $('#lobby');
   const card = (g) => el('button', {
-    class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g),
+    class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g), style: { '--h': tileHue(room.games, g.id) },
   }, el('span', { class: 'gbadge', html: ICONS[g.id] || ICONS.yacht }),
      el('span', { class: 'gname' }, g.name), el('span', { class: 'gdesc' }, g.blurb || ''),
      el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g)));
