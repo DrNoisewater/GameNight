@@ -50,3 +50,10 @@ export const ICONS = {
   stacktower: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="8" y="34" width="9" height="8" rx="1.5"/><rect x="19.5" y="34" width="9" height="8" rx="1.5"/><rect x="31" y="34" width="9" height="8" rx="1.5"/><rect x="7" y="25" width="34" height="7" rx="1.5"/><rect x="10" y="16" width="9" height="7" rx="1.5"/><rect x="22" y="16" width="9" height="7" rx="1.5" transform="rotate(8 26 20)"/><path d="M34 12l5-5M34 7l5 5" stroke-width="2"/></svg>',
   hippos: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M8 28c0-9 7-14 16-14s16 5 16 14"/><path d="M8 28h32"/><path d="M12 28c0 6 5 10 12 10s12-4 12-10"/><circle cx="17" cy="9" r="2.5"/><circle cx="31" cy="9" r="2.5"/><circle cx="24" cy="32" r="2.2" fill="currentColor"/><circle cx="19" cy="33" r="1.6" fill="currentColor"/><circle cx="29" cy="33" r="1.6" fill="currentColor"/></svg>',
 };
+
+// Each game tile gets its own hue, spread evenly round the colour wheel (golden angle)
+// in lobby order, so neighbouring tiles never look alike.
+export function tileHue(games, id) {
+  const i = Math.max(0, games.findIndex(g => g.id === id));
+  return Math.round((i * 137.508 + 20) % 360);
+}
