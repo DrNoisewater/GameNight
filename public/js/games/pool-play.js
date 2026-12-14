@@ -229,7 +229,7 @@ function update(K, v, me) {
   let line, sub = '', foul = false;
   if (v.finished) { const won = v.teams.findIndex(t => t.includes(me)) === v.winner; line = rolling ? 'Balls rolling…' : won ? 'You won!' : `${teamName(v, P, v.winner)} won`; sub = rolling ? '' : v.last?.text || ''; }
   else if (rolling) line = 'Balls rolling…';
-  else if (mine) { line = v.ballInHand === 'kitchen' ? 'Your break · place the cue ball' : v.ballInHand ? 'Ball in hand' : v.isBreak ? 'Your break!' : 'Your shot'; sub = v.ballInHand ? 'Drag the cue ball to move it, drag elsewhere to aim' : v.last?.foul ? v.last.text : 'Drag on the table to aim, pull the bar to shoot'; foul = !!v.last?.foul && !v.ballInHand; }
+  else if (mine) { line = v.ballInHand === 'kitchen' ? 'Your break · place the cue ball' : v.ballInHand ? 'Ball in hand' : v.isBreak ? 'Your break!' : 'Your shot'; sub = v.ballInHand ? 'Drag the cue ball to move it, drag elsewhere to aim, then pull the POWER bar down and let go' : v.last?.foul ? v.last.text : 'Drag on the table to aim, then pull the POWER bar down and let go to shoot'; foul = !!v.last?.foul && !v.ballInHand; }
   else { line = v.thinking ? `${shooter} is lining up…` : v.ballInHand ? `${shooter} has ball in hand` : `${shooter} to ${v.isBreak ? 'break' : 'shoot'}`; sub = v.last ? shotText(v, P) : ''; foul = !!v.last?.foul; }
   put(K.stEl, el('b', {}, line), sub ? el('span', { class: foul ? 'foul' : '' }, sub) : null);
 

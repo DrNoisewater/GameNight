@@ -49,7 +49,7 @@ addCss('a3-css', `
 .a3-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%); }
 .a3-hud { z-index: 1; }
 .a3-hud .a3-pill { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-.a3-caption { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); background: rgba(6,17,13,.82); border: 1px solid var(--line); border-radius: 999px; padding: 12px 30px; font-size: 26px; font-weight: 700; color: var(--cream); white-space: nowrap; opacity: 0; transition: opacity .35s, transform .35s; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.a3-caption { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(6,17,13,.78); border: 1px solid var(--line); border-radius: 999px; padding: 8px 24px; font-size: 24px; font-weight: 700; color: var(--cream); white-space: nowrap; opacity: 0; transition: opacity .35s, transform .35s; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .a3-caption.on { opacity: 1; transform: translateX(-50%) translateY(-6px); }
 .a3-banner { transform: translate(-50%, -50%) scale(.9); transition: opacity .3s, transform .45s cubic-bezier(.2,1.4,.4,1); letter-spacing: 1px; }
 .a3-banner.on { transform: translate(-50%, -50%) scale(1); }
@@ -636,7 +636,8 @@ function makeQueue() {
 // A caption strip at the bottom of the TV ("Sam is lining up a shot…"). show(text) / show('') to hide.
 export function caption(S) {
   const c = el('div', { class: 'a3-caption' }); S.hud.append(c);
-  return (text) => { if (text) { c.textContent = text; c.classList.add('on'); } else c.classList.remove('on'); };
+  let hide = 0; // fades out after a few seconds so it never sits on the action for long
+  return (text) => { clearTimeout(hide); if (text) { c.textContent = text; c.classList.add('on'); hide = setTimeout(() => c.classList.remove('on'), 5000); } else c.classList.remove('on'); };
 }
 
 // =============================================================================================================
