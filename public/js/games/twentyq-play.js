@@ -24,8 +24,12 @@ const css = CSS + CHIP_CSS + `
 .tqp-secret { text-align: center; font-family: var(--serif); font-size: 28px; font-weight: 800; color: var(--gold); }
 .tqp-send { display: flex; gap: 8px; } .tqp-send input { flex: 1; min-width: 0; }
 .tqp-send .btn { padding: 0 18px; min-height: 52px; }
+.tqp-cq { background: var(--cream); color: var(--ink); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.tqp-cq small { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-soft); }
+.tqp-cq b { font-family: var(--serif); font-size: 28px; line-height: 1.15; }
+.tqp-chip.on { background: var(--gold); color: #1d1404; }
 `;
-const S = { q: '', g: '', own: '', round: -1, guessing: false, find: '' };
+const S = { q: '', g: '', own: '', round: -1, guessing: false, find: '', grp: '', tell: '' };
 let seen = null;
 
 export function render(app, v, ctx) { ensureStyle('tq-play-css', css); withFocus(app, () => draw(app, v, ctx)); }
@@ -38,7 +42,7 @@ function draw(app, v, ctx) {
   const P = ctx.players, name = id => P.get(id)?.name || '?';
   const me = ctx.pid, playing = v.order.includes(me), isAns = me === v.answerer;
   const redraw = () => draw(app, v, ctx);
-  if (v.round !== S.round) { S.round = v.round; S.q = ''; S.g = ''; S.own = ''; S.guessing = false; }
+  if (v.round !== S.round) { S.round = v.round; S.q = ''; S.g = ''; S.own = ''; S.tell = ''; S.guessing = false; }
   if (v.last && v.last.seq !== seen) { if (seen !== null) { if (v.last.kind === 'answer') sfx.tick(); try { navigator.vibrate?.(20); } catch (_) {} } seen = v.last.seq; }
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, '20 Questions'), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.finished ? 'Done' : `Round ${Math.min(v.round + 1, v.rounds)}/${v.rounds}`));
   if (v.finished) { put(app, header, ...phoneResults(v, ctx, 'twentyq')); return; }
@@ -46,6 +50,7 @@ function draw(app, v, ctx) {
   const counter = el('div', { class: 'tqp-count' }, el('b', {}, v.used), el('span', {}, `of ${v.max} questions used${v.cat && v.phase === 'ask' ? ` · clue: ${v.cat}` : ''}`));
   const logEl = (n) => el('div', { class: 'tqp-log' }, v.log.slice(-n).map(e => el('div', { class: 'tqp-row' }, el('span', { class: 'n' }, e.n ?? '·'), el('span', { class: 'q' }, e.text || 'Asked out loud'), e.guess ? el('span', { class: 'tq-ans', style: { background: '#8a4a8a' } }, 'No') : ansTag(e.ans))));
 
+  if (v.cpuGuess && playing) { drawCpu(app, v, ctx, header, counter, logEl); return; }
   if (v.phase === 'reveal') {
     put(app, header, scores,
       el('div', { class: 'panel' }, el('div', { class: 'sub', style: { marginTop: 0 } }, 'It was'), el('div', { class: 'tqp-secret', style: { color: 'var(--cream)' } }, v.thing),
@@ -98,7 +103,8 @@ function draw(app, v, ctx) {
       matches.length ? el('div', { class: 'tqp-chips', style: { flexWrap: 'wrap' } }, matches.map(n => el('button', { class: 'tqp-chip', style: { background: 'var(--gold)', color: '#1d1404' }, onclick: () => doGuess(n) }, `Is it ${n}?`))) : (find ? el('div', { class: 'sub' }, 'Nothing like that in the list.') : null));
     if (!v.final) {
       sb.push(el('div', { class: 'su-label', style: { color: 'var(--mint)' } }, 'Ask a question'),
-        el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } }, v.traits.map(t => el('button', { class: 'btn ghost', style: { minHeight: '48px', justifyContent: 'flex-start', textAlign: 'left', padding: '0 14px' }, disabled: asked.has(t.id), onclick: () => ctx.act({ type: 'ask', trait: t.id }).catch(() => {}) }, t.q))));
+        groupChips(v, redraw),
+        el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } }, v.traits.filter(t => !S.grp || t.g === S.grp).map(t => el('button', { class: 'btn ghost', style: { minHeight: '48px', justifyContent: 'flex-start', textAlign: 'left', padding: '0 14px' }, disabled: asked.has(t.id), onclick: () => ctx.act({ type: 'ask', trait: t.id }).catch(() => {}) }, t.q))));
     }
     put(app, ...sb);
     return;
@@ -124,4 +130,45 @@ function draw(app, v, ctx) {
       : el('button', { class: 'btn ghost wide', style: { minHeight: '52px' }, onclick: () => { S.guessing = true; redraw(); setTimeout(() => app.querySelector('[data-keep="g"]')?.focus(), 30); } }, 'I know! Make a guess (a wrong one costs a question)'));
   } else if (v.final && v.finalDone.includes(me)) blocks.push(el('div', { class: 'spect' }, 'You used your last guess.'));
   put(app, ...blocks);
+}
+
+function groupChips(v, redraw) {
+  const groups = [...new Set(v.traits.map(t => t.g))];
+  const left = (g) => v.traits.filter(t => (!g || t.g === g) && !v.asked.includes(t.id)).length;
+  return el('div', { class: 'tqp-chips', style: { flexWrap: 'wrap' } }, ['', ...groups].map(g => el('button', { class: `tqp-chip${S.grp === g ? ' on' : ''}`, onclick: () => { S.grp = g; redraw(); } }, `${g || 'All'} (${left(g)})`)));
+}
+
+// Computer guesses: you think of something, the computer asks.
+function drawCpu(app, v, ctx, header, counter, logEl) {
+  if (v.phase === 'think') {
+    put(app, header,
+      el('div', { class: 'panel' }, el('div', { class: 'tqp-status' }, 'Think of something'),
+        el('div', { class: 'sub' }, 'An animal, a food, a place, a job, a toy, something in your house… Keep it in your head. The computer will ask up to 20 questions to work it out.')),
+      el('button', { class: 'btn wide', style: { minHeight: '60px', fontSize: '20px' }, onclick: () => { sfx.flip(); ctx.act({ type: 'ready' }).catch(() => {}); } }, 'Got one!'));
+    return;
+  }
+  if (v.phase === 'reveal') {
+    const got = v.outcome === 'guessed';
+    const send = () => { const t = S.tell.trim(); if (t.length >= 2) ctx.act({ type: 'tell', text: t }).catch(() => {}); };
+    put(app, header,
+      el('div', { class: 'panel' },
+        el('div', { class: 'tqp-status', style: { textAlign: 'center' } }, got ? 'The computer got it!' : 'You stumped the computer!'),
+        v.thing ? [el('div', { class: 'sub', style: { textAlign: 'center' } }, 'It was'), el('div', { class: 'tqp-secret' }, v.thing)] : null),
+      !got && !v.thing ? [el('div', { class: 'su-label', style: { color: 'var(--mint)' } }, 'What were you thinking of?'),
+        el('div', { class: 'tqp-send' }, textInput(S, 'tell', { placeholder: 'It was…', max: 40, keep: 'tell', onEnter: send }), el('button', { class: 'btn', disabled: S.tell.trim().length < 2, onclick: send }, 'Tell'))] : null,
+      el('button', { class: 'btn wide', style: { minHeight: '52px' }, onclick: () => ctx.act({ type: 'next' }).catch(() => {}) }, v.round + 1 >= v.rounds ? 'See final scores' : 'Next round'));
+    return;
+  }
+  const cq = v.cq || { kind: 'ask', text: '…' };
+  const isGuess = cq.kind === 'guess';
+  const answer = (a) => ctx.act({ type: 'answer', ans: a }).catch(() => {});
+  put(app, header, counter,
+    el('div', { class: 'tqp-cq' }, el('small', {}, isGuess ? (v.final ? 'The computer’s last guess' : 'The computer guesses') : `Question ${v.used + 1}`), el('b', {}, cq.text)),
+    isGuess
+      ? el('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' } },
+        el('button', { class: 'btn', style: { minHeight: '60px', background: '#2f9d68', color: '#fff' }, onclick: () => answer('yes') }, 'Yes, that’s it!'),
+        el('button', { class: 'btn', style: { minHeight: '60px', background: '#d2563c', color: '#fff' }, onclick: () => answer('no') }, 'No'))
+      : answerBtns(answer),
+    isGuess ? null : el('div', { class: 'sub' }, '“Not sure” doesn’t use up a question.'),
+    v.log.length ? logEl(6) : null);
 }

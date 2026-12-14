@@ -2,6 +2,7 @@
 'use strict';
 const { shuffle, rand, makeBots } = require('../lib/util');
 const traits = require('../lib/twentyq-traits');
+const ai = require('../lib/twentyq-ai');
 
 const MAX_Q = 20;
 const BANK = {
@@ -24,12 +25,19 @@ const cleanText = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0,
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 
 function startRound(st) {
-  st.answerer = st.order[st.round];  // (solo games set the computer as answerer in create)
+  st.answerer = st.cpuGuess ? st.order[1] : st.order[st.round];  // (solo games set the computer as answerer in create)
   st.phase = 'pick';
   st.thing = null; st.cat = null;
   st.offer = dealOffer(st);
   st.log = []; st.pending = []; st.guesses = []; st.used = 0; st.finalDone = []; st.outcome = null; st.winner = null; st.wakeAt = null;
   st.qid = 0;
+  if (st.cpuGuess) { st.phase = 'think'; st.offer = []; st.cpuHist = []; st.cq = null; }
+}
+// Computer guesses: work out its next question (or guess). No move left means it is stumped.
+function cpuNext(st) {
+  const m = ai.nextMove(POOL, st.cpuHist, st.used, MAX_Q);
+  if (!m) { endRound(st, 'stumped', null); return; }
+  st.cq = m;
 }
 function dealOffer(st) {
   const pool = POOL.filter(p => !st.seen.includes(p.thing));
@@ -43,9 +51,10 @@ function endRound(st, outcome, winner) {
     st.scores[winner] += Math.max(1, MAX_Q + 1 - st.used);
     st.scores[st.answerer] += Math.floor(st.used / 4);
   } else st.scores[st.answerer] += 8;
+  if (st.cpuGuess) { st.cq = null; if (outcome === 'guessed') st.thing = st.lastCq; }
   st.results.push({ answerer: st.answerer, thing: st.thing, outcome, winner: st.winner, used: st.used });
   st.pending = []; st.guesses = [];
-  st.wakeAt = Date.now() + 14000;
+  st.wakeAt = st.cpuGuess ? null : Date.now() + 14000;   // computer-guesses waits so you can type what it was
 }
 function advance(st) {
   st.wakeAt = null; st.round += 1;
@@ -54,6 +63,46 @@ function advance(st) {
 const askers = (st) => st.order.filter(id => id !== st.answerer);
 function checkStumped(st) {
   if (st.used >= MAX_Q && st.guesses.length === 0 && askers(st).every(id => st.finalDone.includes(id))) endRound(st, 'stumped', null);
+}
+
+// Computer guesses: the player thinks of something and answers the computer's questions.
+function cpuAction(st, pid, a) {
+  if (pid !== st.answerer) throw new Error("You're watching this game.");
+  if (a.type === 'ready') {
+    if (st.phase !== 'think') throw new Error('Not now.');
+    st.phase = 'ask'; st.last = { kind: 'start', seq: st.seq }; cpuNext(st); return st;
+  }
+  if (a.type === 'next') {
+    if (st.phase !== 'reveal') throw new Error('Not yet.');
+    advance(st); return st;
+  }
+  if (a.type === 'tell') {
+    if (st.phase !== 'reveal' || st.outcome !== 'stumped') throw new Error('Not now.');
+    const t = cleanText(a.text, 40);
+    if (t.length < 2) throw new Error('Type a longer answer.');
+    st.thing = t; st.results[st.results.length - 1].thing = t; return st;
+  }
+  if (a.type !== 'answer') throw new Error('Answer the computer’s question.');
+  if (st.phase !== 'ask' || !st.cq) throw new Error('Not now.');
+  if (!ANS.includes(a.ans)) throw new Error('Pick Yes, No, Sometimes or Not sure.');
+  const cq = st.cq, bot = st.order[0];
+  if (cq.kind === 'guess') {
+    if (a.ans === 'yes') { st.lastCq = cq.thing; st.last = { kind: 'win', pid: bot, seq: st.seq }; st.log.push({ n: st.used + (st.used < MAX_Q ? 1 : 0), by: bot, text: cq.text, ans: 'yes', cpuWin: true }); if (st.used < MAX_Q) st.used += 1; endRound(st, 'guessed', bot); st.winText = cq.thing; return st; }
+    const final = st.used >= MAX_Q;
+    if (!final) st.used += 1;
+    st.cpuHist.push({ guess: cq.thing });
+    st.log.push({ n: st.used, by: bot, text: cq.text, ans: 'no', guess: true });
+    st.last = { kind: 'miss', pid: bot, seq: st.seq };
+    if (final) { endRound(st, 'stumped', null); return st; }
+    cpuNext(st); return st;
+  }
+  const counts = a.ans !== 'unknown';
+  if (counts) st.used += 1;
+  st.cpuHist.push({ q: cq.id, ans: a.ans });
+  st.log.push({ n: counts ? st.used : null, by: bot, text: cq.text, ans: a.ans });
+  st.last = { kind: 'answer', ans: a.ans, n: st.used, seq: st.seq };
+  cpuNext(st);
+  return st;
 }
 
 module.exports = {
@@ -65,17 +114,24 @@ module.exports = {
     'The answerer secretly picks a thing on their phone: draw from the card bank, or type your own.',
     'Everyone else asks yes/no questions out loud or by typing. The answerer taps Yes, No, Sometimes or Not sure.',
     '"Not sure" does not use up a question. You get 20 in all.',
+    'Playing alone? Either the computer picks something and you ask from a list of questions, or you think of something and the computer tries to guess it.',
     'Think you know? Make a guess. A wrong guess costs a question. Fewer questions used means more points. Everyone takes a turn as answerer.',
   ],
   minPlayers: 1, maxPlayers: 8,
-  setup: { seatKinds: ['phone'], note: 'Everyone plays from a phone. Each player is the answerer once. One player? The computer thinks of something and answers from a question list.' },
+  setup: {
+    seatKinds: ['phone'],
+    options: [{ id: 'solo', label: 'Playing alone', default: 'you', showIf: { maxSeats: 1 }, choices: [{ value: 'you', label: 'You guess' }, { value: 'cpu', label: 'Computer guesses' }] }],
+    note: 'Everyone plays from a phone. Each player is the answerer once. One player? Either you work out what the computer picked, or you think of something and the computer guesses it (3 rounds).',
+  },
   MAX_Q, POOL, ANS,
 
-  create(seats) {
+  create(seats, opts = {}) {
     if (seats.length < 1 || seats.length > 8) throw new Error('20 Questions needs 1 to 8 players.');
     const bots = seats.length === 1 ? makeBots(1, 'Computer') : [];
     const order = [...seats, ...bots.map(b => b.id)];
-    const st = { order, bots, solo: bots.length > 0, rounds: bots.length ? 1 : seats.length, round: 0, scores: Object.fromEntries(order.map(id => [id, 0])), results: [], seen: [], finished: false, seq: 0, last: null, wakeAt: null };
+    const cpuGuess = bots.length > 0 && opts.solo === 'cpu';
+    const st = { order, bots, solo: bots.length > 0 && !cpuGuess, cpuGuess, rounds: cpuGuess ? 3 : bots.length ? 1 : seats.length, round: 0, scores: Object.fromEntries(order.map(id => [id, 0])), results: [], seen: [], finished: false, seq: 0, last: null, wakeAt: null };
+    if (cpuGuess) st.order = [bots[0].id, ...seats];   // computer listed first; the player answers every round
     startRound(st);
     if (st.solo) {
       const p = POOL[rand(POOL.length)];
@@ -109,6 +165,7 @@ module.exports = {
       st.last = { kind: 'start', seq: st.seq };
       return st;
     }
+    if (st.cpuGuess) return cpuAction(st, pid, a);
     if (a.type === 'next') {
       if (st.phase !== 'reveal') throw new Error('Not yet.');
       advance(st); return st;
@@ -207,7 +264,7 @@ module.exports = {
       last: st.last, history: st.results.slice(-10), finished: st.finished, seq: st.seq,
       final: st.used >= MAX_Q && st.phase === 'ask', finalDone: st.finalDone, nextAt: st.phase === 'reveal' ? st.wakeAt : null,
       current: st.finished ? null : st.phase === 'reveal' ? null : st.answerer,
-      solo: !!st.solo, bots: st.bots || [], asked: st.asked || [], traits: st.solo ? traits.TRAITS : null,
+      solo: !!st.solo, cpuGuess: !!st.cpuGuess, cq: st.cq ? { kind: st.cq.kind, text: st.cq.text } : null, bots: st.bots || [], asked: st.asked || [], traits: st.solo ? traits.TRAITS : null,
       names: st.solo ? [...new Set(POOL.map(p => p.thing))].sort() : null,
       lastGuessText: st.phase === 'reveal' ? st.winText || null : null,
     };
@@ -216,7 +273,7 @@ module.exports = {
     if (st.finished) {
       const best = Math.max(...st.order.map(id => st.scores[id]));
       v.results = st.order.map(id => ({ id, score: st.scores[id], win: st.scores[id] === best })).sort((a, b) => b.score - a.score);
-      v.resultNote = 'Everyone has had a turn as answerer';
+      v.resultNote = st.cpuGuess ? 'Three rounds against the computer' : 'Everyone has had a turn as answerer';
     }
     return v;
   },
