@@ -55,8 +55,8 @@ export function render(root, v, ctx) {
   if (v.phase === 'scored' && v.result) {
     const res = v.result;
     put(root, el('div', { class: 'tt' }, head, el('div', { class: 'tt-row' }, players, el('div', { class: 'tt-main' },
-      el('div', { class: 'tt-say' }, el('b', {}, name(res.out)), ' went out!', v.nextAt ? [' Next hand in ', el('span', { 'data-ends': v.nextAt, 'data-fmt': 's' }, ''), 's'] : null),
-      el('div', { class: 'tt-rv' }, v.order.map(id => el('div', { class: 'tt-rvr' }, el('span', { class: 'nm' }, name(id)),
+      el('div', { class: 'tt-say', style: { flex: '0 0 auto' } }, el('b', {}, name(res.out)), ' went out!', v.nextAt ? [' Next hand in ', el('span', { 'data-ends': v.nextAt, 'data-fmt': 's' }, ''), 's'] : null),
+      el('div', { class: 'tt-rv', style: { flex: 1, justifyContent: 'center' } }, v.order.map(id => el('div', { class: 'tt-rvr' }, el('span', { class: 'nm' }, name(id)),
         el('span', { class: 'pt' }, `+${res.pts[id]}`), el('div', { class: 'cs' }, res.hands[id].map(c => tsCard(c, { w: 50 }))),
         el('span', { class: 'st', style: { color: 'var(--mint)', fontSize: '18px' } }, res.advanced[id] ? 'moves up' : 'stays'))))))));
     return;

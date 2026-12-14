@@ -259,7 +259,8 @@ module.exports = {
     };
     if (st.result) v.result = st.result;
     if (st.finished) {
-      v.results = st.order.map((id, i) => ({ id, score: st.scores[i % 2], win: i % 2 === st.winner, label: `Team ${st.scores[i % 2]}` })).sort((a, b) => b.score - a.score);
+      v.results = st.order.map((id, i) => ({ id, score: st.scores[i % 2], win: i % 2 === st.winner, label: `Team ${i % 2 + 1} · ${st.scores[i % 2]}` })).sort((a, b) => b.score - a.score);
+      v.resultTitle = `Team ${st.winner + 1} wins!`;
       v.resultNote = `Final score ${st.scores[0]} to ${st.scores[1]}${st.mercy ? ' (a team sank to -200)' : ''}.`;
     }
     return v;
