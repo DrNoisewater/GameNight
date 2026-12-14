@@ -52,7 +52,7 @@ function draw(root, v, ctx, f) {
     el('div', { class: 'mct-side' },
       el('div', { class: 'mct-title' }, 'Mancala'),
       el('div', {}, el('div', { class: 'mct-status' }, status), el('div', { class: 'mct-sub' }, sub)),
-      statRow([[board[6], `${name(v.seats[0])}'s store`], [board[13], `${name(v.seats[1])}'s store`], [seedsOnBoard, 'Still in pits']]),
+      statRow([[seedsOnBoard, 'Still in pits'], [board[6] + board[13], 'In the stores']]),
       helpBox(ctx.help),
       el('div', { style: { marginTop: '4px' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
 }

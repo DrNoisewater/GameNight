@@ -86,7 +86,7 @@ export function render(app, v, ctx) {
   } else if (got) { statusCls += ' hot'; status = el('span', {}, el('b', {}, 'You got a spoon! '), 'Safe this round.'); }
   else if (v.open) { statusCls += ' hot'; status = el('span', {}, el('b', {}, 'Spoons are going! '), 'Grab one NOW!'); }
   else if (mine) { statusCls += ' hot'; status = el('span', {}, el('b', {}, 'Four of a kind! '), 'Grab a spoon!'); }
-  else status = el('span', {}, hand.length >= 5 ? el('span', {}, el('b', {}, 'Tap a card '), `to pass it to ${name(v.passTo) || 'the discards'}.`) : 'Waiting for a card to come in…');
+  else status = el('span', {}, hand.length >= 5 ? el('span', {}, el('b', {}, 'Tap a card '), `to pass it to ${v.passTo ? name(v.passTo) : 'the discards'}.`) : 'Waiting for a card to come in…');
 
   // Cards: sorted so matching ranks sit together.
   const cnt = rankOf(hand);
