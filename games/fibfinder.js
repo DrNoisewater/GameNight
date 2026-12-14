@@ -185,7 +185,7 @@ function submitFib(st, pid, text, t) {
   if (givesAwayTruth(raw, st.fact)) throw new Error('Oops, that is the real answer! Try a different fib.');
   st.fibs[pid] = cleanFib(raw, st.fact);
   st.event = { kind: 'fib', id: pid, seq: ++st.seq };
-  if (st.order.every(id => id in st.fibs || (isBot(id) && st.botAt[id] != null && false))) return toVote(st, t);
+  if (st.order.every(id => id in st.fibs)) return toVote(st, t);
   if (humansOf(st).every(id => id in st.fibs)) speedUpBots(st, t);
   return setWake(st);
 }
