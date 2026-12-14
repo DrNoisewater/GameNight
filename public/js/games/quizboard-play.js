@@ -140,7 +140,7 @@ export function render(app, v, ctx) {
           buzz(open ? 40 : 15); act({ type: 'buzz' }); if (v.phase === 'read') ctx.rerender?.();
         } }, label),
         el('div', { class: 'qbp-sub' }, sub),
-        el('div', { class: 'qbp-hint' }, HINT));
+        v.phase === 'buzz' ? null : el('div', { class: 'qbp-hint' }, HINT));
       break;
     }
     case 'answer': {

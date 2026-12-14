@@ -196,7 +196,7 @@ function renderLobby() {
     el('div', { class: 'lobby-main' },
       el('div', {}, el('div', { class: 'eyebrow' }, 'Game Night'), el('h1', { class: 'lobby-title' }, 'What are we playing?')),
       el('div', { class: 'game-scroll' }, cards)),
-    el('aside', { class: 'lobby-side' },
+    el('aside', { class: 'lobby-side' + (room.players.length > 4 ? ' dense' : '') },
       el('div', { class: 'join' },
         el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to join this table' }),
         el('div', {},
