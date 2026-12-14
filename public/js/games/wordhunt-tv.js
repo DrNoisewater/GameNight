@@ -85,16 +85,15 @@ export function render(root, v, ctx) {
   const now = ctx.now();
   if (lastRound !== v.endsAt) {
     lastRound = v.endsAt; seenClaims = new Set(); lastLive = {}; typed = ''; fbText = ''; kbPid = null;
-    clearTimeout(revealTimer); clearInterval(tickTimer);
-    if (v.startsAt > now) {
-      revealTimer = setTimeout(() => { sfx.rattle(); window.gnTv?.rerender(); }, v.startsAt - now + 30);
-    }
+    clearInterval(tickTimer);
     tickTimer = setInterval(() => {
       const left = v.endsAt - ctx.now();
       if (left <= 10500 && left > 0) sfx.tick();
       if (left <= 0) clearInterval(tickTimer);
     }, 1000);
   }
+  clearTimeout(revealTimer);
+  if (v.startsAt > now) revealTimer = setTimeout(() => { if (ctx.now() >= v.startsAt) sfx.rattle(); window.gnTv?.rerender(); }, Math.max(60, v.startsAt - now + 30));
   if (v.finished) { clearInterval(tickTimer); return renderResults(root, v, ctx, name, P); }
 
   const before = now < v.startsAt;

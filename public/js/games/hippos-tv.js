@@ -104,7 +104,7 @@ function build(S, v, ctx) {
   D.cards = v.order.map((_, i) => { const c = el('div', { class: `a3-pill hp-card hp-c${i}` }); S.hud.append(c); return c; });
   D.mid = el('div', { class: 'a3-pill hp-mid' }); D.count = el('div', { class: 'hp-count' }); S.hud.append(D.mid, D.count);
   D.sig = ''; D.waveSeen = -1; D.sendAt = 0;
-  D.cam = director(S, { pos: [0, 4.7, 2.6], look: [0, 0, -0.15], drift: 0.012 });
+  D.cam = director(S, { pos: [0, 5.5, 3.2], look: [0, 0, 0.2], drift: 0.012 });
 }
 const CREATURE_NAME = (v, i) => v.names[i] || 'Muncher';
 
@@ -234,7 +234,7 @@ export function render(root, v, ctx) {
       c.jaw.rotation.x = -(0.12 + e * 0.95);
       const nx = (bx + c.dir[0] * rh) / 2, nz = (by + c.dir[1] * rh) / 2, len = Math.hypot(bx - c.dir[0] * rh, by - c.dir[1] * rh);
       c.neck.position.set(nx, 0.15, nz); c.neck.scale.set(1, len, 1); c.neck.rotation.order = 'YXZ'; c.neck.rotation.set(Math.PI / 2, c.a, 0);
-      c.extra.position.set(bx + c.dir[0] * 0.3, -0.02 - e * 0.05, by + c.dir[1] * 0.3); c.plate.position.set(bx + c.dir[0] * 0.05, 0.72, by + c.dir[1] * 0.05);
+      c.extra.position.set(bx + c.dir[0] * 0.3, -0.02 - e * 0.05, by + c.dir[1] * 0.3); c.plate.position.set(bx + c.dir[0] * 0.05, 0.95, by + c.dir[1] * 0.05);
     });
     // tell the phones what the board looks like (about 15 times a second)
     if (vv.phase !== 'over' && performance.now() - D.sendAt > 66 && D.ctx.live) {

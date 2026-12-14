@@ -60,9 +60,9 @@ export function render(app, v, ctx) {
   const now = ctx.now();
   if (S.round !== v.endsAt) {
     S.round = v.endsAt; S.tap = false; S.path = []; S.fb = null; S.fbSeq = 0; S.typed = '';
-    clearTimeout(S.reveal);
-    if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), v.startsAt - now + 30);
   }
+  clearTimeout(S.reveal);
+  if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), Math.max(60, v.startsAt - now + 30));
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Word Hunt'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.minLen}+ letters`));
 
   if (v.finished) {

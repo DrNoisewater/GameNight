@@ -8,10 +8,12 @@ const css = CSS + `
 .sbt-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
 .sbt-banner { font-family: var(--serif); font-size: 34px; font-weight: 700; text-align: center; min-height: 44px; line-height: 44px; }
 .sbt-seas { display: flex; gap: 40px; justify-content: center; flex: 1; }
-.sbt-sea { width: 540px; align-self: flex-start; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 24px; background: rgba(0,0,0,.16); border: 3px solid transparent; transition: border-color .3s; --sb-lfs: 16px; --sb-pip: 14px; --sb-ffs: 15px; }
+.sbt-sea { width: 590px; align-self: flex-start; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 24px; background: rgba(0,0,0,.16); border: 3px solid transparent; transition: border-color .3s; --sb-lfs: 20px; --sb-pip: 16px; --sb-ffs: 18px; --sb-gap: 4px; }
 .sbt-sea.aim { border-color: var(--gold); background: rgba(0,0,0,.24); }
-.sbt-sea .hd { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; }
-.sbt-sea .hd small { margin-left: auto; font-size: 15px; color: var(--mint); font-weight: 500; }
+.sbt-sea .hd { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; }
+.sbt-sea .hd small { margin-left: auto; font-size: 20px; color: var(--mint); font-weight: 500; }
+.sbt-sea .sb-peg { inset: 20%; } .sbt-sea .sb-peg.m { opacity: 1; background: #fff; inset: 30%; } .sbt-sea .sb-peg.h { box-shadow: 0 0 0 3px #ffd9a0, 0 0 16px #f08a3a; }
+.sbt-sea .sb-cell.hit { background: #6b3a30; }
 .sbt-flash { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); font-family: var(--serif); font-weight: 700; font-size: 150px; letter-spacing: 4px; pointer-events: none; z-index: 6; animation: sbflash 1.6s ease forwards; text-shadow: 0 10px 40px rgba(0,0,0,.5); white-space: nowrap; }
 .sbt-flash.hit, .sbt-flash.sunk { color: #f6a33a; }
 .sbt-flash.miss { color: #cfe6ee; font-size: 110px; }
