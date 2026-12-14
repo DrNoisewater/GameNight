@@ -4,14 +4,14 @@ import { ensureCss } from './rummy-common.js';
 import { CSS as TCSS, trickTable, handGrid, fmtCard } from './hearts-common.js';
 
 const CSS = TCSS + `
-.hp-score { display: flex; gap: 6px; }
-.hp-score > div { flex: 1; background: var(--panel); border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.hp-score > div.me { box-shadow: inset 0 0 0 2px var(--gold); }
-.hp-score b { font-size: 22px; line-height: 1.1; } .hp-score span { font-size: 11px; color: var(--mint); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hp-big { height: 54px; font-size: 17px; }
-.hp-note { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
-.hp-box { background: var(--panel); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
-.hp-row { display: flex; justify-content: space-between; font-size: 16px; padding: 3px 0; } .hp-row.me { font-weight: 800; color: var(--gold); }
+.hrp-score { display: flex; gap: 6px; }
+.hrp-score > div { flex: 1; background: var(--panel); border-radius: 12px; padding: 3px 4px; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.hrp-score > div.me { box-shadow: inset 0 0 0 2px var(--gold); }
+.hrp-score b { font-size: 18px; line-height: 1.1; } .hrp-score span { font-size: 11px; color: var(--mint); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrp-big { height: 54px; font-size: 17px; }
+.hrp-note { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
+.hrp-box { background: var(--panel); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.hrp-row { display: flex; justify-content: space-between; font-size: 16px; padding: 3px 0; } .hrp-row.me { font-weight: 800; color: var(--gold); }
 `;
 const S = { sel: [], seen: null, gkey: null };
 let last = null;
@@ -19,7 +19,7 @@ const redraw = () => last && render(last.app, last.v, last.ctx);
 const DIR_TEXT = { left: 'to the player on your left', right: 'to the player on your right', across: 'to the player across from you', none: '' };
 
 export function render(app, v, ctx) {
-  ensureCss('hp-play-css', CSS);
+  ensureCss('hearts-play-css', CSS);
   last = { app, v, ctx };
   const P = ctx.players, me = ctx.pid;
   const name = (id) => id === me ? 'You' : (P.get(id)?.name || '?');
@@ -38,7 +38,7 @@ export function render(app, v, ctx) {
     }
     S.seen = ev.seq;
   }
-  const scores = el('div', { class: 'hp-score' }, v.order.map(id => el('div', { class: id === me ? 'me' : '' }, el('b', {}, v.scores[id]), el('span', {}, name(id)))));
+  const scores = el('div', { class: 'hrp-score' }, v.order.map(id => el('div', { class: id === me ? 'me' : '' }, el('b', {}, v.scores[id]), el('span', {}, name(id)))));
 
   if (v.finished) {
     const r = v.results.find(x => x.id === me);
@@ -70,22 +70,22 @@ export function render(app, v, ctx) {
   if (phase === 'pass') {
     title = passing ? 'Pass three cards' : 'Waiting for the others…';
     sub = passing ? `Pick three to send ${DIR_TEXT[v.passDir]}. Get rid of high hearts and the queen of spades.` : 'Your cards are on their way.';
-    if (passing) box = el('button', { class: 'btn wide hp-big', disabled: S.sel.length !== 3, onclick: () => { const cards = S.sel; S.sel = []; act({ type: 'pass', cards }); } }, S.sel.length === 3 ? 'Pass these 3 cards' : `Pick ${3 - S.sel.length} more`);
+    if (passing) box = el('button', { class: 'btn wide hrp-big', disabled: S.sel.length !== 3, onclick: () => { const cards = S.sel; S.sel = []; act({ type: 'pass', cards }); } }, S.sel.length === 3 ? 'Pass these 3 cards' : `Pick ${3 - S.sel.length} more`);
   } else if (phase === 'play' || phase === 'trickEnd') {
     const sel = S.sel[0] ? hand.find(c => c.id === S.sel[0]) : null;
     if (phase === 'trickEnd') { title = `${name(v.lastTrick.winner)} take${v.lastTrick.winner === me ? '' : 's'} the trick`; sub = v.lastTrick.pts ? `${v.lastTrick.pts} point${v.lastTrick.pts > 1 ? 's' : ''} in it.` : 'No points in it.'; }
     else { title = mine ? 'Your play' : `${name(v.current)}'s turn`; sub = mine ? (v.trick.length === 0 ? (v.trickNo === 0 ? 'You hold the 2 of clubs. Lead it.' : v.broken ? 'You lead the trick.' : 'You lead. Hearts are not broken yet.') : 'Follow suit if you can.') : `Points this hand: you ${v.pts[me]}`; }
-    if (mine) box = el('button', { class: 'btn wide hp-big', disabled: !sel, onclick: () => { const id = S.sel[0]; S.sel = []; act({ type: 'play', card: id }); } }, sel ? `Play ${fmtCard(sel)}` : 'Tap a lit card');
+    if (mine) box = el('button', { class: 'btn wide hrp-big', disabled: !sel, onclick: () => { const id = S.sel[0]; S.sel = []; act({ type: 'play', card: id }); } }, sel ? `Play ${fmtCard(sel)}` : 'Tap a lit card');
   } else if (phase === 'scored') {
     const r = v.result;
     title = r.moon ? (r.moon === me ? 'You shot the moon!' : `${name(r.moon)} shot the moon!`) : 'Hand over';
     sub = r.moon ? 'Everyone else gets 26.' : '';
     const rdy = v.ready[me];
-    box = el('div', { class: 'hp-box' }, v.order.map(id => el('div', { class: `hp-row${id === me ? ' me' : ''}` }, el('span', {}, name(id)), el('span', {}, `+${r.delta[id]} → ${v.scores[id]}`))),
-      el('button', { class: 'btn wide hp-big', disabled: rdy, onclick: () => act({ type: 'next' }) }, rdy ? 'Waiting for the others…' : 'Next hand'),
+    box = el('div', { class: 'hrp-box' }, v.order.map(id => el('div', { class: `hrp-row${id === me ? ' me' : ''}` }, el('span', {}, name(id)), el('span', {}, `+${r.delta[id]} → ${v.scores[id]}`))),
+      el('button', { class: 'btn wide hrp-big', disabled: rdy, onclick: () => act({ type: 'next' }) }, rdy ? 'Waiting for the others…' : 'Next hand'),
       v.nextAt ? el('div', { class: 'muted', style: { textAlign: 'center', fontSize: '13px' } }, 'Next hand in ', el('span', { 'data-ends': v.nextAt, 'data-fmt': 's' }, ''), 's') : null);
   }
   const tags = (pid) => [phase === 'pass' && v.passed[pid] ? { text: 'ready', ok: true } : null, v.pts[pid] > 0 && phase !== 'pass' ? `${v.pts[pid]} pts` : null].filter(Boolean);
   put(app, header, scores, el('div', {}, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
-    phase === 'scored' || phase === 'pass' ? null : trickTable(v, me, P, { w: 50, fs: 12, tags }), box, phase === 'scored' ? null : grid);
+    phase === 'scored' || phase === 'pass' ? null : trickTable(v, me, P, { w: 36, fs: 12, tags }), box, phase === 'scored' ? null : grid);
 }

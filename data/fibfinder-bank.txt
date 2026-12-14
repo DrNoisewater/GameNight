@@ -1,0 +1,177 @@
+# Fib Finder facts (all original, family friendly and true).
+#
+# One fact per line:   fact with ___ | true answer | spelling ; spelling | house fib | house fib | house fib
+#
+# - The fact has exactly one ___ (the blank). Put units AFTER the blank ("about ___ miles per hour"), so the
+#   answer is just the number or the word.
+# - "spelling" lists 1 or 2 other ways of writing the true answer (numbers in words, a common misspelling,
+#   a short form). A fib that matches the answer or one of these is refused, so players can't type the truth by accident.
+# - The three house fibs are wrong answers that sound believable. Computer players use them as their fibs, and the game
+#   adds the leftovers when fewer than 4 options would be shown. A house fib must never be true.
+# - Only add facts you are sure about. Don't use the | character inside a field. Lines starting with # are ignored.
+# - Every prompt must be different. The game needs at least 150 facts, and the server refuses to start if a line is malformed.
+
+An octopus has ___ hearts. | 3 | three | 2 | 5 | 8
+A group of flamingos is called a ___. | flamboyance | flamboyence | parade | flurry | glow
+Wombats are the only animals that make poop shaped like ___. | cubes | cube | spheres | pyramids | spirals
+A giraffe has ___ bones in its long neck, the same number as a human neck. | 7 | seven | 14 | 21 | 9
+A hummingbird's heart can beat more than ___ times a minute. | 1,200 | 1200; twelve hundred | 300 | 600 | 3,000
+A male gentoo penguin may propose to a mate by giving her a ___. | pebble | stone; rock | feather | snowball | shell
+Koalas have ___ so similar to human ones that they could confuse a detective. | fingerprints | finger prints | footprints | teeth marks | tail swirls
+A cow's stomach has ___ compartments. | 4 | four | 2 | 6 | 9
+An owl can turn its head about ___ degrees. | 270 | two hundred seventy | 120 | 180 | 360
+A camel's hump is mostly a storage tank for ___. | fat | fatty tissue | water | milk | sand
+Hippos make a red, oily liquid that people nicknamed "___ sweat". | blood | bloody | wine | sunset | ruby
+A blue whale's tongue can weigh as much as an adult ___. | elephant | an elephant | horse | grizzly bear | giraffe
+A cheetah can go from standing still to about ___ miles per hour in three seconds. | 60 | sixty | 30 | 90 | 110
+A diving peregrine falcon can top about ___ miles per hour. | 240 | two hundred forty; 242 | 90 | 130 | 400
+An elephant is pregnant for about ___ months. | 22 | twenty-two; twenty two | 9 | 12 | 16
+A giraffe's tongue is about ___ inches long. | 20 | twenty; 18 | 4 | 8 | 36
+The world's largest rodent is the ___. | capybara | capibara; capybarra | beaver | porcupine | wombat
+A narwhal's long "horn" is really a giant ___. | tooth | tusk | bone | rib | whisker
+A male platypus has a venomous ___ on each back foot. | spur | spurs; spike | fang | stinger | tooth
+In the 1830s, tomato ketchup was sold as a ___. | medicine | cure | shoe polish | hair tonic | soap
+A shark's skeleton is made of cartilage, the same bendy stuff as your ___. | ears | ear; nose | teeth | fingernails | hair
+A Venus flytrap snaps shut only after ___ touches on its trigger hairs. | 2 | two | 1 | 5 | 10
+Each five seconds between a flash of lightning and its thunder means the storm is about ___ mile(s) away. | 1 | one | 5 | 10 | 20
+A typical snowflake has ___ sides or arms. | 6 | six | 4 | 5 | 8
+A rainbow is really a full ___, but the ground hides the bottom half. | circle | a circle | oval | spiral | wave
+The crow can recognize and remember individual human ___ for years. | faces | face | footsteps | shadows | umbrellas
+To make one pound of honey, bees visit about ___ flowers. | 2 million | 2,000,000; two million | 20,000 | 200,000 | 12 million
+Butterflies taste things using their ___. | feet | feets; legs | ears | stomachs | eyes
+Sloths can hold their breath for up to about ___ minutes. | 40 | forty | 4 | 12 | 90
+Sea otters sometimes hold ___ while they sleep so they don't drift apart. | paws | hands; paw | tails | ears | whiskers
+An octopus has ___ blood. | blue | bleu | green | clear | purple
+A cockroach can live for about ___ without its head. | a week | one week; seven days | an hour | a day | a month
+Some horned lizards defend themselves by squirting ___ from their eyes. | blood | red blood | water | acid | venom
+Cats cannot taste ___. | sweetness | sweet; sugar | salt | bitterness | sourness
+Honeybees tell their hive mates where flowers are by doing a ___ dance. | waggle | wagle; waggling | twirl | samba | zigzag
+A lobster chews its food with teeth that are in its ___. | stomach | belly; tummy | claws | legs | antennae
+A flea can jump about ___ times its own body length. | 100 | one hundred | 5 | 20 | 1,000
+A shrimp's heart is located in its ___. | head | the head | tail | legs | antennae
+Every bottlenose dolphin invents its own signature ___ that works like a name. | whistle | whistles; whistling | splash | clap | color pattern
+In alligators, the ___ of the nest decides whether eggs hatch as males or females. | temperature | heat; warmth | depth | color | noise
+An ostrich's eye is bigger than its ___. | brain | brains | heart | beak | stomach
+African farmers use beehive fences because elephants avoid ___. | bees | honeybees; bee | mice | snakes | monkeys
+Emperor penguin dads balance an egg on their feet for about ___ months. | 2 | two | 1 | 4 | 6
+A group of owls is called a ___. | parliament | parlament; parliment | council | congress | cabinet
+A group of porcupines is called a ___. | prickle | prickel | spike | quiver | bristle
+A group of jellyfish is called a ___. | smack | bloom | splash | wobble | tangle
+A group of ravens is called an ___. | unkindness | unkindness of ravens | omen | shadow | gloom
+A group of rhinos is called a ___. | crash | a crash | charge | bash | rumble
+A group of pugs is called a ___. | grumble | grumbel | wrinkle | snort | squish
+A group of giraffes is called a ___. | tower | journey | stretch | skyscraper | reach
+A group of ferrets is called a ___. | business | busyness | wriggle | slither | burrow
+A group of hippos is called a ___. | bloat | bloats | splash | wallow | mudslide
+A group of cats is called a ___. | clowder | clowder of cats; cluder | mewl | cuddle | scratch
+The world's longest-lived goldfish, named Tish, reached ___ years old. | 43 | forty-three; forty three | 14 | 26 | 61
+A clam nicknamed Ming was about ___ years old when scientists found it. | 507 | five hundred seven; 500 | 97 | 220 | 1,020
+The Greenland shark may live for roughly ___ years. | 400 | four hundred | 60 | 120 | 1,000
+Bamboo that grows fastest can shoot up about ___ feet in a single day. | 3 | three | 1 | 10 | 25
+The tallest known living tree, a coast redwood, is about ___ feet tall. | 380 | three hundred eighty; 379 | 180 | 250 | 520
+Methuselah, an ancient bristlecone pine in California, is about ___ years old. | 4,850 | 4850; 4,800 | 1,500 | 2,700 | 9,000
+The largest living thing by area is an Oregon honey fungus covering about ___ acres. | 2,385 | 2385; 2,400 | 200 | 950 | 10,000
+A strawberry has about ___ seeds on its outside skin. | 200 | two hundred | 20 | 70 | 1,000
+A pineapple plant needs about ___ years to grow one fruit. | 2 | two | half a | 5 | 10
+Apples float in water because about ___ percent of an apple is air. | 25 | twenty-five; twenty five | 5 | 50 | 75
+Botanically, a banana is a type of ___. | berry | a berry | nut | stone fruit | grain
+Botanically, a peanut is a ___. | legume | pulse | root | tuber | berry
+A cashew nut grows hanging off the bottom of a fruit called the cashew ___. | apple | apples | pear | plum | pepper
+The Aztecs used cacao beans as ___. | money | currency; cash | paint | fuel | building bricks
+The original marshmallow sweets were made using sap from the ___ plant. | marshmallow | marsh mallow | cattail | dandelion | mint
+Fortune cookies as we know them were popularized in ___, not China. | California | the usa; united states | Hong Kong | Beijing | Singapore
+Hawaiian pizza was invented in ___. | Canada | ontario | Hawaii | Italy | Australia
+The Caesar salad was invented in ___. | Mexico | tijuana | Italy | France | Greece
+A bananas contains a little potassium-40, so bananas are very slightly ___. | radioactive | radioactiv | magnetic | electric | bulletproof
+A polar bear's skin is actually ___. | black | dark | pink | white | blue
+Dalmatian puppies are born ___. | all white | white; pure white | all black | fully spotted | bald
+The hardest substance in the human body is tooth ___. | enamel | enamal | bone | dentin | nail
+The largest organ of the human body is the ___. | skin | the skin | liver | lungs | stomach
+The smallest bone in the human body is the ___, found in the ear. | stirrup | stapes | anvil | hammer | drum
+An adult human has ___ bones. | 206 | two hundred six | 106 | 306 | 412
+A newborn baby has about ___ bones, and many fuse together as they grow. | 300 | three hundred | 100 | 150 | 450
+A fingernail grows about ___ millimeters a month. | 3 | three | 8 | 15 | 25
+A resting adult heart beats about ___ times in one day. | 100,000 | 100000; one hundred thousand | 10,000 | 500,000 | 1,000,000
+Laid end to end, the blood vessels of one adult would stretch about ___ miles. | 60,000 | 60000; sixty thousand | 600 | 6,000 | 600,000
+Your brain uses about ___ percent of your body's energy. | 20 | twenty | 2 | 5 | 50
+Venus is the hottest planet in the solar system, not ___. | Mercury | mercurry | Mars | Jupiter | Neptune
+The tallest volcano in the solar system, Olympus Mons, is on ___. | Mars | the planet mars | Venus | Mercury | Io
+The Sun holds about ___ percent of all the mass in our solar system. | 99.8 | 99.86; 99.9 | 75 | 90 | 60
+Sunlight takes about ___ minutes to reach Earth. | 8 | eight | 2 | 20 | 45
+The Moon drifts away from Earth by about ___ centimeters every year. | 3.8 | 4; four | 0.4 | 15 | 38
+One year on Neptune lasts about ___ Earth years. | 165 | one hundred sixty-five | 29 | 84 | 248
+One year on Mercury lasts only ___ Earth days. | 88 | eighty-eight | 30 | 150 | 225
+A day on Jupiter lasts only about ___ hours. | 10 | ten | 3 | 17 | 31
+Jupiter's moon Ganymede is bigger than the planet ___. | Mercury | mercurry | Mars | Venus | Neptune
+The International Space Station circles Earth about ___ times every day. | 16 | sixteen; 15 | 4 | 8 | 40
+The first animal to orbit Earth, in 1957, was a dog named ___. | Laika | laïka | Belka | Strelka | Zvezdochka
+In 1971, astronaut Alan Shepard hit a ___ ball on the Moon. | golf | a golf | baseball | tennis | football
+The coldest possible temperature, absolute zero, is about ___ degrees Celsius. | -273 | minus 273; -273.15 | -100 | -180 | -500
+Sound travels about ___ times faster in water than in air. | 4 | four | 2 | 10 | 25
+Only two elements are liquid at room temperature: mercury and ___. | bromine | brome | iodine | chlorine | sodium
+The center of the Earth is about as hot as the surface of the ___. | Sun | the sun | Moon | Venus | Mercury
+Earth's spin carries you around at roughly ___ miles per hour if you stand at the equator. | 1,000 | 1000; one thousand | 100 | 400 | 5,000
+Earth zooms around the Sun at about ___ miles per hour. | 67,000 | 67000; sixty-seven thousand | 6,700 | 18,000 | 190,000
+About ___ percent of Earth's surface is covered by water. | 71 | seventy-one; 70 | 40 | 55 | 90
+About ___ percent of the world's fresh water is frozen in Antarctica's ice. | 70 | seventy | 20 | 40 | 95
+The largest desert on Earth is ___. | Antarctica | antartica; antarctic | The Sahara | The Gobi | The Arabian Desert
+Angel Falls, the world's tallest waterfall, is in ___. | Venezuela | venezuala | Brazil | Peru | Iceland
+The country with the longest coastline in the world is ___. | Canada | canda | Russia | Australia | Brazil
+Russia stretches across ___ time zones. | 11 | eleven | 5 | 7 | 14
+China's land border touches ___ different countries. | 14 | fourteen | 5 | 8 | 21
+Finland has roughly ___ million saunas, for about 5.5 million people. | 3 | three | 1 | 9 | 12
+The Burj Khalifa in Dubai is about ___ meters tall. | 828 | 830; eight hundred twenty-eight | 508 | 632 | 1,100
+Lake Baikal in Siberia, the world's deepest lake, is about ___ meters deep. | 1,642 | 1642; 1,600 | 640 | 2,400 | 3,900
+If Mount Everest were dropped into the Mariana Trench, its peak would still be about ___ miles underwater. | 1.3 | 1.2; 1 and a third | 0.1 | 4 | 7
+Mount Everest is about ___ meters tall. | 8,849 | 8849; 8,848 | 6,849 | 7,200 | 10,100
+The U.S. state with the longest coastline is ___. | Alaska | alaska state | Florida | California | Hawaii
+The only letter that does not appear in any U.S. state's name is ___. | Q | the letter q | X | Z | J
+Instead of measuring only money, the country of ___ measures Gross National Happiness. | Bhutan | butan; bhutaan | Nepal | Fiji | Denmark
+A big cumulus cloud can weigh about ___ pounds. | 1 million | 1,000,000; a million | 50 | 5,000 | 20 million
+The Sahara, now a huge desert, was dotted with ___ about 6,000 years ago. | lakes | lake | glaciers | volcanoes | salt mines
+In hot summer weather the Eiffel Tower can grow about ___ centimeters taller. | 15 | fifteen | 1 | 40 | 90
+For 41 years the Eiffel Tower was the tallest structure ever built, until New York's ___ Building passed it in 1930. | Chrysler | chrystler | Empire State | Woolworth | Rockefeller
+The Great Pyramid of Giza was the tallest man-made structure for about ___ years. | 3,800 | 3800; thirty-eight hundred | 1,200 | 2,100 | 5,500
+The Wright brothers' first powered flight in 1903 lasted just ___ seconds. | 12 | twelve | 3 | 45 | 120
+The shortest war in history, between Britain and Zanzibar in 1896, lasted about ___ minutes. | 40 | 38; 45 | 5 | 150 | 600
+The marathon distance of 26.2 miles was fixed at the 1908 Olympics in ___. | London | londen | Paris | Athens | Stockholm
+When Britain changed calendars in 1752, ___ days vanished from September. | 11 | eleven | 3 | 7 | 14
+Each face on Mount Rushmore is about ___ feet tall. | 60 | sixty | 15 | 30 | 120
+To prove the Brooklyn Bridge was safe in 1884, circus star P. T. Barnum led 21 ___ across it. | elephants | elephant | horses | lions | zebras
+The "lead" in a pencil is really made of ___. | graphite | grafite; graphite and clay | tin | chalk | coal
+Bubble wrap was first invented as a type of ___. | wallpaper | wall paper | pillow stuffing | shoe sole | umbrella
+Velcro was inspired by ___ stuck to a dog's fur. | burrs | burs; burr | pine cones | feathers | spider webs
+The microwave oven was invented after a ___ melted in an engineer's pocket near a radar machine. | candy bar | chocolate bar; candy | crayon | stick of butter | ice cream
+The name LEGO comes from two Danish words that mean "___". | play well | to play well | build more | small block | tiny bricks
+The teddy bear is named after U.S. President ___ Roosevelt. | Theodore | teddy; theodor | Franklin | Elliott | Quentin
+The national animal of Scotland is the ___. | unicorn | a unicorn | red deer | Highland cow | golden eagle
+Nintendo began in 1889 as a maker of ___. | playing cards | cards; hanafuda | kites | toy trains | tea
+The name Google comes from "googol", the number 1 followed by ___ zeros. | 100 | one hundred | 10 | 1,000 | 1 million
+The very first computer mouse, built in 1964, had a shell made of ___. | wood | wooden | brass | rubber | glass
+The world's first webcam pointed at a ___ at a Cambridge university. | coffee pot | coffeepot; coffee maker | bird feeder | traffic light | clock tower
+The very first YouTube video, filmed in 2005, was shot at a zoo and talks about ___. | elephants | elephant | giraffes | lions | penguins
+The first text message ever sent, in 1992, said "___". | Merry Christmas | merry xmas | Hello World | Can you hear me | Testing 1 2 3
+The first item ever scanned with a barcode, in 1974, was a pack of ___. | chewing gum | gum; bubble gum | cereal | soap | crackers
+A Rubik's Cube can be arranged in over 43 ___ different ways. | quintillion | quintillions | million | billion | trillion
+Dr. Seuss wrote Green Eggs and Ham using exactly ___ different words. | 50 | fifty | 10 | 100 | 250
+Mickey Mouse was almost named ___ Mouse. | Mortimer | mortimor | Marvin | Montgomery | Maxwell
+The real bear that inspired Winnie-the-Pooh was named after the Canadian city of ___. | Winnipeg | winipeg | Windsor | Winchester | Wellington
+When it was new, the Statue of Liberty was the color of a shiny ___. | penny | copper | dime | mirror | trumpet
+Olympic gold medals are mostly made of ___ with a thin gold coating. | silver | sliver | bronze | brass | steel
+The first basketball goals in 1891 were ___ baskets. | peach | peaches | apple | laundry | picnic
+A baseball is sewn with ___ double stitches. | 108 | one hundred eight | 72 | 144 | 200
+The word "robot" comes from a Czech word meaning forced ___. | labor | labour; work | silence | memory | calculation
+The word "quarantine" comes from an Italian phrase meaning "___ days". | 40 | forty | 10 | 21 | 30
+The word "hippopotamus" comes from Greek words meaning "river ___". | horse | a horse | pig | cow | dragon
+The Japanese word "tsunami" literally means "___ wave". | harbor | harbour | giant | killer | deep
+The word "orangutan" means "person of the ___" in Malay. | forest | jungle | river | mountain | moon
+The word "muscle" comes from a Latin word meaning "little ___". | mouse | mice | rope | bird | stone
+The word "December" comes from a Latin word meaning "___". | ten | tenth; decem | winter | snow | twelve
+The little dot over a lowercase i is called a ___. | tittle | titel | speck | pointel | dollop
+The plastic tips on the ends of shoelaces are called ___. | aglets | aglet | tipples | lacers | stubbies
+A standard piano has ___ keys. | 88 | eighty-eight | 66 | 96 | 108
+Real Viking helmets did not have ___. | horns | horn | feathers | wings | jewels
+Abraham Lincoln is a member of the National ___ Hall of Fame. | Wrestling | wrestlers | Baseball | Bowling | Archery
+The first jigsaw puzzles, in the 1760s, were maps cut into pieces to teach ___. | geography | geograpy | math | music | spelling
+The ice pop was invented by accident in 1905 by a boy who was ___ years old. | 11 | eleven | 6 | 15 | 30
+Earmuffs were invented in 1873 by a ___-year-old named Chester Greenwood. | 15 | fifteen | 9 | 21 | 40
