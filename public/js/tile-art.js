@@ -124,6 +124,8 @@ kit.use = (u) => {
 
 // What each game is, in plain words (shown above the name).
 export const KIND = {
+  hearts: 'Dodge the hearts', spades: 'Bid tricks with a partner', crazyeights: 'Eights are wild', war: 'Higher card wins the pile',
+  spoons: 'Grab a spoon, fast', doodle: 'Draw it, they guess it', oddoneout: 'Spot the bluffer', fibfinder: 'Fool friends with fakes',
   airhockey: 'Table hockey, real time', blackjack: 'Card game vs the dealer', cheat: 'Bluffing card game', checkers: 'Classic board game',
   chess: 'Classic strategy', chinesecheckers: 'Marble-hopping star race', connectfour: 'Four in a row', conquest: 'World-domination strategy',
   cuppong: 'Throw it in the cups', darts: 'Pub darts', dominoes: 'Match the tiles', euchre: 'Trick-taking with partners',
@@ -840,6 +842,94 @@ export const ART = {
       <g transform="translate(80 118) rotate(-9)"><rect x="-44" y="-52" width="88" height="106" fill="#000" opacity=".3" transform="translate(4 6)"/><rect x="-44" y="-52" width="88" height="106" fill="${k.g('#fffaf0', 0.2, -0.1)}"/><rect x="-44" y="-52" width="88" height="14" fill="#2a5bd7"/>${Array.from({ length: 7 }, (_, i) => `<path d="M-36 ${-26 + i * 11}H36" stroke="#2a2a3a" stroke-opacity=".5"/><rect x="14" y="${-32 + i * 11}" width="16" height="9" fill="none" stroke="#2a2a3a" stroke-opacity=".6"/>`).join('')}<path d="M10 -52V54" stroke="#e8453a" stroke-opacity=".6"/></g>
       ${k.die(150, 124, 40, 6, 14)}${k.die(196, 94, 40, 6, -18)}${k.die(228, 138, 40, 6, 26)}${k.die(168, 70, 38, 6, 8)}${k.die(256, 92, 38, 6, -8)}
       ${k.vig(0.5)}`;
+    return k.wrap(body);
+  },
+  hearts(u) {
+    const k = kit.use(u);
+    const heart = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 40C-60 -4-44-44-18-44-6-44 0-34 0-26 0-34 6-44 18-44 44-44 60-4 0 40Z" fill="#000" opacity=".3" transform="translate(4 6)"/><path d="M0 40C-60 -4-44-44-18-44-6-44 0-34 0-26 0-34 6-44 18-44 44-44 60-4 0 40Z" fill="${k.sp(c)}"/><ellipse cx="-20" cy="-24" rx="11" ry="6" fill="#fff" opacity=".6" transform="rotate(-35 -20 -24)"/></g>`;
+    const body = `<rect width="320" height="250" fill="${k.R('bg', [[0, '#c23a52'], [0.6, '#7a1530'], [1, '#2a0612']], 0.5, 0.35, 0.85)}"/>
+      ${k.card(88, 96, 62, 88, -14, { r: 'K', s: 'h', big: 0.34 })}${k.card(232, 96, 62, 88, 14, { r: '10', s: 'h', big: 0.34 })}
+      ${k.card(160, 106, 66, 94, -2, { r: 'Q', s: 's', big: 0.3 })}
+      ${heart(160, 52, 0.62, '#e0344c')}${heart(52, 40, 0.22, '#ff6a7e')}${heart(274, 38, 0.2, '#ff6a7e')}${heart(40, 146, 0.18, '#ff6a7e')}${heart(284, 142, 0.24, '#ff6a7e')}
+      ${k.vig(0.55)}`;
+    return k.wrap(body);
+  },
+  spades(u) {
+    const k = kit.use(u);
+    const body = `<rect width="320" height="250" fill="${k.R('bg', [[0, '#3a5a98'], [0.6, '#16254a'], [1, '#060a1a']], 0.5, 0.35, 0.85)}"/>
+      <circle cx="160" cy="90" r="86" fill="none" stroke="#e8c76a" stroke-width="2" opacity=".3"/>
+      ${[-32, -11, 11, 32].map((a, i) => `<g transform="rotate(${a} 160 230)">${k.card(160, 106, 60, 86, 0, { r: ['J', 'Q', 'K', 'A'][i], s: 's', big: 0.3 })}</g>`).join('')}
+      <g transform="translate(262 40)"><circle r="20" fill="#000" opacity=".3" transform="translate(2 4)"/><circle r="20" fill="${k.sp('#e8b03a')}"/><circle r="15" fill="none" stroke="#7a4a08" stroke-opacity=".5" stroke-width="1.6"/>${k.text('4', 0, 7, 20, '#4a2a04')}</g>
+      <g transform="translate(58 40)"><circle r="20" fill="#000" opacity=".3" transform="translate(2 4)"/><circle r="20" fill="${k.sp('#d8342c')}"/><circle r="15" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.6"/>${k.text('3', 0, 7, 20, '#fff')}</g>
+      ${k.vig(0.55)}`;
+    return k.wrap(body);
+  },
+  crazyeights(u) {
+    const k = kit.use(u);
+    const eight = (x, y, rot, s) => k.card(x, y, 66, 94, rot, { r: '8', s, big: 0.34 });
+    const wheel = [['h', '#d8342c', 0], ['d', '#e8a22a', 90], ['c', '#2f9a5a', 180], ['s', '#2a4fa8', 270]].map(([s, c, a]) => `<path d="M0 0L28 0A28 28 0 0 1 0 28Z" fill="${k.g(c, 0.25, -0.3)}" transform="rotate(${a})"/>`).join('');
+    const body = `<rect width="320" height="250" fill="${k.R('bg', [[0, '#6a4ad8'], [0.6, '#352078'], [1, '#100830']], 0.5, 0.35, 0.85)}"/>
+      ${k.card(48, 150, 50, 70, -10, { back: '#e0a838' })}${k.card(60, 156, 50, 70, -4, { back: '#e0a838' })}
+      ${eight(104, 92, -14, 'h')}${eight(216, 92, 14, 'c')}${eight(160, 76, -2, 'd')}
+      <g transform="translate(160 138) scale(.9)"><circle r="32" fill="#000" opacity=".3" transform="translate(3 5)"/><circle r="32" fill="#f4efe2"/>${wheel}<circle r="6" fill="#f4efe2"/>${k.suit('h', 14, 14, 7, '#fff')}${k.suit('s', -14, 14, 7, '#fff')}${k.suit('c', -14, -14, 7, '#fff')}${k.suit('d', 14, -14, 7, '#fff')}</g>
+      ${k.vig(0.55)}`;
+    return k.wrap(body);
+  },
+  war(u) {
+    const k = kit.use(u);
+    const body = `<rect width="320" height="250" fill="${k.R('bg', [[0, '#3a8a5a'], [0.6, '#1a5a38'], [1, '#07271a']], 0.5, 0.35, 0.85)}"/>
+      ${k.card(262, 44, 48, 68, 8, { back: '#c23a3a' })}${k.card(58, 44, 48, 68, -8, { back: '#2a4fa8' })}
+      <path d="M160 24L168 52 194 38 182 64 212 66 186 82 204 104 176 98 172 126 160 104 148 126 144 98 116 104 134 82 108 66 138 64 126 38 152 52Z" fill="${k.g('#f2c230', 0.4, -0.2)}" opacity=".95"/>
+      ${k.card(100, 108, 72, 102, -12, { r: 'K', s: 'h', big: 0.4 })}${k.card(220, 108, 72, 102, 12, { r: 'A', s: 's', big: 0.4 })}
+      ${k.text('=', 160, 94, 30, '#8a2a08')}
+      ${k.vig(0.55)}`;
+    return k.wrap(body);
+  },
+  spoons(u) {
+    const k = kit.use(u);
+    const spoon = (x, y, rot, c) => `<g transform="translate(${x} ${y}) rotate(${rot})">${k.sh(4, 6, 40, 12)}<path d="M-6 -4H6L5 62Q0 66-5 62Z" fill="${k.gv(c, 0.5, -0.25)}"/><ellipse cx="0" cy="-12" rx="20" ry="27" fill="${k.g(c, 0.5, -0.4)}"/><ellipse cx="0" cy="-10" rx="14" ry="20" fill="${shade(c, -0.25)}" opacity=".55"/><ellipse cx="-7" cy="-20" rx="4" ry="9" fill="#fff" opacity=".6"/></g>`;
+    const body = `${k.wood('#a8743c', 5)}<rect width="320" height="250" fill="${k.R('bg', [[0, '#fff', 0.2], [0.6, '#000', 0.05], [1, '#000', 0.5]], 0.5, 0.35, 0.8)}"/>
+      ${[0, 1, 2, 3].map(i => k.card(106 + i * 36, 50, 54, 76, (i - 1.5) * 7, { r: '9', s: ['h', 'd', 'c', 's'][i], big: 0.3 })).join('')}
+      ${spoon(92, 118, -14, '#d8dde6')}${spoon(146, 126, 4, '#e8c76a')}${spoon(200, 126, -4, '#d8dde6')}${spoon(254, 118, 14, '#e8c76a')}
+      ${k.vig(0.5)}`;
+    return k.wrap(body);
+  },
+  doodle(u) {
+    const k = kit.use(u);
+    const crayon = (x, y, rot, c) => `<g transform="translate(${x} ${y}) rotate(${rot})">${k.sh(3, 4, 30, 6)}<rect x="-6" y="-34" width="12" height="52" rx="2" fill="${k.g(c, 0.3, -0.25)}"/><path d="M-6 -34L0 -50 6 -34Z" fill="${shade(c, -0.3)}"/><rect x="-6" y="-22" width="12" height="9" fill="#f4efe2" opacity=".8"/></g>`;
+    const body = `${k.wood('#b8884c', 5)}<rect width="320" height="250" fill="${k.R('bg', [[0, '#fff', 0.2], [0.6, '#000', 0.05], [1, '#000', 0.5]], 0.5, 0.35, 0.8)}"/>
+      <g transform="translate(150 98) rotate(-4)"><rect x="-96" y="-66" width="192" height="132" rx="8" fill="#000" opacity=".3" transform="translate(5 7)"/><rect x="-96" y="-66" width="192" height="132" rx="8" fill="#e8dcc0"/><rect x="-88" y="-58" width="176" height="116" rx="4" fill="${k.gv('#fffdf4', 0, -0.06)}"/>
+        <circle cx="-30" cy="-6" r="28" fill="#ffd84a" stroke="#2a2a30" stroke-width="5"/><circle cx="-40" cy="-14" r="4" fill="#2a2a30"/><circle cx="-20" cy="-14" r="4" fill="#2a2a30"/><path d="M-46 2Q-30 20-14 2" fill="none" stroke="#2a2a30" stroke-width="5" stroke-linecap="round"/>
+        <path d="M30 40Q40 -30 60 -34T76 30" fill="none" stroke="#e0344c" stroke-width="6" stroke-linecap="round"/><path d="M-76 44Q-40 30-4 44T60 46" fill="none" stroke="#2a5bd7" stroke-width="6" stroke-linecap="round"/></g>
+      ${crayon(272, 146, 24, '#e0344c')}${crayon(44, 150, -20, '#2a5bd7')}${crayon(252, 190, 62, '#3fb870')}
+      ${k.vig(0.5)}`;
+    return k.wrap(body);
+  },
+  oddoneout(u) {
+    const k = kit.use(u);
+    const face = (x, y, s, c, odd) => `${k.sh(x + 4, y + 30 * s, 30 * s, 8 * s)}<g transform="translate(${x} ${y}) scale(${s})"><circle r="28" fill="${k.sp(c)}"/><circle cx="-10" cy="-5" r="4.5" fill="#fffdf4"/><circle cx="10" cy="-5" r="4.5" fill="#fffdf4"/><circle cx="${odd ? -8 : -10}" cy="-4" r="2.2" fill="#1a1020"/><circle cx="${odd ? 12 : 10}" cy="-4" r="2.2" fill="#1a1020"/>${odd ? '<path d="M-10 12Q0 6 10 12" fill="none" stroke="#1a1020" stroke-width="3" stroke-linecap="round"/>' : '<path d="M-9 10Q0 18 9 10" fill="none" stroke="#1a1020" stroke-width="3" stroke-linecap="round"/>'}</g>`;
+    const body = `<rect width="320" height="250" fill="${k.R('bg', [[0, '#3aa88a'], [0.6, '#16685a'], [1, '#062a26']], 0.5, 0.35, 0.85)}"/>
+      <circle cx="160" cy="90" r="84" fill="${k.R('halo', [[0, '#fff', 0.2], [1, '#fff', 0]])}"/>
+      ${face(62, 112, 0.95, '#4a8ae0')}${face(118, 76, 0.95, '#4a8ae0')}${face(202, 76, 0.95, '#4a8ae0')}${face(258, 112, 0.95, '#4a8ae0')}
+      ${face(160, 118, 1.25, '#f08a28', true)}
+      ${k.text('?', 160, 54, 40, '#ffe08a', 'opacity=".9"')}
+      <circle cx="160" cy="118" r="44" fill="none" stroke="#ffe08a" stroke-width="3.5" stroke-dasharray="6 6" opacity=".8"/>
+      ${k.vig(0.55)}`;
+    return k.wrap(body);
+  },
+  fibfinder(u) {
+    const k = kit.use(u);
+    const note = (x, y, rot, c, glyph) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-38" y="-30" width="76" height="60" rx="4" fill="#000" opacity=".3" transform="translate(3 5)"/><rect x="-38" y="-30" width="76" height="60" rx="4" fill="${k.g(c, 0.1, -0.12)}"/><path d="M-26 -16H26M-26 -4H26M-26 8H10" stroke="#000" stroke-opacity=".2" stroke-width="3" stroke-linecap="round"/>${glyph || ''}</g>`;
+    const body = `<rect width="320" height="250" fill="${k.R('bg', [[0, '#e86a8a'], [0.6, '#a82a58'], [1, '#3a0a22']], 0.5, 0.35, 0.85)}"/>
+      ${note(62, 54, -8, '#f8e88a')}${note(262, 52, 8, '#f8e88a')}
+      ${note(70, 140, 6, '#fff6c8', '<circle cx="24" cy="18" r="14" fill="#3fb870"/><path d="M17 18L22 24 31 12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>')}
+      ${note(254, 140, -6, '#fff6c8', '<circle cx="24" cy="18" r="14" fill="#e8453a"/><path d="M18 12L30 24M30 12L18 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>')}
+      ${k.sh(164, 148, 52, 12)}<circle cx="160" cy="96" r="50" fill="${k.sp('#ffd07a')}"/>
+      <path d="M142 70Q152 62 160 70M178 70Q188 62 198 70" fill="none" stroke="#5a2a10" stroke-width="3.5" stroke-linecap="round" transform="translate(-6 0)"/>
+      <ellipse cx="142" cy="86" rx="9" ry="10" fill="#fffdf4"/><ellipse cx="180" cy="86" rx="9" ry="10" fill="#fffdf4"/><circle cx="146" cy="88" r="4.5" fill="#1a1020"/><circle cx="184" cy="88" r="4.5" fill="#1a1020"/>
+      <path d="M156 98L232 118 158 118Z" fill="${k.g('#f08a28', 0.3, -0.25)}"/>
+      <path d="M134 126Q158 142 182 124" fill="none" stroke="#5a2a10" stroke-width="4" stroke-linecap="round"/>
+      ${k.vig(0.55)}`;
     return k.wrap(body);
   },
 };
