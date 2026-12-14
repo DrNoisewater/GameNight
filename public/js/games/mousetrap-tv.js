@@ -35,7 +35,7 @@ function nameTag(text, color) {
   });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(1.4, 0.35, 1); s.renderOrder = 5; return s;
 }
-function makeMouse(color, name) {
+function makeMouse(color, name, idx = 0) {
   const T = THREE, g = new T.Group(), c = new T.Color(color), skin = mat(T, 'plastic', c), pink = mat(T, 'plastic', 0xffb6c1), dark = mat(T, 'gloss', 0x111111);
   const inner = new T.Group(); g.add(inner);
   const body = new T.Mesh(new T.SphereGeometry(0.3, 24, 16), skin); body.scale.set(0.95, 0.85, 1.35); body.position.y = 0.28; body.castShadow = true; inner.add(body);
@@ -51,7 +51,7 @@ function makeMouse(color, name) {
   const nose = new T.Mesh(new T.SphereGeometry(0.05, 10, 8), pink); nose.position.set(0, 0.35, 0.58); inner.add(nose);
   const curve = new T.CatmullRomCurve3([new T.Vector3(0, 0.16, -0.38), new T.Vector3(0, 0.1, -0.7), new T.Vector3(0.14, 0.08, -0.95), new T.Vector3(0.05, 0.2, -1.1)]);
   const tail = new T.Mesh(new T.TubeGeometry(curve, 14, 0.025, 6), pink); inner.add(tail);
-  const tag = nameTag(name, color); tag.position.y = 1.15; g.add(tag);
+  const tag = nameTag(name, color); tag.position.y = 1.15 + (idx % 4) * 0.4; g.add(tag);
   return { g, inner };
 }
 function makeCage(r, h) {
@@ -130,7 +130,7 @@ function ensureTiles(S, v) {
 }
 function mouseFor(S, id, ctx, v) {
   const D = S.data; if (D.mice[id]) return D.mice[id];
-  const mm = makeMouse(colorOf(ctx, id), nameOf(ctx, id)); S.scene.add(mm.g);
+  const mm = makeMouse(colorOf(ctx, id), nameOf(ctx, id), Math.max(0, v.order.indexOf(id))); S.scene.add(mm.g);
   return (D.mice[id] = { ...mm, cur: 0, offs: OFFS[v.order.indexOf(id) % 4], hop: 0 });
 }
 const place = (m, k, lift = 0) => {

@@ -14,8 +14,8 @@ const HOME = { pos: [2.4, 12.6, 8.8], look: [2.4, 0, -0.1] }, BED = [8.9, 0, 0.2
 const MOOD = ['Grandpa is fast asleep.', 'He is snoring softly...', 'He is stirring...', 'His eyelids are twitching!', 'He is about to wake up!'];
 
 addCss('sd-css', `
-.sd-spin { right: 24px; bottom: 96px; width: 250px; text-align: center; font-family: var(--serif); font-size: 24px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.sd-wh { width: 150px; height: 150px; border-radius: 50%; border: 6px solid #fff; background: conic-gradient(#e5484d 0 25%, #3e7bfa 25% 50%, #3fb868 50% 75%, #f5c542 75% 100%); position: relative; box-shadow: 0 8px 20px rgba(0,0,0,.5); }
+.sd-spin { right: 24px; bottom: 24px; width: 200px; text-align: center; font-family: var(--serif); font-size: 24px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.sd-wh { width: 96px; height: 96px; border-radius: 50%; border: 6px solid #fff; background: conic-gradient(#e5484d 0 25%, #3e7bfa 25% 50%, #3fb868 50% 75%, #f5c542 75% 100%); position: relative; box-shadow: 0 8px 20px rgba(0,0,0,.5); }
 .sd-wh::after { content: ''; position: absolute; left: 50%; top: -22px; margin-left: -12px; border: 12px solid transparent; border-top: 26px solid var(--cream); }
 .sd-wh::before { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: var(--cream); }
 .sd-lab { min-height: 30px; }

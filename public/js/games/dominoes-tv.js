@@ -82,7 +82,7 @@ export function render(root, v, ctx) {
       el('div', {}, el('div', { class: 'dmt-status' }, status), el('div', { class: 'dmt-sub' }, sub)),
       v.order.map(card),
       statRow(v.variant === 'draw' ? [[v.boneyard, 'In the boneyard'], [v.chain.length, 'On the table']] : [[v.chain.length, 'On the table'], [v.target, 'Target']]),
-      v.order.length <= 2 ? helpBox(ctx.help) : null,
+      v.order.length <= 2 ? helpBox((ctx.help || []).slice(1)) : null,   // lines 2-5 fit the side column; line 1 (the set) is the least useful
       el('div', {}, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
 }
 export const resultsBehind = true;
