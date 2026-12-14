@@ -10,7 +10,7 @@ const css = CSS + `
 .stv-clock { margin-left: auto; text-align: right; font-family: var(--serif); font-size: 64px; font-weight: 700; line-height: .95; font-variant-numeric: tabular-nums; }
 .stv-clock small { display: block; font-family: var(--sans); font-size: 14px; letter-spacing: 2px; color: var(--mint); font-weight: 700; }
 .stv-rows { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; justify-content: flex-start; }
-.stv-row { display: grid; grid-template-columns: 54px 1fr 150px 150px; align-items: center; gap: 18px; background: var(--panel); border-radius: 20px; padding: 14px 22px; border-left: 12px solid var(--pc); min-height: 0; }
+.stv-row { display: grid; grid-template-columns: 54px 1fr 150px 150px; align-items: center; gap: 18px; background: var(--panel); border-radius: 20px; padding: 14px 22px; border-left: 12px solid var(--pc); min-height: 0; flex: 1 1 0; max-height: 190px; }
 .stv-row.lead { box-shadow: 0 0 0 3px var(--gold); }
 .stv-row.won { background: linear-gradient(180deg, rgba(244,185,66,.25), rgba(244,185,66,.1)); }
 .stv-pos { font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--gold); text-align: center; }
@@ -27,10 +27,10 @@ const css = CSS + `
 .stv-side { width: 560px; flex-shrink: 0; background: var(--panel); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
 .stv-side h3 { margin: 0; font-family: var(--serif); font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
 .stv-side h3 small { font-family: var(--sans); font-size: 13px; letter-spacing: 2px; color: var(--gold); font-weight: 800; }
-.stv-mtop { display: grid; grid-template-columns: repeat(7, 64px); justify-content: space-between; height: 90px; }
+.stv-mtop { display: grid; grid-template-columns: repeat(7, 72px); justify-content: space-between; height: 102px; }
 .stv-mtop > div { position: relative; }
 .stv-mtop .cnt { position: absolute; right: 3px; bottom: 3px; min-width: 22px; height: 22px; border-radius: 11px; background: rgba(0,0,0,.7); font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
-.stv-mtab { display: grid; grid-template-columns: repeat(7, 64px); justify-content: space-between; position: relative; flex: 1; min-height: 0; }
+.stv-mtab { display: grid; grid-template-columns: repeat(7, 72px); justify-content: space-between; position: relative; flex: 1; min-height: 0; }
 .stv-mtab .col { position: relative; }
 .stv-mtab .col .sc { position: absolute; left: 0; }
 .stv-ready { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(4,12,9,.62); border-radius: 20px; }
@@ -49,9 +49,10 @@ export function render(root, v, ctx) {
   const now = ctx.now();
   if (round !== v.startsAt) {
     round = v.startsAt; lastHome = {}; doneSeen = {};
-    clearTimeout(revealT);
-    if (v.startsAt > now) revealT = setTimeout(() => { sfx.rattle(); window.gnTv?.rerender(); }, v.startsAt - now + 30);
   }
+  // Re-armed on every render: the clock offset can shift by a few ms, so one timer may fire a hair early.
+  clearTimeout(revealT);
+  if (v.startsAt > now) revealT = setTimeout(() => { sfx.rattle(); window.gnTv?.rerender(); }, v.startsAt - now + 60);
   clearInterval(tickT);
   const before = now < v.startsAt;
   const byId = Object.fromEntries(v.players.map(p => [p.id, p]));
@@ -81,15 +82,15 @@ export function render(root, v, ctx) {
 
   const L = v.layout, lcol = P.get(L.id)?.color || '#888';
   const mtop = el('div', { class: 'stv-mtop' },
-    el('div', {}, L.stock ? backEl(64) : slotEl(64), L.stock ? el('span', { class: 'cnt' }, L.stock) : null),
-    el('div', {}, L.waste.length ? cardEl(L.waste[0], 64) : slotEl(64)),
+    el('div', {}, L.stock ? backEl(72) : slotEl(72), L.stock ? el('span', { class: 'cnt' }, L.stock) : null),
+    el('div', {}, L.waste.length ? cardEl(L.waste[0], 72) : slotEl(72)),
     el('div'),
-    ...[0, 1, 2, 3].map(s => el('div', {}, L.found[s] ? cardEl(s * 13 + L.found[s] - 1, 64) : slotEl(64, s))));
+    ...[0, 1, 2, 3].map(s => el('div', {}, L.found[s] ? cardEl(s * 13 + L.found[s] - 1, 72) : slotEl(72, s))));
   const mtab = el('div', { class: 'stv-mtab' }, L.tab.map(c => {
     const colEl = el('div', { class: 'col' });
-    for (let k = 0; k < c.down; k++) colEl.append(backEl(64));
-    c.up.forEach(id => colEl.append(cardEl(id, 64)));
-    if (!c.down && !c.up.length) colEl.append(slotEl(64, null, { class: 'sc slot' }));
+    for (let k = 0; k < c.down; k++) colEl.append(backEl(72));
+    c.up.forEach(id => colEl.append(cardEl(id, 72)));
+    if (!c.down && !c.up.length) colEl.append(slotEl(72, null, { class: 'sc slot' }));
     return colEl;
   }));
 
@@ -114,7 +115,7 @@ function finalTime(v) { return Math.max(...v.players.map(p => p.at || 0)); }
 
 function layoutMini(root, L) {
   const tab = root.querySelector('.stv-mtab'); if (!tab) return;
-  const H = tab.clientHeight || 520, h = Math.round(64 * 1.4);
+  const H = tab.clientHeight || 520, h = Math.round(72 * 1.4);
   [...tab.children].forEach((colEl, ci) => {
     const c = L.tab[ci], nd = c.down, nu = c.up.length;
     let d = 14, u = 34;

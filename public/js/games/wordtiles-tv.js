@@ -22,11 +22,11 @@ const css = CSS + `
 .wtv-backs i { width: 12px; height: 15px; border-radius: 3px; background: #d8c8a4; display: block; }
 .wtv-p.on .wtv-backs i { background: var(--gold-deep); }
 .wtv-last { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); color: var(--cream); border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
-.wtv-last .h { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; color: var(--mint); opacity: .8; text-transform: uppercase; }
+.wtv-last .h { font-size: 15px; font-weight: 700; letter-spacing: 1.6px; color: var(--mint); opacity: .8; text-transform: uppercase; }
 .wtv-words { display: flex; flex-wrap: wrap; gap: 8px; }
-.wtv-word { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px var(--line); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: 18px; letter-spacing: 1px; }
+.wtv-word { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px var(--line); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: 26px; letter-spacing: 1px; }
 .wtv-word small { font-weight: 600; color: var(--gold); letter-spacing: 0; margin-left: 6px; }
-.wtv-log { font-size: 15px; color: var(--mint); display: flex; flex-direction: column; gap: 3px; }
+.wtv-log { font-size: 20px; color: var(--mint); display: flex; flex-direction: column; gap: 3px; }
 .wtv-foot { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; }
 `;
 function ensureCss() { if (!document.getElementById('wt-tv-css')) document.head.append(el('style', { id: 'wt-tv-css' }, css)); }
@@ -78,10 +78,11 @@ export function render(root, v, ctx) {
     lm.kind === 'play'
       ? el('div', { class: 'wtv-words' }, lm.words.map(w => el('span', { class: 'wtv-word' }, w.word, el('small', {}, `+${w.points}`))),
           lm.bingo ? el('span', { class: 'wtv-word', style: { background: 'var(--gold)' } }, 'BINGO', el('small', {}, '+50')) : null)
-      : el('div', { style: { fontSize: '18px' } }, lm.kind === 'swap' ? `Swapped ${lm.count} tiles` : 'Passed'),
+      : el('div', { style: { fontSize: '24px' } }, lm.kind === 'swap' ? `Swapped ${lm.count} tiles` : 'Passed'),
     v.log.length > 1 ? el('div', { class: 'wtv-log' }, v.log.slice(1, 4).map(x => el('div', {}, `${name(x.pid)} · ${x.text}${x.score ? ` · ${x.score}` : ''}`))) : null)
     : el('div', { class: 'wtv-last' }, el('div', { class: 'h' }, 'How to play'),
-        el('div', { style: { fontSize: '16px', lineHeight: 1.5 } }, 'Drag tiles from your phone onto the board. The first word covers the star. Every new word must connect, and all words formed must be real.'));
+        el('div', { style: { fontSize: '24px', lineHeight: 1.45 } }, 'Drag tiles from your phone onto the board. The first word covers the star. Every new word must connect, and all words formed must be real.'),
+        el('div', { style: { fontSize: '22px', lineHeight: 1.6, color: 'var(--mint)' } }, 'Light blue 2L and dark blue 3L multiply a letter. Pink 2W and red 3W multiply the whole word. Play all 7 tiles in one go for a 50 point bonus.'));
 
   put(root, el('div', { class: 'wtv' },
     el('div', { class: 'wtv-board-wrap' }, el('div', { class: 'wt-board' }, cells)),

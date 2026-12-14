@@ -73,9 +73,9 @@ export function render(app, v, ctx) {
   const now = ctx.now();
   if (S.round !== v.startsAt) {
     S.round = v.startsAt; S.give = false; S.moves = -1; S.home = 0; S.won = false;
-    clearTimeout(S.reveal);
-    if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), v.startsAt - now + 30);
   }
+  clearTimeout(S.reveal);
+  if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), v.startsAt - now + 60);
   clearInterval(S.timer);
   const P = ctx.players, name = id => P.get(id)?.name || '?';
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Solitaire Race'), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.draw === 3 ? 'Draw 3' : 'Draw 1'));

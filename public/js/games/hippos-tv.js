@@ -104,7 +104,7 @@ function build(S, v, ctx) {
   D.cards = v.order.map((_, i) => { const c = el('div', { class: `a3-pill hp-card hp-c${i}` }); S.hud.append(c); return c; });
   D.mid = el('div', { class: 'a3-pill hp-mid' }); D.count = el('div', { class: 'hp-count' }); S.hud.append(D.mid, D.count);
   D.sig = ''; D.waveSeen = -1; D.sendAt = 0;
-  D.cam = director(S, { pos: [0, 5.5, 3.2], look: [0, 0, 0.2], drift: 0.012 });
+  D.cam = director(S, { pos: [0, 5.0, 2.9], look: [0, 0, 0.12], drift: 0.012 });
 }
 const CREATURE_NAME = (v, i) => v.names[i] || 'Muncher';
 

@@ -10,7 +10,7 @@ const css = CSS + `
 .wp-status { min-height: 22px; font-size: 15px; color: var(--mint); }
 .wp-status b { color: var(--cream); }
 .wp-status .bad { color: #f2a892; }
-.wp-boardbox { width: 100%; aspect-ratio: 1; overflow: auto; border-radius: 12px; background: var(--wood-dark); -webkit-overflow-scrolling: touch; position: relative; }
+.wp-boardbox { width: min(100%, calc(100svh - 460px)); min-width: 230px; align-self: center; aspect-ratio: 1; overflow: auto; border-radius: 12px; background: var(--wood-dark); -webkit-overflow-scrolling: touch; position: relative; }
 .wp-boardbox .wt-board { width: 100%; --wt-gap: 2px; --wt-r: 3px; --wt-fs: 14px; --wt-vfs: 6px; --wt-pfs: 7px; border-radius: 0; }
 .wp-boardbox.zoom .wt-board { width: 210%; --wt-gap: 3px; --wt-r: 5px; --wt-fs: 26px; --wt-vfs: 9px; --wt-pfs: 11px; }
 .wp-boardbox .wt-cell { cursor: pointer; }
@@ -23,6 +23,7 @@ const css = CSS + `
 .wp-slot .wt-tile.swap { box-shadow: 0 0 0 3px #7fb4e8; transform: translateY(-6px); }
 .wp-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .wp-btns .btn { padding: 12px 6px; font-size: 15px; min-height: 48px; }
+.wp-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; padding: 10px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(10,26,20,0), #0b1f17 14px); margin-top: -4px; }
 .wp-play { height: 56px; font-size: 18px !important; }
 .wp-ghost { position: fixed; z-index: 60; width: 54px; height: 54px; pointer-events: none; transform: translate(-50%, -70%) scale(1.1); --wt-fs: 26px; --wt-vfs: 10px; }
 .wp-ghost .wt-tile { border-radius: 8px; box-shadow: 0 10px 20px rgba(0,0,0,.45); }
@@ -252,7 +253,7 @@ export function render(app, v, ctx) {
 
   const zoomBtn = el('button', { class: 'link', style: { padding: '2px 4px', fontSize: '14px', alignSelf: 'flex-end', marginTop: '-8px' }, onclick: () => { S.zoom = !S.zoom; S.recenter = true; redraw(); } }, S.zoom ? 'Zoom out' : 'Zoom in');
 
-  const children = [header, scores, el('div', { class: 'wp-status' }, status), boardBox, zoomBtn, el('div', { class: 'wp-rack' }, slots), ...buttons];
+  const children = [header, scores, el('div', { class: 'wp-status' }, status), boardBox, zoomBtn, el('div', { class: 'wp-rack' }, slots), el('div', { class: 'wp-bar' }, ...buttons)];
   if (S.blankAsk) {
     children.push(el('div', { class: 'wp-picker' }, el('div', { class: 'card' },
       el('div', { style: { fontFamily: 'var(--serif)', fontSize: '24px', fontWeight: 700 } }, 'Blank tile'),

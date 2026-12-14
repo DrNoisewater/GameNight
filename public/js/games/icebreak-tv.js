@@ -66,7 +66,7 @@ function build(S) {
   water.rotation.x = -Math.PI / 2; water.position.y = WATER; water.receiveShadow = true; sc.add(water); D.water = water;
   // ice blocks: shared materials; one tinted material per player for the aimed block
   // low tier (Phong): a flat white specular over the dark water washed the far rows out to grey, so keep it faint and the tint stronger
-  const lowIce = QUALITY.high ? {} : { specular: 0x1c2c38, shininess: 50, emissive: 0x2a78b8, emissiveIntensity: 0.6, opacity: 0.88 };
+  const lowIce = QUALITY.high ? { envMapIntensity: 0.35, opacity: 0.95 } : { specular: 0x1c2c38, shininess: 50, emissive: 0x2a78b8, emissiveIntensity: 0.6, opacity: 1, transparent: false };
   const iceM = mat(T, 'ice', 0x9fdcff, { emissive: 0x163e60, emissiveIntensity: 0.5, ...(QUALITY.high ? { roughnessMap: tex.noise(T, { repeat: [1, 1] }) } : {}), ...lowIce }), critM = mat(T, 'ice', 0x86d0f6, { emissive: 0x163e60, emissiveIntensity: 0.5, ...lowIce });
   D.iceM = iceM; D.critM = critM; D.selM = mat(T, 'ice', 0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.45 });
   const geo = roundedBox(T, SP - 0.07, BLOCK_H, SP - 0.07, 0.1), capGeo = roundedBox(T, SP - 0.3, 0.05, SP - 0.3, 0.02);

@@ -185,5 +185,5 @@ export function render(app, v, ctx) {
     while (mapBox.nextSibling) keep.removeChild(mapBox.nextSibling);
     before.forEach(n => n && keep.insertBefore(n, mapBox)); after.forEach(n => keep.append(n)); void kids; void mi;
   } else { S.wrap = el('div', { class: 'cqp' }, parts.filter(Boolean)); put(app, S.wrap); }
-  if (!S.fitted) { S.fitted = true; requestAnimationFrame(() => { S.map.relayout(); let best = null, bn = 0; for (const g of REGIONS) { const c = g.members.filter(i => v.owner[i] === me).length; if (c > bn) { bn = c; best = g; } } if (best && seated) S.map.view(best.members, 22); else S.map.world(); }); }
+  if (!S.fitted) { S.fitted = true; requestAnimationFrame(() => { S.map.relayout(); S.map.world(); }); }
 }

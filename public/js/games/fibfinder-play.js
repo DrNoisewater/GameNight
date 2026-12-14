@@ -134,6 +134,7 @@ export function render(app, v, ctx) {
     el('i', { class: 'sw', style: { background: color(id) } }), el('span', { class: 'nm' }, name(id)), el('span', { class: 'sc' }, fmt(v.scores[id] || 0)))));
 
   put(app, el('div', { class: 'ffp' },
+    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Fib Finder'))),
     playing ? el('div', { class: 'ffp-me' }, el('span', { class: 'l' }, 'Your score'), el('span', { class: 's' }, fmt(v.scores[me] || 0))) : null,
     body, list));
 

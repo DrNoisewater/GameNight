@@ -17,10 +17,10 @@ const css = CSS + `
 .swt-p .sc { font-family: var(--serif); font-weight: 800; font-size: 34px; min-width: 70px; text-align: right; }
 .swt-backs { display: flex; gap: 3px; } .swt-backs i { width: 12px; height: 15px; border-radius: 3px; background: #d8c8a4; display: block; }
 .swt-last { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: 18px; padding: 14px 20px; display: flex; flex-direction: column; gap: 8px; }
-.swt-last .h { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; color: var(--mint); text-transform: uppercase; opacity: .8; }
-.swt-word { background: rgba(255,255,255,.08); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: 20px; letter-spacing: 1px; display: inline-block; margin: 0 8px 6px 0; }
+.swt-last .h { font-size: 15px; font-weight: 700; letter-spacing: 1.6px; color: var(--mint); text-transform: uppercase; opacity: .8; }
+.swt-word { background: rgba(255,255,255,.08); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-size: 26px; letter-spacing: 1px; display: inline-block; margin: 0 8px 6px 0; }
 .swt-word small { color: var(--gold); margin-left: 6px; letter-spacing: 0; }
-.swt-key { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--mint); }
+.swt-key { display: flex; align-items: center; gap: 8px; font-size: 20px; color: var(--mint); }
 .swt-key i { width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; color: var(--ink); }
 `;
 
@@ -57,8 +57,8 @@ export function render(root, v, ctx) {
         el('span', { class: 'swt-backs' }, Array.from({ length: v.rackCounts[id] }, () => el('i'))), el('span', { class: 'sc' }, v.scores[id]))),
       el('div', { class: 'swt-last' }, el('div', { class: 'h' }, lm ? `Last move · ${name(lm.pid)}` : 'How to play'),
         lm?.kind === 'play' ? el('div', {}, lm.words.map(w => el('span', { class: 'swt-word' }, w.word, el('small', {}, `+${w.points}`))), lm.bingo ? el('span', { class: 'swt-word', style: { background: 'var(--gold)', color: 'var(--ink)' } }, 'ALL 7', el('small', { style: { color: 'var(--ink)' } }, '+20')) : null)
-          : lm ? el('div', { style: { fontSize: '18px' } }, lm.kind === 'swap' ? `Swapped ${lm.count} tiles` : 'Passed')
-          : el('div', { style: { fontSize: '17px', lineHeight: 1.5 } }, 'Make words, then stack new letters on old ones. A word scores the heights of its letters.')),
+          : lm ? el('div', { style: { fontSize: '24px' } }, lm.kind === 'swap' ? `Swapped ${lm.count} tiles` : 'Passed')
+          : el('div', { style: { fontSize: '24px', lineHeight: 1.45 } }, 'Make words, then stack new letters on old ones. A word scores the heights of its letters.'), el('div', { style: { fontSize: '22px', lineHeight: 1.6, color: 'var(--mint)' } }, 'Taller stacks are worth more, so build up where you can. Colours show how high each stack is.')),
       el('div', { class: 'swt-key' }, 'Height:', [1, 2, 3, 4, 5].map(h => el('i', { style: { background: HCOL[h] } }, h)), el('span', { style: { marginLeft: 'auto' } }, v.tallest ? `Tallest stack: ${v.tallest}` : '')),
       el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
 }

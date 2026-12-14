@@ -76,9 +76,9 @@ export function render(root, v, ctx) {
       reveal,
       el('div', { class: 'tqt-log' }, rows.length || pend.length ? [rows, pend] : el('div', { style: { fontSize: '26px', color: 'var(--mint)', textAlign: 'center', alignSelf: 'center', marginBottom: '60px' } }, v.phase === 'pick' ? '…' : v.cpuGuess ? (v.phase === 'think' ? 'Waiting for you to think of something' : 'The computer’s questions will show up here') : 'No questions yet. Ask away!')),
       guesses,
-      el('div', { class: 'tqt-foot' }, el('div', { class: 'wpc-row' }, v.order.map(id => el('span', { class: `wpc-chip${id === v.answerer && !v.finished ? ' on' : ''}` },
+      el('div', { class: 'tqt-foot' }, el('div', { class: 'wpc-row' }, v.order.map(id => el('span', { class: `wpc-chip${(v.cpuGuess ? id !== v.answerer : id === v.answerer) && !v.finished ? ' on' : ''}` },
         el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '16px', height: '16px' } }), el('span', {}, name(id)), el('b', {}, v.scores[id]),
-        id === v.answerer && !v.finished ? el('small', { style: { opacity: .7 } }, 'answerer') : null))),
+        !v.finished && (v.cpuGuess || id === v.answerer) ? el('small', { style: { opacity: .7 } }, v.cpuGuess ? (id === v.answerer ? 'thinking of it' : 'guessing') : 'answerer') : null))),
         el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')))));
 }
 export const resultsBehind = true;

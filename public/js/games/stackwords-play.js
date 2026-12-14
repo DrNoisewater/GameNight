@@ -8,7 +8,7 @@ const css = CSS + `
 .swp-score { display: flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 999px; padding: 5px 11px 5px 8px; font-size: 14px; font-weight: 600; }
 .swp-score b { font-family: var(--serif); font-size: 17px; } .swp-score.on { background: var(--cream); color: var(--ink); }
 .swp-status { min-height: 22px; font-size: 15px; color: var(--mint); } .swp-status b { color: var(--cream); } .swp-status .bad { color: #f2a892; }
-.swp-board { width: 100%; --sw-gap: 2px; --sw-r: 4px; --sw-fs: 19px; --sw-bs: 14px; --sw-bfs: 10px; touch-action: manipulation; }
+.swp-board { width: min(100%, calc(100svh - 460px)); min-width: 230px; align-self: center; --sw-gap: 2px; --sw-r: 4px; --sw-fs: 19px; --sw-bs: 14px; --sw-bfs: 10px; touch-action: manipulation; }
 .sw-tile.mine { outline: 3px solid var(--gold); outline-offset: 1px; touch-action: none; }
 .sw-tile.mine.bad { outline-color: #ff7a5c; }
 .swp-rack { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; background: #1d3a2f; padding: 8px; border-radius: 14px; min-height: 64px; }
@@ -18,6 +18,7 @@ const css = CSS + `
 .swp-slot .sw-tile.swap { outline: 3px solid #7fb4e8; transform: translateY(-6px); }
 .swp-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .swp-btns .btn { padding: 12px 6px; font-size: 15px; min-height: 48px; }
+.swp-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; padding: 10px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(10,26,20,0), #0b1f17 14px); margin-top: -4px; }
 .swp-play { height: 56px; font-size: 18px !important; }
 .swp-ghost { position: fixed; z-index: 60; width: 54px; height: 54px; pointer-events: none; transform: translate(-50%, -70%) scale(1.1); --sw-fs: 26px; }
 .swp-ghost .sw-tile { box-shadow: 0 10px 20px rgba(0,0,0,.45); }
@@ -164,7 +165,7 @@ export function render(app, v, ctx) {
           if (!S.passArmed) { S.passArmed = true; redraw(); setTimeout(() => { S.passArmed = false; redraw(); }, 3000); return; }
           S.passArmed = false; S.placed.clear(); ctx.act({ type: 'pass' }).catch(() => {});
         } }, S.passArmed ? 'Sure?' : 'Pass'))];
-  const children = [header, scores, el('div', { class: 'swp-status' }, status), boardBox, el('div', { class: 'swp-rack' }, slots), ...buttons];
+  const children = [header, scores, el('div', { class: 'swp-status' }, status), boardBox, el('div', { class: 'swp-rack' }, slots), el('div', { class: 'swp-bar' }, ...buttons)];
   if (S.blankAsk) children.push(el('div', { class: 'swp-picker' }, el('div', { class: 'card' },
     el('div', { style: { fontFamily: 'var(--serif)', fontSize: '24px', fontWeight: 700 } }, 'Blank tile'),
     el('div', { style: { color: 'var(--ink-soft)', fontSize: '15px' } }, 'Which letter should it be?'),
