@@ -126,7 +126,7 @@ test('spades: random full games finish for every human count; state never mutate
     const st = fullGame(seats, { target: 200 }, seats.length < 4 ? 40000 : 400);
     if (seats.length === 4) { assert.ok(st.handNo > 1); continue; }
     assert.equal(st.finished, true);
-    assert.ok(Math.max(...st.scores) >= 200);
+    assert.ok(Math.max(...st.scores) >= 200 || Math.min(...st.scores) <= -200);
     const v = sp.publicView(st);
     assert.equal(v.results.length, 4); assert.equal(v.results.filter(r => r.win).length, 2);
   }

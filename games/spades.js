@@ -1,5 +1,6 @@
 // Spades — four players in two teams, bid your tricks (or go nil), spades are trump, bags sting.
 'use strict';
+const MERCY = -200;
 const { rand, shuffle, clone, makeBots, isBot } = require('../lib/util');
 const { deck } = require('../lib/cards');
 const { rv, mod4, sortHand, trickWinner, seatFour } = require('../lib/tricks');
@@ -66,7 +67,9 @@ function scoreHand(st) {
   st.phase = 'scored'; st.trick = [];
   event(st, { kind: 'score' });
   const [a, b] = st.scores;
-  if (Math.max(a, b) >= st.target && a !== b) { st.finished = true; st.winner = a > b ? 0 : 1; } else st.nextAt = Date.now() + NEXT_MS;
+  // Mercy rule: a team at -200 or below loses, so a run of missed bids can't drag on forever.
+  const sunk = Math.min(a, b) <= MERCY && a !== b;
+  if ((Math.max(a, b) >= st.target || sunk) && a !== b) { st.finished = true; st.winner = a > b ? 0 : 1; st.mercy = sunk && Math.max(a, b) < st.target; } else st.nextAt = Date.now() + NEXT_MS;
 }
 function nextHand(st) { st.dealer = mod4(st.dealer + 1); st.handNo += 1; deal(st); event(st, { kind: 'deal', hand: st.handNo }); }
 
@@ -193,7 +196,7 @@ module.exports = {
     'Four players, two teams: partners sit across. Bid how many tricks you will win. Bid 0 to go nil: win none and score 100.',
     'Spades beat every other suit, but you cannot lead one until a spade has been played. Follow suit if you can.',
     'Your team needs the total of its bids. Make it for 10 points per trick bid. Miss and you lose 10 points per trick bid.',
-    'Extra tricks are bags worth 1 point each. Collect 10 bags and you lose 100. First team to the target wins.',
+    'Extra tricks are bags worth 1 point each. Collect 10 bags and you lose 100. First team to the target wins. A team that sinks to -200 loses.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: {
@@ -257,7 +260,7 @@ module.exports = {
     if (st.result) v.result = st.result;
     if (st.finished) {
       v.results = st.order.map((id, i) => ({ id, score: st.scores[i % 2], win: i % 2 === st.winner, label: `Team ${st.scores[i % 2]}` })).sort((a, b) => b.score - a.score);
-      v.resultNote = `Final score ${st.scores[0]} to ${st.scores[1]}.`;
+      v.resultNote = `Final score ${st.scores[0]} to ${st.scores[1]}${st.mercy ? ' (a team sank to -200)' : ''}.`;
     }
     return v;
   },
