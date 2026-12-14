@@ -71,8 +71,12 @@ function draw(app, v, ctx) {
     } else blocks.push(el('div', {}, el('div', { class: 'oop-h' }, `${name(v.current)} was caught`), el('div', { class: 'sub' }, 'They get one guess at the word.')), wall(null));
   } else if (v.phase === 'reveal') {
     const odd = v.odds.includes(me), won = odd ? !v.crowdWin : v.crowdWin;
+    const oddNames = v.odds.map(name).join(' and ');
+    const resultLine = odd ? (won ? 'You got away with it!' : 'You were found out!')
+      : v.crowdWin ? `The crowd wins! ${oddNames} ${v.odds.length > 1 ? 'were' : 'was'} the Odd One`
+        : `The Odd One got away! It was ${oddNames}`;
     blocks.push(el('div', { class: 'panel', style: { textAlign: 'center' } }, el('div', { class: 'sub', style: { marginTop: 0 } }, 'The word was'), el('div', { class: 'oop-h', style: { fontSize: '32px' } }, v.word),
-      el('div', { class: 'sub' }, `Odd One: ${v.odds.map(name).join(' and ')}`), el('div', { class: 'oop-h', style: { marginTop: '8px' } }, won ? 'You win this round!' : 'Not this time'),
+      el('div', { class: 'oop-h', style: { marginTop: '8px' } }, resultLine),
       v.delta[me] ? el('div', { class: 'oop-delta' }, `+${v.delta[me]}`) : null),
       scores, wall(null),
       el('button', { class: 'btn wide', style: { minHeight: '52px' }, onclick: () => act({ type: 'next' }) }, v.round + 1 >= v.rounds ? 'See final scores' : 'Next round'),

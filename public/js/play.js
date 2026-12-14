@@ -211,13 +211,15 @@ function closeHelp() { helpEl?.remove(); helpEl = null; }
 function addHelpButton() {
   const g = room?.games?.find(x => x.id === view.game);
   const bar = app.querySelector('.bar');
-  if (!bar || bar.querySelector('.help-fab')) return;
+  if (bar ? bar.querySelector('.help-fab') : app.querySelector('.fab-float')) return;
   const btns = [];
   if (g?.help?.length) btns.push(el('button', { class: 'help-fab', type: 'button', 'aria-label': 'How to play', onclick: () => openHelp(g) }, '?'));
   // The game master (or anyone, when nobody is) can always end the game from any screen.
   if (!room.hostId || room.hostId === pid) btns.push(el('button', { class: 'help-fab gm-fab', type: 'button', 'aria-label': 'Game master menu', onclick: () => openGmMenu(g) }, '☰'));
   if (!btns.length) return;
   const right = bar.lastElementChild && bar.children.length > 1 ? bar.lastElementChild : null;
+  // A screen without a .bar header still gets the buttons, floating top right, so the menu is never lost.
+  if (!bar) { app.append(el('div', { class: 'fab-float' }, ...btns)); return; }
   if (right) { const wrap = el('span', { class: 'bar-end' }); bar.replaceChild(wrap, right); wrap.append(right, ...btns); }
   else bar.append(...btns);
 }

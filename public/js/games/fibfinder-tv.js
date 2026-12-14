@@ -46,10 +46,15 @@ const css = `
 .fft-opt.truth.shown .tag { background: #fff; color: #17603c; }
 .fft-opt.cur { opacity: 1; transform: scale(1.025); animation: ffpop .5s cubic-bezier(.2,.9,.3,1.3); z-index: 2; }
 .fft-opt.dim { opacity: .35; }
-.fft-fly { position: absolute; right: 18px; top: 8px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; pointer-events: none; }
+.fft-fly { position: absolute; right: 26px; top: 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; pointer-events: none; }
 .fft-fly span { font-family: var(--serif); font-weight: 800; font-size: 30px; color: #7fe0a6; text-shadow: 0 3px 14px rgba(0,0,0,.5); animation: fffly 2.6s ease-out forwards; white-space: nowrap; }
 .fft-fly span.d1 { animation-delay: .25s; opacity: 0; animation-fill-mode: both; } .fft-fly span.d2 { animation-delay: .5s; opacity: 0; animation-fill-mode: both; } .fft-fly span.d3 { animation-delay: .75s; opacity: 0; animation-fill-mode: both; }
-@keyframes fffly { 0% { transform: translateY(26px) scale(.7); opacity: 0; } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { transform: translateY(-34px) scale(1); opacity: 0; } }
+@keyframes fffly { 0% { transform: translateY(26px) scale(.7); opacity: 0; } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { transform: translateY(-6px) scale(1); opacity: 0; } }
+.fft-opts.big { gap: 22px; grid-auto-rows: minmax(150px, 1fr); align-content: stretch; max-height: 560px; }
+.fft-opts.big .fft-opt { min-height: 150px; }
+.fft-opts.big .fft-opt .t { font-size: 50px; }
+.fft-opts.big .fft-opt .meta { font-size: 26px; }
+.fft-opts.big .fft-opt .tag { font-size: 16px; }
 @keyframes ffpop { from { transform: scale(.94); } 60% { transform: scale(1.04); } }
 @keyframes ffpulse { to { transform: scale(1.06); } }
 .fft-scores { display: flex; gap: 10px; }
@@ -127,7 +132,7 @@ export function render(root, v, ctx) {
 function optionGrid(v, name, who, ctx) {
   const reveal = v.phase === 'reveal' || v.phase === 'done';
   const n = v.options.length;
-  return el('div', { class: `fft-opts${n > 4 ? ' three' : ''}` }, v.options.map((o, i) => {
+  return el('div', { class: `fft-opts${n > 4 ? ' three' : ' big'}` }, v.options.map((o, i) => {
     const cur = reveal && v.current === i;
     let cls = 'fft-opt';
     if (reveal) {

@@ -17,6 +17,11 @@ const css = CSS + CHIP_CSS + `
 @keyframes ddfade { from { opacity: 0; } to { opacity: 1; } }
 .dt-cover h2 { font-family: var(--serif); font-size: 46px; margin: 0; }
 .dt-cover .big { font-family: var(--serif); font-size: 76px; font-weight: 800; color: var(--gold); line-height: 1; }
+.dt-cover.rv { gap: 22px; background: rgba(19,29,25,.8); }
+.dt-cover.rv .big { font-size: 140px; letter-spacing: .02em; }
+.dt-cover.rv .rv-t { font-size: 34px; color: var(--mint); }
+.dt-cover.rv .rv-got { font-size: 44px; line-height: 1.45; font-family: var(--serif); font-weight: 700; }
+.dt-cover.rv .rv-got b { color: #7fe0a8; margin-left: 12px; }
 .dt-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .dt-feed { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; background: var(--panel); border-radius: 20px; box-shadow: inset 0 0 0 1px var(--line); padding: 16px 18px; }
 .dt-msg { font-size: 25px; line-height: 1.2; display: flex; gap: 10px; align-items: baseline; animation: ddfade .3s ease-out; }
@@ -69,11 +74,11 @@ export function render(root, v, ctx) {
   if (v.phase === 'pick') cover = el('div', { class: 'dt-cover' }, el('h2', {}, `${name(v.drawer)} is picking a word`), el('div', { class: 'muted', style: { fontSize: '26px' } }, 'Get ready to guess on your phone!'));
   else if (v.phase === 'reveal') {
     const got = v.reveal.got;
-    cover = el('div', { class: 'dt-cover' },
-      el('div', { class: 'muted', style: { fontSize: '26px' } }, got.length ? 'The word was' : 'Nobody got it. The word was'),
+    cover = el('div', { class: 'dt-cover rv' },
+      el('div', { class: 'rv-t' }, got.length ? 'The word was' : 'Nobody got it. The word was'),
       el('div', { class: 'big' }, v.reveal.word.toUpperCase()),
-      got.length ? el('div', { style: { fontSize: '26px', lineHeight: 1.5 } }, got.map(g => el('div', {}, `${name(g.id)}  +${g.pts}`))) : null,
-      v.reveal.drawerPts ? el('div', { class: 'muted', style: { fontSize: '24px' } }, `${name(v.drawer)} earns +${v.reveal.drawerPts} for drawing`) : null);
+      got.length ? el('div', { class: 'rv-got' }, got.map(g => el('div', {}, name(g.id), el('b', {}, `+${g.pts}`)))) : null,
+      v.reveal.drawerPts ? el('div', { class: 'rv-t' }, `${name(v.drawer)} earns +${v.reveal.drawerPts} for drawing`) : null);
   }
 
   const feed = v.feed.slice(-9).map(f => f.ok
