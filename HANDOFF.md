@@ -88,6 +88,8 @@ Status of each item. Done in the first batch unless marked "queued".
 
 ## Not done yet
 
+- **In progress (2026-12-14), 8 new games:** Hearts, Spades, Crazy Eights, War, Spoons (cards), Doodle Dash (drawing), Odd One Out (hidden-role word game), Fib Finder (bluffing trivia). Ids: hearts, spades, crazyeights, war, spoons, doodle, oddoneout, fibfinder. Already registered in tv.js, play.js and icons.js (placeholder screens until each is built). Each is built by its own helper, touching only its own files. Drawing game needs 2+ players; all others can be played alone with computer players.
+
 - **Deal Night:** the user's Monopoly Deal clone is to be integrated. The user will provide the code. `dealnight` is already in `GAME_ORDER` and has an icon in `tv.js`.
 - **Modern theme (Dec 2026):** dark midnight-green table, no wood frame, Plus Jakarta Sans for headings and Inter for text, both served from `public/fonts` so the app works offline (the display face sits in `--serif` so every game picks it up), flat amber buttons, dark glass lobby cards. All colours live in `:root` in `theme.css`; boards and pieces keep their own colours.
 - **Polish pass:** the first visual pass is done (Dec 2026): richer felt and wood, shared `--panel` glass style used by all games, new buttons and chips, a 4-column TV lobby with icon badges, a 2-column phone game grid (icons now live in `public/js/icons.js`), one header style everywhere (TV and phones show just the game name, no "Game Night ·" prefix), and a quieter "Esc / Start to pause" hint (`.chip.keyhint`). Still open:
