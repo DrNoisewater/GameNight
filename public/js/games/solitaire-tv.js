@@ -36,12 +36,12 @@ const css = CSS + `
 .stv-ready { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(4,12,9,.62); border-radius: 20px; }
 .stv-ready .n { font-family: var(--serif); font-size: 200px; font-weight: 700; line-height: 1; }
 .stv-ready .t { font-size: 30px; font-weight: 600; color: var(--cream); }
-.stv-mtop.sp { display: flex; gap: 8px; align-items: flex-start; height: 74px; }
-.stv-mtop.sp > div { flex-shrink: 0; }
-.stv-mtop.sp .gap { flex: 1; }
-.stv-mtop.sp .sc.slot.full { background: linear-gradient(#f8d77a, #e6b85c); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
-.stv-mtop.sp .sc.slot.full::after { content: '\2713'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: #3a2a05; }
-.stv-mtab.sp { grid-template-columns: repeat(10, 46px); }
+.stv-mtop.spd { display: flex; gap: 8px; align-items: flex-start; height: 74px; }
+.stv-mtop.spd > div { flex-shrink: 0; }
+.stv-mtop.spd .gap { flex: 1; }
+.stv-mtop.spd .sc.slot.full { background: linear-gradient(#f8d77a, #e6b85c); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.stv-mtop.spd .sc.slot.full::after { content: '\\2713'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: #3a2a05; }
+.stv-mtab.spd { grid-template-columns: repeat(10, 46px); }
 .stv-bar.runs i b { background: var(--mint); }
 `;
 function ensureCss() { if (!document.getElementById('sp-tv-css')) document.head.append(el('style', { id: 'sp-tv-css' }, css)); }
@@ -94,14 +94,14 @@ export function render(root, v, ctx) {
 
   const L = v.layout, lcol = P.get(L.id)?.color || '#888';
   const W = sp ? 46 : 72;
-  const mtop = sp ? el('div', { class: 'stv-mtop sp' },
+  const mtop = sp ? el('div', { class: 'stv-mtop spd' },
     el('div', {}, L.deals ? backEl(W) : slotEl(W), L.deals ? el('span', { class: 'cnt' }, L.deals) : null), el('div', { class: 'gap' }),
     ...Array.from({ length: SPIDER_RUNS }, (_, k) => el('div', {}, slotEl(W, null, { class: `sc slot${k < L.runs ? ' full' : ''}` })))) : el('div', { class: 'stv-mtop' },
     el('div', {}, L.stock ? backEl(72) : slotEl(72), L.stock ? el('span', { class: 'cnt' }, L.stock) : null),
     el('div', {}, L.waste.length ? cardEl(L.waste[0], 72) : slotEl(72)),
     el('div'),
     ...[0, 1, 2, 3].map(s => el('div', {}, L.found[s] ? cardEl(s * 13 + L.found[s] - 1, 72) : slotEl(72, s))));
-  const mtab = el('div', { class: `stv-mtab${sp ? ' sp' : ''}` }, L.tab.map(c => {
+  const mtab = el('div', { class: `stv-mtab${sp ? ' spd' : ''}` }, L.tab.map(c => {
     const colEl = el('div', { class: 'col' });
     for (let k = 0; k < c.down; k++) colEl.append(backEl(W));
     c.up.forEach(id => colEl.append(cardEl(id, W, sp ? { class: 'sc nr' } : {})));
