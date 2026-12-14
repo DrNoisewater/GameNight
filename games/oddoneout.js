@@ -57,7 +57,7 @@ function crowdClue(st) {
 function oddClue(st) {
   const cat = catOf(st), used = new Set(clueTexts(st));
   const bluff = () => { const f = cat.bluff.filter(b => !used.has(b)); return pickOne(f.length ? f : cat.bluff); };
-  if (!used.size || rand(100) < 25) return bluff();
+  if (!used.size || rand(100) < 40) return bluff();
   // Which words in this category do the earlier clues point at? Echo a clue from the best fit.
   const fits = cat.words.map(w => ({ w, n: w.clues.filter(c => used.has(c)).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
   if (!fits.length) return bluff();
@@ -97,16 +97,17 @@ function botVote(st, me) {
       }
       s = agree / Math.max(1, cs.length);
     }
-    score[p] = s - Math.random() * (isOdd ? 1.2 : 0.6);   // lowest score = most suspicious
+    score[p] = s - Math.random() * (isOdd ? 1.2 : 1.7);   // lowest score = most suspicious
   }
   return others.reduce((a, b) => (score[b] < score[a] ? b : a));
 }
 function botGuess(st) {
-  const all = clueTexts(st);
+  const all = st.clues.filter(c => c.text && c.by !== st.guessQ[0]).map(c => norm(c.text));   // the guesser ignores their own clues
   const sc = st.options.map(o => {
     const w = catOf(st).words.find(x => x.word === o);
-    return (w ? all.reduce((a, c) => a + (w.clues.includes(c) ? 2 : 0), 0) : 0) + Math.random();
+    return (w ? all.reduce((a, c) => a + (w.clues.includes(c) ? 2 : 0), 0) : 0) + Math.random() * 3;
   });
+  if (rand(100) < 60) return rand(st.options.length);   // sometimes it just can't tell
   return sc.indexOf(Math.max(...sc));
 }
 

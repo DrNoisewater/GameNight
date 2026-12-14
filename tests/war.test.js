@@ -84,7 +84,7 @@ test('war: not enough cards for a war uses the last card face up; empty pile los
   assert.equal(t.finished, false);
   t = settle(flipBoth(t));
   assert.equal(t.finished, true);
-  assert.equal(t.winner, st2.order[1]); // K beats 9... x had a 2 left: x flips 9? check winner by rule below
+  assert.equal(t.winner, st2.order[1]); // the king beats the lone 2
 });
 
 test('war: quick game ends on time with the most cards', () => {

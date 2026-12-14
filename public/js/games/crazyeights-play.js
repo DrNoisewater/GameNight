@@ -115,7 +115,7 @@ export function render(app, v, ctx) {
     if (selCard) buttons.push(el('button', { class: 'btn wide cep-big', onclick: () => { if (selCard.r === '8') { S.picking = selCard.id; redraw(); } else play(selCard); } }, selCard.r === '8' ? 'Play the 8 and pick a suit' : `Play ${selCard.r} of ${SUIT_NAME[selCard.s]}`));
     buttons.push(el('div', { class: 'cep-btns' },
       v.canPass ? el('button', { class: 'btn ghost cep-big', onclick: () => { S.sel = null; ctx.act({ type: 'pass' }).catch(() => {}); } }, 'Pass')
-        : el('button', { class: `btn ${v.canDraw ? '' : 'ghost'} cep-big`, disabled: !v.canDraw, onclick: () => { S.sel = null; ctx.act({ type: 'draw' }).catch(() => {}); } }, v.drawMode === 'one' ? 'Draw a card' : 'Draw until it fits'),
+        : el('button', { class: `btn ${v.canDraw ? '' : 'ghost'} cep-big`, disabled: !v.canDraw, onclick: () => { S.sel = null; ctx.act({ type: 'draw' }).catch(() => {}); } }, v.drawMode === 'one' ? 'Draw a card' : 'Draw cards'),
       el('button', { class: 'btn ghost cep-big', disabled: !selCard, onclick: () => { S.sel = null; redraw(); } }, 'Deselect')));
   }
 
