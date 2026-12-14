@@ -3,8 +3,8 @@ import { el, put, sfx, post as netPost } from '../net.js';
 import { CSS, cardEl, backEl, slotEl, fitsOn, rankOf, suitOf, fmtTime, ordinal } from './solitaire-common.js';
 
 const css = CSS + `
-.sp-wrap { margin: 0 -10px; padding: 0 4px; height: calc(100vh - 44px); height: calc(100dvh - 44px); min-height: 440px; display: flex; flex-direction: column; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
-.sp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 34px; flex-shrink: 0; padding: 0 2px; }
+.sp-wrap { margin: 0 -10px; padding: 0 4px; height: calc(100vh - 58px); height: calc(100dvh - 58px); min-height: 440px; display: flex; flex-direction: column; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 46px; flex-shrink: 0; padding: 0 2px; margin: 0; }
 .sp-head .st { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
 .sp-head .st b { font-family: var(--serif); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sp-head .st span { font-size: 10px; letter-spacing: 1.2px; font-weight: 700; color: var(--mint); text-transform: uppercase; }
@@ -132,7 +132,7 @@ function renderPlay(app, v, ctx) {
 
   const place = (v.order_rank || []).indexOf(ctx.pid) + 1;
   const timeEl = el('b', { class: 'sp-time' }, fmtTime(ctx.now() - v.startsAt));
-  const head = el('div', { class: 'sp-head' },
+  const head = el('div', { class: 'bar sp-head' },
     el('div', { class: 'st' }, timeEl, el('span', {}, 'Time')),
     v.order.length > 1 ? el('span', { class: 'pl' }, `${ordinal(place)} of ${v.order.length}`) : el('div', { class: 'st c' }, el('b', {}, me.moves), el('span', {}, 'Moves')),
     el('div', { class: 'st r' }, el('b', {}, `${me.home}/52`), el('span', {}, 'Home')));

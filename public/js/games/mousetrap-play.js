@@ -39,7 +39,7 @@ export function render(app, v, ctx) {
     K.seen = ev.seq;
   }
   K.T = T;
-  const last = ev && ev.type === 'move' ? `${nameOf(ctx, ev.by)} rolled ${ev.roll}: ${SPACE[ev.space] || ''}${ev.note ? ' · ' + ev.note : ''}` : ev && ev.type === 'trap' ? `${nameOf(ctx, ev.by)} caught ${nameOf(ctx, ev.target)}!` : 'Collect cheese, build the contraption.';
+  const last = ev && ev.type === 'move' ? `${nameOf(ctx, ev.by)} rolled ${ev.roll}: ${SPACE[ev.space] || ''}${ev.note && ev.note !== SPACE[ev.space] && !String(SPACE[ev.space] || '').startsWith(ev.note.replace('!', '')) ? ' · ' + ev.note : ''}` : ev && ev.type === 'trap' ? `${nameOf(ctx, ev.by)} caught ${nameOf(ctx, ev.target)}!` : 'Collect cheese, build the contraption.';
   const showing = K.anim && performance.now() - K.anim.t0 < T.roll + K.anim.roll * T.hop + T.land;
   put(K.line, showing ? '…' : last);
   if (showing) { clearTimeout(K.tl); K.tl = setTimeout(() => ctx.rerender && ctx.rerender(), T.roll + K.anim.roll * T.hop + T.land - (performance.now() - K.anim.t0) + 60); }
