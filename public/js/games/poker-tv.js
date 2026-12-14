@@ -22,12 +22,12 @@ const css = CSS + `
 .pkt-seat.out { opacity: .25; }
 .pkt-plate .nm { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 6px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pkt-plate .ch { font-family: var(--serif); font-weight: 700; font-size: 22px; }
-.pkt-plate .st { font-size: 12px; font-weight: 800; letter-spacing: 1.5px; color: var(--gold); min-height: 14px; }
+.pkt-plate .st { font-size: 15px; font-weight: 800; letter-spacing: 1.5px; color: var(--gold); min-height: 14px; }
 .pkt-seat.on .pkt-plate .st { color: var(--gold-deep); }
 .pkt-holes { display: flex; gap: 4px; height: 74px; }
 .pkt-holes .pc-card:nth-child(1) { transform: rotate(-6deg); } .pkt-holes .pc-card:nth-child(2) { transform: rotate(6deg); }
 .pkt-holes .win { box-shadow: 0 0 0 3px var(--gold), 0 4px 14px rgba(230,184,92,.6); }
-.pkt-bet { position: absolute; display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,.35); border-radius: 999px; padding: 4px 12px 4px 6px; font-weight: 700; font-size: 17px; transform: translate(-50%, -50%); white-space: nowrap; }
+.pkt-bet { position: absolute; display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,.35); border-radius: 999px; padding: 4px 12px 4px 6px; font-weight: 700; font-size: 20px; transform: translate(-50%, -50%); white-space: nowrap; }
 .pkt-btn { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: #fffaf0; color: var(--ink); font-weight: 900; font-size: 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(0,0,0,.3); transform: translate(-50%, -50%); }
 .pkt-say { min-height: 44px; display: flex; align-items: center; }
 .pkt-say span { font-family: var(--serif); font-size: 24px; font-weight: 700; white-space: nowrap; background: rgba(0,0,0,.28); border-radius: 999px; padding: 6px 20px; box-shadow: inset 0 0 0 1px var(--line); animation: pop .25s ease; }
@@ -39,7 +39,7 @@ function ensureCss() { if (!document.getElementById('pk-tv-css')) document.head.
 
 function seatPos(i, n) {
   const a = Math.PI / 2 + (i / n) * Math.PI * 2;
-  return { x: 50 + Math.cos(a) * 43, y: 50 + Math.sin(a) * 38, bx: 50 + Math.cos(a) * 29, by: 50 + Math.sin(a) * 23 };
+  return { a, x: 50 + Math.cos(a) * 43, y: 50 + Math.sin(a) * 38, bx: 50 + Math.cos(a) * 29, by: 50 + Math.sin(a) * 23 };
 }
 const fmt = (n) => Number(n || 0).toLocaleString();
 
@@ -84,7 +84,7 @@ export function render(root, v, ctx) {
   });
   const bi = v.order.indexOf(v.button);
   const bp = bi >= 0 ? seatPos(bi, n) : null;
-  const button = bp ? el('div', { class: 'pkt-btn', style: { left: `${bp.x * 0.35 + bp.bx * 0.65 + 3}%`, top: `${bp.y * 0.35 + bp.by * 0.65}%` } }, 'D') : null;
+  const button = bp ? el('div', { class: 'pkt-btn', style: { left: `${bp.bx - Math.sin(bp.a) * 8}%`, top: `${bp.by + Math.cos(bp.a) * 9}%` } }, 'D') : null;
 
   const board = el('div', { class: 'pkt-board' }, Array.from({ length: 5 }, (_, i) => v.board[i] ? cardNode(v.board[i], { w: 96, cls: i >= prevBoard && fresh ? 'new' : '', attrs: { style: { '--pc-w': '96px', animationDelay: `${(i - prevBoard) * 120}ms` } } }) : el('div', { class: 'pkt-slot' })));
 

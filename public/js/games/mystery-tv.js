@@ -8,8 +8,8 @@ const css = CSS + `
 .mt-top { display: flex; align-items: baseline; gap: 14px; }
 .mt-title { font-family: var(--serif); font-size: 36px; font-weight: 700; }
 .mt-banner { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 16px 22px; display: flex; align-items: center; gap: 16px; box-shadow: 0 10px 26px rgba(0,0,0,.3); min-height: 84px; }
-.mt-banner .tx { font-size: 27px; font-weight: 700; line-height: 1.2; font-family: var(--serif); flex: 1; }
-.mt-banner .tx small { display: block; font-size: 18px; font-weight: 500; color: var(--ink-soft); font-family: var(--sans); margin-top: 2px; }
+.mt-banner .tx { font-size: 32px; font-weight: 700; line-height: 1.2; font-family: var(--serif); flex: 1; }
+.mt-banner .tx small { display: block; font-size: 22px; font-weight: 500; color: var(--ink-soft); font-family: var(--sans); margin-top: 2px; }
 .mt-dice { display: flex; gap: 12px; }
 .mt-ps { display: flex; flex-direction: column; gap: 8px; }
 .mt-p { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 7px 14px 7px 8px; }
@@ -44,7 +44,7 @@ export function render(root, v, ctx) {
     else if (k === 'showed' || k === 'passed') ctx.sfx.flip(); else if (k === 'accuse') ev.ok ? ctx.sfx.chime() : ctx.sfx.boom();
   }
 
-  const cell = 46;
+  const cell = 52;
   const bd = board(v, cell, { colors, reach: v.phase === 'move' ? v.reach : [], pick: null });
 
   // banner: what is happening now

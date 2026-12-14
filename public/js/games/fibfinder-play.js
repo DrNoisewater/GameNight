@@ -1,5 +1,6 @@
 // Fib Finder — phone. Type your fib, pick the answer you think is true, then see how many points you won.
 import { el, put, sfx } from '../net.js';
+import { phoneResults } from './wordparty-common.js';
 
 const css = `
 .ffp { display: flex; flex-direction: column; gap: 14px; flex: 1; }
@@ -129,12 +130,16 @@ export function render(app, v, ctx) {
     }
   }
 
+  if (v.finished && v.results) {
+    put(app, el('div', { class: 'ffp' }, el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Fib Finder'), el('span', { class: 'muted', style: { fontSize: '13px' } }, 'Done')), phoneResults(v, ctx, 'fibfinder')));
+    return;
+  }
   const standings = [...v.order].sort((a, b) => (v.scores[b] || 0) - (v.scores[a] || 0));
   const list = el('div', { class: 'ffp-list' }, standings.map(id => el('div', { class: `ffp-row${id === me ? ' me' : ''}` },
     el('i', { class: 'sw', style: { background: color(id) } }), el('span', { class: 'nm' }, name(id)), el('span', { class: 'sc' }, fmt(v.scores[id] || 0)))));
 
   put(app, el('div', { class: 'ffp' },
-    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Fib Finder'))),
+    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Fib Finder'), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.finished ? 'Done' : '')),
     playing ? el('div', { class: 'ffp-me' }, el('span', { class: 'l' }, 'Your score'), el('span', { class: 's' }, fmt(v.scores[me] || 0))) : null,
     body, list));
 

@@ -7,9 +7,9 @@ const css = `
 .cqt-l { width: 1100px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
 .cqt-map { width: 1100px; height: 594px; flex-shrink: 0; }
 .cqt-low { display: flex; gap: 16px; flex: 1; min-height: 0; }
-.cqt-bat { flex: 1; min-width: 0; background: var(--panel); border-radius: 16px; padding: 12px 22px; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
-.cqt-bat .row { display: flex; align-items: center; gap: 14px; }
-.cqt-bat .row .lb { width: 130px; font-weight: 700; font-size: 22px; color: var(--mint); }
+.cqt-bat { flex: 1; min-width: 0; background: var(--panel); border-radius: 16px; padding: 10px 22px; display: flex; flex-direction: column; gap: 6px; justify-content: center; overflow: hidden; }
+.cqt-bat .duo { display: flex; gap: 48px; } .cqt-bat .row { display: flex; align-items: center; gap: 14px; }
+.cqt-bat .row .lb { min-width: 80px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 22px; color: var(--mint); }
 .cqt-bat .res { font-size: 24px; font-weight: 700; }
 .cqt-log { flex: 1; min-height: 0; background: var(--panel); border-radius: 16px; padding: 10px 16px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; font-size: 19px; }
 .cqt-log div { opacity: .75; line-height: 1.2; } .cqt-log div:last-child { opacity: 1; font-weight: 700; }
@@ -24,7 +24,7 @@ const css = `
 .cqt-p i { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
 .cqt-p .nm { font-weight: 700; font-size: 21px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cqt-p .st { font-size: 18px; font-weight: 600; flex-basis: 100%; padding-left: 38px; white-space: nowrap; opacity: .85; }
-.cqt-reg { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 18px; margin-top: 6px; } .cqt-bat .cqt-reg { margin-top: auto; }
+.cqt-reg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 16px; margin-top: 4px; } .cqt-bat .cqt-reg { margin-top: auto; }
 .cqt-reg span { display: flex; align-items: center; gap: 6px; } .cqt-reg i { width: 14px; height: 14px; border-radius: 4px; }
 .cqt-note { font-size: 18px; color: var(--mint); opacity: .8; }
 `;
@@ -64,7 +64,7 @@ export function render(root, v, ctx) {
 
   // battle panel
   const key = b ? `${b.seq}` : 'none';
-  const reg = () => el('div', { class: 'cqt-reg' }, el('span', { style: { color: 'var(--mint)' } }, 'Region bonus per turn:'), REGIONS.map(g => el('span', {}, el('i', { style: { background: g.tint } }), `${g.name} +${g.bonus}`)));
+  const reg = () => el('div', { class: 'cqt-reg' }, REGIONS.map(g => el('span', {}, el('i', { style: { background: g.tint } }), `${g.name} +${g.bonus}`)));
   if (key !== S.batKey) {
     S.batKey = key;
     if (!b) sh.bat.replaceChildren(el('div', { class: 'res', style: { color: 'var(--mint)' } }, 'No battles yet'), el('div', { class: 'cqt-note' }, gateNote), reg());
@@ -72,8 +72,9 @@ export function render(root, v, ctx) {
       const pr = pairing(b);
       sh.bat.replaceChildren(
         el('div', { class: 'res' }, `${T[b.from].name} → ${T[b.to].name}`),
-        el('div', { class: 'row' }, el('span', { class: 'lb' }, name(b.by)), diceRow(b.atk, 'atk', freshBattle, pr.la)),
-        el('div', { class: 'row' }, el('span', { class: 'lb' }, name(b.def)), diceRow(b.dfn, 'def', freshBattle, pr.ld)),
+        el('div', { class: 'duo' },
+          el('div', { class: 'row' }, el('span', { class: 'lb' }, name(b.by)), diceRow(b.atk, 'atk', freshBattle, pr.la)),
+          el('div', { class: 'row' }, el('span', { class: 'lb' }, name(b.def)), diceRow(b.dfn, 'def', freshBattle, pr.ld))),
         el('div', { class: 'res' }, `${b.blitz ? `Blitz (${b.rolls} rolls): ` : ''}attacker −${b.al}, defender −${b.dl}${b.captured ? ' · captured!' : ''}`),
         reg());
     }

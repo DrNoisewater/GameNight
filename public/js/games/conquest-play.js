@@ -15,7 +15,7 @@ const css = `
 .cqp-chips { display: flex; gap: 6px; overflow-x: auto; }
 .cqp-chips button { flex-shrink: 0; min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: inherit; font-weight: 700; font-size: 14px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
 .cqp-chips i { width: 12px; height: 12px; border-radius: 3px; }
-.cqp-map { height: 330px; flex-shrink: 0; }
+.cqp-map { height: 240px; flex-shrink: 0; }
 .cqp-ctl { background: var(--panel); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .cqp-ctl h4 { margin: 0; font-family: var(--serif); font-size: 19px; }
 .cqp-ctl .hint { color: var(--mint); font-size: 14px; }

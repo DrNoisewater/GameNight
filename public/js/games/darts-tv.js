@@ -25,7 +25,7 @@ addCss('darts-tv-css', `
 `);
 
 const MM = 0.001, FLIGHT = 850, STICK = -0.004;
-const IDLE = { pos: [-0.21, 0.0, 1.38], look: [-0.21, 0, 0] }; // board centred in the space right of the score panel
+const IDLE = { pos: [-0.04, 0.0, 1.2], look: [-0.04, 0, 0] }; // board centred in the space right of the score panel
 
 // ---- the dart --------------------------------------------------------------------------------------------------
 let dg = null;

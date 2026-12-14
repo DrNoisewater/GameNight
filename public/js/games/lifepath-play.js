@@ -28,7 +28,7 @@ const css = CSS + `
 .lpp-rank.win { background: var(--cream); color: var(--ink); }
 .lpp-rank .sc { margin-left: auto; font-family: var(--serif); font-weight: 800; }
 .lpp-scroll { overflow-x: auto; background: var(--panel); border-radius: 14px; padding: 6px; }
-.lpp-scroll .lp-tally { font-size: 13.5px; } .lpp-scroll .lp-tally th, .lpp-scroll .lp-tally td { padding: 6px 7px; }
+.lpp-scroll .lp-tally { font-size: 14px; } .lpp-scroll .lp-tally th, .lpp-scroll .lp-tally td { padding: 6px 4px; } .lpp-scroll .lp-tally th:first-child, .lpp-scroll .lp-tally td:first-child { white-space: normal; width: 26%; line-height: 1.15; } .lpp-scroll .lp-tally tr.total td { font-size: 16px; }
 .lpp-road { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 10px 6px; background: var(--panel); border-radius: 16px; }
 .lpp-road i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.14); display: inline-block; transition: background .2s, transform .2s; }
 .lpp-road i.on { background: var(--gold); transform: scale(1.15); }

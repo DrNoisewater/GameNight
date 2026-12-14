@@ -111,11 +111,12 @@ function draw(app, v, ctx, animate) {
 
   put(app,
     el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Pawn Rush'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deckLeft} cards left`)),
-    mine && !v.finished ? el('div', { class: 'prp-turn' }, 'Your turn') : null,
     el('div', { class: 'prp-top' }, cardEl(v.card, { fresh: !!animate && v.last && v.last.seq === v.seq && (v.last.drew || v.last.none), style: { '--pr-cw': '104px', flexShrink: '0' } }), el('div', {}, el('div', { class: 'prp-status' }, status), el('div', { class: 'prp-sub' }, sub))),
+    // on your own turn (or at game over) the buttons sit above the board, so you never have to scroll to find them
+    ...(mine || v.finished ? actions : []),
     host,
     el('div', { class: 'prp-log' }, v.last ? describe(v.last, name) : ''),
     el('div', { class: 'prp-ps' }, v.order.map(id => el('span', { class: id === v.current ? 'on' : '' }, el('i', { style: { background: colorOf(id) } }), `${name(id)} ${v.home[id]}/4`))),
-    ...actions);
+    ...(mine || v.finished ? [] : actions));
   return animate && v.last && v.last.anim ? v.last.anim : 0;
 }

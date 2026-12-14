@@ -112,7 +112,7 @@ function build(box, K, ctx) {
     g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.75)';
     g.fillText(P(v.sides[view === 'L' ? 'R' : 'L'])?.name || '?', w / 2, 9);
     g.fillText(side ? 'You' : (P(v.sides[view])?.name || '?'), w / 2, h - 14);
-    if (side && !K.touched && !v.finished) { g.font = '700 15px system-ui, sans-serif'; g.fillStyle = 'rgba(20,30,40,.7)'; g.fillText('Drag anywhere to move', w / 2, oy + rh * 0.56); }
+    if (side && !K.touched && !v.finished) { g.font = '700 15px system-ui, sans-serif'; g.fillStyle = 'rgba(20,30,40,.7)'; g.fillText('Drag anywhere to move', w / 2, oy + rh * 0.66); }
     if (performance.now() - (K.at || 0) > 2000) { g.font = '600 14px system-ui, sans-serif'; g.fillStyle = 'rgba(20,30,40,.75)'; g.fillText('Waiting for the TV…', w / 2, oy + rh / 2 - 24); }
     // serve countdown
     const left = v.resumeAt - K.ctx.now();

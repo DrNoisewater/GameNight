@@ -38,7 +38,7 @@ const css = CSS + `
 .cht-p .fan .pc-card + .pc-card { margin-left: -26px; }
 .cht-p .ct { font-size: 20px; color: var(--mint); font-weight: 700; margin-left: 14px; }
 .cht-p .ct b { color: var(--cream); font-size: 28px; }
-.cht-p .tag { font-size: 13px; font-weight: 800; letter-spacing: .06em; border-radius: 999px; padding: 3px 10px; background: var(--gold); color: var(--ink); }
+.cht-p .tag { font-size: 16px; font-weight: 800; letter-spacing: .06em; border-radius: 999px; padding: 3px 10px; background: var(--gold); color: var(--ink); }
 `;
 function ensureCss() { if (!document.getElementById('ch-tv-css')) document.head.append(el('style', { id: 'ch-tv-css' }, css)); }
 

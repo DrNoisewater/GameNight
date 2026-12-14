@@ -15,7 +15,7 @@ const css = CSS + `
 .mmt-p.on { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(244,185,66,.14); }
 .mmt-p .nm { font-weight: 700; font-size: 26px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mmt-p .sc { font-family: var(--serif); font-size: 44px; font-weight: 800; color: var(--gold); line-height: 1; min-width: 44px; text-align: right; }
-.mmt-p .tr { font-size: 15px; color: var(--mint); text-align: right; }
+.mmt-p .tr { font-size: 18px; color: var(--mint); text-align: right; }
 .mmt-p .sw { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; }
 `;
 function ensureCss() { if (!document.getElementById('mm-tv-css')) document.head.append(el('style', { id: 'mm-tv-css' }, css)); }
