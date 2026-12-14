@@ -2,7 +2,7 @@
 // Screenshot a game on the TV and on phones, for checking how it looks (needs Playwright + Chromium).
 //
 //   node tools/shot.cjs <game> [--players 2] [--opt key=value ...] [--wait 2500] [--out dir] [--gfx high|low]
-//                              [--act '<json action>' --as 1] [--live]
+//                              [--act '<json action>' --as 1]
 //
 // Starts its own server on a free port, makes a table, joins N phone players, starts <game>, then saves
 //   <out>/<game>-tv.png and <out>/<game>-phone1.png ... (phones at iPhone size).
@@ -69,7 +69,8 @@ const freePort = () => new Promise(res => { const s = net.createServer(); s.list
     }
     await tv.waitForTimeout(waitMs);
     await tv.screenshot({ path: path.join(out, `${game}-tv.png`) });
-    for (let i = 0; i < phones.length; i++) await phones[i].screenshot({ path: path.join(out, `${game}-phone${i + 1}.png`) });
+    // a background page may not have painted yet (blank shots when several run at once): bring each to the front first
+    for (let i = 0; i < phones.length; i++) { await phones[i].bringToFront(); await phones[i].waitForTimeout(700); await phones[i].screenshot({ path: path.join(out, `${game}-phone${i + 1}.png`) }); }
     console.log(`saved to ${out}`);
     if (errors.length) console.log('page errors:\n  ' + [...new Set(errors)].slice(0, 12).join('\n  '));
   } finally {
