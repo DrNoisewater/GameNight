@@ -120,8 +120,8 @@ module.exports = {
   minPlayers: 1, maxPlayers: 8,
   setup: {
     seatKinds: ['phone'],
-    options: [{ id: 'solo', label: 'Playing alone', default: 'you', showIf: { maxSeats: 1 }, choices: [{ value: 'you', label: 'You guess' }, { value: 'cpu', label: 'Computer guesses' }] }],
-    note: 'Everyone plays from a phone. Each player is the answerer once. One player? Either you work out what the computer picked, or you think of something and the computer guesses it (3 rounds).',
+    options: [{ id: 'solo', label: 'Playing alone', default: 'cpu', showIf: { maxSeats: 1 }, choices: [{ value: 'cpu', label: 'Computer guesses' }, { value: 'you', label: 'You guess' }] }],
+    note: 'Everyone plays from a phone. Each player is the answerer once. One player? You think of something and the computer guesses it (3 rounds), or switch to "You guess" to work out what the computer picked.',
   },
   MAX_Q, POOL, ANS,
 
@@ -129,7 +129,7 @@ module.exports = {
     if (seats.length < 1 || seats.length > 8) throw new Error('20 Questions needs 1 to 8 players.');
     const bots = seats.length === 1 ? makeBots(1, 'Computer') : [];
     const order = [...seats, ...bots.map(b => b.id)];
-    const cpuGuess = bots.length > 0 && opts.solo === 'cpu';
+    const cpuGuess = bots.length > 0 && opts.solo !== 'you';   // alone, the computer guesses unless you choose otherwise
     const st = { order, bots, solo: bots.length > 0 && !cpuGuess, cpuGuess, rounds: cpuGuess ? 3 : bots.length ? 1 : seats.length, round: 0, scores: Object.fromEntries(order.map(id => [id, 0])), results: [], seen: [], finished: false, seq: 0, last: null, wakeAt: null };
     if (cpuGuess) st.order = [bots[0].id, ...seats];   // computer listed first; the player answers every round
     startRound(st);

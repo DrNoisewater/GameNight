@@ -74,7 +74,7 @@ test('20 used: one last guess each, then stumped', () => {
 
 test('solo: computer picks a thing and answers trait questions exactly', () => {
   const traits = require('../lib/twentyq-traits');
-  let st = g.create(['a']);
+  let st = g.create(['a'], { solo: 'you' });
   assert.equal(st.phase, 'ask'); assert.equal(st.bots.length, 1);
   assert.equal(g.publicView(st).thing, null);
   assert.equal(g.privateView(st, 'a').secret, undefined);
@@ -93,7 +93,7 @@ test('solo: computer picks a thing and answers trait questions exactly', () => {
 
 test('solo: 20 questions then one last guess, a full random game ends', () => {
   for (let k = 0; k < 20; k++) {
-    let st = g.create(['a']);
+    let st = g.create(['a'], { solo: 'you' });
     const ids = g.publicView(st).traits.map(t => t.id);
     let guard = 0;
     while (!st.finished && guard++ < 100) {
