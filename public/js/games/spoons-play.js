@@ -21,7 +21,7 @@ const css = COMMON + `
 .spp-spoon .sp-spoon { --sw: 22px; transform: rotate(-35deg); }
 .spp-spoon.go { animation: sp-pulse .7s ease-in-out infinite; background: linear-gradient(#ffd96b, #f0a928); }
 .spp-spoon.have { background: linear-gradient(#8fe0b3, #4fbf8a); animation: none; }
-.spp-spoon:disabled:not(.have) { background: rgba(255,255,255,.08); color: rgba(241,239,232,.4); box-shadow: inset 0 0 0 1.5px var(--line); }
+.spp-spoon:disabled:not(.have) { background: #1d2f27; color: rgba(241,239,232,.4); box-shadow: inset 0 0 0 1.5px var(--line); }
 .spp-oth .prow { font-size: 15px; gap: 10px; }
 .spp-oth .prow .l { margin-left: auto; }
 .spp-oth .prow.has { color: #8fe0b3; }

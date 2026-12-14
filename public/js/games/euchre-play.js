@@ -57,7 +57,7 @@ export function render(app, v, ctx) {
 
   if (v.finished) {
     const r = v.results.find(x => x.id === me);
-    put(app, header, el('div', {}, el('h1', {}, r?.win ? 'Your team won!' : 'Game over'), el('div', { class: 'sub' }, v.resultNote)), scores,
+    put(app, header, el('div', {}, el('h1', {}, r?.win ? 'Your team won!' : r ? 'The other team won' : 'Game over'), el('div', { class: 'sub' }, v.resultNote)), scores,
       el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'euchre', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
       el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;
