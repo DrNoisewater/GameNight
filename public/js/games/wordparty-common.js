@@ -32,7 +32,7 @@ export function phoneResults(v, ctx, gameId, extraTitle) {
   const P = ctx.players;
   const me = v.results.find(r => r.id === ctx.pid);
   return [
-    el('div', {}, el('h1', {}, extraTitle || (me && me.win ? 'You won!' : 'Game over')), el('div', { class: 'sub' }, v.resultNote || '')),
+    el('div', {}, el('h1', {}, extraTitle || (me && me.win ? (v.results.filter(r => r.win).length > 1 ? "It's a tie!" : 'You won!') : 'Game over')), el('div', { class: 'sub' }, v.resultNote || '')),
     el('div', { class: 'panel' }, v.results.map((r, i) => el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1),
       el('span', { class: 'swatch', style: { background: P.get(r.id)?.color } }), el('span', {}, P.get(r.id)?.name || '?'),
       el('b', { style: { marginLeft: 'auto', fontFamily: 'var(--serif)', fontSize: '20px' } }, r.label || r.score)))),

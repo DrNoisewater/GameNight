@@ -31,7 +31,7 @@ export function render(app, v, ctx) {
   if (v.finished) {
     put(app, el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Tumble Tower')),
       el('div', { class: 'stp-st', style: { margin: '30px 0' } },
-        el('b', {}, v.loser == null ? 'No safe blocks left' : v.solo ? `${v.pulls[me] || 0} blocks pulled` : v.loser === me ? 'You toppled it!' : `${P.get(v.loser)?.name || '?'} toppled it`), el('span', {}, v.resultNote || '')),
+        el('b', {}, v.loser == null ? 'No safe blocks left' : v.solo ? `${v.pulls[me] || 0} block${v.pulls[me] === 1 ? '' : 's'} pulled` : v.loser === me ? 'You toppled it!' : `${P.get(v.loser)?.name || '?'} toppled it`), el('span', {}, v.resultNote || '')),
       el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'stacktower', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
       el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;

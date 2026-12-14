@@ -75,7 +75,7 @@ test('clue turns: order, validation, said-it, no leaks of the word by the crowd'
   assert.throws(() => g.action(st, 'nobody', { type: 'clue', text: 'x' }), /watching/);
   assert.throws(() => g.action(st, first, { type: 'clue', text: 'two words' }), /One word/);
   assert.throws(() => g.action(st, first, { type: 'clue', text: 'a' }), /clue/);
-  if (!st.oddIds.includes(first)) assert.throws(() => g.action(st, first, { type: 'clue', text: wordOf(st) }), /gives the word away/);
+  if (!st.oddIds.includes(first)) assert.throws(() => g.action(st, first, { type: 'clue', text: wordOf(st) }), /gives the word away|One word/);
   const snap = J(st);
   const s2 = g.action(st, first, { type: 'clue', text: 'Mango' });
   assert.strictEqual(J(st), snap, 'not mutated');

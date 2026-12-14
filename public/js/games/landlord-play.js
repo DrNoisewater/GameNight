@@ -60,7 +60,7 @@ export function render(app, v, ctx) {
   const myOffers = v.trades.filter(t => t.to === me);
   const myOut = v.trades.find(t => t.from === me);
 
-  const header = el('div', { class: 'llp-top' },
+  const header = el('div', { class: 'llp-top bar' },
     el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, inGame ? tokenIcon(idx, P.get(me)?.color || '#ddd', 34) : null,
       el('div', {}, el('div', { class: 'eyebrow' }, 'Landlords'), el('div', { class: 'llp-cash' }, out ? 'Bankrupt' : inGame ? money(v.cash[me]) : 'Watching'))),
     el('div', { class: 'llp-meta' }, el('div', {}, v.rounds ? `Round ${v.round} of ${v.rounds}` : `Round ${v.round}`), inGame ? el('div', {}, `Worth ${money(v.worth[me])}`) : null, v.jackpot ? el('div', {}, `Jackpot ${money(v.pot)}`) : null));
