@@ -199,9 +199,12 @@ function cleanName(s, fallback) {
 }
 
 // ---- Actions -------------------------------------------------------------
+// An error meant for the player: sent back as a 400 with its message, not logged as a crash.
+const userError = (msg) => Object.assign(new Error(msg), { user: true });
+
 function addPlayer(room, { name, kind, input, color, host }) {
-  if (room.players.length >= 8) throw new Error('The table is full (8 players).');
-  if (room.game) throw new Error('A game is in progress. Join when it ends — or, if you were already playing, join with exactly the same name to get your seat back.');
+  if (room.players.length >= 8) throw userError('The table is full (8 players).');
+  if (room.game) throw userError('A game is in progress. Join when it ends — or, if you were already playing, join with exactly the same name to get your seat back.');
   const used = new Set(room.players.map(p => p.color));
   const p = {
     id: crypto.randomUUID(),
@@ -400,6 +403,7 @@ const server = http.createServer(async (req, res) => {
 
     return json(res, 404, { error: 'Not found' });
   } catch (e) {
+    if (e.user) return json(res, 400, { error: e.message });
     console.error(e);
     return json(res, 500, { error: 'Server error' });
   }
