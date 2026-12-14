@@ -12,11 +12,11 @@ const css = COMMON + `
 .spp-c:active:not(:disabled) { transform: translateY(-14px) scale(.96); }
 .spp-c.fresh { animation: sp-in .35s cubic-bezier(.2,.7,.3,1) both; }
 .spp-c.match .pc-card { box-shadow: 0 0 0 3px var(--gold), 0 6px 14px rgba(0,0,0,.4); }
-.spp-slot { width: 100px; height: 140px; border-radius: 10px; border: 3px dashed rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; color: var(--mint); font-weight: 700; padding: 6px; }
+.spp-slot { width: 88px; height: 123px; border-radius: 10px; border: 3px dashed rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; color: var(--mint); font-weight: 700; padding: 6px; }
 .spp-meta { display: flex; justify-content: space-between; font-size: 14px; color: var(--mint); font-weight: 600; margin-top: 2px; }
 .spp-meta b { color: var(--cream); }
 .spp-bar { position: sticky; bottom: 0; margin: 0 -16px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(8,22,17,0), rgba(8,22,17,.95) 22%); z-index: 5; }
-.spp-spoon { width: 100%; height: 104px; border-radius: 28px; border: 0; display: flex; align-items: center; justify-content: center; gap: 16px; font-family: var(--serif); font-size: 34px; font-weight: 800; color: var(--ink); background: linear-gradient(#f6e6b0, #e2c36a); box-shadow: 0 8px 24px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.5); touch-action: manipulation; }
+.spp-spoon { width: 100%; height: 88px; border-radius: 26px; border: 0; display: flex; align-items: center; justify-content: center; gap: 16px; font-family: var(--serif); font-size: 34px; font-weight: 800; color: var(--ink); background: linear-gradient(#f6e6b0, #e2c36a); box-shadow: 0 8px 24px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.5); touch-action: manipulation; }
 .spp-spoon:active:not(:disabled) { transform: scale(.97); }
 .spp-spoon .sp-spoon { --sw: 22px; transform: rotate(-35deg); }
 .spp-spoon.go { animation: sp-pulse .7s ease-in-out infinite; background: linear-gradient(#ffd96b, #f0a928); }
@@ -98,7 +98,7 @@ export function render(app, v, ctx) {
   const slots = sorted.map(c => el('button', {
     class: `spp-c${newOnes.has(c.id) ? ' fresh' : ''}${cnt[c.r] >= 3 ? ' match' : ''}`, disabled: !canPass, 'aria-label': `Pass ${c.r}`,
     onclick: () => act({ type: 'pass', card: c.id }),
-  }, cardNode(c, { w: 100 })));
+  }, cardNode(c, { w: 88 })));
   while (slots.length < 5) slots.push(el('div', { class: 'spp-slot' }, v.phase === 'play' ? (v.incoming ? 'Card arriving…' : 'Waiting for a card') : ''));
 
   // The giant spoon.

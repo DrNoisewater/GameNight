@@ -4,10 +4,10 @@ import { el, put } from '../net.js';
 import { CSS as COMMON, cardNode, spoonNode, letterTiles } from './spoons-common.js';
 
 const css = COMMON + `
-.sp { position: relative; height: 100%; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.sp { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .sp-top { display: flex; align-items: center; gap: 16px; }
 .sp-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
-.sp-table { position: relative; flex: 1; min-height: 0; }
+.sp-table { position: relative; width: 100%; flex: 1; min-height: 0; }
 .sp-mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 640px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .sp-spoons { display: flex; gap: 18px; align-items: flex-end; justify-content: center; min-height: 150px; flex-wrap: wrap; --sw: 46px; }
 .sp-slot { width: 46px; height: 138px; position: relative; }
@@ -21,7 +21,7 @@ const css = COMMON + `
 .sp-sub { font-size: 26px; color: var(--mint); font-weight: 600; min-height: 32px; }
 .sp-sub b { color: var(--cream); }
 .sp-sub.hot { color: var(--gold); font-weight: 800; }
-.sp-seat { position: absolute; width: 270px; transform: translate(-50%, -50%); background: var(--panel); border-radius: 20px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .2s, background .2s; }
+.sp-seat { position: absolute; width: 300px; transform: translate(-50%, -50%); background: var(--panel); border-radius: 20px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .2s, background .2s; }
 .sp-seat .hd { display: flex; align-items: center; gap: 10px; }
 .sp-seat .nm { font-weight: 800; font-size: 24px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-seat .tag { font-size: 12px; font-weight: 800; letter-spacing: .06em; border-radius: 999px; padding: 3px 9px; background: rgba(255,255,255,.12); color: var(--cream); }
@@ -80,7 +80,7 @@ export function render(root, v, ctx) {
         el('span', { class: 'spn' }, spoonNode())),
       el('div', { class: 'row' }, letterTiles(v.word, v.letters[id], 28, (fresh && ev && (ev.kind === 'loser' || ev.kind === 'early') && ev.pid === id)),
         inRing && !isOut ? el('span', { class: 'inq' }, q ? el('span', { class: 'stack' }, Array.from({ length: Math.min(q, 3) }, () => cardNode(null, { w: 34 }))) : null,
-          el('span', {}, q ? `${q} waiting` : 'none waiting')) : null));
+          el('span', {}, q ? `${q} in` : '')) : null));
   });
 
   const spoonRow = el('div', { class: `sp-spoons${v.open ? ' sp-open' : ''}` }, Array.from({ length: Math.max(v.spoonsTotal, 1) }, (_, i) => {
