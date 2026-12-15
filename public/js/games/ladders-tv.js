@@ -33,10 +33,10 @@ function boardMarkup(v) {
 <rect x="4" y="4" width="872" height="872" rx="46" fill="url(#ldbg)" stroke="#fff" stroke-width="8"/>`;
   for (let n = 1; n <= 100; n++) {
     const [cx, cy] = centerOf(n), i = n - 1, r = Math.floor(i / 10), c = i % 10;
-    s += `<rect x="${cx - CELL / 2 + 2}" y="${cy - CELL / 2 + 2}" width="${CELL - 4}" height="${CELL - 4}" rx="12" fill="${TILE[(r + c) % 2 + (r % 2 ? 2 : 0) - (r % 2 ? 0 : 0)] || TILE[0]}" stroke="#fff" stroke-width="2"/><text x="${cx - CELL / 2 + 9}" y="${cy - CELL / 2 + 22}" font-size="17" font-weight="800" fill="#7a8a96">${n}</text>`;
+    s += `<rect x="${cx - CELL / 2 + 2}" y="${cy - CELL / 2 + 2}" width="${CELL - 4}" height="${CELL - 4}" rx="12" fill="${TILE[(r + c) % 2 + (r % 2 ? 2 : 0) - (r % 2 ? 0 : 0)] || TILE[0]}" stroke="#fff" stroke-width="2"/><text x="${cx - CELL / 2 + 9}" y="${cy - CELL / 2 + 25}" font-size="21" font-weight="800" fill="#5f7280">${n}</text>`;
   }
   const [fx, fy] = centerOf(100);
-  s += `<rect x="${fx - 37}" y="${fy - 37}" width="74" height="74" rx="14" fill="#ffd23f" stroke="#ff9f1c" stroke-width="5"/><path transform="translate(${fx} ${fy + 4}) scale(1.5)" d="M0-14 4-5 14-4 6 3 9 13 0 8-9 13-6 3-14-4-4-5Z" fill="#fff" stroke="#ff9f1c" stroke-width="2"/><text x="${fx}" y="${fy + 32}" text-anchor="middle" font-size="16" font-weight="800" fill="#8a5a00">100</text>`;
+  s += `<rect x="${fx - 37}" y="${fy - 37}" width="74" height="74" rx="14" fill="#ffd23f" stroke="#ff9f1c" stroke-width="5"/><path transform="translate(${fx} ${fy + 4}) scale(1.5)" d="M0-14 4-5 14-4 6 3 9 13 0 8-9 13-6 3-14-4-4-5Z" fill="#fff" stroke="#ff9f1c" stroke-width="2"/><text x="${fx}" y="${fy + 32}" text-anchor="middle" font-size="20" font-weight="800" fill="#8a5a00">100</text>`;
   s += `<text x="${M + 8}" y="870" font-size="18" font-weight="800" fill="#4a7a5a" opacity=".0">START</text>`;
   Object.entries(v.slides).forEach(([a, b], k) => { s += slideMarkup(+a, b, k); });
   Object.entries(v.ladders).forEach(([a, b]) => { s += ladderMarkup(+a, b); });

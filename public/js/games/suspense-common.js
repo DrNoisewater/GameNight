@@ -38,8 +38,11 @@ export const msgPanel = (node, head, small) => put(node, head, small ? el('small
 export function endScreen(app, v, ctx, name, gameId) {
   const me = ctx.pid, w = v.winner;
   const headline = v.loser ? (v.loser === me ? 'Oh no, you dropped it!' : `${nameOf(ctx, v.loser)} dropped it`) : (w === me ? 'You won!' : `${nameOf(ctx, w)} wins`);
+  // When someone else dropped it, also say plainly how it went for you.
+  const mine = (v.results || []).find(r => r.id === me);
+  const verdict = v.loser && v.loser !== me && mine ? (mine.win ? 'You win!' : 'Better luck next time') : null;
   put(app, el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, name)),
-    el('div', { class: 'sp-st', style: { margin: '30px 0' } }, el('b', {}, headline), el('span', {}, v.resultNote || '')),
+    el('div', { class: 'sp-st', style: { margin: '30px 0' } }, el('b', {}, headline), verdict ? el('b', { style: { color: 'var(--gold)' } }, verdict) : null, el('span', {}, v.resultNote || '')),
     el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: gameId, seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
     el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
 }

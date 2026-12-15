@@ -63,6 +63,7 @@ export function board(opts) {
     if (sh?.sunk) cls.push('sunkx');
     if (ghostSet.has(i)) cls.push('ghost', ghost.bad ? 'bad' : '');
     if (picked && sh && picked.includes(i)) cls.push('picked');
+    if (shots[i] === 'h') cls.push('hit');
     if (i === sel) cls.push('sel');
     if (i === last) cls.push('last');
     const clickable = onCell && !shots[i];

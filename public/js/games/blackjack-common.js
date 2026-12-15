@@ -11,7 +11,7 @@ export const CSS = CARD_CSS + `
 .bj-chip { --d: 44px; width: var(--d); height: var(--d); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 800; font-size: calc(var(--d) * .3); color: #fff; letter-spacing: -.03em;
   background: var(--cc); border: 3px dashed rgba(255,255,255,.92); box-shadow: inset 0 0 0 3px var(--cc), inset 0 0 0 4px rgba(255,255,255,.55), 0 2px 0 rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.35); text-shadow: 0 1px 2px rgba(0,0,0,.6); font-family: var(--sans); padding: 0; }
 .bj-chip.c10 { --cc: #3a6fb5; } .bj-chip.c20 { --cc: #2f8f5b; } .bj-chip.c50 { --cc: #b8442f; } .bj-chip.c100 { --cc: #2b2b33; } .bj-chip.c500 { --cc: #7a4aa8; }
-.bj-res { display: inline-block; border-radius: 999px; padding: 3px 10px; font-weight: 800; font-size: 13px; letter-spacing: .02em; background: rgba(255,255,255,.12); color: var(--cream); white-space: nowrap; }
+.bj-res { display: inline-block; border-radius: 999px; padding: 3px 10px; font-weight: 800; font-size: 16px; letter-spacing: .02em; background: rgba(255,255,255,.12); color: var(--cream); white-space: nowrap; }
 .bj-res.win, .bj-res.blackjack { background: var(--gold); color: var(--ink); }
 .bj-res.lose, .bj-res.bust { background: #7b2d2d; color: #ffe3dd; }
 .bj-res.push { background: #3d5a70; color: #e5f1f8; }

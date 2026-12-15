@@ -39,7 +39,7 @@ export function render(app, v, ctx) {
     K.seen = ev.seq;
   }
   K.T = T;
-  const last = ev && ev.type === 'move' ? `${nameOf(ctx, ev.by)} rolled ${ev.roll}: ${SPACE[ev.space] || ''}${ev.note ? ' · ' + ev.note : ''}` : ev && ev.type === 'trap' ? `${nameOf(ctx, ev.by)} caught ${nameOf(ctx, ev.target)}!` : 'Collect cheese, build the contraption.';
+  const last = ev && ev.type === 'move' ? `${nameOf(ctx, ev.by)} rolled ${ev.roll}: ${SPACE[ev.space] || ''}${ev.note && ev.note !== SPACE[ev.space] && !String(SPACE[ev.space] || '').startsWith(ev.note.replace('!', '')) ? ' · ' + ev.note : ''}` : ev && ev.type === 'trap' ? `${nameOf(ctx, ev.by)} caught ${nameOf(ctx, ev.target)}!` : 'Collect cheese, build the contraption.';
   const showing = K.anim && performance.now() - K.anim.t0 < T.roll + K.anim.roll * T.hop + T.land;
   put(K.line, showing ? '…' : last);
   if (showing) { clearTimeout(K.tl); K.tl = setTimeout(() => ctx.rerender && ctx.rerender(), T.roll + K.anim.roll * T.hop + T.land - (performance.now() - K.anim.t0) + 60); }
@@ -48,7 +48,7 @@ export function render(app, v, ctx) {
     put(K.main, el('div', { class: 'mt-targets' }, v.canTrap.map(id => el('button', { class: 'btn wide', onclick: () => { snd.alarm(); vibrate(60); ctx.act({ type: 'trigger', target: id }).catch(() => {}); } }, el('i', { style: { background: colorOf(ctx, id) } }), nameOf(ctx, id))),
       el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'pass' }).catch(() => {}) }, 'Not now')));
   } else {
-    put(K.st, el('b', {}, mine ? 'Your turn: roll!' : turn ? 'Watch your mouse…' : `${nameOf(ctx, v.current)} is up`), el('span', {}, mine ? 'The numbers show where each roll would land' : 'Follow the action on the TV'));
+    put(K.st, el('b', {}, mine ? 'Your turn: roll!' : turn ? 'Watch your mouse…' : v.finished ? 'And that is the game!' : `${nameOf(ctx, v.current)} is up`), el('span', {}, mine ? 'The numbers show where each roll would land' : v.finished ? 'Results coming up on the TV' : 'Follow the action on the TV'));
     const btn = el('button', { class: 'btn wide mt-roll', onclick: () => { if (!K.mine || K.rolling) return; K.rolling = performance.now(); sfx.rattle(); vibrate(40); ctx.act({ type: 'roll' }).catch(() => { K.rolling = 0; }); } }, 'ROLL THE DIE');
     btn.disabled = !mine; btn.classList.toggle('sp-off', !mine);
     put(K.main, btn);

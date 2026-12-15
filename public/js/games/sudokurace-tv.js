@@ -47,14 +47,15 @@ export function render(root, v, ctx) {
   const now = ctx.now();
   if (lastRound !== v.endsAt) {
     lastRound = v.endsAt; seenFinish = 0;
-    clearTimeout(readyTimer); clearInterval(tickTimer);
-    if (v.startsAt > now) readyTimer = setTimeout(() => { sfx.rattle(); window.gnTv?.rerender(); }, v.startsAt - now + 30);
+    clearInterval(tickTimer);
     tickTimer = setInterval(() => {
       const left = v.endsAt - ctx.now();
       if (left <= 10500 && left > 0 && !v.finished) sfx.tick();
       if (left <= 0) clearInterval(tickTimer);
     }, 1000);
   }
+  clearTimeout(readyTimer);
+  if (v.startsAt > now) readyTimer = setTimeout(() => { if (ctx.now() >= v.startsAt) sfx.rattle(); window.gnTv?.rerender(); }, Math.max(60, v.startsAt - now + 30));
   if (v.finished) clearInterval(tickTimer);
   if (v.finishOrder.length > seenFinish) { if (seenFinish || v.finishOrder.length) sfx.chime(true); seenFinish = v.finishOrder.length; }
 

@@ -3,19 +3,24 @@ import { el, put, helpBox, statRow } from '../net.js';
 import { CSS, boardNode, sowAnim } from './mancala-common.js';
 
 const css = CSS + `
-.mct { display: flex; gap: 46px; height: 100%; align-items: center; }
-.mct-left { width: 1060px; flex-shrink: 0; position: relative; --mc-gap: 14px; --mc-pad: 26px; --mc-nf: 21px; --mc-sf: 38px; }
-.mct-left .mc-board { --mc-st: 118px; }
-.mct-plate { display: flex; align-items: center; gap: 14px; padding: 10px 20px; margin: 0 6px; border-radius: 16px; background: var(--panel); border: 2px solid transparent; font-weight: 700; font-size: 26px; }
-.mct-plate.top { margin-bottom: 18px; } .mct-plate.bot { margin-top: 18px; }
+.mct { display: flex; flex-direction: column; gap: 14px; height: 100%; justify-content: center; }
+.mct-head { display: flex; gap: 28px; align-items: stretch; }
+.mct-hl { width: 430px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+.mct-hr { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.mct-hr .ibox { margin: 0; padding: 12px 18px; }
+.mct-hr .ibox-list { columns: 2; column-gap: 34px; font-size: 18px; line-height: 1.3; }
+.mct-hr .ibox-list li { break-inside: avoid; margin-bottom: 4px; }
+.mct-left { width: 100%; max-width: 1520px; margin: 0 auto; position: relative; --mc-gap: 18px; --mc-pad: 30px; --mc-nf: 30px; --mc-sf: 56px; }
+.mct-left .mc-board { --mc-st: 150px; }
+.mct-plate { display: flex; align-items: center; gap: 14px; padding: 10px 22px; margin: 0 6px; border-radius: 16px; background: var(--panel); border: 2px solid transparent; font-weight: 700; font-size: 30px; }
+.mct-plate.top { margin-bottom: 14px; } .mct-plate.bot { margin-top: 14px; }
 .mct-plate.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
-.mct-plate i { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; }
-.mct-plate b { margin-left: auto; font-size: 30px; }
-.mct-plate small { font-size: 16px; font-weight: 600; color: var(--mint); } .mct-plate.on small { color: var(--ink-soft); }
-.mct-side { flex: 1; display: flex; flex-direction: column; gap: 18px; height: 100%; justify-content: center; min-width: 0; }
+.mct-plate i { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; }
+.mct-plate b { margin-left: auto; font-size: 36px; }
+.mct-plate small { font-size: 18px; font-weight: 600; color: var(--mint); } .mct-plate.on small { color: var(--ink-soft); }
 .mct-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
-.mct-status { font-family: var(--serif); font-size: 46px; font-weight: 700; line-height: 1.05; }
-.mct-sub { font-size: 19px; color: var(--mint); margin-top: 6px; min-height: 26px; }
+.mct-status { font-family: var(--serif); font-size: 50px; font-weight: 700; line-height: 1.05; }
+.mct-sub { font-size: 22px; color: var(--mint); margin-top: 6px; min-height: 28px; }
 `;
 function ensureCss() { if (!document.getElementById('mc-tv-css')) document.head.append(el('style', { id: 'mc-tv-css' }, css)); }
 const S = { key: null, gid: null, busy: false, timer: 0, latest: null };
@@ -46,15 +51,16 @@ function draw(root, v, ctx, f) {
   else { status = `${name(v.current)}'s turn`; sub = v.thinking ? 'Thinking…' : v.last?.extra && v.last.by === v.current ? 'Ended in their store: another turn' : 'Choosing on their phone'; }
   const seedsOnBoard = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12].reduce((a, p) => a + board[p], 0);
   put(root, el('div', { class: 'mct' },
+    el('div', { class: 'mct-head' },
+      el('div', { class: 'mct-hl' },
+        el('div', { class: 'mct-title' }, 'Mancala'),
+        el('div', {}, el('div', { class: 'mct-status' }, status), el('div', { class: 'mct-sub' }, sub)),
+        statRow([[seedsOnBoard, 'Still in pits'], [board[6] + board[13], 'In the stores']])),
+      el('div', { class: 'mct-hr' }, helpBox(ctx.help))),
     el('div', { class: 'mct-left' }, plate(1, 'top'),
       boardNode({ board, mode: 'tv', persp: 0, hi: f ? f.hi : null, hand: f ? f.hand : 0, fresh: f && f.kind === 'drop' ? f.fresh : null }),
       plate(0, 'bot')),
-    el('div', { class: 'mct-side' },
-      el('div', { class: 'mct-title' }, 'Mancala'),
-      el('div', {}, el('div', { class: 'mct-status' }, status), el('div', { class: 'mct-sub' }, sub)),
-      statRow([[board[6], `${name(v.seats[0])}'s store`], [board[13], `${name(v.seats[1])}'s store`], [seedsOnBoard, 'Still in pits']]),
-      helpBox(ctx.help),
-      el('div', { style: { marginTop: '4px' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
+    el('div', {}, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause'))));
 }
 
 export function render(root, v, ctx) {

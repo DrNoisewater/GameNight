@@ -21,7 +21,7 @@ const css = CSS + `
 @keyframes wcland { from { transform: translateY(-140px) rotate(-30deg) scale(1.2); opacity: 0; } }
 .wct-deck { position: relative; width: 150px; height: 225px; }
 .wct-deck .wc-card { position: absolute; }
-.wct-deck .n { position: absolute; bottom: -40px; left: 0; right: 0; text-align: center; color: var(--cream); font-size: 17px; font-weight: 700; }
+.wct-deck .n { position: absolute; bottom: -40px; left: 0; right: 0; text-align: center; color: var(--cream); font-size: 20px; font-weight: 700; }
 .wct-color { position: absolute; bottom: -52px; background: #1b140e; padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(246,238,220,.25); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; white-space: nowrap; }
 .wct-color i { width: 18px; height: 18px; border-radius: 50%; }
 .wct-players { display: grid; gap: 12px; }

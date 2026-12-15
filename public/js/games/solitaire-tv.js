@@ -1,6 +1,6 @@
-// Solitaire Race — TV: live race board (cards home, moves, time per player) and the leader's mini layout.
+// Solitaire Race — TV: live race board (cards home or Spider runs, moves, time per player) and the leader's mini layout.
 import { el, put, sfx } from '../net.js';
-import { CSS, cardEl, backEl, slotEl, fmtTime, ordinal } from './solitaire-common.js';
+import { CSS, cardEl, backEl, slotEl, fmtTime, ordinal, SPIDER_RUNS } from './solitaire-common.js';
 
 const css = CSS + `
 .stv { display: flex; gap: 36px; height: 100%; align-items: stretch; }
@@ -10,7 +10,7 @@ const css = CSS + `
 .stv-clock { margin-left: auto; text-align: right; font-family: var(--serif); font-size: 64px; font-weight: 700; line-height: .95; font-variant-numeric: tabular-nums; }
 .stv-clock small { display: block; font-family: var(--sans); font-size: 14px; letter-spacing: 2px; color: var(--mint); font-weight: 700; }
 .stv-rows { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; justify-content: flex-start; }
-.stv-row { display: grid; grid-template-columns: 54px 1fr 150px 150px; align-items: center; gap: 18px; background: var(--panel); border-radius: 20px; padding: 14px 22px; border-left: 12px solid var(--pc); min-height: 0; }
+.stv-row { display: grid; grid-template-columns: 54px 1fr 150px 150px; align-items: center; gap: 18px; background: var(--panel); border-radius: 20px; padding: 14px 22px; border-left: 12px solid var(--pc); min-height: 0; flex: 1 1 0; max-height: 190px; }
 .stv-row.lead { box-shadow: 0 0 0 3px var(--gold); }
 .stv-row.won { background: linear-gradient(180deg, rgba(244,185,66,.25), rgba(244,185,66,.1)); }
 .stv-pos { font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--gold); text-align: center; }
@@ -27,15 +27,22 @@ const css = CSS + `
 .stv-side { width: 560px; flex-shrink: 0; background: var(--panel); border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
 .stv-side h3 { margin: 0; font-family: var(--serif); font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
 .stv-side h3 small { font-family: var(--sans); font-size: 13px; letter-spacing: 2px; color: var(--gold); font-weight: 800; }
-.stv-mtop { display: grid; grid-template-columns: repeat(7, 64px); justify-content: space-between; height: 90px; }
+.stv-mtop { display: grid; grid-template-columns: repeat(7, 72px); justify-content: space-between; height: 102px; }
 .stv-mtop > div { position: relative; }
 .stv-mtop .cnt { position: absolute; right: 3px; bottom: 3px; min-width: 22px; height: 22px; border-radius: 11px; background: rgba(0,0,0,.7); font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
-.stv-mtab { display: grid; grid-template-columns: repeat(7, 64px); justify-content: space-between; position: relative; flex: 1; min-height: 0; }
+.stv-mtab { display: grid; grid-template-columns: repeat(7, 72px); justify-content: space-between; position: relative; flex: 1; min-height: 0; }
 .stv-mtab .col { position: relative; }
 .stv-mtab .col .sc { position: absolute; left: 0; }
 .stv-ready { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(4,12,9,.62); border-radius: 20px; }
 .stv-ready .n { font-family: var(--serif); font-size: 200px; font-weight: 700; line-height: 1; }
 .stv-ready .t { font-size: 30px; font-weight: 600; color: var(--cream); }
+.stv-mtop.spd { display: flex; gap: 8px; align-items: flex-start; height: 74px; }
+.stv-mtop.spd > div { flex-shrink: 0; }
+.stv-mtop.spd .gap { flex: 1; }
+.stv-mtop.spd .sc.slot.full { background: linear-gradient(#f8d77a, #e6b85c); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.stv-mtop.spd .sc.slot.full::after { content: '\\2713'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: #3a2a05; }
+.stv-mtab.spd { grid-template-columns: repeat(10, 46px); }
+.stv-bar.runs i b { background: var(--mint); }
 `;
 function ensureCss() { if (!document.getElementById('sp-tv-css')) document.head.append(el('style', { id: 'sp-tv-css' }, css)); }
 
@@ -49,54 +56,63 @@ export function render(root, v, ctx) {
   const now = ctx.now();
   if (round !== v.startsAt) {
     round = v.startsAt; lastHome = {}; doneSeen = {};
-    clearTimeout(revealT);
-    if (v.startsAt > now) revealT = setTimeout(() => { sfx.rattle(); window.gnTv?.rerender(); }, v.startsAt - now + 30);
   }
+  // Re-armed on every render: the clock offset can shift by a few ms, so one timer may fire a hair early.
+  clearTimeout(revealT);
+  if (v.startsAt > now) revealT = setTimeout(() => { sfx.rattle(); window.gnTv?.rerender(); }, v.startsAt - now + 60);
   clearInterval(tickT);
   const before = now < v.startsAt;
   const byId = Object.fromEntries(v.players.map(p => [p.id, p]));
   const ranked = v.order_rank || v.order;
   const solo = v.order.length === 1;
+  const sp = v.mode === 'spider';
 
   // sounds for progress and finishing
   let homeUp = false;
   for (const p of v.players) {
-    if ((lastHome[p.id] ?? 0) < p.home && lastHome[p.id] != null) homeUp = true;
-    lastHome[p.id] = p.home;
+    const hm = sp ? p.runs : p.home;
+    if ((lastHome[p.id] ?? 0) < hm && lastHome[p.id] != null) homeUp = true;
+    lastHome[p.id] = hm;
     if (p.done && !doneSeen[p.id]) { doneSeen[p.id] = true; if (p.done === 'won') sfx.chime(true); }
   }
   if (homeUp) sfx.tick();
 
   const rows = ranked.map((id, i) => {
     const p = byId[id], col = P.get(id)?.color || '#888';
-    const tag = p.done === 'won' ? `Cleared the deck · ${ordinal(i + 1)}` : p.done === 'gaveup' ? 'Gave up' : p.done === 'timeout' ? 'Out of time' : p.home === 52 ? '' : (i === 0 && p.home > 0 && !solo ? 'In the lead' : 'Playing');
-    const bar = el('div', { class: 'stv-bar' }, [0, 1, 2, 3].map(s => el('i', { class: `${s === 1 || s === 2 ? 'red' : ''}${p.found[s] === 13 ? ' full' : ''}`, title: '' }, el('b', { style: { width: `${(p.found[s] / 13) * 100}%` } }))));
+    const full = sp ? p.runs === SPIDER_RUNS : p.home === 52;
+    const tag = p.done === 'won' ? `Cleared the ${sp ? 'table' : 'deck'} · ${ordinal(i + 1)}` : p.done === 'gaveup' ? 'Gave up' : p.done === 'timeout' ? 'Out of time' : full ? '' : (i === 0 && (sp ? p.runs + p.ordered : p.home) > 0 && !solo ? 'In the lead' : 'Playing');
+    const bar = sp
+      ? el('div', { class: 'stv-bar runs' }, Array.from({ length: SPIDER_RUNS }, (_, k) => el('i', { class: k < p.runs ? 'full' : '' }, el('b', { style: { width: k < p.runs ? '100%' : k === p.runs ? `${Math.min(100, (p.ordered / 12) * 100)}%` : '0%' } }))))
+      : el('div', { class: 'stv-bar' }, [0, 1, 2, 3].map(s => el('i', { class: `${s === 1 || s === 2 ? 'red' : ''}${p.found[s] === 13 ? ' full' : ''}`, title: '' }, el('b', { style: { width: `${(p.found[s] / 13) * 100}%` } }))));
     const running = !p.done && !before && !v.finished;
-    return el('div', { class: `stv-row${p.done === 'won' ? ' won' : ''}${i === 0 && !solo && p.home > 0 ? ' lead' : ''}`, style: { '--pc': col } },
+    return el('div', { class: `stv-row${p.done === 'won' ? ' won' : ''}${i === 0 && !solo && (sp ? p.runs + p.ordered : p.home) > 0 ? ' lead' : ''}`, style: { '--pc': col } },
       el('div', { class: 'stv-pos' }, i + 1),
       el('div', { class: 'stv-who' }, el('div', { class: 'nm' }, name(id)), el('div', { class: 'tag' }, tag), bar),
-      el('div', { class: 'stv-big' }, `${p.home}`, el('small', {}, 'OF 52 HOME')),
+      el('div', { class: 'stv-big' }, `${sp ? p.runs : p.home}`, el('small', {}, sp ? `OF ${SPIDER_RUNS} RUNS` : 'OF 52 HOME')),
       el('div', { class: 'stv-big sm' }, el('span', running ? { 'data-since': String(v.startsAt) } : {}, fmtTime(p.at != null ? p.at : Math.max(0, now - v.startsAt))), el('small', {}, `${p.moves} MOVES`)));
   });
 
   const L = v.layout, lcol = P.get(L.id)?.color || '#888';
-  const mtop = el('div', { class: 'stv-mtop' },
-    el('div', {}, L.stock ? backEl(64) : slotEl(64), L.stock ? el('span', { class: 'cnt' }, L.stock) : null),
-    el('div', {}, L.waste.length ? cardEl(L.waste[0], 64) : slotEl(64)),
+  const W = sp ? 46 : 72;
+  const mtop = sp ? el('div', { class: 'stv-mtop spd' },
+    el('div', {}, L.deals ? backEl(W) : slotEl(W), L.deals ? el('span', { class: 'cnt' }, L.deals) : null), el('div', { class: 'gap' }),
+    ...Array.from({ length: SPIDER_RUNS }, (_, k) => el('div', {}, slotEl(W, null, { class: `sc slot${k < L.runs ? ' full' : ''}` })))) : el('div', { class: 'stv-mtop' },
+    el('div', {}, L.stock ? backEl(72) : slotEl(72), L.stock ? el('span', { class: 'cnt' }, L.stock) : null),
+    el('div', {}, L.waste.length ? cardEl(L.waste[0], 72) : slotEl(72)),
     el('div'),
-    ...[0, 1, 2, 3].map(s => el('div', {}, L.found[s] ? cardEl(s * 13 + L.found[s] - 1, 64) : slotEl(64, s))));
-  const mtab = el('div', { class: 'stv-mtab' }, L.tab.map(c => {
+    ...[0, 1, 2, 3].map(s => el('div', {}, L.found[s] ? cardEl(s * 13 + L.found[s] - 1, 72) : slotEl(72, s))));
+  const mtab = el('div', { class: `stv-mtab${sp ? ' spd' : ''}` }, L.tab.map(c => {
     const colEl = el('div', { class: 'col' });
-    for (let k = 0; k < c.down; k++) colEl.append(backEl(64));
-    c.up.forEach(id => colEl.append(cardEl(id, 64)));
-    if (!c.down && !c.up.length) colEl.append(slotEl(64, null, { class: 'sc slot' }));
+    for (let k = 0; k < c.down; k++) colEl.append(backEl(W));
+    c.up.forEach(id => colEl.append(cardEl(id, W, sp ? { class: 'sc nr' } : {})));
+    if (!c.down && !c.up.length) colEl.append(slotEl(W, null, { class: 'sc slot' }));
     return colEl;
   }));
 
   put(root, el('div', { class: 'stv', style: { position: 'relative' } },
     el('div', { class: 'stv-main' },
       el('div', { class: 'stv-top' },
-        el('div', {}, el('div', { class: 'eyebrow' }, `Klondike race · ${v.draw === 3 ? 'draw 3' : 'draw 1'} · same shuffle for all`), el('div', { class: 'stv-title' }, 'Solitaire Race')),
+        el('div', {}, el('div', { class: 'eyebrow' }, sp ? `Spider race · ${v.suits} suit${v.suits > 1 ? 's' : ''} · same shuffle for all` : `Klondike race · ${v.draw === 3 ? 'draw 3' : 'draw 1'} · same shuffle for all`), el('div', { class: 'stv-title' }, 'Solitaire Race')),
         el('div', { class: 'stv-clock' }, el('small', {}, v.endsAt && !v.finished ? 'TIME LEFT' : 'TIME'),
           v.endsAt && !v.finished && !before ? el('span', { 'data-ends': String(v.endsAt) }, '') : el('span', { 'data-since': before || v.finished ? null : String(v.startsAt) }, fmtTime(v.finished ? finalTime(v) : Math.max(0, now - v.startsAt))))),
       el('div', { class: 'stv-rows' }, rows)),
@@ -105,22 +121,22 @@ export function render(root, v, ctx) {
       mtop, mtab),
     before ? el('div', { class: 'stv-ready' }, el('div', { class: 'n', 'data-ends': String(v.startsAt), 'data-fmt': 's' }, ''), el('div', { class: 't' }, 'Shuffling the same deck for everyone…')) : null));
 
-  layoutMini(root, L);
+  layoutMini(root, L, W);
   if (!v.finished && !before) tickT = setInterval(() => {
     for (const n of document.querySelectorAll('[data-since]')) { const s = Number(n.dataset.since); if (s) n.textContent = fmtTime(ctx.now() - s); }
   }, 500);
 }
 function finalTime(v) { return Math.max(...v.players.map(p => p.at || 0)); }
 
-function layoutMini(root, L) {
+function layoutMini(root, L, W) {
   const tab = root.querySelector('.stv-mtab'); if (!tab) return;
-  const H = tab.clientHeight || 520, h = Math.round(64 * 1.4);
+  const H = tab.clientHeight || 520, h = Math.round(W * 1.4), sp = W < 72;
   [...tab.children].forEach((colEl, ci) => {
     const c = L.tab[ci], nd = c.down, nu = c.up.length;
-    let d = 14, u = 34;
+    let d = sp ? 8 : 14, u = sp ? 22 : 34;
     const need = () => nd * d + Math.max(0, nu - 1) * u + h;
-    if (need() > H) u = Math.max(22, Math.floor((H - h - nd * d) / Math.max(1, nu - 1)));
-    if (need() > H) d = Math.max(6, Math.floor((H - h - Math.max(0, nu - 1) * u) / Math.max(1, nd)));
+    if (need() > H) u = Math.max(sp ? 16 : 22, Math.floor((H - h - nd * d) / Math.max(1, nu - 1)));
+    if (need() > H) d = Math.max(4, Math.floor((H - h - Math.max(0, nu - 1) * u) / Math.max(1, nd)));
     let y = 0;
     [...colEl.children].forEach((n, i) => { n.style.top = `${y}px`; y += i < nd ? d : u; });
   });

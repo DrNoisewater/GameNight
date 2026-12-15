@@ -74,7 +74,7 @@ test('20 used: one last guess each, then stumped', () => {
 
 test('solo: computer picks a thing and answers trait questions exactly', () => {
   const traits = require('../lib/twentyq-traits');
-  let st = g.create(['a']);
+  let st = g.create(['a'], { solo: 'you' });
   assert.equal(st.phase, 'ask'); assert.equal(st.bots.length, 1);
   assert.equal(g.publicView(st).thing, null);
   assert.equal(g.privateView(st, 'a').secret, undefined);
@@ -93,7 +93,7 @@ test('solo: computer picks a thing and answers trait questions exactly', () => {
 
 test('solo: 20 questions then one last guess, a full random game ends', () => {
   for (let k = 0; k < 20; k++) {
-    let st = g.create(['a']);
+    let st = g.create(['a'], { solo: 'you' });
     const ids = g.publicView(st).traits.map(t => t.id);
     let guard = 0;
     while (!st.finished && guard++ < 100) {
@@ -108,4 +108,52 @@ test('solo: 20 questions then one last guess, a full random game ends', () => {
 test('every bank item has trait answers for every question', () => {
   const traits = require('../lib/twentyq-traits');
   for (const p of g.POOL) { const t = traits.traitsOf(p); for (const tr of traits.TRAITS) assert.ok([0, 1, 2].includes(t[tr.id]), `${p.thing}:${tr.id}`); }
+});
+
+test('extra questions only name things in the bank', () => {
+  const { MORE } = require('../lib/twentyq-more');
+  const names = new Set(g.POOL.map(p => p.thing)), cats = new Set(g.POOL.map(p => p.cat));
+  const bad = [];
+  for (const m of MORE) for (const k of ['yes', 'some']) for (const n of (m[k] || '').split(',').filter(Boolean)) {
+    if (!(n[0] === '@' ? cats.has(n.slice(1)) : names.has(n))) bad.push(`${m.id}: ${n}`);
+  }
+  assert.deepEqual(bad, []);
+  assert.ok(require('../lib/twentyq-traits').TRAITS.length >= 70);
+});
+
+test('computer guesses: plays 3 rounds and finds a bank thing from honest answers', () => {
+  const ai = require('../lib/twentyq-ai');
+  let st = g.create(['me'], { solo: 'cpu' });
+  assert.equal(st.phase, 'think');
+  assert.equal(st.answerer, 'me');
+  assert.throws(() => act(st, 'me', { type: 'answer', ans: 'yes' }), /Not now/);
+  const targets = ['penguin', 'toaster', 'astronaut'].map(t => g.POOL.find(p => p.thing === t));
+  for (const target of targets) {
+    st = act(st, 'me', { type: 'ready' });
+    let guard = 0;
+    while (st.phase === 'ask' && guard++ < 40) {
+      const cq = st.cq;
+      let ans;
+      if (cq.kind === 'guess') ans = cq.thing === target.thing ? 'yes' : 'no';
+      else { const x = ai.valueOf(target, cq.id); ans = x === 1 ? 'yes' : x === 0 ? 'no' : 'sometimes'; }
+      st = act(st, 'me', { type: 'answer', ans });
+    }
+    assert.equal(st.outcome, 'guessed', target.thing);
+    assert.equal(g.publicView(st).thing, target.thing);
+    st = act(st, 'me', { type: 'next' });
+  }
+  assert.ok(st.finished);
+  assert.equal(g.publicView(st).results.length, 2);
+});
+
+test('computer guesses: stumped after 20 plus a last guess, then you tell it', () => {
+  let st = g.create(['me'], { solo: 'cpu' });
+  st = act(st, 'me', { type: 'ready' });
+  let guard = 0;
+  while (st.phase === 'ask' && guard++ < 80) st = act(st, 'me', { type: 'answer', ans: st.cq.kind === 'guess' ? 'no' : 'sometimes' });
+  assert.equal(st.outcome, 'stumped');
+  assert.equal(st.used, g.MAX_Q);
+  assert.equal(st.scores.me, 8);
+  st = act(st, 'me', { type: 'tell', text: 'my grandma\'s teapot' });
+  assert.equal(g.publicView(st).thing, "my grandma's teapot");
 });

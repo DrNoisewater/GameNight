@@ -125,7 +125,7 @@ module.exports = {
   id: 'checkers',
   name: 'Checkers',
   blurb: 'Jump, crown and clear the board. Play a friend or the computer.',
-  help: ['Move a piece one square diagonally forward. Red goes first.', 'If you can jump an enemy piece you must — and keep jumping if you can.', 'Reach the far row to be crowned: kings move and jump both ways.', 'Capture every enemy piece, or leave them with no move, to win.'],
+  help: ['Move a piece one square diagonally forward. The player marked "Moves first" starts.', 'If you can jump an enemy piece you must — and keep jumping if you can.', 'Reach the far row to be crowned: kings move and jump both ways.', 'Capture every enemy piece, or leave them with no move, to win.'],
   minPlayers: 1,
   maxPlayers: 2,
   setup: {
@@ -133,7 +133,7 @@ module.exports = {
     cpu: true,
     options: [
       { id: 'cpu', label: 'Computer strength', default: 'normal', showIf: { maxSeats: 1 }, choices: [{ value: 'easy', label: 'Easy' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Hard' }] },
-      { id: 'side', label: 'Who plays red (moves first)', default: 'random', choices: [{ value: 'random', label: 'Random' }, { value: 'first', label: 'First player' }, { value: 'second', label: 'Second player' }] },
+      { id: 'side', label: 'Who moves first', default: 'random', choices: [{ value: 'random', label: 'Random' }, { value: 'first', label: 'First player' }, { value: 'second', label: 'Second player' }] },
     ],
     note: 'Pick one player to play the computer, or two to play each other.',
   },

@@ -31,7 +31,7 @@ export function render(app, v, ctx) {
   if (v.finished) {
     put(app, el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Tumble Tower')),
       el('div', { class: 'stp-st', style: { margin: '30px 0' } },
-        el('b', {}, v.loser == null ? 'No safe blocks left' : v.solo ? `${v.pulls[me] || 0} blocks pulled` : v.loser === me ? 'You toppled it!' : `${P.get(v.loser)?.name || '?'} toppled it`), el('span', {}, v.resultNote || '')),
+        el('b', {}, v.loser == null ? 'No safe blocks left' : v.solo ? `${v.pulls[me] || 0} block${v.pulls[me] === 1 ? '' : 's'} pulled` : v.loser === me ? 'You toppled it!' : `${P.get(v.loser)?.name || '?'} toppled it`), el('span', {}, v.resultNote || '')),
       el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'stacktower', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
       el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;
@@ -161,8 +161,9 @@ export function render(app, v, ctx) {
   K.wobEl.style.display = K.mine && v.phase === 'pick' ? '' : 'none';
   K.lbl.textContent = K.busy ? 'The tower is settling…' : !K.sel ? 'Pick a block on the tower first' : 'Drag slowly to pull it out';
   K.grip.style.display = K.canPull && K.sel ? '' : 'none';
+  K.lbl.style.paddingLeft = K.canPull && K.sel ? '' : '0';
   const cur = P.get(v.current)?.name || '?';
-  put(K.st, el('b', {}, !playing ? `Watching ${cur}` : K.busy && K.mine ? 'Tower is settling…' : K.mine ? (v.phase === 'place' ? 'Now place it on top' : 'Your turn: pick a block') : `${cur} is playing`),
+  put(K.st, el('b', {}, !playing ? `Watching ${cur}` : K.busy && K.mine ? 'Tower is settling…' : K.mine ? (v.phase === 'place' ? 'Now place it on top' : K.sel ? 'Pull the block out slowly' : 'Your turn: pick a block') : `${cur} is playing`),
     el('span', {}, v.last && v.last.kind === 'pull' && !K.mine ? `${P.get(v.last.by)?.name}'s pull took ${(v.last.ms / 1000).toFixed(1)}s` : 'Slow and steady wins.'));
   if (K.mine && v.phase === 'pick') K.hint.textContent = K.busy ? '' : !K.sel ? 'Touch the tower to choose a block' : K.hint.textContent && K.dragging ? K.hint.textContent : 'Drag the handle slowly. Smooth and steady!';
   else if (K.mine) K.hint.textContent = 'Tap a glowing spot on top';

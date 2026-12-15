@@ -1,0 +1,74 @@
+// War — phone: one huge Flip button and a card count.
+import { el, put, sfx } from '../net.js';
+import { CSS as CARD_CSS, cardNode } from './cards-common.js';
+
+const css = CARD_CSS + `
+.wp { display: flex; flex-direction: column; gap: 14px; min-height: calc(100vh - 90px); }
+.wp-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wp-counts > div { background: var(--panel); border-radius: 18px; padding: 10px 14px; text-align: center; }
+.wp-counts > div.me { background: var(--cream); color: var(--ink); }
+.wp-counts b { display: block; font-family: var(--serif); font-size: 44px; line-height: 1; }
+.wp-counts span { font-size: 14px; font-weight: 700; }
+.wp-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 170px; text-align: center; }
+.wp-msg { font-family: var(--serif); font-size: 30px; font-weight: 700; line-height: 1.1; }
+.wp-msg.war { color: #ff6a3d; animation: wpshake .35s linear infinite; font-size: 40px; }
+@keyframes wpshake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-3px) } 75% { transform: translateX(3px) } }
+.wp-cards { display: flex; gap: 18px; align-items: center; justify-content: center; }
+.wp-cards .who { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.wp-cards .win .pc-card { box-shadow: 0 0 0 4px var(--gold), 0 0 24px rgba(230,184,92,.8); }
+.wp-flip { height: 34vh; min-height: 200px; max-height: 320px; width: 100%; border-radius: 28px; border: 0; font-family: var(--serif); font-size: 64px; font-weight: 800; letter-spacing: 1px; background: linear-gradient(#f9cf6a, #e29b2b); color: #3a2205; box-shadow: 0 10px 0 #9a6310, 0 18px 30px rgba(0,0,0,.4); }
+.wp-flip:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 4px 0 #9a6310; }
+.wp-flip:disabled { background: #3b4a42; color: var(--mint); box-shadow: 0 6px 0 #26332c; font-size: 30px; }
+.wp-flip.war { background: linear-gradient(#ff8a5c, #e2401a); color: #fff; box-shadow: 0 10px 0 #8f2a10, 0 18px 30px rgba(0,0,0,.4); animation: wppulse .6s ease-in-out infinite alternate; }
+@keyframes wppulse { to { transform: scale(1.03); } }
+`;
+function ensureCss() { if (!document.getElementById('war-play-css')) document.head.append(el('style', { id: 'war-play-css' }, css)); }
+let lastRev = -1;
+
+export function render(app, v, ctx) {
+  ensureCss();
+  const P = ctx.players;
+  const name = id => P.get(id)?.name || '?';
+  const me = ctx.pid;
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'War'),
+    v.quick && v.endsAt && !v.finished ? el('span', { class: 'muted', style: { fontSize: '13px' } }, 'Time left ', el('b', { 'data-ends': v.endsAt }, '5:00')) : el('span', { class: 'muted', style: { fontSize: '13px' } }, 'Full game'));
+  const [a, b] = v.order;
+  if (!v.order.includes(me)) {
+    put(app, header, el('div', { class: 'spect' }, "You're watching this game. Follow along on the TV."));
+    return;
+  }
+  const you = me, them = a === me ? b : a;
+  const counts = el('div', { class: 'wp-counts' },
+    el('div', { class: 'me' }, el('span', {}, 'You'), el('b', {}, v.counts[you])),
+    el('div', {}, el('span', {}, name(them)), el('b', {}, v.counts[them])));
+
+  if (v.finished) {
+    const tie = !v.winner, won = v.winner === me;
+    put(app, header,
+      el('div', {}, el('h1', {}, tie ? 'It’s a tie!' : won ? 'You win!' : `${name(v.winner)} wins`), el('div', { class: 'sub' }, v.resultNote || '')),
+      counts,
+      el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'war', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
+      el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+    return;
+  }
+
+  const r = v.reveal;
+  let mid;
+  if (r) {
+    const won = r.winner === me, tie = !r.winner;
+    if (v.rev !== lastRev) { lastRev = v.rev; sfx.flip(); try { navigator.vibrate?.(tie ? [60, 40, 60] : won ? 80 : 30); } catch {} }
+    mid = el('div', { class: 'wp-mid' },
+      el('div', { class: 'wp-cards' }, [you, them].map(id => el('div', { class: `who${r.winner === id ? ' win' : ''}` }, cardNode(r.cards[id], { w: 100 }), id === you ? 'You' : name(id)))),
+      el('div', { class: 'wp-msg' }, tie ? 'Same card! WAR!' : won ? 'You win these!' : `${name(them)} wins these`));
+  } else {
+    const warOn = v.wars > 0;
+    const potN = v.potCount[a] + v.potCount[b];
+    mid = el('div', { class: 'wp-mid' },
+      warOn ? el('div', { class: 'wp-msg war' }, 'WAR!') : null,
+      el('div', { class: 'wp-msg', style: warOn ? { fontSize: '22px' } : {} }, v.flipped[you] ? `Waiting for ${name(them)}…` : warOn ? `${potN} cards are in the pot. Flip to win them all!` : 'Tap Flip!'));
+  }
+
+  const flipBtn = el('button', { class: `wp-flip${v.wars > 0 && v.canFlip ? ' war' : ''}`, disabled: !v.canFlip, onclick: () => { sfx.flip(); ctx.act({ type: 'flip' }).catch(() => {}); } },
+    v.canFlip ? (v.wars > 0 ? 'FLIP FOR WAR!' : 'FLIP!') : r ? 'Look at the TV!' : 'Waiting…');
+  put(app, header, el('div', { class: 'wp' }, counts, mid, flipBtn));
+}

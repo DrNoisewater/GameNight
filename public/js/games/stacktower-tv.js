@@ -153,7 +153,7 @@ function hud(S, v, ctx) {
   const D = S.data, P = ctx.players, name = (id) => P.get(id)?.name || '?';
   put(D.hud.side, el('h3', {}, v.solo ? 'Blocks pulled' : 'Players'), v.order.map(id => el('div', { class: `st-p${id === v.current ? ' on' : ''}` }, el('i', { style: { background: P.get(id)?.color || '#888' } }), el('span', { class: 'nm' }, name(id)), el('b', {}, String(v.pulls[id])))));
   const who = v.finished ? (v.loser ? `${name(v.loser)} toppled it!` : 'No safe blocks left') : name(v.current);
-  const doing = v.finished ? `${v.total} blocks pulled in all` : v.phase === 'place' ? 'Placing it on top' : v.sel ? 'Easing a block out…' : 'Choosing a block…';
+  const doing = v.finished ? `${v.total} block${v.total === 1 ? '' : 's'} pulled in all` : v.phase === 'place' ? 'Placing it on top' : v.sel ? 'Easing a block out…' : 'Choosing a block…';
   put(D.hud.turn, el('div', { class: 'who' }, who), el('div', { class: 'do' }, doing));
   D.risk = clamp(1 - (v.margin - 0.1) / 1.3 + v.wobble * 0.25, 0, 1);
   put(D.hud.meter, el('small', {}, v.finished ? 'Final tower' : D.risk > 0.7 ? 'Very wobbly!' : D.risk > 0.4 ? 'Getting shaky' : 'Steady'),

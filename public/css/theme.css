@@ -118,6 +118,8 @@ button { font-family: inherit; cursor: pointer; }
 .help-list { margin: 2px 10px 10px; padding-left: 22px; color: var(--ink); font-size: 15px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px; }
 .help-list li::marker { color: var(--gold-deep); font-weight: 700; }
 .help-fab { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--gold); background: transparent; color: var(--gold); font-weight: 700; font-size: 15px; padding: 0; line-height: 1; flex-shrink: 0; }
+.fab-float { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px; display: flex; gap: 8px; z-index: 40; }
+.fab-float .help-fab { width: 36px; height: 36px; background: rgba(20, 30, 28, .75); backdrop-filter: blur(4px); }
 .bar-end { display: inline-flex; align-items: center; gap: 10px; }
 .sheet .help-list { margin: 0; font-size: 17px; gap: 10px; }
 

@@ -15,7 +15,7 @@ const css = `
 .cqp-chips { display: flex; gap: 6px; overflow-x: auto; }
 .cqp-chips button { flex-shrink: 0; min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: inherit; font-weight: 700; font-size: 14px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
 .cqp-chips i { width: 12px; height: 12px; border-radius: 3px; }
-.cqp-map { height: 330px; flex-shrink: 0; }
+.cqp-map { height: 240px; flex-shrink: 0; }
 .cqp-ctl { background: var(--panel); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .cqp-ctl h4 { margin: 0; font-family: var(--serif); font-size: 19px; }
 .cqp-ctl .hint { color: var(--mint); font-size: 14px; }
@@ -185,5 +185,5 @@ export function render(app, v, ctx) {
     while (mapBox.nextSibling) keep.removeChild(mapBox.nextSibling);
     before.forEach(n => n && keep.insertBefore(n, mapBox)); after.forEach(n => keep.append(n)); void kids; void mi;
   } else { S.wrap = el('div', { class: 'cqp' }, parts.filter(Boolean)); put(app, S.wrap); }
-  if (!S.fitted) { S.fitted = true; requestAnimationFrame(() => { S.map.relayout(); let best = null, bn = 0; for (const g of REGIONS) { const c = g.members.filter(i => v.owner[i] === me).length; if (c > bn) { bn = c; best = g; } } if (best && seated) S.map.view(best.members, 22); else S.map.world(); }); }
+  if (!S.fitted) { S.fitted = true; requestAnimationFrame(() => { S.map.relayout(); S.map.world(); }); }
 }

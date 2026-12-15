@@ -15,8 +15,8 @@ addCss('hp-tv-css', `
 .hp-card .nm small { display: block; font-size: 15px; font-weight: 600; color: var(--mint); }
 .hp-card b { font-family: var(--serif); font-size: 62px; line-height: 1; color: var(--gold); }
 .hp-c0 { left: 24px; bottom: 24px; } .hp-c1 { right: 24px; bottom: 24px; flex-direction: row-reverse; text-align: right; } .hp-c2 { right: 24px; top: 24px; flex-direction: row-reverse; text-align: right; } .hp-c3 { left: 24px; top: 24px; }
-.hp-mid { left: 50%; top: 22px; transform: translateX(-50%); text-align: center; font-size: 22px; font-weight: 700; min-width: 300px; }
-.hp-mid b { font-family: var(--serif); font-size: 40px; color: var(--gold); display: block; }
+.hp-mid { left: 50%; top: 12px; padding: 6px 18px; transform: translateX(-50%); text-align: center; font-size: 20px; font-weight: 700; min-width: 260px; }
+.hp-mid b { font-family: var(--serif); font-size: 32px; line-height: 1.1; color: var(--gold); display: block; }
 .hp-count { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); font-family: var(--serif); font-size: 160px; font-weight: 800; color: var(--cream); text-shadow: 0 8px 40px rgba(0,0,0,.8); }
 `);
 
@@ -104,7 +104,7 @@ function build(S, v, ctx) {
   D.cards = v.order.map((_, i) => { const c = el('div', { class: `a3-pill hp-card hp-c${i}` }); S.hud.append(c); return c; });
   D.mid = el('div', { class: 'a3-pill hp-mid' }); D.count = el('div', { class: 'hp-count' }); S.hud.append(D.mid, D.count);
   D.sig = ''; D.waveSeen = -1; D.sendAt = 0;
-  D.cam = director(S, { pos: [0, 4.7, 2.6], look: [0, 0, -0.15], drift: 0.012 });
+  D.cam = director(S, { pos: [0, 5.0, 2.9], look: [0, 0, -0.02], drift: 0.012 });
 }
 const CREATURE_NAME = (v, i) => v.names[i] || 'Muncher';
 
@@ -234,7 +234,7 @@ export function render(root, v, ctx) {
       c.jaw.rotation.x = -(0.12 + e * 0.95);
       const nx = (bx + c.dir[0] * rh) / 2, nz = (by + c.dir[1] * rh) / 2, len = Math.hypot(bx - c.dir[0] * rh, by - c.dir[1] * rh);
       c.neck.position.set(nx, 0.15, nz); c.neck.scale.set(1, len, 1); c.neck.rotation.order = 'YXZ'; c.neck.rotation.set(Math.PI / 2, c.a, 0);
-      c.extra.position.set(bx + c.dir[0] * 0.3, -0.02 - e * 0.05, by + c.dir[1] * 0.3); c.plate.position.set(bx + c.dir[0] * 0.05, 0.72, by + c.dir[1] * 0.05);
+      c.extra.position.set(bx + c.dir[0] * 0.3, -0.02 - e * 0.05, by + c.dir[1] * 0.3); c.plate.position.set(bx + c.dir[0] * 0.25, 0.5, by + c.dir[1] * 0.25);
     });
     // tell the phones what the board looks like (about 15 times a second)
     if (vv.phase !== 'over' && performance.now() - D.sendAt > 66 && D.ctx.live) {

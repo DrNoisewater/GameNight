@@ -156,9 +156,9 @@ module.exports = {
       margin: s.margin, pulls: st.pulls, total: st.total, last: st.last, busyUntil: st.busyUntil, free: st.phase === 'place' ? freeSlots(st.layers) : [], finished: st.finished, loser: st.loser, seq: st.seq,
     };
     if (st.finished) {
-      v.resultNote = st.loser == null ? 'No safe blocks left: a draw' : st.solo ? `${st.pulls[st.loser]} blocks pulled before it fell` : 'The tower came tumbling down';
-      if (st.loser != null && !st.solo) v.resultTitle = 'Timber!';
-      v.results = st.order.map(id => ({ id, win: st.solo || id !== st.loser, score: st.pulls[id], label: `${st.pulls[id]} blocks${id === st.loser && !st.solo ? ' · toppled it' : ''}` }))
+      v.resultNote = st.loser == null ? 'No safe blocks left: a draw' : st.solo ? `${st.pulls[st.loser]} block${st.pulls[st.loser] === 1 ? '' : 's'} pulled before it fell` : 'The tower came tumbling down';
+      if (st.loser != null) v.resultTitle = st.solo ? 'Timber! It fell' : 'Timber!';
+      v.results = st.order.map(id => ({ id, win: st.solo || id !== st.loser, score: st.pulls[id], label: `${st.pulls[id]} block${st.pulls[id] === 1 ? "" : "s"}${id === st.loser && !st.solo ? ' · toppled it' : ''}` }))
         .sort((a, b) => (b.win - a.win) || (b.score - a.score));
     }
     return v;

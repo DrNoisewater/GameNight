@@ -28,6 +28,7 @@ const css = CSS + `
 .mjp-claim .t { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; }
 .mjp-claim .bs { display: flex; flex-wrap: wrap; gap: 8px; }
 .mjp-claim .btn { flex: 1 1 40%; min-height: 52px; }
+.mjp-claim .btn.ghost { background: rgba(0,0,0,.1); color: var(--ink); box-shadow: inset 0 0 0 2px rgba(0,0,0,.3); }
 .mjp-claim .cd { margin-left: auto; font-size: 22px; font-weight: 800; }
 .mjp-act { display: flex; flex-wrap: wrap; gap: 8px; }
 .mjp-act .btn { flex: 1 1 30%; min-height: 52px; }

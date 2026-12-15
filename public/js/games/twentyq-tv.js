@@ -45,20 +45,25 @@ export function render(root, v, ctx) {
   if (ctx.prev && ctx.prev.phase !== 'reveal' && v.phase === 'reveal' && v.outcome === 'stumped') ctx.sfx.boom();
 
   let who, sub = '';
-  if (v.finished) who = 'That was everyone!';
+  if (v.cpuGuess) {
+    if (v.finished) who = 'That was three rounds!';
+    else if (v.phase === 'think') { who = 'Think of something…'; sub = 'Anything at all. Then tap “Got one!” on your phone.'; }
+    else if (v.phase === 'reveal') who = v.outcome === 'guessed' ? 'The computer got it!' : 'You stumped the computer!';
+    else { who = v.cq?.text || '…'; sub = v.cq?.kind === 'guess' ? 'The computer is guessing. Is it right?' : v.final ? 'Last chance for the computer' : 'The computer asks. Answer on your phone.'; }
+  } else if (v.finished) who = 'That was everyone!';
   else if (v.phase === 'pick') { who = `${name(v.answerer)} is choosing something…`; sub = 'Get your questions ready'; }
   else if (v.phase === 'reveal') who = v.outcome === 'guessed' ? `${name(v.winner)} got it!` : `Stumped! ${name(v.answerer)} wins this round`;
   else { who = v.solo ? 'Work out what the computer picked' : `Ask ${name(v.answerer)} a yes/no question`; sub = v.solo ? (v.final ? 'All 20 used. One last guess!' : 'Choose questions and guess on your phone.') : v.final ? 'All 20 used. Everyone gets one last guess!' : 'Out loud, or typed on your phone. Guess any time.'; }
 
-  const rows = v.log.slice(-8).map(e => el('div', { class: 'tqt-row' },
+  const rows = v.log.slice(v.cpuGuess ? -7 : -8).map(e => el('div', { class: 'tqt-row' },
     el('span', { class: 'n' }, e.n != null ? e.n : '·'),
     el('span', { class: 'q' }, e.text || 'Asked out loud', e.by ? el('small', {}, name(e.by)) : null),
     e.guess ? el('span', { class: 'tq-ans', style: { background: '#8a4a8a' } }, 'Wrong guess') : ansTag(e.ans)));
   const pend = v.pending.slice(0, 3).map(q => el('div', { class: 'tqt-row pend' }, el('span', { class: 'n' }, '?'), el('span', { class: 'q' }, q.text, el('small', {}, name(q.by))), el('span', { class: 'chip' }, 'waiting')));
   const guesses = v.guesses.map(g => el('div', { class: 'tqt-guess' }, el('span', {}, `${name(g.by)} guesses: “${g.text}”`), el('span', { class: 'muted', style: { marginLeft: 'auto', fontSize: '18px' } }, 'waiting for the answerer')));
 
-  const reveal = v.phase === 'reveal' ? el('div', { class: 'tqt-reveal' }, el('div', { class: 'lb' }, 'It was'), el('div', { class: 'it' }, v.thing),
-    el('div', { style: { fontSize: '20px', color: 'var(--ink-soft)' } }, v.outcome === 'guessed' ? `Found with ${v.history[v.history.length - 1]?.used ?? v.used} questions` : 'Nobody worked it out')) : null;
+  const reveal = v.phase === 'reveal' ? el('div', { class: 'tqt-reveal' }, el('div', { class: 'lb' }, 'It was'), el('div', { class: 'it' }, v.thing || '?'),
+    el('div', { style: { fontSize: '20px', color: 'var(--ink-soft)' } }, v.outcome === 'guessed' ? `Found with ${v.history[v.history.length - 1]?.used ?? v.used} questions` : v.cpuGuess ? (v.thing ? 'The computer never got there' : 'Tell the computer on your phone') : 'Nobody worked it out')) : null;
 
   put(root, el('div', { class: 'tqt' },
     el('div', { class: 'tqt-left' },
@@ -69,11 +74,11 @@ export function render(root, v, ctx) {
         el('span', { class: 'muted', style: { marginLeft: 'auto', fontSize: '20px' } }, v.finished ? '' : `Round ${Math.min(v.round + 1, v.rounds)} of ${v.rounds}`)),
       el('div', {}, el('div', { class: 'tqt-who' }, who), el('div', { class: 'tqt-sub' }, sub)),
       reveal,
-      el('div', { class: 'tqt-log' }, rows.length || pend.length ? [rows, pend] : el('div', { style: { fontSize: '26px', color: 'var(--mint)', textAlign: 'center', alignSelf: 'center', marginBottom: '60px' } }, v.phase === 'pick' ? '…' : 'No questions yet. Ask away!')),
+      el('div', { class: 'tqt-log' }, rows.length || pend.length ? [rows, pend] : el('div', { style: { fontSize: '26px', color: 'var(--mint)', textAlign: 'center', alignSelf: 'center', marginBottom: '60px' } }, v.phase === 'pick' ? '…' : v.cpuGuess ? (v.phase === 'think' ? 'Waiting for you to think of something' : 'The computer’s questions will show up here') : 'No questions yet. Ask away!')),
       guesses,
-      el('div', { class: 'tqt-foot' }, el('div', { class: 'wpc-row' }, v.order.map(id => el('span', { class: `wpc-chip${id === v.answerer && !v.finished ? ' on' : ''}` },
+      el('div', { class: 'tqt-foot' }, el('div', { class: 'wpc-row' }, v.order.map(id => el('span', { class: `wpc-chip${(v.cpuGuess ? id !== v.answerer : id === v.answerer) && !v.finished ? ' on' : ''}` },
         el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '16px', height: '16px' } }), el('span', {}, name(id)), el('b', {}, v.scores[id]),
-        id === v.answerer && !v.finished ? el('small', { style: { opacity: .7 } }, 'answerer') : null))),
+        !v.finished && (v.cpuGuess || id === v.answerer) ? el('small', { style: { opacity: .7 } }, v.cpuGuess ? (id === v.answerer ? 'thinking of it' : 'guessing') : 'answerer') : null))),
         el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')))));
 }
 export const resultsBehind = true;

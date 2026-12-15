@@ -1,4 +1,4 @@
-// Solitaire Race — Klondike on every phone, one shared shuffle. First to clear the deck wins.
+// Solitaire Race — Klondike or Spider on every phone, one shared shuffle. First to clear the deck wins.
 'use strict';
 const { rand, clone } = require('../lib/util');
 
@@ -161,9 +161,126 @@ function autoFinish(ps, drawN) {
   if (!progressed) throw new Error("Can't finish automatically yet.");
 }
 
+// ---- Spider: 104 cards, 10 columns, runs of one suit built K..A come off the table (8 to win) ----
+const SP_COLS = 10, SP_RUNS = 8;
+const spSuits = (n) => (Number(n) === 4 ? 4 : Number(n) === 2 ? 2 : 1);
+function spiderDeckFor(seed, suits) {
+  const d = [];
+  for (let k = 0; k < SP_RUNS; k++) for (let r = 0; r < 13; r++) d.push((k % suits) * 13 + r); // suit 0 s, 1 h, 2 d, 3 c
+  const rnd = mulberry32(seed);
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+}
+// One player's starting layout: columns 0-3 get 6 cards, 4-9 get 5, only the top face up; 50 cards stay in the stock.
+function dealSpider(seed, suits = 1) {
+  const d = spiderDeckFor(seed, spSuits(suits));
+  const tab = []; let k = 0;
+  for (let col = 0; col < SP_COLS; col++) {
+    const n = col < 4 ? 6 : 5;
+    tab.push(d.slice(k, k + n).map((c, i) => ({ c, up: i === n - 1 })));
+    k += n;
+  }
+  return { tab, stock: d.slice(k), runs: 0, moves: 0, hist: [], done: null, at: null };
+}
+// Cards that sit on the next rank up of their own suit (progress that is not yet a finished run).
+function ordered(ps) {
+  let n = 0;
+  for (const col of ps.tab) for (let i = 1; i < col.length; i++) {
+    if (col[i].up && col[i - 1].up && suit(col[i].c) === suit(col[i - 1].c) && rank(col[i - 1].c) === rank(col[i].c) + 1) n++;
+  }
+  return n;
+}
+const spFits = (ps, card, col) => { const t = topOf(ps.tab[col]); return !t || rank(t.c) === rank(card) + 1; };
+// The run a "from" points at: face up, one suit, strictly descending.
+function spPick(ps, from) {
+  if (!from || typeof from !== 'object') throw new Error('Pick a card first.');
+  const col = Number(from.col), idx = Number(from.idx);
+  if (!(col >= 0 && col < SP_COLS) || !Number.isInteger(idx) || idx < 0 || idx >= ps.tab[col].length) throw new Error('No such card.');
+  const run = ps.tab[col].slice(idx);
+  if (!run.every(x => x.up)) throw new Error('That card is face down.');
+  for (let i = 1; i < run.length; i++) {
+    if (suit(run[i].c) !== suit(run[i - 1].c) || rank(run[i - 1].c) !== rank(run[i].c) + 1) throw new Error('Only a run of one suit, in order, moves together.');
+  }
+  return run.map(x => x.c);
+}
+// Take a finished K..A run off the end of a column. Returns how many came off.
+function spClear(ps, col) {
+  let n = 0;
+  for (;;) {
+    const c = ps.tab[col];
+    if (c.length < 13) return n;
+    const run = c.slice(-13);
+    if (!run.every((x, i) => x.up && rank(x.c) === 13 - i && suit(x.c) === suit(run[0].c))) return n;
+    c.splice(-13, 13); ps.runs++; n++;
+    const t = topOf(c); if (t) t.up = true;
+  }
+}
+function spMove(ps, from, to) {
+  const cards = spPick(ps, from);
+  if (!to || typeof to !== 'object') throw new Error('Pick where to put it.');
+  const col = Number(to.col);
+  if (!(col >= 0 && col < SP_COLS)) throw new Error('No such column.');
+  if (Number(from.col) === col) throw new Error('It is already there.');
+  if (!spFits(ps, cards[0], col)) throw new Error('Cards go on the next rank up, any suit.');
+  const src = ps.tab[Number(from.col)];
+  src.splice(src.length - cards.length, cards.length);
+  const t = topOf(src); if (t) t.up = true;
+  for (const c of cards) ps.tab[col].push({ c, up: true });
+  ps.moves++;
+  return spClear(ps, col);
+}
+// Why a deal is not allowed right now (null when it is).
+function spDealWhy(ps) {
+  if (!ps.stock.length) return 'No deals left.';
+  if (ps.tab.some(col => !col.length)) return 'Fill every empty column first.';
+  return null;
+}
+function spDeal(ps) {
+  const why = spDealWhy(ps);
+  if (why) throw new Error(why);
+  for (let i = 0; i < SP_COLS; i++) ps.tab[i].push({ c: ps.stock.pop(), up: true });
+  ps.moves++;
+  for (let i = 0; i < SP_COLS; i++) spClear(ps, i);
+}
+// Where a tapped run should go: onto the same suit if it can, else any next-rank card, else an empty column.
+function spAuto(ps, from) {
+  const cards = spPick(ps, from);
+  const lead = cards[0], col0 = Number(from.col), idx = Number(from.idx);
+  const prev = idx > 0 ? ps.tab[col0][idx - 1] : null;
+  if (prev && prev.up && suit(prev.c) === suit(lead) && rank(prev.c) === rank(lead) + 1) return null; // already in order
+  let any = null, empty = null;
+  for (let col = 0; col < SP_COLS; col++) {
+    if (col === col0 || !spFits(ps, lead, col)) continue;
+    const t = topOf(ps.tab[col]);
+    if (!t) { if (idx > 0 && empty === null) empty = col; continue; }
+    if (suit(t.c) === suit(lead)) return { col };
+    if (any === null) any = col;
+  }
+  const to = any !== null ? any : empty;
+  return to === null ? null : { col: to };
+}
+function spLegalMoves(ps) {
+  const out = [];
+  ps.tab.forEach((col, ci) => col.forEach((x, idx) => {
+    if (!x.up) return;
+    try { spPick(ps, { col: ci, idx }); } catch (e) { return; }
+    for (let to = 0; to < SP_COLS; to++) {
+      if (to === ci || !spFits(ps, x.c, to)) continue;
+      if (!ps.tab[to].length && idx === 0) continue;
+      out.push({ from: { col: ci, idx }, to: { col: to } });
+    }
+  }));
+  return out;
+}
+function undoLast(ps) {
+  if (!ps.hist.length) throw new Error('Nothing to undo.');
+  const moves = ps.moves; const back = ps.hist.pop(); const hist = ps.hist; Object.assign(ps, back); ps.hist = hist; ps.moves = moves + 1;
+}
+
 function elapsed(st, now) { return Math.max(0, now - st.startsAt); }
 function key(st, id) { // lower sorts first
   const ps = st.p[id];
+  if (st.mode === 'spider') return [ps.done === 'won' ? 0 : 1, ps.done === 'won' ? ps.at : 0, -ps.runs, -ordered(ps), ps.moves];
   return [ps.done === 'won' ? 0 : 1, ps.done === 'won' ? ps.at : 0, -home(ps), ps.moves];
 }
 const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
@@ -181,42 +298,71 @@ function endGame(st, now) {
   st.finished = true; st.wakeAt = null;
 }
 function markWin(st, ps, now) {
-  if (home(ps) === 52 && !ps.done) { ps.done = 'won'; ps.at = elapsed(st, now); ps.hist = []; }
+  if ((st.mode === 'spider' ? ps.runs === SP_RUNS : home(ps) === 52) && !ps.done) { ps.done = 'won'; ps.at = elapsed(st, now); ps.hist = []; }
 }
 const mmss = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+const viewTab = (ps) => ps.tab.map(col => ({ down: col.filter(x => !x.up).length, up: col.filter(x => x.up).map(x => x.c) }));
+function spiderPublic(st) {
+  const rk = ranking(st);
+  const lead = rk[0], lp = st.p[lead];
+  const v = {
+    game: 'solitaire', mode: 'spider', suits: st.suits, order: st.order, current: null, startsAt: st.startsAt, endsAt: st.endsAt,
+    players: st.order.map(id => { const ps = st.p[id]; return { id, runs: ps.runs, ordered: ordered(ps), moves: ps.moves, done: ps.done, at: ps.at }; }),
+    finished: st.finished, leader: lead, order_rank: rk,
+    layout: { id: lead, tab: viewTab(lp), deals: lp.stock.length / SP_COLS, runs: lp.runs },
+  };
+  if (st.finished) {
+    const anyWon = rk.some(id => st.p[id].done === 'won');
+    v.results = rk.map((id, i) => {
+      const ps = st.p[id];
+      const label = ps.done === 'won' ? `${mmss(ps.at)} · ${ps.moves} moves` : `${ps.runs}/${SP_RUNS} runs${ps.done === 'gaveup' ? ' · gave up' : ''}`;
+      return { id, score: ps.runs, label, win: i === 0 && (anyWon || st.order.length > 1) && (ps.done === 'won' || ps.runs + ordered(ps) > 0) };
+    });
+    if (!anyWon) v.resultTitle = 'Nobody cleared the table';
+    v.resultNote = anyWon ? 'Fastest clear wins.' : 'Most runs wins.';
+  }
+  return v;
+}
 
 module.exports = {
   id: 'solitaire',
   name: 'Solitaire Race',
   category: 'cards',
-  blurb: 'Klondike on every phone with the very same shuffle. First to clear the deck wins.',
+  blurb: 'Klondike or Spider on every phone, all from the very same shuffle. First to clear the table wins.',
   help: [
-    'Everyone plays Klondike on their own phone, all from the same shuffle, so it is a fair race.',
-    'Build the four suits up from Ace to King in the foundations at the top right.',
-    'On the table, stack cards downward in alternating colours. Only a King can fill an empty column.',
-    'Tap a card to send it to the best spot, or drag a card (or a whole run) where you want it. Tap the deck to draw.',
-    'First to clear all 52 wins. If nobody can, the most cards home wins. You can undo, or give up when stuck.',
+    'Everyone plays on their own phone, all from the same shuffle, so it is a fair race. Pick Klondike or Spider in the setup.',
+    'Klondike: build the four suits up from Ace to King in the foundations. On the table, stack cards downward in alternating colours; only a King fills an empty column.',
+    'Klondike: tap a card to send it to the best spot, or drag a card (or a run) where you want it. Tap the deck to draw. Clear all 52 to win.',
+    'Spider: build runs down from King to Ace in one suit. A finished run leaves the table; clear 8 runs to win. Any card goes on the next rank up, any suit, but only a one-suit run moves together.',
+    'Spider: tap a card to pick up its run, then tap a column. Tap the picked card again to send it to the best column. Deal 10 adds a card to every column, and needs no empty column.',
+    'If nobody finishes before the time limit, the most progress wins. You can undo, or give up when stuck.',
   ],
   minPlayers: 1,
   maxPlayers: 6,
   setup: {
     seatKinds: ['phone'],
     options: [
-      { id: 'draw', label: 'Draw', default: 1, choices: [{ value: 1, label: 'Draw 1 (easier)' }, { value: 3, label: 'Draw 3 (classic)' }] },
+      { id: 'game', label: 'Game', default: 'klondike', choices: [{ value: 'klondike', label: 'Klondike' }, { value: 'spider', label: 'Spider' }] },
+      { id: 'suits', label: 'Spider suits (Spider only)', default: 1, choices: [{ value: 1, label: '1 suit (easy)' }, { value: 2, label: '2 suits' }, { value: 4, label: '4 suits' }] },
+      { id: 'draw', label: 'Draw (Klondike only)', default: 1, choices: [{ value: 1, label: 'Draw 1 (easier)' }, { value: 3, label: 'Draw 3 (classic)' }] },
       { id: 'time', label: 'Time limit', default: 1800, choices: [{ value: 600, label: '10 min' }, { value: 1200, label: '20 min' }, { value: 1800, label: '30 min' }, { value: 0, label: 'No limit' }] },
     ],
-    note: 'Every player gets the same shuffle. Works solo too.',
+    note: 'Klondike or Spider. Every player gets the same shuffle. Works solo too.',
   },
   deal, legalMoves, applyMove, autoTarget, home, deckFor,
+  dealSpider, spiderDeckFor, spiderLegalMoves: spLegalMoves, spiderMove: spMove, spiderAuto: spAuto, spiderDealWhy: spDealWhy, spiderOrdered: ordered,
 
   create(seats, opts = {}) {
     if (!seats.length) throw new Error('Solitaire needs at least one player.');
     const seed = Number.isInteger(opts.seed) ? opts.seed : rand(2147483646) + 1;
+    const mode = opts.game === 'spider' ? 'spider' : 'klondike';
+    const suits = spSuits(opts.suits);
     const draw = Number(opts.draw) === 3 ? 3 : 1;
     const limit = Number(opts.time) > 0 ? Number(opts.time) : 0;
     const now = Date.now();
-    const st = { order: [...seats], seed, draw, startsAt: now + GET_READY, endsAt: limit ? now + GET_READY + limit * 1000 : null, p: {}, finished: false, wakeAt: null };
-    for (const id of seats) st.p[id] = deal(seed);
+    const st = { order: [...seats], seed, mode, suits, draw, startsAt: now + GET_READY, endsAt: limit ? now + GET_READY + limit * 1000 : null, p: {}, finished: false, wakeAt: null };
+    for (const id of seats) st.p[id] = mode === 'spider' ? dealSpider(seed, suits) : deal(seed);
     st.wakeAt = st.endsAt;
     return st;
   },
@@ -236,6 +382,22 @@ module.exports = {
     if (prev.p[pid].done) throw new Error("You're finished — wait for the others.");
     const st = clone(prev);
     const ps = st.p[pid];
+    if (st.mode === 'spider') {
+      switch (a && a.type) {
+        case 'deal': remember(ps); spDeal(ps); markWin(st, ps, now); break;
+        case 'move': remember(ps); spMove(ps, a.from, a.to); markWin(st, ps, now); break;
+        case 'auto': {
+          const to = spAuto(ps, a.from);
+          if (!to) throw new Error('Nowhere to put that.');
+          remember(ps); spMove(ps, a.from, to); markWin(st, ps, now); break;
+        }
+        case 'undo': undoLast(ps); break;
+        case 'giveup': ps.done = 'gaveup'; ps.at = elapsed(st, now); ps.hist = []; break;
+        default: throw new Error('Unknown action.');
+      }
+      checkEnd(st, now);
+      return st;
+    }
     switch (a && a.type) {
       case 'draw': remember(ps); drawCards(ps, st.draw); break;
       case 'move': remember(ps); applyMove(ps, a.from, a.to); markWin(st, ps, now); break;
@@ -244,10 +406,7 @@ module.exports = {
         if (!to) throw new Error('Nowhere to put that.');
         remember(ps); applyMove(ps, a.from, to); markWin(st, ps, now); break;
       }
-      case 'undo':
-        if (!ps.hist.length) throw new Error('Nothing to undo.');
-        { const moves = ps.moves; const back = ps.hist.pop(); const hist = ps.hist; Object.assign(ps, back); ps.hist = hist; ps.moves = moves + 1; }
-        break;
+      case 'undo': undoLast(ps); break;
       case 'autofinish':
         if (!allUp(ps)) throw new Error('Turn every column face up first.');
         remember(ps); autoFinish(ps, st.draw); markWin(st, ps, now); break;
@@ -259,6 +418,7 @@ module.exports = {
   },
 
   publicView(st) {
+    if (st.mode === 'spider') return spiderPublic(st);
     const rk = ranking(st);
     const lead = rk[0];
     const lp = st.p[lead];
@@ -267,7 +427,7 @@ module.exports = {
       return { id, home: home(ps), found: ps.found, moves: ps.moves, done: ps.done, at: ps.at };
     });
     const v = {
-      game: 'solitaire', order: st.order, current: null, startsAt: st.startsAt, endsAt: st.endsAt, draw: st.draw,
+      game: 'solitaire', mode: 'klondike', order: st.order, current: null, startsAt: st.startsAt, endsAt: st.endsAt, draw: st.draw,
       players, finished: st.finished, leader: lead,
       layout: {
         id: lead,
@@ -293,7 +453,13 @@ module.exports = {
   privateView(st, pid) {
     const v = module.exports.publicView(st);
     const ps = st.p[pid];
-    if (ps) {
+    if (ps && st.mode === 'spider') {
+      v.you = pid;
+      v.me = {
+        tab: viewTab(ps), deals: ps.stock.length / SP_COLS, dealWhy: spDealWhy(ps), runs: ps.runs, ordered: ordered(ps),
+        moves: ps.moves, canUndo: ps.hist.length > 0, done: ps.done, at: ps.at,
+      };
+    } else if (ps) {
       v.you = pid;
       v.me = {
         tab: ps.tab.map(col => ({ down: col.filter(x => !x.up).length, up: col.filter(x => x.up).map(x => x.c) })),

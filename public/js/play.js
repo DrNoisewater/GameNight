@@ -36,6 +36,14 @@ import * as stackwords from './games/stackwords-play.js';
 import * as ginrummy from './games/ginrummy-play.js';
 import * as tensteps from './games/tensteps-play.js';
 import * as euchre from './games/euchre-play.js';
+import * as hearts from './games/hearts-play.js';
+import * as spades from './games/spades-play.js';
+import * as crazyeights from './games/crazyeights-play.js';
+import * as spoons from './games/spoons-play.js';
+import * as war from './games/war-play.js';
+import * as doodle from './games/doodle-play.js';
+import * as oddoneout from './games/oddoneout-play.js';
+import * as fibfinder from './games/fibfinder-play.js';
 import * as mystery from './games/mystery-play.js';
 import * as pool from './games/pool-play.js';
 import * as airhockey from './games/airhockey-play.js';
@@ -51,7 +59,7 @@ import * as cuppong from './games/cuppong-play.js';
 import * as reflex from './games/reflex-play.js';
 import * as stacktower from './games/stacktower-play.js';
 import * as hippos from './games/hippos-play.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos };
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos, hearts, spades, crazyeights, spoons, war, doodle, oddoneout, fibfinder };
 const COLORS = ['#d9573b', '#3b7dd9', '#e6b85c', '#5bb07a', '#9b6bd1', '#e07aa8', '#47b5c4', '#c98a4b'];
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -203,13 +211,15 @@ function closeHelp() { helpEl?.remove(); helpEl = null; }
 function addHelpButton() {
   const g = room?.games?.find(x => x.id === view.game);
   const bar = app.querySelector('.bar');
-  if (!bar || bar.querySelector('.help-fab')) return;
+  if (bar ? bar.querySelector('.help-fab') : app.querySelector('.fab-float')) return;
   const btns = [];
   if (g?.help?.length) btns.push(el('button', { class: 'help-fab', type: 'button', 'aria-label': 'How to play', onclick: () => openHelp(g) }, '?'));
   // The game master (or anyone, when nobody is) can always end the game from any screen.
   if (!room.hostId || room.hostId === pid) btns.push(el('button', { class: 'help-fab gm-fab', type: 'button', 'aria-label': 'Game master menu', onclick: () => openGmMenu(g) }, '☰'));
   if (!btns.length) return;
   const right = bar.lastElementChild && bar.children.length > 1 ? bar.lastElementChild : null;
+  // A screen without a .bar header still gets the buttons, floating top right, so the menu is never lost.
+  if (!bar) { app.append(el('div', { class: 'fab-float' }, ...btns)); return; }
   if (right) { const wrap = el('span', { class: 'bar-end' }); bar.replaceChild(wrap, right); wrap.append(right, ...btns); }
   else bar.append(...btns);
 }

@@ -1,10 +1,10 @@
-// Solitaire Race — phone: a full Klondike. Tap a card to auto-move it, or drag a card / run where you want it.
+// Solitaire Race — phone: Klondike (tap a card to auto-move it, or drag a card / run) or Spider (tap a card to pick up its run, tap a column to drop).
 import { el, put, sfx, post as netPost } from '../net.js';
-import { CSS, cardEl, backEl, slotEl, fitsOn, rankOf, suitOf, fmtTime, ordinal } from './solitaire-common.js';
+import { CSS, cardEl, backEl, slotEl, fitsOn, rankOf, suitOf, fmtTime, ordinal, spPickable, spFitsOn, SPIDER_RUNS } from './solitaire-common.js';
 
 const css = CSS + `
-.sp-wrap { margin: 0 -10px; padding: 0 4px; height: calc(100vh - 44px); height: calc(100dvh - 44px); min-height: 440px; display: flex; flex-direction: column; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
-.sp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 34px; flex-shrink: 0; padding: 0 2px; }
+.sp-wrap { margin: 0 -10px; padding: 0 4px; height: calc(100vh - 58px); height: calc(100dvh - 58px); min-height: 440px; display: flex; flex-direction: column; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 46px; flex-shrink: 0; padding: 0 2px; margin: 0; }
 .sp-head .st { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
 .sp-head .st b { font-family: var(--serif); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sp-head .st span { font-size: 10px; letter-spacing: 1.2px; font-weight: 700; color: var(--mint); text-transform: uppercase; }
@@ -42,10 +42,23 @@ const css = CSS + `
 .sp-row .sc2 { font-family: var(--serif); font-size: 22px; font-weight: 700; }
 .sp-row.me { background: #2b4a3b; }
 .sp-row .pos { width: 22px; font-weight: 800; color: var(--gold); }
+.sp-wrap.sp10 { touch-action: manipulation; gap: 4px; }
+.sp10 .sp-tab { display: grid; grid-template-columns: repeat(10, var(--w)); justify-content: space-between; }
+.sp-pips { display: flex; align-items: center; gap: 4px; height: 16px; flex-shrink: 0; padding: 0 2px; }
+.sp-pips i { flex: 1; height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); }
+.sp-pips i.on { background: var(--gold); }
+.sp-pips span { font-size: 11px; font-weight: 800; letter-spacing: .8px; color: var(--mint); text-transform: uppercase; margin-left: 6px; white-space: nowrap; }
+.sp10 .sp-col { cursor: pointer; }
+.sp10 .sc.pick { box-shadow: 0 0 0 2px var(--gold), 0 3px 8px rgba(0,0,0,.5); z-index: 3; }
+.sp-hint { height: 18px; flex-shrink: 0; font-size: 13px; font-weight: 600; text-align: center; color: var(--mint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-hint.warn { color: var(--gold); }
+.sp-bar .btn.deal { flex: 2; min-height: 52px; font-size: 16px; font-weight: 800; }
+.sp-bar .btn.deal:disabled { opacity: .45; }
+.sp-bar .btn { min-height: 52px; }
 `;
 function ensureCss() { if (!document.getElementById('sp-play-css')) document.head.append(el('style', { id: 'sp-play-css' }, css)); }
 
-const S = { app: null, v: null, ctx: null, gest: null, drag: null, pending: false, busy: false, busyT: null, give: false, giveT: null, round: null, reveal: null, moves: -1, home: 0, won: false, timer: null };
+const S = { app: null, v: null, ctx: null, gest: null, drag: null, pending: false, busy: false, busyT: null, give: false, giveT: null, round: null, reveal: null, moves: -1, home: 0, won: false, timer: null, sel: null };
 const GAP = 4;
 
 // Send a move. A tap with nowhere to go just wiggles the card; other refusals say why.
@@ -72,13 +85,13 @@ export function render(app, v, ctx) {
   S.busy = false;
   const now = ctx.now();
   if (S.round !== v.startsAt) {
-    S.round = v.startsAt; S.give = false; S.moves = -1; S.home = 0; S.won = false;
-    clearTimeout(S.reveal);
-    if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), v.startsAt - now + 30);
+    S.round = v.startsAt; S.give = false; S.sel = null; S.moves = -1; S.home = 0; S.won = false;
   }
+  clearTimeout(S.reveal);
+  if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), v.startsAt - now + 60);
   clearInterval(S.timer);
   const P = ctx.players, name = id => P.get(id)?.name || '?';
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Solitaire Race'), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.draw === 3 ? 'Draw 3' : 'Draw 1'));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Solitaire Race'), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.mode === 'spider' ? `Spider · ${v.suits} suit${v.suits > 1 ? 's' : ''}` : v.draw === 3 ? 'Draw 3' : 'Draw 1'));
 
   if (v.finished) return renderEnd(app, v, ctx, header, name, P);
   if (!v.me) return put(app, header, el('div', { class: 'panel' }, 'You are watching this race.'), standings(v, ctx, name, P));
@@ -87,8 +100,11 @@ export function render(app, v, ctx) {
       el('div', { class: 'sub' }, 'Same shuffle for everyone. Get ready!')));
   }
   if (v.me.done) return renderDone(app, v, ctx, header, name, P);
-  renderPlay(app, v, ctx);
+  if (spider(v)) renderSpider(app, v, ctx); else renderPlay(app, v, ctx);
 }
+
+const spider = (v) => v.mode === 'spider';
+const progText = (v, p) => (spider(v) ? `${p.runs}/${SPIDER_RUNS}` : `${p.home}/52`);
 
 function standings(v, ctx, name, P) {
   const ranked = v.order_rank || v.order;
@@ -98,7 +114,7 @@ function standings(v, ctx, name, P) {
     const sub = p.done === 'won' ? `Cleared in ${fmtTime(p.at)}` : p.done === 'gaveup' ? 'Gave up' : p.done === 'timeout' ? 'Out of time' : `${p.moves} moves`;
     return el('div', { class: `sp-row${id === ctx.pid ? ' me' : ''}`, style: { '--pc': P.get(id)?.color || '#888' } },
       el('span', { class: 'pos' }, i + 1), el('span', { class: 'nm' }, name(id), el('small', {}, sub)),
-      el('span', { class: 'sc2' }, `${p.home}/52`));
+      el('span', { class: 'sc2' }, progText(v, p)));
   }));
 }
 
@@ -107,8 +123,8 @@ function renderDone(app, v, ctx, header, name, P) {
   if (me.done === 'won' && !S.won) { S.won = true; sfx.chime(true); }
   const place = (v.order_rank || []).indexOf(ctx.pid) + 1;
   put(app, header,
-    el('div', {}, el('h1', {}, me.done === 'won' ? 'Deck cleared!' : me.done === 'gaveup' ? 'You gave up' : 'Time is up'),
-      el('div', { class: 'sub' }, me.done === 'won' ? `${fmtTime(me.at)} · ${me.moves} moves${v.order.length > 1 ? ` · ${ordinal(place)} so far` : ''}` : `${me.home}/52 cards home`)),
+    el('div', {}, el('h1', {}, me.done === 'won' ? (spider(v) ? 'Table cleared!' : 'Deck cleared!') : me.done === 'gaveup' ? 'You gave up' : 'Time is up'),
+      el('div', { class: 'sub' }, me.done === 'won' ? `${fmtTime(me.at)} · ${me.moves} moves${v.order.length > 1 ? ` · ${ordinal(place)} so far` : ''}` : spider(v) ? `${me.runs}/${SPIDER_RUNS} runs done` : `${me.home}/52 cards home`)),
     el('div', { class: 'sub' }, 'Waiting for the others to finish…'), standings(v, ctx, name, P));
 }
 
@@ -119,7 +135,7 @@ function renderEnd(app, v, ctx, header, name, P) {
     el('div', {}, el('h1', {}, mine?.win ? 'You won!' : v.resultTitle || 'Round over'),
       el('div', { class: 'sub' }, mine ? `${ordinal(place)} · ${mine.label}` : v.resultNote || '')),
     el('div', { class: 'sp-rows' }, v.results.map((r, i) => el('div', { class: `sp-row${r.id === ctx.pid ? ' me' : ''}`, style: { '--pc': P.get(r.id)?.color || '#888' } },
-      el('span', { class: 'pos' }, i + 1), el('span', { class: 'nm' }, name(r.id), el('small', {}, r.label)), el('span', { class: 'sc2' }, `${r.score}/52`)))),
+      el('span', { class: 'pos' }, i + 1), el('span', { class: 'nm' }, name(r.id), el('small', {}, r.label)), el('span', { class: 'sc2' }, spider(v) ? `${r.score}/${SPIDER_RUNS}` : `${r.score}/52`)))),
     el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'solitaire', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
     el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
 }
@@ -132,7 +148,7 @@ function renderPlay(app, v, ctx) {
 
   const place = (v.order_rank || []).indexOf(ctx.pid) + 1;
   const timeEl = el('b', { class: 'sp-time' }, fmtTime(ctx.now() - v.startsAt));
-  const head = el('div', { class: 'sp-head' },
+  const head = el('div', { class: 'bar sp-head' },
     el('div', { class: 'st' }, timeEl, el('span', {}, 'Time')),
     v.order.length > 1 ? el('span', { class: 'pl' }, `${ordinal(place)} of ${v.order.length}`) : el('div', { class: 'st c' }, el('b', {}, me.moves), el('span', {}, 'Moves')),
     el('div', { class: 'st r' }, el('b', {}, `${me.home}/52`), el('span', {}, 'Home')));
@@ -180,6 +196,95 @@ function renderPlay(app, v, ctx) {
   wrap.addEventListener('pointerdown', onDown);
   put(app, wrap);
   layoutTab(tab, me, W);
+}
+
+// ---- Spider: ten narrow columns; tap a card to pick up its run, tap a column to drop it ----
+function spiderW() {
+  const total = Math.min(520, document.documentElement.clientWidth) - 32 + 20 - 8;
+  return Math.max(26, Math.min(52, Math.floor((total - 9 * 2) / 10)));
+}
+function redrawSpider() { if (S.v && S.v.mode === 'spider' && S.v.me && !S.v.me.done) renderSpider(S.app, S.v, S.ctx); }
+
+function renderSpider(app, v, ctx) {
+  const me = v.me, W = spiderW();
+  if (S.moves >= 0 && me.moves > S.moves) sfx.flip();
+  if (me.runs > S.home) sfx.tick();
+  S.moves = me.moves; S.home = me.runs;
+  if (S.sel && !(S.sel.col < me.tab.length && spPickable(me, S.sel.col, S.sel.idx))) S.sel = null;
+
+  const place = (v.order_rank || []).indexOf(ctx.pid) + 1;
+  const timeEl = el('b', { class: 'sp-time' }, fmtTime(ctx.now() - v.startsAt));
+  const head = el('div', { class: 'bar sp-head' },
+    el('div', { class: 'st' }, timeEl, el('span', {}, 'Time')),
+    v.order.length > 1 ? el('span', { class: 'pl' }, `${ordinal(place)} of ${v.order.length}`) : el('div', { class: 'st c' }, el('b', {}, me.moves), el('span', {}, 'Moves')),
+    el('div', { class: 'st r' }, el('b', {}, `${me.runs}/${SPIDER_RUNS}`), el('span', {}, 'Runs')));
+  S.timer = setInterval(() => { const n = document.querySelector('.sp-time'); if (n) n.textContent = fmtTime(S.ctx.now() - S.v.startsAt); }, 500);
+
+  const pips = el('div', { class: 'sp-pips' }, Array.from({ length: SPIDER_RUNS }, (_, i) => el('i', { class: i < me.runs ? 'on' : '' })), el('span', {}, 'Runs done'));
+  const sel = S.sel, lead = sel ? me.tab[sel.col].up[sel.idx - me.tab[sel.col].down] : null;
+  const cols = me.tab.map((col, ci) => {
+    const c = el('div', { class: 'sp-col', 'data-drop': 'tab', 'data-col': ci, onclick: (e) => onSpiderTap(e, ci) });
+    if (sel && ci !== sel.col && spFitsOn(me, lead, ci)) c.classList.add('ok');
+    if (!col.down && !col.up.length) c.append(slotEl(W, null, { class: 'sc slot empty' }));
+    for (let k = 0; k < col.down; k++) c.append(backEl(W));
+    col.up.forEach((id, k) => {
+      const idx = col.down + k;
+      const picked = sel && sel.col === ci && idx >= sel.idx;
+      c.append(cardEl(id, W, { class: `sc nr${picked ? ' pick' : ''}`, 'data-p': 'tab', 'data-col': ci, 'data-idx': idx, 'data-id': id }));
+    });
+    return c;
+  });
+  const tab = el('div', { class: 'sp-tab' }, cols);
+
+  const hint = sel ? 'Tap a column to drop it · tap the card again to auto-move' : me.dealWhy && me.deals ? me.dealWhy : 'Tap a card to pick up its run';
+  const give = el('button', { class: 'btn ghost', onclick: (e) => {
+    if (!S.give) { S.give = true; e.target.textContent = 'Sure? Tap again'; e.target.classList.add('warn'); clearTimeout(S.giveT); S.giveT = setTimeout(() => { S.give = false; e.target.textContent = 'Give up'; e.target.classList.remove('warn'); }, 3000); return; }
+    S.give = false; post({ type: 'giveup' });
+  } }, S.give ? 'Sure? Tap again' : 'Give up');
+  const bar = el('div', { class: 'sp-bar' },
+    el('button', { class: 'btn deal', disabled: !!me.dealWhy, 'aria-label': me.dealWhy || 'Deal 10 cards', onclick: () => { S.sel = null; sfx.flip(); post({ type: 'deal' }); } },
+      me.deals ? `Deal 10 · ${me.deals} left` : 'No deals left'),
+    el('button', { class: 'btn ghost', disabled: !me.canUndo, onclick: () => { S.sel = null; post({ type: 'undo' }); } }, 'Undo'),
+    give);
+
+  const wrap = el('div', { class: 'sp-wrap sp10', style: { '--w': `${W}px` } }, head, pips, tab, el('div', { class: `sp-hint${me.dealWhy && me.deals && !sel ? ' warn' : ''}` }, hint), bar);
+  put(app, wrap);
+  layoutSpider(tab, me, W);
+}
+
+function layoutSpider(tab, me, W) {
+  const H = tab.clientHeight, h = Math.round(W * 1.4);
+  const upMax = Math.round(W * 0.5), upMin = 11;
+  [...tab.children].forEach((colEl, ci) => {
+    const col = me.tab[ci], nd = col.down, nu = col.up.length;
+    let d = Math.max(4, Math.round(W * 0.14)), u = upMax;
+    const need = () => nd * d + Math.max(0, nu - 1) * u + h;
+    if (need() > H) u = Math.max(upMin, Math.floor((H - h - nd * d) / Math.max(1, nu - 1)));
+    if (need() > H) d = Math.max(2, Math.floor((H - h - Math.max(0, nu - 1) * u) / Math.max(1, nd)));
+    let y = 0;
+    [...colEl.children].forEach((c, i) => {
+      if (c.classList.contains('empty')) return;
+      c.style.top = `${y}px`;
+      y += i < nd ? d : u;
+    });
+  });
+}
+
+function onSpiderTap(e, ci) {
+  const { v, ctx } = S;
+  if (S.busy || !v || !v.me) return;
+  const me = v.me, card = e.target.closest('[data-p="tab"]');
+  const idx = card ? Number(card.dataset.idx) : null;
+  const sel = S.sel;
+  if (sel && card && sel.col === ci && sel.idx === idx) { S.sel = null; post({ type: 'auto', from: { col: ci, idx } }, card); return; }
+  if (sel && ci !== sel.col) {
+    const lead = me.tab[sel.col].up[sel.idx - me.tab[sel.col].down];
+    if (spFitsOn(me, lead, ci)) { const from = { col: sel.col, idx: sel.idx }; S.sel = null; post({ type: 'move', from, to: { col: ci } }); return; }
+  }
+  if (card && spPickable(me, ci, idx)) { S.sel = { col: ci, idx }; sfx.tick(); redrawSpider(); return; }
+  if (card && !card.classList.contains('dn')) ctx.toast('Only a one-suit run in order can be picked up.');
+  else if (sel) ctx.toast('That card cannot go there.');
+  if (sel) { S.sel = null; redrawSpider(); }
 }
 
 // Stack offsets: shrink the steps of tall columns so everything stays on screen.

@@ -62,7 +62,7 @@ export function ensureCss(extra, id) {
 export function createMap(o) {
   const phone = o.mode === 'phone';
   const svg = sv('svg', { class: `cq-map ${o.mode}${phone ? '' : ' names'}`, viewBox: `0 0 ${MAP.w} ${MAP.h}`, preserveAspectRatio: 'xMidYMid meet', role: 'img', 'aria-label': 'World map' });
-  const gTerr = sv('g'), gLines = sv('g'), gOver = sv('g');
+  const gTerr = sv('g'), gLines = sv('g'), gNames = sv('g'), gOver = sv('g');
   const parts = T.map(t => {
     const poly = sv('polygon', { points: t.pts.map(p => p.join(',')).join(' '), fill: REGION_OF[t.region].tint, stroke: '#888' });
     const ring = sv('circle', { class: 'cq-cap', r: 24 });
@@ -71,8 +71,8 @@ export function createMap(o) {
     const inner = sv('g', { class: 'cq-in' }, ring, circ, num);
     const badge = sv('g', { transform: `translate(${t.cx} ${t.cy - 6})` }, inner);
     const nm = sv('text', { class: 'cq-nm', x: t.cx, y: t.cy + 30 }, t.name);
-    const g = sv('g', { class: 'cq-t', 'data-t': t.id }, poly, badge, nm);
-    gTerr.append(g);
+    const g = sv('g', { class: 'cq-t', 'data-t': t.id }, poly, badge);
+    gTerr.append(g); gNames.append(nm);
     return { g, poly, circ, num, inner, badge, nm };
   });
   for (const [a, b] of MAP.sea) {
@@ -81,7 +81,7 @@ export function createMap(o) {
   }
   for (const w of MAP.walls) gLines.append(sv('polyline', { class: 'cq-wall', points: w.line.map(p => p.join(',')).join(' ') }));
   for (const g of MAP.gates) gLines.append(sv('circle', { class: 'cq-gate', cx: g.at[0], cy: g.at[1], r: 6.5 }));
-  svg.append(gTerr, gLines, gOver);
+  svg.append(gTerr, gLines, gNames, gOver);
 
   let vb = { x: 0, y: 0, w: MAP.w, h: MAP.h }, last = null, prevArmies = null, k = 1;
   const api = { svg, get vb() { return vb; } };

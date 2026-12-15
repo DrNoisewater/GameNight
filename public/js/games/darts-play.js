@@ -12,7 +12,7 @@ addCss('darts-play-css', `
 .dp-how { text-align: center; font-size: 14px; font-weight: 700; min-height: 20px; } .dp-how.off { color: var(--mint); font-weight: 400; }
 .dp .a3-pad { width: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .dp-dart { width: 34px; height: 100px; margin-bottom: 10px; pointer-events: none; }
-.dp-hint { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-size: 14px; color: var(--mint); pointer-events: none; }
+.dp-hint { position: absolute; top: 50%; left: 12px; width: calc(50% - 44px); transform: translateY(-50%); text-align: center; font-size: 15px; line-height: 1.25; color: var(--mint); pointer-events: none; }
 .dp-off { opacity: .4; }
 .dp-scores { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; font-size: 13px; }
 .dp-scores span { background: var(--panel); border-radius: 999px; padding: 4px 10px; border: 2px solid transparent; }
@@ -117,7 +117,7 @@ export function render(app, v, ctx) {
     K.mc.el.addEventListener('pointerup', up); K.mc.el.addEventListener('pointercancel', up);
     ctx.onLive?.('darts', (d, m) => { if (m?.tv && d?.k === 'dtaim' && d.who !== me) K.rem = { ...d, at: performance.now() }; });
     const dart = el('div', { style: { pointerEvents: 'none' } }); dart.innerHTML = DART_SVG;
-    const hint = el('div', { class: 'dp-hint' }, 'Flick up here to throw');
+    const hint = el('div', { class: 'dp-hint' }, 'Flick up to throw');
     const pad = flickPad({ height: '15vh', enabled: () => K.mine, children: [hint, dart],
       onDrag: (dx, dy) => { dart.firstChild.style.transform = `translate(${dx * 0.4}px, ${Math.min(0, dy) * 0.5}px)`; },
       onFlick: ({ vx, vy }) => {

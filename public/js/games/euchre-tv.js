@@ -58,11 +58,11 @@ export function render(root, v, ctx) {
   } else if (ev && ev.kind === 'pass') say = [el('b', {}, name(ev.by)), ' passes.'];
   else say = ev && ev.kind === 'trump' ? [el('b', {}, name(ev.by)), ev.alone ? ' goes alone!' : ' calls trump.'] : '';
 
-  const up = v.upcard ? el('div', { class: 'et-up' }, cardNode(v.upcard, { w: 120 })) : null;
+  const up = v.upcard ? el('div', { class: 'et-up' }, cardNode(v.upcard, { w: 100 })) : null;
   const trump = v.trump ? el('div', { class: 'et-trump' }, suitNode(v.trump), el('span', {}, 'Trump · ', suitText(v.trump).textContent)) : null;
   const center = el('div', { class: 'et-center' },
     v.phase === 'bid1' && up ? el('div', { class: 'et-up' }, up, el('div', { class: 'et-say', style: { fontSize: '26px' } }, 'Turned-up card')) : trump,
-    v.phase === 'scored' ? null : trickTable(v, me0, P, { w: 110, fs: 22, you: false }),
+    v.phase === 'scored' ? null : trickTable(v, me0, P, { w: v.phase === 'bid1' || v.phase === 'bid2' || v.phase === 'discard' ? 90 : 110, fs: 22, you: false }),
     say && say.length ? el('div', { class: 'et-say' }, say) : null);
   put(root, el('div', { class: 'et' }, head, el('div', { class: 'et-row' }, teams, center)));
 }

@@ -171,7 +171,8 @@ export function render(app, v, ctx) {
   const me_s = sus(v.mySuspect);
   const meCard = el('div', { class: 'panel' }, el('div', { class: 'mp-me' }, art(cast, v.mySuspect, 54), el('div', {}, el('b', {}, `You are ${me_s.name}`), el('span', {}, `${me_s.role} · ${v.hand.length} cards in your hand`))),
     el('div', { class: 'mp-hand' }, v.hand.map(c => el('span', { class: 'mp-chip' }, art(cast, c, 24), cardInfo(cast, c).short))));
-  const log = el('div', { class: 'panel' }, el('div', { class: 'mp-log' }, v.log.filter(e => e.kind !== 'end').slice(0, 4).map(e => el('div', {}, evText(e, nm, cast)))));
+  const logItems = v.log.filter(e => e.kind !== 'end').slice(0, 4);
+  const log = logItems.length ? el('div', { class: 'panel' }, el('div', { class: 'mp-log' }, logItems.map(e => el('div', {}, evText(e, nm, cast))))) : null;
   const lastShown = v.shown.length ? v.shown[v.shown.length - 1] : null;
   const gotNode = lastShown && v.hist[v.hist.length - 1]?.n === lastShown.n && v.phase === 'after' && mine
     ? el('div', { class: 'mp-got' }, art(cast, lastShown.card, 46), el('div', {}, el('b', {}, cardInfo(cast, lastShown.card).name), `${nm(lastShown.from)} showed you this card.`)) : null;

@@ -36,6 +36,14 @@ import * as stackwords from './games/stackwords-tv.js';
 import * as ginrummy from './games/ginrummy-tv.js';
 import * as tensteps from './games/tensteps-tv.js';
 import * as euchre from './games/euchre-tv.js';
+import * as hearts from './games/hearts-tv.js';
+import * as spades from './games/spades-tv.js';
+import * as crazyeights from './games/crazyeights-tv.js';
+import * as spoons from './games/spoons-tv.js';
+import * as war from './games/war-tv.js';
+import * as doodle from './games/doodle-tv.js';
+import * as oddoneout from './games/oddoneout-tv.js';
+import * as fibfinder from './games/fibfinder-tv.js';
 import * as mystery from './games/mystery-tv.js';
 import * as pool from './games/pool-tv.js';
 import * as airhockey from './games/airhockey-tv.js';
@@ -51,7 +59,7 @@ import * as cuppong from './games/cuppong-tv.js';
 import * as reflex from './games/reflex-tv.js';
 import * as stacktower from './games/stacktower-tv.js';
 import * as hippos from './games/hippos-tv.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos };
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos, hearts, spades, crazyeights, spoons, war, doodle, oddoneout, fibfinder };
 
 
 const $ = (s) => document.querySelector(s);
@@ -188,7 +196,7 @@ function renderLobby() {
     el('div', { class: 'lobby-main' },
       el('div', {}, el('div', { class: 'eyebrow' }, 'Game Night'), el('h1', { class: 'lobby-title' }, 'What are we playing?')),
       el('div', { class: 'game-scroll' }, cards)),
-    el('aside', { class: 'lobby-side' },
+    el('aside', { class: 'lobby-side' + (room.players.length > 4 ? ' dense' : '') },
       el('div', { class: 'join' },
         el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to join this table' }),
         el('div', {},

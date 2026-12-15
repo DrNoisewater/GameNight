@@ -14,7 +14,7 @@ const css = CSS + `
 .bjt-hand.dealer .pc-card + .pc-card { margin-left: calc(var(--pc-w) * -.3); }
 .bjt-shoe { position: relative; width: 120px; height: 150px; }
 .bjt-shoe .pc-card { position: absolute; }
-.bjt-shoe .n { position: absolute; left: 0; right: 0; bottom: -26px; text-align: center; color: var(--mint); font-size: 15px; }
+.bjt-shoe .n { position: absolute; left: 0; right: 0; bottom: -26px; text-align: center; color: var(--mint); font-size: 18px; }
 .bjt-banner { text-align: center; font-family: var(--serif); font-size: 38px; font-weight: 700; min-height: 52px; line-height: 52px; }
 .bjt-banner small { font-family: var(--sans); font-size: 22px; color: var(--mint); font-weight: 600; margin-left: 12px; }
 .bjt-banner .cd { color: var(--gold); margin-left: 12px; }

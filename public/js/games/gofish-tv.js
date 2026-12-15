@@ -9,7 +9,7 @@ const css = CSS + `
 .gft-mid { flex: 1; display: flex; align-items: center; justify-content: center; gap: 70px; }
 .gft-pond { position: relative; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3f7f9a, #22506a 70%); box-shadow: inset 0 8px 30px rgba(0,0,0,.35), 0 0 0 10px rgba(0,0,0,.12); display: flex; align-items: center; justify-content: center; }
 .gft-pond .pc-card { position: absolute; }
-.gft-pond .n { position: absolute; bottom: -44px; left: 0; right: 0; text-align: center; color: var(--mint); font-size: 18px; }
+.gft-pond .n { position: absolute; bottom: -44px; left: 0; right: 0; text-align: center; color: var(--mint); font-size: 20px; }
 .gft-say { max-width: 760px; display: flex; flex-direction: column; gap: 14px; }
 .gft-bubble { background: var(--cream); color: var(--ink); border-radius: 26px; padding: 22px 28px; font-size: 32px; font-weight: 600; line-height: 1.25; position: relative; box-shadow: 0 12px 30px rgba(0,0,0,.3); }
 .gft-bubble b { font-family: var(--serif); }
@@ -20,10 +20,10 @@ const css = CSS + `
 .gft-p { background: var(--panel); border: 2px solid transparent; border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .gft-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .gft-p .hd { display: flex; align-items: center; gap: 10px; }
-.gft-p .nm { font-weight: 700; font-size: 19px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gft-p .ct { font-size: 14px; color: var(--mint); } .gft-p.on .ct { color: var(--ink-soft); }
+.gft-p .nm { font-weight: 700; font-size: 22px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gft-p .ct { font-size: 18px; color: var(--mint); } .gft-p.on .ct { color: var(--ink-soft); }
 .gft-books { display: flex; flex-wrap: wrap; gap: 4px; min-height: 30px; }
-.gft-books span { background: var(--gold); color: var(--ink); font-weight: 800; font-size: 14px; border-radius: 6px; padding: 4px 8px; }
+.gft-books span { background: var(--gold); color: var(--ink); font-weight: 800; font-size: 17px; border-radius: 6px; padding: 4px 8px; }
 .gft-p.on .gft-books span { background: var(--ink); color: var(--cream); }
 `;
 function ensureCss() { if (!document.getElementById('gf-tv-css')) document.head.append(el('style', { id: 'gf-tv-css' }, css)); }

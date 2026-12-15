@@ -50,13 +50,13 @@ export function render(root, v, ctx) {
   const players = el('div', { class: 'tt-ps' }, v.order.map(id => el('div', { class: `tt-p${id === v.current ? ' on' : ''}` },
     el('div', { class: 'hd' }, el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '18px', height: '18px', flexShrink: 0 } }), el('span', { class: 'nm' }, name(id)), el('span', { class: 'sc' }, String(v.scores[id]))),
     el('div', { class: 'st' }, el('b', {}, `Step ${Math.min(10, v.stepNo[id])}`), ` · ${v.phaseText[Math.min(9, v.stepNo[id] - 1)]}`),
-    el('div', { class: 'st' }, `${v.counts[id]} cards `, v.laid[id] ? el('span', { class: 'lay' }, 'laid down') : null, ' ', v.skipped[id] ? el('span', { class: 'sk' }, 'skipped') : null))));
+    el("div", { class: "st" }, `${v.counts[id]} card${v.counts[id] === 1 ? "" : "s"} `, v.laid[id] ? el('span', { class: 'lay' }, 'laid down') : null, ' ', v.skipped[id] ? el('span', { class: 'sk' }, 'skipped') : null))));
 
   if (v.phase === 'scored' && v.result) {
     const res = v.result;
     put(root, el('div', { class: 'tt' }, head, el('div', { class: 'tt-row' }, players, el('div', { class: 'tt-main' },
-      el('div', { class: 'tt-say' }, el('b', {}, name(res.out)), ' went out!', v.nextAt ? [' Next hand in ', el('span', { 'data-ends': v.nextAt, 'data-fmt': 's' }, ''), 's'] : null),
-      el('div', { class: 'tt-rv' }, v.order.map(id => el('div', { class: 'tt-rvr' }, el('span', { class: 'nm' }, name(id)),
+      el('div', { class: 'tt-say', style: { flex: '0 0 auto' } }, el('b', {}, name(res.out)), ' went out!', v.nextAt ? [' Next hand in ', el('span', { 'data-ends': v.nextAt, 'data-fmt': 's' }, ''), 's'] : null),
+      el('div', { class: 'tt-rv', style: { flex: 1, justifyContent: 'center' } }, v.order.map(id => el('div', { class: 'tt-rvr' }, el('span', { class: 'nm' }, name(id)),
         el('span', { class: 'pt' }, `+${res.pts[id]}`), el('div', { class: 'cs' }, res.hands[id].map(c => tsCard(c, { w: 50 }))),
         el('span', { class: 'st', style: { color: 'var(--mint)', fontSize: '18px' } }, res.advanced[id] ? 'moves up' : 'stays'))))))));
     return;

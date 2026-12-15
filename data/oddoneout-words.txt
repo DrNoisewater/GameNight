@@ -1,0 +1,522 @@
+# Odd One Out word bank (original content).
+# Format:
+#   == Category name            starts a category (shown to everyone)
+#   ~ vague, safe, clues        bluffing clues that fit the whole category (for a computer Odd One)
+#   word: clue, clue, clue      a secret word, then 5-8 clue words a computer player could give,
+#                               listed from most obvious to most subtle (computers avoid the first one)
+# One word per clue. Keep clues plain lowercase.
+
+== At the beach
+~ sunny, summer, holiday, outdoors, relaxing, warm, vacation, fun, seaside, hot
+sandcastle: bucket, tower, moat, spade, flag, tide, turrets, builder
+towel: dry, rectangle, soft, stripes, wrap, shoulders, fluffy, lounger
+lifeguard: whistle, rescue, tower, watchful, red, chair, flag, patrol
+seashell: spiral, collect, ocean, pearly, echo, hermit, curl, souvenir
+sunscreen: lotion, burn, factor, bottle, skin, sticky, shade, white
+surfboard: wave, wax, ride, balance, fin, wipeout, glide, foam
+beach ball: inflatable, bounce, toss, colorful, round, stripes, air, volley
+umbrella: shade, pole, canopy, parasol, stripes, shelter, wind, spin
+flip-flops: sandals, thong, slap, feet, rubber, toes, strap, pool
+seagull: squawk, chips, wings, steal, white, swoop, cliff, feathers
+jellyfish: sting, tentacles, wobbly, drift, transparent, bloom, pulse, bell
+
+== In the kitchen
+~ cooking, food, home, meal, busy, tasty, hungry, clean, dinner, warm
+kettle: boil, whistle, tea, spout, steam, handle, electric, plug
+toaster: bread, pop, slice, crumbs, browning, slots, breakfast, lever
+frying pan: sizzle, egg, handle, nonstick, flip, oil, bacon, iron
+whisk: wires, beat, cream, fluffy, mix, balloon, eggs, wrist
+oven: bake, hot, door, timer, roast, mitts, tray, preheat
+fridge: cold, magnet, milk, hum, shelves, leftovers, light, cool
+colander: holes, drain, pasta, strain, bowl, metal, steam, sieve
+rolling pin: dough, flatten, pastry, flour, wood, pie, roll, cylinder
+blender: smoothie, blades, whirr, lid, jug, puree, buzz, spin
+chopping board: knife, wood, slice, vegetables, cut, scratch, onion, flat
+apron: stains, tie, splash, chef, cloth, waist, protect, pocket
+
+== On the farm
+~ countryside, rural, animals, morning, muddy, early, outdoors, fields, country, hard-work
+tractor: wheels, plow, engine, field, green, mud, driver, big
+scarecrow: straw, crows, hat, stick, field, ragged, patch, stuffed
+barn: red, hay, loft, doors, roof, storage, wooden, stable
+hen house: eggs, coop, cluck, nest, roost, fox, feathers, lay
+haystack: bale, golden, needle, pile, dry, pitchfork, bundle, stack
+cow: moo, milk, udder, grass, spots, herd, bell, graze
+sheepdog: herd, collie, whistle, fetch, flock, loyal, border, round-up
+pigpen: oink, mud, fence, trough, snout, pink, wallow, hogs
+windmill: sails, turn, breeze, grind, tall, blades, spin, mill
+wheelbarrow: handle, one-wheel, dirt, carry, push, garden, load, tip
+farmer: overalls, boots, crops, early, harvest, wellies, plow, owner
+
+== At school
+~ learning, classroom, young, bell, morning, children, busy, lessons, noisy, teacher
+blackboard: chalk, duster, write, dusty, green, teacher, equation, wipe
+backpack: straps, books, zip, heavy, carry, lunch, shoulders, pockets
+pencil case: pens, zip, ruler, rubber, tin, desk, crayons, sharpener
+globe: world, spin, countries, map, round, stand, oceans, atlas
+school bus: yellow, wheels, driver, stop, seats, morning, ride, queue
+playground: swings, slide, break, climbing, games, tarmac, recess, yard
+lunch box: sandwich, packed, lid, snack, handle, apple, fridge, juice
+ruler: measure, straight, centimeters, line, plastic, edge, inches, wooden
+library: quiet, shelves, borrow, shush, stamp, return, reading, cards
+sports day: relay, sack, egg-and-spoon, ribbon, race, cheering, medals, baton
+
+== Camping trip
+~ outdoors, nature, night, weekend, fresh-air, adventure, woods, rustic, quiet, rugged
+tent: pegs, canvas, zip, poles, pitch, flap, nylon, shelter
+sleeping bag: zip, snug, warm, roll, cozy, down, nylon, quilted
+campfire: marshmallows, flames, logs, smoke, sparks, ring, crackle, glow
+flashlight: beam, batteries, dark, switch, bulb, torch, aim, handheld
+compass: needle, north, direction, navigate, magnetic, dial, bearing, orienteering
+backpack stove: gas, boil, portable, flame, burner, canister, light, pot
+hiking boots: laces, trail, mud, sturdy, treads, ankles, blisters, socks
+canoe: paddle, lake, glide, drift, narrow, oars, bow, portage
+mosquito: bite, buzz, itchy, whine, swamp, repellent, net, bloodsucker
+map: folded, route, trail, legend, scale, lost, symbols, paper
+lantern: glow, hanging, handle, wick, dim, glass, flicker, oil
+
+== Birthday party
+~ celebration, fun, friends, happy, gifts, cheerful, special, annual, games, noisy
+balloon: helium, pop, string, float, latex, inflate, bright, burst
+cake: candles, slice, frosting, icing, sponge, wish, sweet, tiered
+party hat: cone, elastic, pointy, head, silly, paper, cardboard, glitter
+piñata: stick, blindfold, candy, smash, donkey, swing, crack, paper-mache
+wrapping paper: ribbon, tape, tear, scissors, folded, gift, pattern, scrunch
+candles: blow, flame, wish, wax, match, flicker, smoke, tiny
+confetti: sprinkle, shower, paper, scatter, burst, tiny, sparkle, cannon
+present: bow, surprise, unwrap, box, gift, tag, ribbon, secret
+streamers: crepe, hanging, twist, ceiling, curl, paper, rolled, decoration
+musical chairs: circle, stop, scramble, seat, spin, freeze, last, shuffle
+
+== At the zoo
+~ animals, visit, family, cages, outing, wild, tickets, crowds, exotic, day-trip
+giraffe: neck, tall, spots, leaves, savanna, long, tongue, horns
+penguin: waddle, ice, tuxedo, flipper, colony, fish, huddle, slide
+elephant: trunk, tusks, ivory, gray, stomp, herd, memory, ears
+monkey: banana, swing, climb, tail, chatter, jungle, mischief, branch
+lion: mane, roar, pride, king, prowl, claws, den, golden
+flamingo: pink, stand, one-leg, wading, beak, tropical, feathers, flock
+zookeeper: feed, uniform, keys, buckets, cage, keeper, care, enclosure
+panda: bamboo, black-and-white, fluffy, rare, cub, china, munch, sleepy
+kangaroo: pouch, hop, joey, outback, tail, boxing, bounce, marsupial
+gift shop: souvenir, plush, postcard, magnet, exit, toy, keychain, tourists
+
+== Space trip
+~ stars, far, night, weightless, huge, dark, science, mission, cosmic, silent
+astronaut: helmet, suit, orbit, float, mission, rocket, visor, training
+rocket: launch, fuel, boosters, countdown, blast, nose, flame, liftoff
+moon: crater, phases, tides, lunar, full, craters, glow, footprints
+telescope: lens, stargazing, observe, tube, zoom, tripod, eyepiece, focus
+comet: tail, icy, ball, orbit, streak, halley, dust, bright
+satellite: dish, orbit, signal, solar-panel, antenna, relay, circling, gps
+alien: green, saucer, antennae, visitor, tentacles, abduction, little, extraterrestrial
+black hole: gravity, void, swallow, collapse, horizon, dense, light, singularity
+space station: modules, docking, crew, orbiting, laboratory, hatch, floating, solar
+meteor: shooting, streak, burn, fall, wish, fireball, rock, shower
+planet: orbit, sphere, rings, spin, solar, mars, atmosphere, round
+
+== Spooky night
+~ dark, scary, shiver, midnight, creepy, eerie, October, shadows, fright, chilly
+ghost: sheet, boo, haunt, transparent, wail, spirit, chains, ethereal
+pumpkin: carve, jack-o-lantern, orange, seeds, patch, grin, candle, gourd
+vampire: fangs, cape, coffin, bat, bite, castle, garlic, blood
+witch: broom, cauldron, hat, spell, cackle, wart, potion, black-cat
+skeleton: bones, rattle, ribs, skull, bony, dance, graveyard, x-ray
+haunted house: creaky, cobwebs, attic, door, rattle, abandoned, shutters, whisper
+full moon: howl, werewolf, glow, silver, night, round, bright, lunar
+spider web: sticky, silk, corner, trap, dewdrops, thread, dusty, strands
+trick or treat: candy, doorbell, costume, sack, neighborhood, knock, doorstep, bucket
+graveyard: tombstone, fog, cemetery, gate, dig, epitaph, crypt, mist
+
+== Winter day
+~ cold, chilly, season, frosty, white, cozy, December, brr, short-days, wintry
+snowman: carrot, coal, scarf, hat, melt, build, round, buttons
+mittens: pair, wool, thumb, knit, fingers, warm, string, clip
+sled: hill, slide, runners, slope, rope, race, steer, toboggan
+icicle: drip, hang, frozen, pointed, eaves, gutter, sharp, melt
+hot chocolate: marshmallows, mug, cocoa, steam, cream, sweet, sip, cup
+fireplace: logs, hearth, mantle, crackle, ember, chimney, poker, stockings
+snowflake: unique, six-sided, crystal, delicate, fall, lace, flurry, tiny
+scarf: neck, wrap, wool, knit, fringe, tie, long, tassel
+ice skates: blades, rink, glide, spin, laces, figure, boots, pirouette
+snowball: throw, fight, packed, round, ammo, pelt, cold, roll
+boots: waterproof, laces, stomp, slush, tread, lined, puddle, salt
+
+== Fruit bowl
+~ sweet, fresh, healthy, juicy, snack, ripe, colorful, natural, peel, tasty
+banana: yellow, peel, monkey, curved, bunch, slip, potassium, split
+apple: core, crunchy, red, orchard, tree, pie, teacher, seeds
+orange: citrus, peel, segments, juice, zest, round, vitamin-c, squeeze
+strawberry: seeds, red, cream, jam, patch, heart, stem, wimbledon
+watermelon: rind, seeds, picnic, green, slice, summer, spit, huge
+grapes: vine, bunch, raisin, wine, purple, cluster, seedless, pop
+pineapple: spiky, tropical, crown, rings, hawaii, pizza, prickly, core
+lemon: sour, zest, squeeze, wedge, tart, lemonade, yellow, pucker
+cherry: pit, stem, pair, blossom, sundae, tart, stone, pie
+peach: fuzzy, stone, pit, fuzz, georgia, orchard, blush, cobbler
+kiwi: green, hairy, brown, fuzzy, new-zealand, seeds, tangy, scoop
+
+== Pizza night
+~ dinner, cheesy, hungry, takeout, delivery, friday, savory, hot, slice, share
+pepperoni: spicy, slices, round, red, topping, salami, greasy, cured
+mozzarella: stretch, melt, cheese, stringy, white, ball, buffalo, creamy
+dough: knead, rise, flour, stretch, toss, yeast, sticky, elastic
+pizza box: cardboard, square, delivery, grease, stack, flat, lid, hinge
+tomato sauce: red, spread, tangy, base, ladle, paste, basil, simmer
+mushrooms: toppings, fungus, sliced, earthy, button, cap, spores, soggy
+pineapple topping: hawaiian, controversial, sweet, ham, chunks, debate, tropical, tangy
+crust: edge, thin, stuffed, crispy, golden, bread, dip, deep-dish
+pizza cutter: wheel, roll, blade, slice, handle, round, rocker, slicing
+oven stone: baking, hot, round, ceramic, heat, brick, crisp, paddle
+
+== Rainy day
+~ wet, gray, cloudy, indoors, drip, damp, cozy, gloomy, drizzle, weather
+umbrella: open, handle, spokes, canopy, folding, black, inside-out, dome
+puddle: splash, jump, boots, muddy, reflection, deep, stomp, shallow
+raincoat: hood, waterproof, yellow, slicker, zip, drip, button, poncho
+thunder: boom, rumble, loud, crack, storm, clap, rolling, echo
+rainbow: arc, colors, after, sky, prism, pot-of-gold, spectrum, seven
+wellies: rubber, boots, mud, wet, splash, pair, green, stomp
+window: raindrops, streaks, pane, glass, watching, fogged, trickle, patter
+gutter: overflow, downpipe, leaves, trough, drain, clog, roof, drip
+lightning: flash, bolt, zigzag, strike, bright, storm, rod, fork
+mud: squelch, sticky, brown, boots, dirty, slop, mess, wallow
+
+== Music class
+~ sound, lessons, notes, rhythm, loud, practice, tune, performing, melody, noisy
+guitar: strings, strum, pick, frets, chords, acoustic, neck, amp
+piano: keys, pedals, black-and-white, grand, hammers, scales, bench, keyboard
+drum: beat, sticks, rhythm, bang, skin, snare, kit, thump
+violin: bow, strings, fiddle, chin, screech, orchestra, scroll, resin
+trumpet: brass, valves, blast, fanfare, bell, mouthpiece, jazz, three
+flute: breath, silver, tube, whistle, woodwind, lips, keys, piccolo
+tambourine: jingle, shake, rattle, circle, tap, cymbals, hand, skin
+microphone: sing, stand, cable, amplify, karaoke, speak, boom, mic-check
+choir: sing, harmony, robes, voices, conductor, hymn, soprano, chorus
+metronome: tick, tempo, pendulum, steady, beat, click, wind, timing
+
+== Sports day
+~ exercise, team, competition, energy, sweat, cheering, winning, fit, athletic, active
+football: kick, goal, pitch, offside, penalty, boots, referee, striker
+basketball: hoop, dribble, court, dunk, bounce, net, slam, orange
+tennis: racket, net, serve, love, court, rally, deuce, fuzzy
+swimming: lanes, goggles, stroke, lap, pool, dive, butterfly, splash
+cycling: pedal, helmet, wheels, peloton, chain, tour, saddle, gears
+baseball: bat, mitt, diamond, pitch, homerun, innings, glove, stadium
+skiing: slope, poles, goggles, snow, lift, powder, chalet, downhill
+gymnastics: beam, vault, tumble, flip, mat, rings, routine, leotard
+archery: bow, arrow, target, bullseye, quiver, string, aim, draw
+volleyball: spike, net, serve, sand, set, rotation, dig, block
+
+== Fairy tale
+~ once-upon-a-time, magic, story, ending, kingdom, storybook, wish, enchanted, long-ago, bedtime
+dragon: fire, scales, hoard, cave, wings, knight, breathe, treasure
+castle: moat, drawbridge, tower, turret, king, stone, battlements, gate
+glass slipper: ball, midnight, fit, prince, shoe, pumpkin, cinderella, tiny
+magic wand: sparkle, wave, spell, fairy, star, tip, waving, abracadabra
+beanstalk: giant, climb, jack, magic, tall, leaves, golden, cow
+wolf: huff, puff, grandma, hood, howl, big-bad, houses, sheep
+crown: jewels, gold, king, royal, head, regal, heirloom, tiara
+wishing well: coin, bucket, deep, rope, toss, plop, village, echo
+spinning wheel: prick, thread, sleep, needle, wool, tower, hundred-years, turn
+mermaid: tail, scales, sing, shell, ocean, rock, siren, fin
+
+== Doctor's office
+~ health, waiting, check-up, careful, clean, appointment, quiet, white, nurse, sniffle
+stethoscope: listen, heartbeat, chest, cold, tubes, ears, chest-piece, breathe
+thermometer: fever, temperature, degrees, mercury, under-tongue, beep, mouth, reading
+bandage: wound, sticky, wrap, cut, plaster, gauze, roll, scrape
+syringe: needle, jab, vaccine, plunger, prick, sting, shot, injection
+waiting room: magazines, chairs, queue, name, clipboard, receptionist, nervous, tick
+prescription: pharmacy, pills, scribble, medicine, paper, dosage, refill, signature
+x-ray: bones, skeleton, film, image, lead, break, scan, shadow
+cast: plaster, signature, broken, arm, itchy, crutches, white, fracture
+nurse: scrubs, gentle, clipboard, ward, caring, shifts, badge, tray
+lollipop: reward, brave, sticker, sweet, stick, sugar, kid, treat
+
+== Pet shop
+~ animals, cute, cages, furry, care, feeding, cuddly, little, adopt, noisy
+goldfish: bowl, orange, swim, fins, bubble, pond, flakes, gulp
+hamster: wheel, cheeks, cage, sawdust, tiny, nocturnal, seeds, stuff
+parrot: talk, mimic, feathers, perch, squawk, colorful, cracker, pirate
+puppy: wag, bark, chew, leash, fetch, paws, adorable, litter
+kitten: purr, whiskers, mew, yarn, curious, claws, tiny, ball
+rabbit: hop, carrot, hutch, ears, burrow, twitch, fluffy, lettuce
+tortoise: shell, slow, shell-shocked, old, hide, wrinkly, lettuce, hare
+bird cage: bars, perch, tweet, seed, bell, door, mirror, swing
+fish tank: bubbles, filter, glass, gravel, plants, aquarium, pump, weed
+dog bone: chew, bury, treat, gnaw, biscuit, rawhide, fetch, crunchy
+
+== Garden
+~ outdoors, green, plants, growing, spring, soil, nature, tidy, patient, flowers
+lawn mower: grass, cut, blades, engine, stripes, noisy, push, cuttings
+watering can: spout, sprinkle, flowers, rose, handle, pour, tin, thirst
+sunflower: tall, yellow, seeds, petals, face, stem, sun, giant
+flower pot: terracotta, clay, soil, saucer, planter, ceramic, windowsill, drain
+shovel: dig, spade, handle, hole, soil, scoop, blade, bury
+butterfly: caterpillar, wings, colorful, flutter, cocoon, nectar, fragile, metamorphosis
+beehive: honey, buzz, queen, comb, swarm, wax, colony, smoker
+scarecrow patch: crows, vegetables, straw, bean, rows, plot, allotment, hoe
+compost: rot, heap, peelings, worms, bin, fertilizer, smelly, decay
+garden gnome: red-hat, beard, statue, lawn, fishing, ornament, pointy, plaster
+hose: spray, nozzle, coil, tap, water, green, reel, kink
+
+== Around town
+~ streets, busy, people, city, noise, traffic, daytime, shops, crowds, urban
+traffic light: red, green, amber, stop, intersection, crossing, signal, wait
+bus stop: shelter, queue, timetable, bench, wait, route, ticket, sign
+post office: stamps, parcel, queue, letters, counter, envelope, scales, postman
+fountain: coins, spray, plaza, jets, splash, statue, basin, wish
+bakery: bread, aroma, loaf, morning, croissant, flour, counter, oven
+bank: vault, savings, teller, coins, cash, queue, account, interest
+town hall: clock, mayor, columns, council, steps, bell, meeting, civic
+crosswalk: stripes, zebra, pedestrian, button, beep, walk, curb, lollipop-lady
+newspaper stand: headlines, stack, kiosk, daily, coins, magazines, ink, vendor
+statue: bronze, pigeons, square, plinth, hero, stone, monument, carved
+
+== Travel day
+~ journey, bags, departure, waiting, movement, going, schedule, adventure, holiday, tickets
+suitcase: wheels, zip, pack, luggage, handle, tag, carousel, heavy
+passport: stamp, photo, border, booklet, identity, visa, customs, blue
+airplane: wings, runway, takeoff, cabin, turbulence, jet, seatbelt, cloud
+train station: platform, announce, tracks, ticket, board, delay, timetable, whistle
+map app: navigate, turn, pin, route, gps, blue-dot, zoom, voice
+hotel: lobby, key-card, porter, bed, reception, minibar, floor, checkout
+taxi: meter, fare, hail, yellow, cab, driver, tip, ride
+camera: snap, lens, souvenir, flash, selfie, photo, strap, tourist
+boarding pass: gate, seat, barcode, scan, flight, paper, queue, window
+sunglasses: shades, lenses, glare, frames, cool, nose, tint, summer
+
+== Bedroom
+~ sleep, quiet, night, personal, comfy, private, rest, soft, tidy, evening
+pillow: soft, feather, sleep, case, fluffy, head, fight, neck
+alarm clock: ring, snooze, morning, beep, buzz, early, dial, tick
+blanket: wool, cover, warm, wrap, quilt, tuck, fleece, knit
+wardrobe: hangers, door, clothes, narnia, mirror, closet, drawers, rail
+nightlight: glow, dim, plug, moon, child, soft, dark, bulb
+slippers: fluffy, feet, soft, heel, floor, morning, bunny, sole
+teddy bear: cuddle, stuffed, fur, button-eyes, hug, plush, patched, snuggle
+bunk bed: ladder, top, stacked, siblings, climb, frame, mattress, creaky
+curtains: draw, rail, drape, fabric, close, hooks, sunrise, blackout
+lamp: shade, bulb, switch, bedside, cord, glow, base, dimmer
+
+== Bathroom
+~ clean, water, morning, wet, private, tiles, steamy, washing, routine, small
+toothbrush: bristles, paste, mint, brush, morning, handle, electric, rinse
+shower: curtain, steam, shampoo, spray, head, hot, rinse, drain
+bathtub: bubbles, soak, plug, taps, duck, foam, tub, claw-foot
+mirror: reflection, cabinet, fog, glass, face, wall, shave, glance
+soap: bar, lather, suds, slippery, scent, wash, bubbles, dish
+towel rail: heated, hang, warm, bar, damp, chrome, fold, fluffy
+rubber duck: yellow, squeak, bath, float, toy, quack, bubbles, bath-time
+toilet roll: paper, holder, tissue, tear, perforated, spare, cardboard, soft
+shampoo: bubbles, hair, conditioner, bottle, lather, scalp, suds, rinse
+plunger: rubber, blocked, plop, handle, suction, pipe, plumber, push
+
+== Detective story
+~ mystery, clues, investigation, suspects, case, secrets, careful, puzzle, shadows, thriller
+magnifying glass: lens, clue, handle, enlarge, zoom, close-up, inspect, round
+fingerprint: ink, swirl, smudge, whorl, press, dust, evidence, thumb
+trench coat: collar, belt, long, rain, spy, tan, buttoned, mac
+footprint: mud, trail, sole, track, shoe, size, impression, boot
+notebook: scribble, jot, pocket, evidence, pencil, pages, spiral, record
+witness: testify, saw, statement, stand, testimony, observe, interview, court
+disguise: mustache, wig, hidden, mask, fake, glasses, cover, incognito
+handcuffs: lock, arrest, metal, wrists, chain, key, clink, captured
+secret passage: bookcase, hidden, lever, tunnel, panel, behind, concealed, sliding
+detective: case, solve, deduce, hat, sleuth, hunch, inspector, pipe
+
+== Pirate ship
+~ sea, treasure, adventure, sailing, crew, waves, plunder, voyage, rum, ahoy
+treasure chest: gold, lock, buried, jewels, lid, coins, key, heavy
+parrot: shoulder, squawk, feathers, colorful, polly, mimic, perch, wing
+eye patch: one-eye, black, strap, cover, pirate, elastic, blind, eye
+cannon: boom, fire, ball, powder, fuse, deck, blast, iron
+ship's wheel: steer, helm, wooden, spokes, captain, turn, handle, course
+jolly roger: flag, skull, crossbones, black, mast, banner, hoist, fabric
+anchor: drop, heavy, chain, seabed, hook, iron, moor, sink
+telescope: spyglass, extend, lookout, brass, peer, horizon, eye, crow's-nest
+plank: walk, wooden, edge, jump, board, bridge, narrow, splash
+treasure map: x-marks-the-spot, dotted, island, buried, old, parchment, torn, dig
+
+== Superhero
+~ powers, brave, city, rescue, fast, strong, secret, comic, villain, saving
+cape: flutter, flowing, red, shoulders, fly, wind, fabric, cloak
+mask: eyes, secret, identity, face, hide, domino, disguise, covers
+x-ray vision: see-through, eyes, walls, scan, beam, look, power, glasses
+flying: soar, sky, clouds, airborne, swoop, lift-off, hover, glide
+super strength: lift, muscles, bend, car, hulk, punch, heavy, power
+sidekick: partner, assistant, helper, trusty, boy-wonder, buddy, second, apprentice
+villain: evil, lair, plot, laugh, scheme, bad, nemesis, cackle
+utility belt: gadgets, pouch, buckle, waist, tools, pockets, hanging, clip
+secret hideout: cave, hidden, base, headquarters, lair, entrance, computer, underground
+city skyline: towers, buildings, night, lights, rooftops, tall, skyscrapers, horizon
+
+== Cowboy town
+~ wild-west, dusty, old, frontier, hot, wooden, horses, rugged, desert, yee-haw
+cowboy hat: brim, ten-gallon, stetson, head, wide, sun, tip, felt
+horse: gallop, saddle, hooves, mane, reins, trot, stable, ride
+saloon: swinging-doors, piano, drinks, bar, brawl, whiskey, tumbleweed, swing
+sheriff: badge, star, law, deputy, jail, marshal, star-shaped, wanted
+spurs: boots, jingle, heels, clink, metal, rowel, kick, strap
+lasso: rope, loop, twirl, cattle, throw, catch, knot, rodeo
+tumbleweed: roll, desert, dry, drift, wind, dust, bush, bounce
+cactus: spikes, prickly, desert, dry, needles, saguaro, arid, green
+wanted poster: reward, outlaw, face, nailed, bandit, dead-or-alive, sketch, paper
+campfire beans: tin, pot, stew, cowpoke, chuck, smoke, spoon, supper
+
+== Medieval times
+~ castle, knights, old, kingdom, ancient, royal, feast, battle, banner, history
+knight: armor, sword, shield, horse, honor, helmet, quest, lance
+sword: blade, sharp, hilt, duel, steel, scabbard, clash, slash
+shield: crest, protect, block, round, defend, emblem, wooden, strap
+drawbridge: chain, moat, lower, castle, raise, gate, crossing, wooden
+king: crown, throne, royal, rule, scepter, robe, court, majesty
+jester: bells, fool, joke, motley, hat, juggle, court, silly
+archer: bow, quiver, arrow, longbow, aim, fletching, hood, bowstring
+dungeon: prisoner, chains, dark, cell, underground, damp, keys, locked
+banquet: feast, roast, goblet, long-table, turkey, minstrel, hall, platter
+blacksmith: anvil, hammer, forge, horseshoe, sparks, bellows, iron, tongs
+
+== Ocean life
+~ sea, deep, blue, swimming, salty, waves, underwater, marine, fish, wet
+whale: blow, huge, song, breach, spout, blue, tail, migrate
+octopus: tentacles, eight, ink, suckers, arms, camouflage, intelligent, squid
+dolphin: leap, clicks, smart, pod, flipper, friendly, jump, echolocation
+shark: fin, teeth, jaws, predator, sleek, circle, bite, hammerhead
+starfish: arms, five, sand, rock-pool, spiny, regrow, star, tube-feet
+coral reef: colorful, tropical, snorkel, branches, polyps, living, bleach, fish
+seahorse: tiny, male, curled, upright, tail, snout, pouch, bobbing
+crab: pincers, sideways, shell, claw, scuttle, pinch, hermit, rock-pool
+sea turtle: shell, flipper, nest, hatch, slow, migrate, green, sand
+clownfish: anemone, orange, stripes, nemo, reef, white, tiny, bright
+
+== Fast food
+~ quick, tasty, takeout, greasy, drive-through, cheap, tray, salty, busy, lunch
+hamburger: bun, patty, ketchup, pickle, grill, lettuce, sesame, beef
+french fries: salty, potato, crispy, ketchup, golden, stick, carton, dip
+hot dog: sausage, mustard, bun, ballpark, onions, relish, roll, wiener
+milkshake: straw, thick, blend, vanilla, cup, froth, slurp, whipped
+chicken nuggets: dip, bite-size, breaded, box, crispy, sauce, golden, dino
+soda: fizz, bubbles, cola, can, straw, ice, refill, syrup
+ice cream cone: scoop, waffle, sprinkles, lick, melt, wafer, drip, swirl
+drive-through: window, order, car, speaker, queue, lane, menu, pickup
+taco: shell, crunchy, salsa, fold, filling, tortilla, spicy, tuesday
+napkin: wipe, paper, fold, mess, dispenser, grease, napkins, lap
+
+== Toy box
+~ play, kids, childhood, fun, playroom, colorful, imagination, games, messy, nostalgic
+building blocks: stack, tower, colored, wooden, topple, build, bricks, snap
+doll: dress, hair, plastic, house, tea-party, stroller, miniature, outfit
+toy train: track, whistle, wooden, carriages, choo-choo, engine, loop, station
+jigsaw puzzle: pieces, edge, picture, missing, box, fit, corner, assemble
+yo-yo: string, spin, trick, up-and-down, finger, walk-the-dog, wheel, tangle
+teddy: soft, cuddle, bear, plush, fuzzy, stuffing, buttons, hug
+kite: string, wind, tail, fly, diamond, spool, breeze, soar
+marbles: glass, roll, swirl, shooter, bag, round, tiny, flick
+toy car: wheels, race, zoom, vroom, miniature, ramp, track, push
+rocking horse: swing, wooden, saddle, rock, nursery, bounce, spring, ride
+
+== Fashion store
+~ clothes, shopping, style, wear, mirror, fabric, trendy, sizes, outfit, pretty
+jeans: denim, pockets, blue, belt, zip, faded, rivets, patch
+sneakers: laces, sole, run, rubber, trainers, squeak, tongue, gym
+dress: skirt, hem, party, formal, gown, zip, twirl, sleeves
+sweater: wool, knit, cozy, itchy, pullover, neck, cable, jumper
+hat: brim, head, cap, sun, shade, peak, wide, felt
+scarf shop: cotton, silk, pattern, neck, accessory, fringe, tassel, drape
+sunglasses stand: spinning, lenses, shades, rack, try-on, frames, tint, display
+changing room: curtain, mirror, hooks, try, fit, stall, size, cubicle
+handbag: strap, zip, purse, leather, clutch, tote, buckle, compartments
+necklace: chain, pendant, clasp, beads, pearls, jewelry, locket, gold
+
+== Office desk
+~ work, quiet, paper, busy, neat, weekday, tools, business, boring, clock
+stapler: staples, press, clunk, jam, sheets, metal, paper, clip
+computer: keyboard, screen, mouse, type, monitor, files, click, tower
+printer: ink, paper, jam, toner, copies, tray, beep, scan
+paper clip: bent, wire, hold, metal, sheets, silver, loop, bundle
+sticky note: yellow, reminder, adhesive, memo, pad, peel, post, reminder
+calendar: dates, month, meeting, schedule, wall, days, planner, circle
+coffee mug: caffeine, steam, handle, break, morning, ceramic, refill, stain
+filing cabinet: drawers, folders, metal, alphabetical, labels, records, lock, heavy
+whiteboard: marker, wipe, meeting, brainstorm, erase, magnetic, diagram, board
+telephone: ring, receiver, cord, dial, line, desk, call, headset
+
+== Music festival
+~ outdoors, crowd, loud, summer, tents, weekend, mud, live, dancing, wristband
+stage: lights, band, spotlight, curtain, platform, speakers, performance, amplifier
+headliner: top, main, finale, bill, star, closing, famous, crowd
+wristband: entry, paper, ticket, plastic, wrist, pass, arm, colored
+mosh pit: crush, jump, front, elbows, circle, rowdy, shove, heavy
+glitter: sparkle, face-paint, shiny, cheeks, sequins, festival, tiny, stick
+wellington boots: mud, rain, field, sodden, rubber, squelch, puddles, tall
+tent village: campsite, pegs, ropes, field, neighbors, rows, flags, sleepover
+guitar solo: shred, riff, fast, amp, strings, spotlight, crowd, distortion
+food truck: queue, window, street-food, wheels, menu, burritos, hatch, stall
+crowd surfing: hands, pass, floating, over-heads, lift, body, wave, pit
+
+== Restaurant
+~ dining, food, meal, table, evening, order, tasty, service, dinner, hungry
+menu: choices, list, starters, laminated, page, order, specials, prices
+waiter: tray, tip, notepad, apron, serve, bow-tie, table, plates
+candle: table, romantic, flicker, wax, dim, glow, holder, dinner
+tablecloth: white, spill, linen, checkered, cover, napkin, stain, laid
+dessert: sweet, pudding, last, spoon, cake, sundae, treat, tiramisu
+chef: whites, hat, kitchen, sauce, tasting, apron, knife, brigade
+cutlery: fork, knife, spoon, silver, set, clink, place, napkin
+wine glass: stem, red, swirl, sip, toast, clink, cork, bubble
+bill: check, total, pay, split, tip, receipt, tab, wallet
+reservation: booked, name, table, evening, phone, hostess, party, confirm
+
+== Weather report
+~ forecast, sky, outside, today, temperature, season, clouds, tomorrow, outdoors, news
+thermometer outside: degrees, mercury, window, hot, cold, scale, number, tube
+snowstorm: blizzard, whiteout, drifts, shovel, closure, wind, flakes, heavy
+heatwave: scorching, fan, melting, sweat, drought, hosepipe, ice-pop, scorcher
+tornado: funnel, twister, spin, debris, siren, kansas, cellar, destructive
+fog: mist, thick, pea-soup, headlights, drifting, mist, haze, foghorn
+sunshine: rays, bright, warm, golden, glare, burn, shade, beaming
+hurricane: eye, storm, evacuate, winds, surge, category, coast, tropical
+rain cloud: gray, dark, drizzle, shower, gloomy, heavy, puffy, pour
+wind: gust, breeze, blow, sail, howl, chill, turbine, whistle
+frost: crisp, sparkle, morning, white, ice, glaze, windscreen, crunch
+
+== Circus tent
+~ show, big-top, crowd, performance, tickets, colorful, entertainment, spectacle, popcorn, thrills
+clown: nose, red, funny, balloon, shoes, makeup, honk, wig
+trapeze: swing, catch, flying, net, bar, height, acrobat, leap
+juggler: balls, toss, hands, pins, catch, skill, throwing, torches
+ringmaster: whip, top-hat, announce, ladies-and-gentlemen, boots, microphone, host, coat
+tightrope: balance, wire, walker, pole, thin, rope, high, steady
+lion tamer: whip, chair, cage, roar, hoop, brave, stool, circus
+elephant act: trunk, stand, stool, parade, big, tricks, blanket, tent
+unicycle: one-wheel, pedal, balance, ride, tall, seat, tricks, spokes
+cotton candy: fluffy, pink, sugar, spun, stick, sticky, fair, floss
+human cannonball: blast, helmet, fired, net, launch, boom, flying, fuse
+
+== Library
+~ quiet, books, reading, shelves, study, calm, knowledge, borrowing, silence, pages
+bookshelf: rows, spines, tall, alphabet, wooden, dusty, section, rack
+librarian: stamp, shush, glasses, catalog, desk, quiet, cardigan, returns
+library card: borrow, barcode, member, plastic, wallet, scan, account, issue
+dictionary: words, definition, spelling, thick, meaning, alphabetical, lookup, heavy
+bookmark: page, place, ribbon, tassel, thin, mark, leather, spot
+novel: story, chapters, fiction, plot, paperback, author, characters, spine
+encyclopedia: volumes, facts, set, reference, thick, knowledge, entries, leather
+reading lamp: green, desk, glow, table, bulb, study, brass, shade
+overdue: fine, late, fee, return, penalty, forgotten, coins, notice
+atlas: maps, countries, borders, pages, world, big, geography, coordinates
+
+== Science lab
+~ experiment, careful, discovery, white-coat, tests, research, curious, results, glass, measure
+microscope: lens, slide, tiny, zoom, focus, specimen, magnify, cells
+test tube: glass, liquid, rack, cork, narrow, tube, sample, pour
+beaker: pour, measure, glass, bubbling, lines, lip, liquid, spout
+goggles: safety, eyes, splash, strap, protect, clear, plastic, wear
+bunsen burner: flame, gas, blue, heat, tripod, tubing, hot, light
+periodic table: elements, symbols, chart, chemistry, columns, hydrogen, numbers, rows
+magnet: attract, poles, iron, pull, fridge, repel, field, horseshoe
+lab coat: white, scientist, sleeves, pockets, buttons, cotton, buttoned, spotless
+volcano model: baking-soda, vinegar, erupt, fizz, paper-mache, lava, project, foam
+thermometer glass: mercury, reading, bulb, scale, tube, fever, degrees, stem

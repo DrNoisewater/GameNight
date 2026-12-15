@@ -30,7 +30,7 @@ function draw(app, v, ctx, animate) {
     else banner(app, `Square ${l.landed}`, '', t, 900);
     total = Math.max(l.anim || 0, t + 1200);
   }
-  phoneLayout(app, fresh ? { ...v, finished: false } : v, ctx, {
+  phoneLayout(app, fresh ? { ...v, finished: false, current: l.by } : v, ctx, {
     title: 'Ladders & Slides', status, sub, visual: sp.node,
     button: v.finished && !fresh ? null : { label: mine ? 'Spin!' : 'Wait…', enabled: mine, onTap: () => act(ctx, { type: 'spin' }) },
     mini: v.order.map(id => ({ id, text: (fresh && l.by === id ? l.from : v.pos[id]) ? `sq ${fresh && l.by === id ? l.from : v.pos[id]}` : 'start' })),

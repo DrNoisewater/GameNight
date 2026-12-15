@@ -1,0 +1,150 @@
+// Fib Finder — phone. Type your fib, pick the answer you think is true, then see how many points you won.
+import { el, put, sfx } from '../net.js';
+import { phoneResults } from './wordparty-common.js';
+
+const css = `
+.ffp { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.ffp-me { display: flex; align-items: center; justify-content: space-between; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: 16px; padding: 10px 16px; }
+.ffp-me .l { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--mint); }
+.ffp-me .s { font-family: var(--serif); font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+.ffp-tag { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--mint); display: flex; justify-content: space-between; align-items: center; }
+.ffp-tag b { color: var(--gold); font-family: var(--serif); font-size: 18px; letter-spacing: 0; }
+.ffp-x2 { background: var(--gold); color: #1d1404; border-radius: 999px; padding: 2px 10px; }
+.ffp-q { font-family: var(--serif); font-size: 24px; font-weight: 700; line-height: 1.28; letter-spacing: -.01em; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: 18px; padding: 16px 16px; }
+.ffp-blank { display: inline-block; min-width: 70px; border-bottom: 3px solid var(--gold); color: var(--gold); text-align: center; line-height: 1.05; margin: 0 3px; }
+.ffp-blank.filled { color: #7fe0a6; border-bottom-color: #7fe0a6; }
+.ffp-box { display: flex; flex-direction: column; gap: 10px; }
+.ffp-box input { width: 100%; box-sizing: border-box; min-height: 58px; border-radius: 16px; border: none; padding: 0 16px; font-size: 20px; font-weight: 600; color: var(--cream); background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 2px var(--line); outline: none; font-family: inherit; }
+.ffp-box input:focus { box-shadow: inset 0 0 0 2px var(--gold); }
+.ffp-box .btn { min-height: 56px; font-size: 19px; }
+.ffp-count { font-size: 13px; text-align: right; color: rgba(241,239,232,.5); }
+.ffp-big { font-family: var(--serif); font-size: 28px; font-weight: 800; text-align: center; letter-spacing: -.02em; }
+.ffp-sub { font-size: 15px; color: var(--mint); text-align: center; line-height: 1.35; }
+.ffp-timer { font-family: var(--serif); font-weight: 800; color: var(--gold); }
+.ffp-locked { text-align: center; background: rgba(47,158,98,.22); box-shadow: inset 0 0 0 1px rgba(127,224,166,.5); border-radius: 18px; padding: 16px; }
+.ffp-locked .mine { font-family: var(--serif); font-size: 26px; font-weight: 800; margin-top: 6px; overflow-wrap: anywhere; }
+.ffp-ch { display: flex; flex-direction: column; gap: 10px; }
+.ffp-ch button { display: flex; align-items: center; gap: 14px; text-align: left; border: none; border-radius: 16px; padding: 12px 16px; min-height: 60px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px var(--line); color: var(--cream); font-size: 20px; font-weight: 600; font-family: inherit; overflow-wrap: anywhere; }
+.ffp-ch button:active:not(:disabled) { background: rgba(244,185,66,.22); }
+.ffp-ch .k { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; background: rgba(244,185,66,.14); color: var(--gold); font-family: var(--serif); font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.ffp-ch .own { margin-left: auto; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--mint); white-space: nowrap; }
+.ffp-ch button:disabled { opacity: .55; }
+.ffp-ch button.mine { opacity: .4; }
+.ffp-ch button.picked { opacity: 1; background: rgba(244,185,66,.22); box-shadow: inset 0 0 0 2px var(--gold); }
+.ffp-ch button.truth { opacity: 1; background: #2f9e62; color: #fff; box-shadow: none; } .ffp-ch button.truth .k { background: rgba(255,255,255,.25); color: #fff; }
+.ffp-ch button.wrongpick { opacity: 1; background: rgba(224,86,58,.35); box-shadow: inset 0 0 0 2px #e0563a; }
+.ffp-gain { text-align: center; border-radius: 20px; padding: 18px 12px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--line); }
+.ffp-gain .n { font-family: var(--serif); font-size: 56px; font-weight: 800; letter-spacing: -.03em; color: #7fe0a6; line-height: 1.05; }
+.ffp-gain .n.zero { color: rgba(241,239,232,.55); }
+.ffp-lines { display: flex; flex-direction: column; gap: 6px; font-size: 16px; text-align: left; margin-top: 10px; }
+.ffp-lines div { padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.05); }
+.ffp-list { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.ffp-row { display: flex; align-items: center; gap: 10px; font-size: 15px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.ffp-row .nm { flex: 1; } .ffp-row .sc { font-family: var(--serif); font-weight: 800; } .ffp-row.me .nm { font-weight: 700; color: var(--gold); }
+.ffp-row .sw { width: 12px; height: 12px; border-radius: 50%; }
+`;
+function ensureCss() { if (!document.getElementById('ff-play-css')) document.head.append(el('style', { id: 'ff-play-css' }, css)); }
+
+const LETTERS = 'ABCDEFGHI';
+const S = { text: '', round: null };
+const fmt = (n) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString();
+
+export function render(app, v, ctx) {
+  ensureCss();
+  const P = ctx.players;
+  const name = (id) => P.get(id)?.name || '?';
+  const color = (id) => P.get(id)?.color || '#888';
+  const me = ctx.pid;
+  const playing = v.order.includes(me);
+  const act = (a) => ctx.act(a).catch(() => {});
+
+  // Keep what you were typing when the screen refreshes (someone else finishing re-draws it).
+  const old = document.getElementById('ff-input');
+  const hadFocus = !!old && document.activeElement === old;
+  if (old) S.text = old.value;
+  if (S.round !== v.round) { S.round = v.round; S.text = ''; }
+
+  const parts = (v.q || '').split('___');
+  const filled = v.answer != null;
+  const question = el('div', { class: 'ffp-q' }, parts[0], el('span', { class: `ffp-blank${filled ? ' filled' : ''}` }, filled ? v.answer : ' '), parts[1] || '');
+  const timer = (label) => v.ends ? el('span', {}, label, ' ', el('b', { class: 'ffp-timer', 'data-ends': String(v.ends), 'data-fmt': 's' }, ''), 's') : null;
+  const tag = (label) => el('div', { class: 'ffp-tag' }, el('span', {}, `Round ${v.round} of ${v.rounds}`),
+    v.mult > 1 ? el('span', { class: 'ffp-x2' }, 'Double points') : null, label);
+
+  let body = [];
+  let focusInput = false;
+  if (v.phase === 'write') {
+    const done = v.wrote.includes(me);
+    body = [tag(timer('Time')), question];
+    if (!playing) body.push(el('div', { class: 'ffp-sub' }, 'You’re watching this game.'));
+    else if (done) {
+      body.push(el('div', { class: 'ffp-locked' }, el('div', { class: 'ffp-sub' }, 'Your fib is locked in'), el('div', { class: 'mine' }, v.myFib || '')),
+        el('div', { class: 'ffp-sub' }, `Waiting for the others (${v.wrote.length} of ${v.order.length} ready)…`));
+    } else {
+      const input = el('input', { id: 'ff-input', type: 'text', maxlength: '40', autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'send', placeholder: 'Type a believable fake answer',
+        value: S.text, oninput: (e) => { S.text = e.target.value; counter.textContent = `${e.target.value.length} / 40`; },
+        onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } } });
+      const counter = el('div', { class: 'ffp-count' }, `${S.text.length} / 40`);
+      const send = () => {
+        const text = input.value.trim();
+        if (!text) { ctx.toast('Type a fib first.'); return; }
+        sfx.tick(); act({ type: 'fib', text }).then(() => { S.text = ''; });
+      };
+      body.push(el('div', { class: 'ffp-box' }, input, counter, el('button', { class: 'btn wide', onclick: send }, 'Lock in my fib')),
+        el('div', { class: 'ffp-sub' }, 'Make it sound real! Every player you fool earns you 500.'));
+      focusInput = true;
+    }
+  } else if (v.phase === 'vote' || v.phase === 'reveal' || v.phase === 'done') {
+    const voting = v.phase === 'vote';
+    const mine = v.mine || [];
+    const myVote = v.myVote;
+    const has = myVote != null;
+    const choose = (i) => { sfx.tick(); act({ type: 'vote', choice: i }); };
+    const buttons = el('div', { class: 'ffp-ch' }, (v.options || []).map((o, i) => {
+      let cls = '';
+      if (voting) cls = i === myVote ? 'picked' : mine.includes(i) ? 'mine' : '';
+      else if (o.shown) cls = o.kind === 'truth' ? 'truth' : i === myVote ? 'wrongpick' : mine.includes(i) ? 'picked' : '';
+      else cls = i === myVote ? 'picked' : '';
+      const can = voting && playing && !has && !mine.includes(i);
+      return el('button', { class: cls, disabled: !can, onclick: can ? () => choose(i) : null },
+        el('span', { class: 'k' }, LETTERS[i]), o.text, mine.includes(i) ? el('span', { class: 'own' }, 'Your fib') : null);
+    }));
+    if (voting) {
+      body = [tag(timer('Time')), question,
+        el('div', { class: 'ffp-sub' }, !playing ? 'You’re watching this game.' : has ? `Locked in. Waiting for the others (${v.voted.length} of ${v.order.length})…` : 'Which one is true? You can’t pick your own fib.'), buttons];
+    } else {
+      const gain = (v.roundGain && v.roundGain[me]) || 0;
+      const complete = v.revealIdx >= v.total;
+      const lines = [];
+      if (playing && complete && v.options) {
+        const pick = has ? v.options[myVote] : null;
+        if (!has) lines.push('You didn’t pick an answer in time.');
+        else if (pick.kind === 'truth') lines.push(`You found the truth! +${fmt(1000 * v.mult)}`);
+        else lines.push(`You fell for “${pick.text}”${pick.authors && pick.authors.length ? ` (a fib by ${pick.authors.map(name).join(' and ')})` : ' (a house fib)'}.`);
+        mine.forEach(i => { const o = v.options[i]; lines.push(o.voters.length ? `Your fib fooled ${o.voters.map(name).join(', ')}: +${fmt(500 * v.mult * o.voters.length)}` : 'Your fib fooled nobody this time.'); });
+      }
+      body = [tag(null), question, playing ? el('div', { class: 'ffp-gain' },
+        el('div', { class: 'ffp-sub' }, complete ? 'Your points this round' : 'Watch the TV…'),
+        el('div', { class: `n${gain ? '' : ' zero'}` }, gain ? `+${fmt(gain)}` : '0'),
+        lines.length ? el('div', { class: 'ffp-lines' }, lines.map(l => el('div', {}, l))) : null) : null, buttons];
+    }
+  }
+
+  if (v.finished && v.results) {
+    put(app, el('div', { class: 'ffp' }, el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Fib Finder'), el('span', { class: 'muted', style: { fontSize: '13px' } }, 'Done')), phoneResults(v, ctx, 'fibfinder')));
+    return;
+  }
+  const standings = [...v.order].sort((a, b) => (v.scores[b] || 0) - (v.scores[a] || 0));
+  const list = el('div', { class: 'ffp-list' }, standings.map(id => el('div', { class: `ffp-row${id === me ? ' me' : ''}` },
+    el('i', { class: 'sw', style: { background: color(id) } }), el('span', { class: 'nm' }, name(id)), el('span', { class: 'sc' }, fmt(v.scores[id] || 0)))));
+
+  put(app, el('div', { class: 'ffp' },
+    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Fib Finder'), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.finished ? 'Done' : '')),
+    playing ? el('div', { class: 'ffp-me' }, el('span', { class: 'l' }, 'Your score'), el('span', { class: 's' }, fmt(v.scores[me] || 0))) : null,
+    body, list));
+
+  if (focusInput && hadFocus) {
+    const inp = document.getElementById('ff-input');
+    if (inp) { inp.focus(); const n = inp.value.length; try { inp.setSelectionRange(n, n); } catch {} }
+  }
+}

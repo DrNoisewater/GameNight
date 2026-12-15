@@ -8,14 +8,14 @@ import { stage, look, mat, tex, canvasTex, roundedBox, director, tween, wait, ca
 import { drawBoard, drawBoardBump, scoreText, modeName, RING } from './darts-common.js';
 
 addCss('darts-tv-css', `
-.dt-side { left: 24px; top: 24px; bottom: 24px; width: 380px; display: flex; flex-direction: column; gap: 10px; }
+.dt-side { left: 24px; top: 24px; width: 380px; display: flex; flex-direction: column; gap: 10px; }
 .dt-mode { font-family: var(--serif); color: var(--gold); font-size: 24px; font-weight: 800; }
 .dt-round { font-size: 17px; color: var(--mint); margin-bottom: 6px; }
-.dt-p { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; border: 2px solid transparent; font-size: 22px; font-weight: 700; }
+.dt-p { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 2px solid transparent; font-size: 26px; font-weight: 700; }
 .dt-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .dt-p i { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
 .dt-p .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dt-p b { font-family: var(--serif); font-size: 34px; }
+.dt-p b { font-family: var(--serif); font-size: 44px; }
 .dt-turn { right: 24px; top: 24px; width: 300px; text-align: center; }
 .dt-turn .who { font-family: var(--serif); font-size: 24px; font-weight: 800; }
 .dt-turn .ds { display: flex; gap: 8px; justify-content: center; margin: 10px 0 4px; }
@@ -25,7 +25,7 @@ addCss('darts-tv-css', `
 `);
 
 const MM = 0.001, FLIGHT = 850, STICK = -0.004;
-const IDLE = { pos: [-0.21, 0.0, 1.38], look: [-0.21, 0, 0] }; // board centred in the space right of the score panel
+const IDLE = { pos: [-0.04, 0.0, 1.2], look: [-0.04, 0, 0] }; // board centred in the space right of the score panel
 
 // ---- the dart --------------------------------------------------------------------------------------------------
 let dg = null;
@@ -130,7 +130,10 @@ function hud(S, v, ctx) {
 function settle(S, ctx, instant) {
   const D = S.data, v = D.v, P = ctx.players;
   syncDarts(S, v, ctx); hud(S, v, ctx);
-  D.cap(v.finished ? '' : `${P.get(v.current)?.name || '?'} is up: aim, then flick on your phone`);
+  const cur = P.get(v.current)?.name || '?', lt = v.lastTurn, ltName = P.get(lt?.by)?.name;
+  const ltTotal = (lt?.darts || []).reduce((a, d) => a + d.pts, 0);
+  D.cap(v.finished ? '' : v.turnDarts.length ? `${cur}: dart ${v.turnDarts.length + 1} next · ${scoreText(v, v.current)} ${v.mode === 'clock' ? '' : 'left'}`.trim()
+    : lt && !instant ? `${ltName || '?'} ${lt.bust ? 'busted' : `scored ${ltTotal}`} · ${cur} is up (${scoreText(v, v.current)})` : `${cur} is up: aim, then flick on your phone`);
   if (instant) S.cam.set(IDLE.pos, IDLE.look); else S.cam.to({ ...IDLE, ms: 900 });
 }
 
