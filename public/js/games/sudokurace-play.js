@@ -5,9 +5,9 @@ import { CSS, PEERS, cellClass } from './sudokurace-common.js';
 const css = CSS + `
 .srp { display: flex; flex-direction: column; gap: 10px; }
 .srp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.srp-timer { font-family: var(--serif); font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.srp-timer { flex: 0 0 96px; min-width: 96px; white-space: nowrap; font-family: var(--serif); font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .srp-timer.low { color: #ff8a70; }
-.srp-prog { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--mint); }
+.srp-prog { flex: 1; min-width: 0; white-space: nowrap; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--mint); }
 .srp-prog .bar { height: 8px; border-radius: 4px; background: rgba(0,0,0,.35); overflow: hidden; }
 .srp-prog .bar i { display: block; height: 100%; background: var(--gold); border-radius: 4px; transition: width .3s; }
 .srp .sr-board { width: 100%; aspect-ratio: 1; touch-action: manipulation; }
@@ -36,7 +36,7 @@ const css = CSS + `
 .srp-key.wide { grid-column: span 2; }
 .srp-key.full { grid-column: span 5; }
 .srp-key:disabled { opacity: .35; }
-.srp-msg { text-align: center; font-weight: 700; font-size: 15px; min-height: 20px; }
+.srp-msg { text-align: center; font-weight: 700; font-size: 15px; height: 40px; line-height: 20px; overflow: hidden; }
 .srp-msg.bad { color: #ff9a86; } .srp-msg.good { color: #8fe0ae; }
 .srp-ready { text-align: center; padding: 40px 0; }
 .srp-ready .n { font-family: var(--serif); font-size: 120px; font-weight: 700; line-height: 1; }

@@ -49,8 +49,8 @@ export const CSS = `
 .kb-pulse { animation: kbpulse 1.1s ease-in-out infinite; }
 @keyframes kbpulse { 50% { box-shadow: 0 0 0 10px rgba(255,255,255,.18), 0 8px 0 rgba(0,0,0,.25); } }
 /* phone */
-.kb-pstatus { font-family: var(--serif); font-size: 30px; font-weight: 800; text-align: center; line-height: 1.1; }
-.kb-psub { font-size: 15px; color: var(--mint); text-align: center; min-height: 20px; }
+.kb-pstatus { font-family: var(--serif); font-size: 30px; font-weight: 800; text-align: center; line-height: 1.2; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kb-psub { font-size: 15px; color: var(--mint); text-align: center; height: 20px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kb-vis { display: flex; align-items: center; justify-content: center; min-height: 150px; }
 .kb-vis svg { max-width: 100%; }
 .kb-bigbtn { display: block; width: 100%; min-height: 104px; border: none; border-radius: 30px; font-family: var(--serif); font-size: 36px; font-weight: 800; letter-spacing: .5px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); background: var(--kb-c, #ef476f); box-shadow: 0 8px 0 rgba(0,0,0,.28); transition: transform .08s, box-shadow .08s; -webkit-tap-highlight-color: transparent; }
@@ -60,11 +60,11 @@ export const CSS = `
 .kb-choice { display: flex; align-items: center; gap: 12px; min-height: 64px; width: 100%; border: none; border-radius: 20px; padding: 8px 16px; font-size: 19px; font-weight: 800; text-align: left; color: var(--ink); background: var(--cream); box-shadow: 0 5px 0 rgba(0,0,0,.28); }
 .kb-choice:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.28); }
 .kb-choice small { display: block; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
-.kb-mini { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.kb-mini span { display: flex; align-items: center; gap: 8px; background: var(--panel); border-radius: 999px; padding: 6px 14px 6px 8px; font-weight: 700; font-size: 15px; border: 2px solid transparent; }
+.kb-mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kb-mini span { min-width: 0; overflow: hidden; white-space: nowrap; box-sizing: border-box; display: flex; align-items: center; gap: 8px; background: var(--panel); border-radius: 999px; padding: 6px 14px 6px 8px; font-weight: 700; font-size: 15px; border: 2px solid transparent; }
 .kb-mini span.on { border-color: var(--gold); }
 .kb-mini i { width: 20px; height: 20px; border-radius: 50%; display: inline-block; }
-.kb-mini em { font-style: normal; color: var(--mint); font-weight: 600; }
+.kb-mini em { margin-left: auto; font-variant-numeric: tabular-nums; font-style: normal; color: var(--mint); font-weight: 600; }
 `;
 export function ensureCss(id, extra) {
   if (!document.getElementById(id)) document.head.append(el('style', { id }, CSS + (extra || '')));

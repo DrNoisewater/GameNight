@@ -10,8 +10,9 @@ const css = CSS + `
 .dmp-vs u { text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dmp-vs em { font-style: normal; margin-left: auto; font-weight: 800; }
 .dmp-table { background: radial-gradient(120% 100% at 50% 0%, #1b4a39 0%, #10291f 70%); border-radius: 18px; padding: 10px; display: flex; justify-content: center; min-height: 80px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.07); }
-.dmp-status { font-family: var(--serif); font-size: 26px; font-weight: 700; text-align: center; }
-.dmp-sub { font-size: 15px; color: var(--mint); text-align: center; margin-top: 3px; min-height: 20px; }
+.dmp-status { font-family: var(--serif); font-size: 26px; font-weight: 700; text-align: center; line-height: 1.2; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dmp-slot { min-height: 52px; display: flex; flex-direction: column; gap: 8px; }
+.dmp-sub { font-size: 15px; color: var(--mint); text-align: center; margin-top: 3px; height: 20px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dmp-hand { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 8px 4px 4px; }
 .dmp-act { display: flex; gap: 10px; }
 .dmp-act .btn { flex: 1; min-height: 52px; }
@@ -67,8 +68,9 @@ export function render(app, v, ctx) {
   const body = v.phase === 'play' ? [
     el('div', { class: 'dmp-table' }, v.chain.length ? lineNode(v.chain, { cols: FIT.cols, u: FIT.u, lastAt: v.last?.type === 'play' ? v.last.at : null, marks: true }) : el('div', { class: 'muted', style: { alignSelf: 'center' } }, 'No tiles played yet')),
     el('div', {}, el('div', { class: 'dmp-status' }, status), el('div', { class: 'dmp-sub' }, sub)),
-    mine && v.canDraw ? el('button', { class: 'btn wide', style: { minHeight: '52px' }, onclick: () => { sfx.tick(); act({ type: 'draw' }); } }, `Draw from boneyard (${v.boneyard})`) : null,
-    playBtns.length ? el('div', { class: 'dmp-act' }, playBtns) : null,
+    el('div', { class: 'dmp-slot' },
+      mine && v.canDraw ? el('button', { class: 'btn wide', style: { minHeight: '52px' }, onclick: () => { sfx.tick(); act({ type: 'draw' }); } }, `Draw from boneyard (${v.boneyard})`) : null,
+      playBtns.length ? el('div', { class: 'dmp-act' }, playBtns) : null),
   ] : [
     el('div', {}, el('div', { class: 'dmp-status' }, status), el('div', { class: 'dmp-sub' }, sub)),
     el('div', { class: 'dmp-res' }, v.order.map(id => el('div', { class: 'row' }, el('div', { class: 'hd' }, el('span', {}, id === me ? 'You' : name(id)), el('span', {}, `${v.roundResult.left[id]} pips`)),

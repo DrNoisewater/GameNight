@@ -5,8 +5,10 @@ import { CSS as CARD_CSS, cardNode, suitSvg, SUIT_NAME } from './cards-common.js
 const css = CARD_CSS + `
 .cep-top { display: flex; align-items: center; gap: 14px; }
 .cep-top .info { flex: 1; min-width: 0; }
-.cep-status { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.1; }
-.cep-sub { font-size: 15px; color: var(--mint); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+.cep-status { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cep-act { display: flex; flex-direction: column; gap: 8px; min-height: 124px; }
+.cep-act .cep-ph { visibility: hidden; }
+.cep-sub { white-space: nowrap; overflow: hidden; height: 24px; font-size: 15px; color: var(--mint); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
 .cep-sub .s { width: 20px; height: 20px; display: inline-block; background: #fffaf0; border-radius: 50%; padding: 2px; box-sizing: content-box; }
 .cep-hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 12px 8px; padding-top: 12px; }
 .cep-hand .slot { display: flex; justify-content: center; }
@@ -111,9 +113,11 @@ export function render(app, v, ctx) {
 
   const selCard = S.sel && v.hand.find(c => c.id === S.sel);
   const buttons = [];
-  if (mine && !picking) {
-    if (selCard) buttons.push(el('button', { class: 'btn wide cep-big', onclick: () => { if (selCard.r === '8') { S.picking = selCard.id; redraw(); } else play(selCard); } }, selCard.r === '8' ? 'Play the 8 and pick a suit' : `Play ${selCard.r} of ${SUIT_NAME[selCard.s]}`));
-    buttons.push(el('div', { class: 'cep-btns' },
+  const showAct = mine && !picking;
+  {
+    if (selCard && showAct) buttons.push(el('button', { class: 'btn wide cep-big', onclick: () => { if (selCard.r === '8') { S.picking = selCard.id; redraw(); } else play(selCard); } }, selCard.r === '8' ? 'Play the 8 and pick a suit' : `Play ${selCard.r} of ${SUIT_NAME[selCard.s]}`));
+    else buttons.push(el('div', { class: 'cep-ph cep-big btn wide', 'aria-hidden': 'true' }));
+    buttons.push(el('div', { class: 'cep-btns' + (showAct ? '' : ' cep-ph') },
       v.canPass ? el('button', { class: 'btn ghost cep-big', onclick: () => { S.sel = null; ctx.act({ type: 'pass' }).catch(() => {}); } }, 'Pass')
         : el('button', { class: `btn ${v.canDraw ? '' : 'ghost'} cep-big`, disabled: !v.canDraw, onclick: () => { S.sel = null; ctx.act({ type: 'draw' }).catch(() => {}); } }, v.drawMode === 'one' ? 'Draw a card' : 'Draw cards'),
       el('button', { class: 'btn ghost cep-big', disabled: !selCard, onclick: () => { S.sel = null; redraw(); } }, 'Deselect')));
@@ -121,6 +125,6 @@ export function render(app, v, ctx) {
 
   put(app, header,
     el('div', { class: 'cep-top' }, cardNode(v.top, { w: 62 }), el('div', { class: 'info' }, el('div', { class: 'cep-status' }, status), sub)),
-    picker, others, hand, ...buttons,
+    picker, others, hand, el('div', { class: 'cep-act' }, ...buttons),
     el('div', { class: 'muted', style: { fontSize: '13px', textAlign: 'center' } }, `${v.hand.length} card${v.hand.length === 1 ? '' : 's'} · tap a card, tap again to play · ${v.deck} in deck`));
 }

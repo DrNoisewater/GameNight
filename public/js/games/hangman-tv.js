@@ -8,18 +8,20 @@ const css = CSS + CHIP_CSS + `
 .hbt-sky { width: 560px; flex-shrink: 0; background: linear-gradient(#274a63, #1d3a4c 60%, #1a3a31); border-radius: 26px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; padding: 18px 20px 0; position: relative; }
 .hbt-ropes { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-weight: 800; letter-spacing: 1.5px; color: var(--cream); font-size: 20px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .hbt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-.hbt-top { display: flex; align-items: center; gap: 16px; }
+.hbt-top { display: flex; align-items: center; gap: 16px; height: 44px; flex-shrink: 0; }
 .hbt-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
-.hbt-who { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; }
-.hbt-sub { font-size: 20px; color: var(--mint); min-height: 28px; margin-top: 4px; }
+.hbt-who { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; height: 2.1em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hbt-sub { font-size: 20px; line-height: 26px; color: var(--mint); height: 52px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 4px; }
+.hbt-slot { height: 46px; flex-shrink: 0; }
+.hbt-slot2 { height: 24px; flex-shrink: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hbt-board { flex: 1; display: flex; align-items: center; justify-content: center; background: var(--panel); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line); padding: 20px; --hb-w: 56px; --hb-h: 74px; --hb-fs: 44px; }
 .hbt-board.long { --hb-w: 42px; --hb-h: 58px; --hb-fs: 34px; }
 .hbt-letters { display: grid; grid-template-columns: repeat(13, 1fr); gap: 8px; }
 .hbt-l { height: 54px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 26px; background: rgba(255,255,255,.07); color: var(--cream); }
 .hbt-l.hit { background: #2f7d5a; }
 .hbt-l.miss { background: #7d2f2a; color: #f3c2b8; text-decoration: line-through; opacity: .85; }
-.hbt-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.hbt-foot .wpc-chip { font-size: 18px; padding: 7px 16px 7px 11px; }
+.hbt-foot { min-height: 40px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hbt-foot .wpc-chip { line-height: 1.2; box-sizing: border-box; height: 38px; font-size: 18px; padding: 7px 16px 7px 11px; }
 .hbt-foot .wpc-chip b { font-size: 22px; }
 .hbt-reveal { font-size: 22px; font-weight: 700; padding: 10px 18px; border-radius: 14px; background: var(--cream); color: var(--ink); align-self: flex-start; }
 `;
@@ -54,7 +56,7 @@ export function render(root, v, ctx) {
     : el('div', { class: `hbt-board${longest > 14 ? ' long' : ''}` }, wordNode(v.slots, { pop }));
 
   const letters = el('div', { class: 'hbt-letters' }, LETTERS.map(l => el('div', { class: `hbt-l${v.hits.includes(l) ? ' hit' : v.wrong.includes(l) ? ' miss' : ''}` }, l)));
-  const wrongWords = v.wrongWords.length ? el('div', { class: 'muted', style: { fontSize: '18px' } }, `Wrong guesses: ${v.wrongWords.join(', ')}`) : null;
+  const wrongWords = v.wrongWords.length ? el('div', { class: 'muted', style: { fontSize: '18px', lineHeight: '24px' } }, `Wrong guesses: ${v.wrongWords.join(', ')}`) : null;
 
   put(root, el('div', { class: 'hbt' },
     el('div', { class: 'hbt-sky' }, el('div', { html: balloonSvg(v.lives, v.maxLives), style: { height: '100%' } }),
@@ -65,11 +67,11 @@ export function render(root, v, ctx) {
         el('span', { class: 'muted', style: { marginLeft: 'auto', fontSize: '20px' } }, v.finished ? '' : `Round ${Math.min(v.round + 1, v.rounds)} of ${v.rounds}`)),
       el('div', {}, el('div', { class: 'hbt-who' }, who), el('div', { class: 'hbt-sub' }, sub)),
       board,
-      v.revealWord && !v.finished ? el('div', { class: 'hbt-reveal' }, `The answer: ${v.revealWord}`) : null,
-      letters, wrongWords,
+      el('div', { class: 'hbt-slot' }, v.revealWord && !v.finished ? el('div', { class: 'hbt-reveal' }, `The answer: ${v.revealWord}`) : null),
+      letters, el('div', { class: 'hbt-slot2' }, wrongWords),
       el('div', { class: 'hbt-foot' }, el('div', { class: 'wpc-row' }, v.order.map(id => el('span', { class: `wpc-chip${id === v.current || id === v.setter && v.phase === 'setup' ? ' on' : ''}` },
         el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '16px', height: '16px' } }), el('span', {}, name(id)), el('b', {}, v.scores[id]),
-        id === v.setter && v.phase !== 'reveal' ? el('small', { style: { opacity: .7 } }, 'picker') : null))),
+        v.setter ? el('small', { style: { opacity: .7, visibility: id === v.setter && v.phase !== 'reveal' ? 'visible' : 'hidden' } }, 'picker') : null))),
         el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')))));
 }
 export const resultsBehind = true;

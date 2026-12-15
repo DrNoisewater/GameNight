@@ -5,9 +5,9 @@ import { CSS, blanks, keepCanvas } from './doodle-common.js';
 
 const css = CSS + CHIP_CSS + `
 .dt { display: flex; flex-direction: column; gap: 14px; height: 100%; }
-.dt-top { display: flex; align-items: center; gap: 22px; }
+.dt-top { display: flex; align-items: center; gap: 22px; height: 66px; flex-shrink: 0; }
 .dt-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
-.dt-who { font-family: var(--serif); font-size: 34px; font-weight: 700; }
+.dt-who { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--serif); font-size: 34px; font-weight: 700; }
 .dt-timer { margin-left: auto; font-size: 64px; line-height: 1; min-width: 150px; text-align: right; }
 .dt-lvl { font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 800; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--mint); }
 .dt-main { flex: 1; min-height: 0; display: flex; gap: 28px; }
@@ -35,7 +35,7 @@ const css = CSS + CHIP_CSS + `
 .dt-row .nm { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dt-row b { font-family: var(--serif); font-size: 28px; }
 .dt-tag { font-size: 14px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); }
-.dt-blanks { --dd-w: 46px; --dd-h: 60px; --dd-fs: 44px; min-height: 66px; }
+.dt-blanks { --dd-w: 46px; --dd-h: 60px; --dd-fs: 44px; height: 66px; flex-shrink: 0; }
 .dt-blanks.long { --dd-w: 34px; --dd-h: 50px; --dd-fs: 34px; }
 `;
 

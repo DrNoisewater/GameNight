@@ -6,7 +6,7 @@ import { SEGS, FRUIT_COL, kindText } from './orchard-common.js';
 export function render(app, v, ctx) { playQueue('oc-play', v, ctx, (view, before, animate) => draw(app, view, ctx, animate ? before : null)); }
 
 function draw(app, v, ctx, before) {
-  ensureCss('kb-css-oc-play', '.ocp-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 8px; } .ocp-row i { width: 22px; height: 22px; border-radius: 50%; display: inline-block; box-shadow: inset -3px -3px 0 rgba(0,0,0,.18), inset 3px 3px 0 rgba(255,255,255,.35); } .ocp-cnt { text-align: center; font-weight: 800; font-size: 16px; margin-top: 8px; }');
+  ensureCss('kb-css-oc-play', '.ocp-row { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: center; margin-top: 8px; min-height: 22px; } .ocp-row i { flex: 0 1 22px; min-width: 6px; } .ocp-row i { width: 22px; height: 22px; border-radius: 50%; display: inline-block; box-shadow: inset -3px -3px 0 rgba(0,0,0,.18), inset 3px 3px 0 rgba(255,255,255,.35); } .ocp-cnt { height: 20px; line-height: 20px; white-space: nowrap; overflow: hidden; text-align: center; font-weight: 800; font-size: 16px; margin-top: 8px; }');
   cancelTimeline();
   const me = ctx.pid, l = v.last, fresh = !!(before && l);
   const mine = v.current === me && !v.finished && !fresh;
@@ -38,7 +38,7 @@ function draw(app, v, ctx, before) {
     for (let i = 1; i <= Math.abs(l.delta); i++) at(2500 + (i - 1) * per, () => { paint(i); sfx.tick(); });
     total = l.anim || 4500;
   }
-  const visual = el('div', {}, sp.node, treeTxt, treeDots, basketTxt, basketDots);
+  const visual = el('div', { style: { width: '100%' } }, sp.node, treeTxt, treeDots, basketTxt, basketDots);
   phoneLayout(app, fresh ? { ...v, finished: false, current: l.by } : v, ctx, {
     title: v.coop ? 'Orchard Harvest · Team' : 'Orchard Harvest', status, sub, visual,
     button: v.finished && !fresh ? null : { label: mine ? 'Spin!' : 'Wait…', enabled: mine, onTap: () => act(ctx, { type: 'spin' }) },

@@ -7,8 +7,8 @@ const css = CSS + `
 .c4t-left { width: 840px; flex-shrink: 0; --c4-pad: 18px; --c4-ah: 70px; }
 .c4t-side { flex: 1; display: flex; flex-direction: column; gap: 18px; height: 100%; }
 .c4t-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); letter-spacing: .2px; }
-.c4t-status { font-family: var(--serif); font-size: 48px; font-weight: 700; line-height: 1.05; }
-.c4t-sub { font-size: 18px; color: var(--mint); margin-top: 6px; min-height: 24px; }
+.c4t-status { font-family: var(--serif); font-size: 48px; font-weight: 700; line-height: 1.05; height: 2.1em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.c4t-sub { font-size: 18px; color: var(--mint); margin-top: 6px; height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c4t-p { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 2px solid transparent; border-radius: 18px; padding: 14px 18px; }
 .c4t-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .c4t-p .disc { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); flex-shrink: 0; }

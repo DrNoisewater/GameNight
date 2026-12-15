@@ -18,14 +18,15 @@ const css = `
 .qbt-cell.used { background: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); color: transparent; }
 .qbt-cell.hot { background: var(--gold); color: #1d1404; }
 
-.qbt-clue { position: absolute; inset: 0; border-radius: 22px; background: radial-gradient(120% 100% at 50% 0%, #1f5240, #0d2a20 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 30px 60px rgba(0,0,0,.4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 36px 60px; text-align: center; animation: qbzoom .35s cubic-bezier(.2,.8,.3,1); }
+.qbt-clue { position: absolute; inset: 0; border-radius: 22px; background: radial-gradient(120% 100% at 50% 0%, #1f5240, #0d2a20 70%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 30px 60px rgba(0,0,0,.4); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 36px 60px; text-align: center; }
+.qbt-clue.zoom { animation: qbzoom .35s cubic-bezier(.2,.8,.3,1); }
 @keyframes qbzoom { from { transform: scale(.86); opacity: 0; } }
 .qbt-tag { display: flex; gap: 12px; align-items: center; font-size: 15px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: var(--mint); }
 .qbt-tag b { color: var(--gold); font-family: var(--serif); font-size: 22px; letter-spacing: 0; }
 .qbt-q { font-family: var(--serif); font-weight: 700; font-size: 46px; line-height: 1.18; max-width: 1150px; letter-spacing: -.02em; }
 .qbt-dd { font-family: var(--serif); font-weight: 800; font-size: 96px; color: var(--gold); letter-spacing: -.03em; line-height: 1; text-shadow: 0 10px 40px rgba(244,185,66,.35); animation: qbpulse 1.2s ease-in-out infinite alternate; }
 @keyframes qbpulse { to { transform: scale(1.05); } }
-.qbt-status { font-size: 22px; font-weight: 600; color: var(--mint); min-height: 30px; display: flex; align-items: center; gap: 12px; }
+.qbt-status { font-size: 22px; font-weight: 600; color: var(--mint); height: 36px; flex-shrink: 0; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .qbt-status.open { color: var(--gold); font-family: var(--serif); font-weight: 800; font-size: 30px; animation: qbpulse .6s ease-in-out infinite alternate; }
 .qbt-status .sw { width: 16px; height: 16px; border-radius: 50%; }
 .qbt-status.good { color: #7fe0a6; font-family: var(--serif); font-weight: 800; font-size: 30px; }
@@ -40,7 +41,7 @@ const css = `
 .qbt-ch.right { background: #2f9e62; box-shadow: 0 10px 30px rgba(47,158,98,.4); color: #fff; } .qbt-ch.right .k { background: rgba(255,255,255,.25); color: #fff; }
 .qbt-ch.wrong { background: rgba(224,86,58,.35); box-shadow: inset 0 0 0 2px #e0563a; }
 .qbt-ch.dim { opacity: .35; }
-.qbt-buzzers { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.qbt-buzzers { min-height: 46px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .qbt-buzzers .btn { padding: 10px 18px; font-size: 16px; }
 .qbt-wager { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .qbt-wager .amt { font-family: var(--serif); font-size: 64px; font-weight: 800; letter-spacing: -.03em; }
@@ -69,7 +70,7 @@ const css = `
 function ensureCss() { if (!document.getElementById('qb-tv-css')) document.head.append(el('style', { id: 'qb-tv-css' }, css)); }
 
 const LETTERS = ['A', 'B', 'C', 'D'];
-const S = { seq: null, focusFor: null, wager: null, wagerKey: null };
+const S = { seq: null, focusFor: null, wager: null, wagerKey: null, clueKey: null };
 const fmt = (n) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString();
 
 // Which local seat (if any) may act on the TV right now.
@@ -163,11 +164,11 @@ export function render(root, v, ctx) {
     const t = ctx.now();
     const ids = Object.keys(v.early || {}).filter(id => v.early[id] > t);
     if (ids.length) setTimeout(() => window.gnTv?.rerender(), Math.max(...ids.map(id => v.early[id])) - t + 40);
-    return ids.length ? el('div', { class: 'qbt-status bad' }, `${ids.map(name).join(', ')}: too early, locked out for a moment`) : null;
+    return ids.length ? el('div', { class: 'qbt-status bad' }, `${ids.map(name).join(', ')}: too early, locked out for a moment`) : el('div', { class: 'qbt-status', style: { visibility: 'hidden' } }, ' ');
   };
   const localBuzzers = () => {
     const locals = v.order.filter(id => ctx.seats[id] && !v.locked.includes(id));
-    if (!locals.length) return null;
+    if (!v.order.some(id => ctx.seats[id])) return null;   // nobody plays on this screen: no buzzer row at all
     return el('div', { class: 'qbt-buzzers' }, locals.map(id => el('button', { class: 'btn ghost', onclick: () => ctx.actAs(id, { type: 'buzz' }).catch(() => {}) },
       `${name(id)}: ${ctx.seats[id].input === 'gamepad' ? 'press A' : 'Space'} to buzz`)));
   };
@@ -205,7 +206,9 @@ export function render(root, v, ctx) {
         body.push(status, el('div', { class: 'qbt-status' }, `Correct answer: ${LETTERS[c.answer]} · ${c.choices[c.answer]}`), choiceButtons(c.choices, { answer: c.answer, picked: o.id && !o.ok ? o.choice : (v.lastWrong?.choice ?? null) }));
       }
     }
-    card = el('div', { class: 'qbt-clue' }, tag, ...body);
+    const ck = `c:${v.round}:${c.c}:${c.r}`;
+    card = el('div', { class: `qbt-clue${S.clueKey !== ck ? ' zoom' : ''}` }, tag, ...body);
+    S.clueKey = ck;
   }
 
   // ---- Final round
@@ -236,7 +239,8 @@ export function render(root, v, ctx) {
           el('span', { class: `d ${r.ok ? 'up' : 'down'}` }, `${r.ok ? '+' : '−'}${fmt(r.wager)}`),
           el('span', { class: 'tot' }, fmt(v.scores[r.id]))]))];
     }
-    card = el('div', { class: 'qbt-clue' }, tag, ...body.flat(Infinity));
+    card = el('div', { class: `qbt-clue${S.clueKey !== 'final' ? ' zoom' : ''}` }, tag, ...body.flat(Infinity));
+    S.clueKey = 'final';
   }
 
   // ---- Scores
@@ -252,6 +256,7 @@ export function render(root, v, ctx) {
 
   const roundLabel = v.final ? 'Final round' : v.rounds > 1 ? `Round ${v.round} of ${v.rounds}` : '';
   const hint = v.phase === 'pick' ? (picking ? `${name(v.chooser)}, pick a clue` : `${name(v.chooser)} is picking`) : '';
+  if (!card) S.clueKey = null;
   put(root, el('div', { class: 'qbt' },
     el('div', { class: 'qbt-top' }, el('span', { class: 'qbt-title' }, 'Quiz Board'), el('span', { class: 'qbt-round' }, [roundLabel, hint].filter(Boolean).join(' · ')),
       el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')),

@@ -17,12 +17,13 @@ const css = CSS + `
 .sbp-row .btn, .sbp-row2 .btn { padding: 12px 6px; font-size: 15px; min-height: 48px; }
 .sbp-rotate { height: 58px; font-size: 19px !important; }
 .sbp-place .sb-board { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.sbp-place .sub { min-height: 2.9em; }
 .sbp-hint { font-size: 13px; color: var(--mint); text-align: center; margin-top: -4px; }
 .sbp-res { position: fixed; left: 12px; right: 12px; top: 64px; z-index: 60; pointer-events: none; text-align: center; border-radius: 18px; padding: 16px 12px; font-family: var(--serif); font-weight: 700; font-size: 34px; line-height: 1.1; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.45); animation: sbres 2.2s ease forwards; }
 .sbp-res small { display: block; font-size: 16px; font-family: inherit; font-weight: 600; margin-top: 4px; opacity: .9; }
 .sbp-res.miss { background: #3d6f86; } .sbp-res.hit { background: #e2553a; } .sbp-res.sunk { background: #b8281c; } .sbp-res.in { background: #7a2a1c; }
 @keyframes sbres { 0% { transform: translateY(-30px) scale(.8); opacity: 0 } 12% { transform: none; opacity: 1 } 75% { opacity: 1 } 100% { opacity: 0; transform: translateY(-10px) } }
-.sbp-status { font-family: var(--serif); font-size: 26px; font-weight: 700; }
+.sbp-status { font-family: var(--serif); font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 1.3em; line-height: 1.3; }
 .sbp-mini { --sb-lfs: 10px; --sb-gap: 2px; --sb-pip: 8px; --sb-ffs: 12px; }
 .sbp-hitflash { position: fixed; inset: 0; pointer-events: none; z-index: 50; animation: sbred .7s ease-out forwards; }
 @keyframes sbred { from { background: rgba(226,85,58,.55) } to { background: rgba(226,85,58,0) } }

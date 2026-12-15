@@ -5,9 +5,12 @@ import { CSS, cardEl, backEl, slotEl, fmtTime, ordinal, SPIDER_RUNS } from './so
 const css = CSS + `
 .stv { display: flex; gap: 36px; height: 100%; align-items: stretch; }
 .stv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-.stv-top { display: flex; align-items: flex-end; gap: 22px; }
+.stv-top { display: flex; align-items: flex-end; gap: 22px; height: 92px; flex-shrink: 0; }
+.stv-top > div:first-child { min-width: 0; flex: 1; }
+.stv-top .eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stv-title { font-family: var(--serif); font-size: 40px; font-weight: 700; line-height: 1; }
 .stv-clock { margin-left: auto; text-align: right; font-family: var(--serif); font-size: 64px; font-weight: 700; line-height: .95; font-variant-numeric: tabular-nums; }
+.stv-clock span { display: block; height: 61px; white-space: nowrap; }
 .stv-clock small { display: block; font-family: var(--sans); font-size: 14px; letter-spacing: 2px; color: var(--mint); font-weight: 700; }
 .stv-rows { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; justify-content: flex-start; }
 .stv-row { display: grid; grid-template-columns: 54px 1fr 150px 150px; align-items: center; gap: 18px; background: var(--panel); border-radius: 20px; padding: 14px 22px; border-left: 12px solid var(--pc); min-height: 0; flex: 1 1 0; max-height: 190px; }
@@ -15,7 +18,7 @@ const css = CSS + `
 .stv-row.won { background: linear-gradient(180deg, rgba(244,185,66,.25), rgba(244,185,66,.1)); }
 .stv-pos { font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--gold); text-align: center; }
 .stv-who .nm { font-weight: 700; font-size: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stv-who .tag { font-size: 14px; font-weight: 800; letter-spacing: 1.5px; color: var(--gold); text-transform: uppercase; }
+.stv-who .tag { font-size: 14px; font-weight: 800; letter-spacing: 1.5px; color: var(--gold); text-transform: uppercase; min-height: 18px; white-space: nowrap; }
 .stv-bar { display: flex; gap: 4px; margin-top: 8px; height: 22px; }
 .stv-bar i { flex: 1; background: rgba(255,255,255,.1); border-radius: 6px; position: relative; overflow: hidden; }
 .stv-bar i b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--mint); border-radius: 6px; transition: width .5s var(--ease); }

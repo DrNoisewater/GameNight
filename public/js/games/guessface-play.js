@@ -4,7 +4,7 @@ import { ensureStyle, withFocus, textInput, phoneResults } from './wordparty-com
 import { CSS, faceNode } from './guessface-common.js';
 
 const css = CSS + `
-.gfp-status { font-family: var(--serif); font-size: 25px; font-weight: 700; line-height: 1.1; }
+.gfp-status { font-family: var(--serif); font-size: 25px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gfp-me { display: flex; align-items: center; gap: 12px; background: var(--panel); border-radius: 16px; padding: 8px 14px 8px 8px; box-shadow: inset 0 0 0 1px var(--line); }
 .gfp-me .fw { width: 54px; flex-shrink: 0; }
 .gfp-me .t { font-size: 14px; color: var(--mint); line-height: 1.3; } .gfp-me .t b { color: var(--cream); font-size: 17px; }
@@ -20,7 +20,7 @@ const css = CSS + `
 .gfp-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .gfp-yn .btn { min-height: 62px; font-size: 22px; }
 .gfp-log { display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
-.gfp-log .r { display: flex; gap: 8px; align-items: center; } .gfp-log .q { flex: 1; min-width: 0; }
+.gfp-log .r { display: flex; gap: 8px; align-items: center; } .gfp-log .q { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gfp-a { border-radius: 8px; padding: 2px 10px; font-weight: 800; font-size: 13px; color: #fff; }
 .gfp-guess { position: sticky; bottom: 8px; background: var(--cream); color: var(--ink); border-radius: 18px; padding: 12px; display: flex; align-items: center; gap: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 5; }
 .gfp-guess .fw { width: 56px; flex-shrink: 0; } .gfp-guess .t { flex: 1; font-weight: 700; font-size: 17px; }

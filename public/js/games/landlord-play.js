@@ -36,7 +36,11 @@ const css = CSS + `
 .llp-h { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mint); }
 .llp-offer { background: #fbf5e0; color: #171f1b; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 3px var(--gold); }
 .llp-offer b { font-size: 17px; }
-.llp-log { font-size: 14px; color: var(--mint); display: flex; flex-direction: column; gap: 3px; }
+.llp-log { font-size: 14px; line-height: 18px; color: var(--mint); display: flex; flex-direction: column; gap: 3px; min-height: 87px; }
+.llp-log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.llp-box .llp-log { min-height: 0; }
+.llp-body { min-height: 282px; display: flex; flex-direction: column; }
+.llp-body > .llp-box { flex: 1; }
 .llp-log div:last-child { color: var(--cream); font-weight: 600; }
 .llp-pad { height: 24px; flex-shrink: 0; }
 `;
@@ -91,7 +95,7 @@ export function render(app, v, ctx) {
   else if (S.tab === 'trade') body = tradeTab(v, ctx, out, act, redo, name, myOut);
   else body = playTab(v, ctx, out, mine, act, redo, name);
 
-  put(app, header, offers, inGame ? tabs : null, body, el('div', { class: 'llp-log' }, v.log.slice(-4).map(e => el('div', {}, eventText(e, name, v.board)))), el('div', { class: 'llp-pad' }));
+  put(app, header, offers, inGame ? tabs : null, inGame ? el('div', { class: 'llp-body' }, body) : body, el('div', { class: 'llp-log' }, v.log.slice(-4).map(e => el('div', {}, eventText(e, name, v.board)))), el('div', { class: 'llp-pad' }));
 }
 
 function playTab(v, ctx, out, mine, act, redo, name) {

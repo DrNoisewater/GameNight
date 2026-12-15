@@ -5,19 +5,22 @@ import { CSS as ECSS, trickTable, suitNode, suitText } from './euchre-common.js'
 
 const CSS = ECSS + `
 .et { display: flex; flex-direction: column; gap: 14px; height: 100%; }
-.et-top { display: flex; align-items: baseline; gap: 14px; }
+.et-top { display: flex; align-items: baseline; gap: 14px; height: 50px; flex-shrink: 0; }
 .et-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
 .et-row { flex: 1; display: flex; gap: 24px; min-height: 0; }
 .et-side { width: 380px; display: flex; flex-direction: column; gap: 14px; }
 .et-team { background: var(--panel); border: 3px solid transparent; border-radius: 22px; padding: 18px 22px; display: flex; flex-direction: column; gap: 4px; }
 .et-team.mk { border-color: var(--gold); }
-.et-team .nm { font-size: 24px; font-weight: 700; color: var(--mint); } .et-team .big { font-family: var(--serif); font-size: 96px; font-weight: 800; line-height: 1; }
-.et-team .sm { font-size: 20px; color: var(--mint); }
+.et-team .nm { font-size: 24px; line-height: 30px; height: 30px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--mint); } .et-team .big { font-family: var(--serif); font-size: 96px; font-weight: 800; line-height: 1; }
+.et-team .sm { font-size: 20px; line-height: 26px; height: 26px; white-space: nowrap; color: var(--mint); }
 .et-pips { display: flex; gap: 8px; margin-top: 6px; } .et-pips i { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.12); } .et-pips i.w { background: var(--gold); }
 .et-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.et-slot { height: 100px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .et-trump { display: flex; align-items: center; gap: 16px; background: rgba(0,0,0,.3); border-radius: 999px; padding: 8px 28px 8px 20px; font-size: 30px; font-weight: 700; }
 .et-trump .eu-suit { font-size: 64px; }
-.et-say { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 14px 28px; font-size: 30px; font-weight: 600; text-align: center; max-width: 900px; }
+.et-say { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 0 28px; font-size: 30px; font-weight: 600; text-align: center; max-width: 900px; box-sizing: border-box; height: 92px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.et-say .sy { line-height: 1.2; max-height: 2.4em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.et-say.lbl { height: auto; padding: 10px 24px; }
 .et-say b { font-family: var(--serif); } .et-say b.red { color: #c4442a; }
 .et .eu-table { width: 780px; }
 .et .eu-seat .nm { padding: 4px 16px; }
@@ -58,12 +61,12 @@ export function render(root, v, ctx) {
   } else if (ev && ev.kind === 'pass') say = [el('b', {}, name(ev.by)), ' passes.'];
   else say = ev && ev.kind === 'trump' ? [el('b', {}, name(ev.by)), ev.alone ? ' goes alone!' : ' calls trump.'] : '';
 
-  const up = v.upcard ? el('div', { class: 'et-up' }, cardNode(v.upcard, { w: 100 })) : null;
+  const up = v.upcard ? el('div', { class: 'et-up' }, cardNode(v.upcard, { w: 70 })) : null;
   const trump = v.trump ? el('div', { class: 'et-trump' }, suitNode(v.trump), el('span', {}, 'Trump · ', suitText(v.trump).textContent)) : null;
   const center = el('div', { class: 'et-center' },
-    v.phase === 'bid1' && up ? el('div', { class: 'et-up' }, up, el('div', { class: 'et-say', style: { fontSize: '26px' } }, 'Turned-up card')) : trump,
-    v.phase === 'scored' ? null : trickTable(v, me0, P, { w: v.phase === 'bid1' || v.phase === 'bid2' || v.phase === 'discard' ? 90 : 110, fs: 22, you: false }),
-    say && say.length ? el('div', { class: 'et-say' }, say) : null);
+    el('div', { class: 'et-slot' }, v.phase === 'bid1' && up ? el('div', { class: 'et-up' }, up, el('div', { class: 'et-say lbl', style: { fontSize: '26px' } }, 'Turned-up card')) : trump),
+    v.phase === 'scored' ? null : trickTable(v, me0, P, { w: 100, fs: 22, you: false }),
+    el('div', { class: 'et-say', style: say && say.length ? null : { visibility: 'hidden' } }, el('div', { class: 'sy' }, say && say.length ? say : ' ')));
   put(root, el('div', { class: 'et' }, head, el('div', { class: 'et-row' }, teams, center)));
 }
 export const resultsBehind = true;

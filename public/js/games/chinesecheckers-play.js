@@ -5,10 +5,10 @@ import { CSS, starNode } from './chinesecheckers-common.js';
 const css = CSS + `
 .ccp-box { width: 100%; overflow: auto; border-radius: 16px; background: var(--panel); display: flex; justify-content: center; -webkit-overflow-scrolling: touch; }
 .ccp-box.zoom { justify-content: flex-start; height: 470px; }
-.ccp-status { font-family: var(--serif); font-size: 24px; font-weight: 700; text-align: center; }
-.ccp-sub { font-size: 14px; color: var(--mint); text-align: center; margin-top: 2px; }
+.ccp-status { font-family: var(--serif); font-size: 24px; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 1.3em; line-height: 1.3; }
+.ccp-sub { height: 18px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: var(--mint); text-align: center; margin-top: 2px; }
 .ccp-ps { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.ccp-ps > span { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 999px; padding: 5px 10px; font-size: 13px; font-weight: 600; border: 2px solid transparent; }
+.ccp-ps > span { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 999px; padding: 5px 10px; font-size: 13px; font-weight: 600; border: 2px solid transparent; box-sizing: border-box; width: 104px; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
 .ccp-ps > span.on { border-color: var(--gold); }
 .ccp-ps i { width: 12px; height: 12px; border-radius: 50%; }
 `;
