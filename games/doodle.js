@@ -35,13 +35,15 @@ const LABELS = ['easy', 'medium', 'hard'];
 
 // ---- guess matching ----
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-function stem(w) {
-  if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
-  if (w.length > 4 && w.endsWith('es')) return w.slice(0, -2);
-  if (w.length > 3 && w.endsWith('s')) return w.slice(0, -1);
-  return w;
+// Singular forms a word could be: "cakes" -> cake/cak, "boxes" -> box, "cherries" -> cherry.
+function forms(w) {
+  const f = new Set([w]);
+  if (w.length > 3 && w.endsWith('s')) f.add(w.slice(0, -1));
+  if (w.length > 4 && w.endsWith('es')) f.add(w.slice(0, -2));
+  if (w.length > 4 && w.endsWith('ies')) f.add(w.slice(0, -3) + 'y');
+  return f;
 }
-function sameWord(a, b) { const x = norm(a), y = norm(b); return !!x && (x === y || stem(x) === stem(y) || stem(x) === y || x === stem(y)); }
+function sameWord(a, b) { const x = norm(a), y = norm(b); if (!x || !y) return false; const fy = forms(y); for (const v of forms(x)) if (fy.has(v)) return true; return false; }
 function oneOff(a, b) {   // exactly one letter changed, added, dropped (or two letters swapped)
   const x = norm(a), y = norm(b);
   if (x.length < 4 || x === y) return false;
@@ -232,7 +234,7 @@ module.exports = {
         st.last = { kind: 'got', pid, seq: st.seq };
         if (guessers(st).every(id => st.guessed[id])) endTurn(st, now);
       } else {
-        const close = oneOff(text, st.word) || oneOff(stem(norm(text)), stem(norm(st.word)));
+        const close = oneOff(text, st.word) || [...forms(norm(text))].some(f => oneOff(f, st.word));
         st.feed.push({ pid, text, n: st.seq });
         if (close) st.close[pid] = { n: st.seq, text };
         st.last = { kind: 'guess', pid, seq: st.seq };
