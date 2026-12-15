@@ -236,8 +236,12 @@ function schedule() {
   queued = true;
   requestAnimationFrame(function () { queued = false; applyGaps(); applyAspect(); });
 }
+// New nodes are fixed in the observer callback itself: it runs before the browser paints, so a redrawn board
+// never shows for a frame with zero-height cells or gapless rows (on the TV that looked like the board vanishing
+// and side panels jumping on every move). Resizes and the safety interval can wait for the next frame.
+function layoutNow() { queued = false; applyGaps(); applyAspect(); }
 function startObserving() {
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(layoutNow).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('resize', schedule);
   setInterval(schedule, 1000);
   schedule();

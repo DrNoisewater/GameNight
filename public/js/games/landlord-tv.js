@@ -35,8 +35,9 @@ const css = CSS + `
 .llt-head { display: flex; justify-content: space-between; align-items: baseline; }
 .llt-ttl { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
 .llt-meta { font-size: 18px; color: var(--mint); font-weight: 600; }
-.llt-status { font-family: var(--serif); font-size: 38px; font-weight: 700; line-height: 1.08; }
-.llt-sub { font-size: 18px; color: var(--mint); margin-top: 4px; min-height: 24px; }
+/* Status always takes two lines and the sub line one, so the players and log below never jump between turns. */
+.llt-status { font-family: var(--serif); font-size: 38px; font-weight: 700; line-height: 1.08; height: 2.16em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.llt-sub { font-size: 18px; color: var(--mint); margin-top: 4px; height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .llt-pl { display: flex; flex-direction: column; gap: 8px; }
 .llt-p { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 8px 16px; }
 .llt-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }

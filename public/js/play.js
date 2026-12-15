@@ -76,6 +76,7 @@ function act(action) {
 
 // ---- Screens --------------------------------------------------------------
 function joinScreen(error) {
+  document.body.classList.remove('my-turn', 'in-game');
   const nameIn = el('input', { type: 'text', id: 'name', maxlength: '16', autocomplete: 'nickname', placeholder: 'Your name', value: localStorage.getItem('gn.name') || '' });
   const gmIn = el('input', { type: 'checkbox', id: 'gm', style: { width: '22px', height: '22px', margin: 0, accentColor: 'var(--gold)' } });
   const codeIn = el('input', { type: 'text', id: 'code', class: 'code-in', maxlength: '4', autocapitalize: 'characters', placeholder: 'CODE', value: code });
@@ -198,7 +199,8 @@ function render() {
     if (mine && view.hold > 0) { document.body.classList.remove('my-turn'); turnTimer = setTimeout(() => { if (view.current === pid && !view.finished) { document.body.classList.add('my-turn'); buzz(); } }, view.hold); }
     else { if (mine && !document.body.classList.contains('my-turn') && pendingBuzz) buzz(); document.body.classList.toggle('my-turn', mine); }
     pendingBuzz = false;
-  } else { closeHelp(); document.body.classList.remove('my-turn'); lobbyScreen(); }
+    document.body.classList.add('in-game');
+  } else { closeHelp(); document.body.classList.remove('my-turn', 'in-game'); lobbyScreen(); }
 }
 
 // ---- In-game "How to play" (a "?" button in the header bar opens a bottom sheet) ----

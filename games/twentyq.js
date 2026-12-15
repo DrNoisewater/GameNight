@@ -23,6 +23,12 @@ for (const [cat, list] of Object.entries(BANK)) for (const w of list.split(','))
 const ANS = ['yes', 'no', 'sometimes', 'unknown'];
 const cleanText = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+// Guesses match loosely: "a dog", "Dogs" and "dog" all count for dog; "boxes" counts for box.
+const forms = (t) => {
+  const w = norm(String(t || '').replace(/[-_]/g, ' ')).replace(/^(a|an|the) /, '');
+  return new Set([w, w.replace(/s$/, ''), w.replace(/es$/, '')]);
+};
+const sameThing = (a, b) => { const fb = forms(b); return [...forms(a)].some(x => x.length > 1 && fb.has(x)); };
 
 function startRound(st) {
   st.answerer = st.cpuGuess ? st.order[1] : st.order[st.round];  // (solo games set the computer as answerer in create)
@@ -216,7 +222,7 @@ module.exports = {
       if (text.length < 2) throw new Error('Type your guess.');
       if (st.solo) {
         if (st.used >= MAX_Q && st.finalDone.includes(pid)) throw new Error('You already used your last guess.');
-        if (norm(text) === norm(st.thing)) { st.last = { kind: 'win', pid, seq: st.seq }; endRound(st, 'guessed', pid); st.winText = text; return st; }
+        if (sameThing(text, st.thing)) { st.last = { kind: 'win', pid, seq: st.seq }; endRound(st, 'guessed', pid); st.winText = text; return st; }
         if (st.used >= MAX_Q) st.finalDone.push(pid); else st.used += 1;
         st.log.push({ n: st.used, by: pid, text: `Is it ${text}?`, ans: 'no', guess: true });
         st.last = { kind: 'miss', pid, seq: st.seq };
