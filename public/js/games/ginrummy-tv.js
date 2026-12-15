@@ -14,14 +14,15 @@ const CSS = `
 .gt-p .nm span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gt-p .big { font-family: var(--serif); font-size: 120px; font-weight: 800; line-height: 1; }
 .gt-p .sm { font-size: 20px; color: var(--mint); } .gt-p.on .sm { color: var(--ink-soft); }
-.gt-p .fan { display: flex; margin-top: auto; padding-top: 10px; }
+.gt-p .fan { display: flex; margin-top: auto; padding-top: 10px; width: 204px; flex-shrink: 0; justify-content: flex-start; }
 .gt-p .fan .pc-card + .pc-card { margin-left: -50px; }
 .gt-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
 .gt-piles { display: flex; gap: 60px; align-items: flex-end; }
 .gt-pile { display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 24px; font-weight: 700; color: var(--mint); }
 .gt-pile .st { position: relative; }
 .gt-pile .st .pc-card + .pc-card { position: absolute; top: -4px; left: 4px; }
-.gt-say { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 16px 28px; font-size: 30px; font-weight: 600; text-align: center; max-width: 620px; }
+.gt-say { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 0 28px; font-size: 30px; font-weight: 600; text-align: center; width: 620px; box-sizing: border-box; height: 112px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.gt-say .sy { line-height: 1.2; max-height: 2.4em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .gt-say b { font-family: var(--serif); }
 .gt-rv { flex: 1; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 .gt-banner { background: var(--gold); color: var(--ink); border-radius: 20px; padding: 14px 26px; font-size: 32px; font-weight: 700; display: flex; align-items: center; gap: 20px; }
@@ -84,6 +85,6 @@ export function render(root, v, ctx) {
     el('div', { class: 'gt-pile' }, el('div', { class: 'st' }, v.stock ? [cardNode(null, { w: 140 }), v.stock > 1 ? cardNode(null, { w: 140 }) : null] : el('div', { style: { width: '140px', height: '196px' } })), `Stock · ${v.stock}`),
     el('div', { class: 'gt-pile' }, top ? cardNode(top, { w: 140 }) : el('div', { style: { width: '140px', height: '196px' } }), 'Discard'));
   put(root, el('div', { class: 'gt' }, head,
-    el('div', { class: 'gt-row' }, players[0], el('div', { class: 'gt-center' }, piles, say ? el('div', { class: 'gt-say' }, say) : null), players[1])));
+    el('div', { class: 'gt-row' }, players[0], el('div', { class: 'gt-center' }, piles, el('div', { class: 'gt-say', style: say ? {} : { visibility: 'hidden' } }, el('div', { class: 'sy' }, say || ' '))), players[1])));
 }
 export const resultsBehind = true;

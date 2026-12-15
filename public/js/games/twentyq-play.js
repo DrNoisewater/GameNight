@@ -29,6 +29,8 @@ const css = CSS + CHIP_CSS + `
 .tqp-cq b { font-family: var(--serif); font-size: 28px; line-height: 1.15; }
 .tqp-chip.on { background: var(--gold); color: #1d1404; }
 `;
+// Loose form for suggestions: lower case, no 'a/an/the', no plural s.
+const simple = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/^\s*(a|an|the)\s+/, '').replace(/\s+/g, ' ').trim().replace(/(\w{3})s$/, '$1');
 const S = { q: '', g: '', own: '', round: -1, guessing: false, find: '', grp: '', tell: '' };
 let seen = null;
 
@@ -92,15 +94,23 @@ function draw(app, v, ctx) {
 
   if (v.solo && playing) {
     const asked = new Set(v.asked);
-    const find = S.find.trim().toLowerCase();
-    const matches = find ? v.names.filter(n => n.toLowerCase().includes(find)).slice(0, 8) : [];
-    const doGuess = (t) => { S.find = ''; ctx.act({ type: 'guess', text: t }).catch(() => {}); };
+    const doGuess = (t) => { t = String(t || '').trim(); if (t.length < 2) return; S.find = ''; ctx.act({ type: 'guess', text: t }).catch(() => {}); };
     const sb = [header, el('div', { class: 'wpc-row' }, scoreChips({ ...v, current: null }, ctx)), counter,
       el('div', {}, el('div', { class: 'tqp-status' }, v.final ? 'Last guess!' : 'Think of questions'), el('div', { class: 'sub' }, v.final ? 'All 20 are used. Name the thing!' : 'The computer is thinking of something. Pick questions, then guess.'))];
     if (v.log.length) sb.push(logEl(5));
-    sb.push(el('div', { class: 'su-label', style: { color: 'var(--mint)' } }, 'Guess it'),
-      textInput(S, 'find', { placeholder: 'Search the list…', max: 30, keep: 'find' }),
-      matches.length ? el('div', { class: 'tqp-chips', style: { flexWrap: 'wrap' } }, matches.map(n => el('button', { class: 'tqp-chip', style: { background: 'var(--gold)', color: '#1d1404' }, onclick: () => doGuess(n) }, `Is it ${n}?`))) : (find ? el('div', { class: 'sub' }, 'Nothing like that in the list.') : null));
+    // Type any guess and send it; names from the computer's list show up as you type (updated in place, no redraw).
+    const box = el('div', { class: 'tqp-chips', style: { flexWrap: 'wrap', minHeight: '44px' } });
+    const input = textInput(S, 'find', { placeholder: 'Type your guess…', max: 40, keep: 'find', onEnter: () => doGuess(S.find) });
+    const fill = () => {
+      const t = S.find.trim(), k = simple(t);
+      const hits = k.length >= 2 ? v.names.filter(n => simple(n).split(' ').some(w => w.startsWith(k)) || simple(n).startsWith(k)).slice(0, 6) : [];
+      const exact = hits.some(n => simple(n) === k);
+      box.replaceChildren(...(t.length >= 2 && !exact ? [el('button', { class: 'tqp-chip', style: { background: 'var(--gold)', color: '#1d1404' }, onclick: () => doGuess(t) }, `Guess “${t}”`)] : []),
+        ...hits.map(n => el('button', { class: 'tqp-chip', style: exact && simple(n) === k ? { background: 'var(--gold)', color: '#1d1404' } : null, onclick: () => doGuess(n) }, `Is it ${n}?`)),
+        ...(t.length < 2 ? [el('div', { class: 'sub' }, 'A wrong guess costs a question.')] : []));
+    };
+    input.addEventListener('input', fill); fill();
+    sb.push(el('div', { class: 'su-label', style: { color: 'var(--mint)' } }, 'Guess it'), input, box);
     if (!v.final) {
       sb.push(el('div', { class: 'su-label', style: { color: 'var(--mint)' } }, 'Ask a question'),
         groupChips(v, redraw),

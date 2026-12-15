@@ -30,13 +30,14 @@ const css = CSS + `
 .whc-left { width: 560px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
 .whc-left .whv-gridwrap { width: 560px; height: 560px; padding: 24px; position: relative; }
 .whc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 6px 0; }
-.whc-top { display: flex; align-items: center; gap: 20px; }
-.whc-clock { font-family: var(--serif); font-size: 64px; font-weight: 700; line-height: 1; min-width: 150px; }
+.whc-top { display: flex; align-items: center; gap: 20px; min-height: 84px; flex-shrink: 0; }
+.whc-clock { font-family: var(--serif); font-size: 64px; font-weight: 700; line-height: 1; min-width: 190px; height: 82px; font-variant-numeric: tabular-nums; }
+.whc-clock span { display: block; min-height: 64px; }
 .whc-clock small { display: block; font-family: var(--sans); font-size: 14px; letter-spacing: 2px; color: var(--mint); font-weight: 700; }
 .whc-score { flex: 1; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 8px; }
 .whc-p { display: flex; align-items: center; gap: 8px; background: var(--panel); border-radius: 14px; padding: 8px 12px; min-width: 0; border-left: 8px solid var(--pc); }
 .whc-p .nm { flex: 1; min-width: 0; font-weight: 700; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.whc-p .sc { font-family: var(--serif); font-size: 34px; font-weight: 700; line-height: 1; }
+.whc-p .sc { font-family: var(--serif); font-size: 34px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .whc-p.lead { box-shadow: 0 0 0 3px var(--gold); }
 .whc-p.bump .sc { animation: whbump .5s ease; }
 @keyframes whbump { 0% { transform: scale(1) } 40% { transform: scale(1.45); color: var(--gold) } 100% { transform: scale(1) } }
@@ -138,8 +139,8 @@ export function render(root, v, ctx) {
 
 function renderRace(root, v, ctx, dice, before, name, P) {
   const live = v.live || {};
-  const ranked = [...v.order].sort((a, b) => (live[b] || 0) - (live[a] || 0));
-  const topScore = live[ranked[0]] || 0;
+  const ranked = v.order; // stable seat order so chips never reshuffle
+  const topScore = Math.max(0, ...v.order.map(id => live[id] || 0));
   const per = Math.min(v.order.length, 4);
   const score = el('div', { class: 'whc-score', style: { '--cols': String(per) } }, ranked.map(id => el('div', {
     class: `whc-p${topScore > 0 && live[id] === topScore ? ' lead' : ''}${(live[id] || 0) > (lastLive[id] || 0) ? ' bump' : ''}`, style: { '--pc': P.get(id)?.color || '#888' } },

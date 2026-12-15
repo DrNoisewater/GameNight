@@ -32,7 +32,7 @@ function draw(app, v, ctx, animate) {
     else if (l.special?.kind === 'shortcut') sub = `${who2} zoomed down the ${l.special.name}!`;
     else if (mine) sub = 'Tap to draw a card';
   }
-  const visual = el('div', { class: fresh ? 'stp-card' : '' }, cardSvg(l?.card, 130), el('div', { style: { textAlign: 'center', fontWeight: '800', marginTop: '6px' } }, l ? cardText(l.card) : ''));
+  const visual = el('div', { class: fresh ? 'stp-card' : '', style: { width: '100%', textAlign: 'center' } }, cardSvg(l?.card, 130), el('div', { style: { textAlign: 'center', fontWeight: '800', marginTop: '6px', height: '22px', lineHeight: '22px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, l ? cardText(l.card) : ''));
   phoneLayout(app, fresh ? { ...v, finished: false, current: l.by } : v, ctx, {
     title: 'Sweet Trail', status, sub, visual,
     button: v.finished && !fresh ? null : { label: mine ? 'Draw a card!' : 'Wait…', enabled: mine, onTap: () => act(ctx, { type: 'draw' }) },

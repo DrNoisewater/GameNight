@@ -5,12 +5,14 @@ import { CSS, art, board, cardInfo, evText, initial } from './mystery-common.js'
 const css = CSS + `
 .mt { display: flex; gap: 26px; height: 100%; align-items: flex-start; }
 .mt-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; height: 100%; }
-.mt-top { display: flex; align-items: baseline; gap: 14px; }
+.mt-top { display: flex; align-items: baseline; gap: 14px; height: 44px; flex-shrink: 0; }
 .mt-title { font-family: var(--serif); font-size: 36px; font-weight: 700; }
-.mt-banner { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 16px 22px; display: flex; align-items: center; gap: 16px; box-shadow: 0 10px 26px rgba(0,0,0,.3); min-height: 84px; }
-.mt-banner .tx { font-size: 32px; font-weight: 700; line-height: 1.2; font-family: var(--serif); flex: 1; }
-.mt-banner .tx small { display: block; font-size: 22px; font-weight: 500; color: var(--ink-soft); font-family: var(--sans); margin-top: 2px; }
-.mt-dice { display: flex; gap: 12px; }
+.mt-banner { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 16px 22px; display: flex; align-items: center; gap: 16px; box-shadow: 0 10px 26px rgba(0,0,0,.3); height: 128px; box-sizing: border-box; flex-shrink: 0; }
+.mt-banner .tx { font-size: 32px; font-weight: 700; line-height: 1.2; font-family: var(--serif); flex: 1; min-width: 0; height: 96px; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+.mt-banner .tx .ln { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mt-banner .tx .ln.one { -webkit-line-clamp: 1; }
+.mt-banner .tx small { display: block; font-size: 22px; font-weight: 500; color: var(--ink-soft); font-family: var(--sans); margin-top: 2px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mt-dice { display: flex; gap: 12px; flex-shrink: 0; }
 .mt-ps { display: flex; flex-direction: column; gap: 8px; }
 .mt-p { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 7px 14px 7px 8px; }
 .mt-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
@@ -58,7 +60,7 @@ export function render(root, v, ctx) {
   else { line = `${nm(cur)} has finished questioning`; sub = 'Accuse, or end the turn'; }
   if (ev && ev.kind === 'accuse' && !ev.ok && !v.finished) { sub = evText(ev, nm, cast); }
   const banner = el('div', { class: 'mt-banner' },
-    el('div', { class: 'tx' }, line, sub ? el('small', {}, sub) : null),
+    el('div', { class: 'tx' }, el('div', { class: `ln${sub ? ' one' : ''}` }, line), sub ? el('small', {}, sub) : null),
     v.dice ? el('div', { class: 'mt-dice' }, v.dice.map(d => el('div', { class: 'die my-die' }, dieFace(d)))) : null);
 
   const ps = el('div', { class: 'mt-ps' }, v.order.map(id => {

@@ -157,3 +157,10 @@ test('computer guesses: stumped after 20 plus a last guess, then you tell it', (
   st = act(st, 'me', { type: 'tell', text: 'my grandma\'s teapot' });
   assert.equal(g.publicView(st).thing, "my grandma's teapot");
 });
+
+test('solo: a typed guess counts with "a"/"the", plurals or capitals', () => {
+  const st = g.create(['a'], { solo: 'you' });
+  for (const t of [`a ${st.thing}`, `The ${st.thing}s`, st.thing.toUpperCase()]) assert.equal(act(st, 'a', { type: 'guess', text: t }).outcome, 'guessed', t);
+  const miss = act(st, 'a', { type: 'guess', text: 'definitely not it' });
+  assert.equal(miss.outcome, null); assert.equal(miss.used, 1);
+});

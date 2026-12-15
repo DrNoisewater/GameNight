@@ -18,6 +18,15 @@ There are 13 working games. Each one has been played end to end in a headless br
 - Quiz Board (added Dec 2026: category grid on the TV, buzz on phones, four-choice answers, daily doubles, final wager round. Questions live in `data/quiz-bank.txt` (30 categories, 2+ clues per level, 25 finals; one clue per level is picked at random each game; format notes at the top of the file; the server refuses to start if the file is malformed). TV renderers can export `onIntent(source, k, view, ctx)` to claim a button press before focus handling; Quiz Board uses it for controller buzzing. Keyboard and controller seats on the TV have not been tried in a browser yet.)
 - Spin & Solve (wheel + word puzzle; original name, puzzle bank in `lib/spinsolve-puzzles.js`)
 
+## Screen jumps pass (2026-12-15)
+
+The user reported the screen moving around (Landlords' right side, menus) and the Connect Four board vanishing between moves on the LG TV.
+- Cause on the TV: the old-browser shim (`public/js/legacy/shim.js`) faked aspect-ratio and flex gap one frame late, so every redraw first painted boards with zero-height cells and panels without spacing. It now runs in the MutationObserver callback, before paint.
+- Phones: `body.my-turn` used to add top padding, so the screen moved 14px each turn. In a game the padding is now always there (`body.in-game`).
+- Per game: status lines and lines that come and go now keep a fixed height (Landlords TV and the games listed by the sweep).
+- 20 Questions ("You guess"): any typed guess can be sent (it used to need an exact name from the hidden list); the server matches loosely (a/the, plurals, case).
+- `tools/jumps.cjs [game ...]` finds jumps automatically (random taps on phones, reports blocks that move while their content stays the same).
+
 ## Graphics and feel overhaul (2026-12-13, in progress on claude/laughing-pascal-vhsaju)
 
 From the user's notes of 2026-12-12: 3D games look rough and their phone controls are confusing; players must see the action on their own phone (TV is for everyone else); Life and other board games move too fast; game master must be able to quit any game; `[object HTMLElement]` text showed in 20 Questions.

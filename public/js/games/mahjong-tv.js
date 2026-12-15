@@ -18,15 +18,15 @@ const css = CSS + `
 .mjt-line { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-height: 34px; }
 .mjt-line .cnt { font-size: 14px; color: var(--mint); margin-left: 6px; }
 .mjt-center { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
-.mjt-round { font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--gold); }
-.mjt-wall { font-size: 18px; color: var(--mint); }
-.mjt-last { min-height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.mjt-round { height: 30px; line-height: 30px; white-space: nowrap; font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--gold); }
+.mjt-wall { font-size: 18px; line-height: 24px; height: 24px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--mint); }
+.mjt-last { height: 128px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .mjt-flash { font-family: var(--serif); font-size: 52px; font-weight: 800; color: #7be0b0; text-shadow: 0 4px 20px rgba(0,0,0,.6); animation: mjflash 1.2s ease-out both; }
 @keyframes mjflash { 0% { transform: scale(.6); opacity: 0; } 20% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 .mjt-side { flex: 1; display: flex; flex-direction: column; gap: 14px; justify-content: center; min-width: 0; }
 .mjt-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
-.mjt-status { font-family: var(--serif); font-size: 38px; font-weight: 700; line-height: 1.05; }
-.mjt-sub { font-size: 18px; color: var(--mint); margin-top: 6px; min-height: 24px; }
+.mjt-status { font-family: var(--serif); font-size: 38px; font-weight: 700; line-height: 1.05; height: 2.1em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mjt-sub { font-size: 18px; color: var(--mint); margin-top: 6px; height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mjt-sc { display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 14px; padding: 8px 14px; font-weight: 700; font-size: 20px; }
 .mjt-sc i { width: 16px; height: 16px; border-radius: 50%; }
 .mjt-sc b { margin-left: auto; font-size: 26px; font-family: var(--serif); }
@@ -89,9 +89,9 @@ export function render(root, v, ctx) {
         el('div', { class: 'mjt-round' }, `${WIND[v.roundWind]} round · hand ${v.handNo}/${v.handsTotal}`),
         el('div', { class: 'mjt-last' }, flash && v.phase !== 'claim' ? el('div', { class: 'mjt-flash' }, flash)
           : ld && v.phase === 'claim' ? [tile(ld.tile, { w: 78, cls: 'new' }), el('div', { class: 'mjt-wall' }, `${tileName(ld.tile)} · ${name(ld.by)}`)] : null),
-        v.phase === 'claim' && v.deciding.length ? el('div', { class: 'mjt-wall' }, 'Claim window ', el('b', { 'data-ends': String(v.claimUntil), 'data-fmt': 's' }, ''), 's') : null,
+        el('div', { class: 'mjt-wall', style: v.phase === 'claim' && v.deciding.length ? null : { visibility: 'hidden' } }, 'Claim window ', el('b', { 'data-ends': String(v.claimUntil || 0), 'data-fmt': 's' }, ''), 's'),
         el('div', { class: 'mjt-wall' }, `Wall: ${v.wall} tiles left`),
-        lastLog ? el('div', { class: 'mjt-wall' }, logText(lastLog, name)) : null)];
+        el('div', { class: 'mjt-wall' }, lastLog ? logText(lastLog, name) : ' '))];
   }
   put(root, el('div', { class: 'mjt' },
     el('div', { class: 'mjt-table' }, tableKids),

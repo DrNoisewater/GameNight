@@ -4,11 +4,11 @@ import { el, put } from '../net.js';
 
 const css = `
 .fft { display: flex; flex-direction: column; height: 100%; gap: 16px; }
-.fft-top { display: flex; align-items: center; gap: 16px; }
+.fft-top { display: flex; align-items: center; gap: 16px; height: 52px; flex-shrink: 0; }
 .fft-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
 .fft-round { font-size: 17px; color: var(--mint); font-weight: 600; }
 .fft-x2 { font-size: 13px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; background: var(--gold); color: #1d1404; padding: 4px 12px; border-radius: 999px; animation: ffpulse 1s ease-in-out infinite alternate; }
-.fft-clock { margin-left: auto; display: flex; align-items: center; gap: 12px; font-family: var(--serif); font-weight: 800; font-size: 40px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.fft-clock { margin-left: auto; display: flex; align-items: center; gap: 12px; font-family: var(--serif); font-weight: 800; font-size: 40px; color: var(--gold); font-variant-numeric: tabular-nums; line-height: 1; min-width: 260px; justify-content: flex-end; }
 .fft-clock .lbl { font-family: var(--sans, inherit); font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mint); font-weight: 700; }
 .fft-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 22px; align-items: center; justify-content: flex-start; }
 .fft-stage.mid { justify-content: center; gap: 34px; }

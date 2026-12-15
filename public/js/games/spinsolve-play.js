@@ -19,7 +19,11 @@ const css = CSS + `
 .ssp-key:disabled { background: rgba(0,0,0,.2); color: rgba(246,238,220,.3); box-shadow: none; }
 .ssp-key.vw { max-width: 58px; height: 58px; font-size: 24px; }
 .ssp-solve { width: 100%; box-sizing: border-box; font-size: 20px; padding: 14px; border-radius: 12px; border: 2px solid var(--gold); background: var(--cream); color: var(--ink); text-transform: uppercase; font-weight: 700; }
-.ssp-wheel { width: min(62vw, 260px); aspect-ratio: 1; margin: 4px auto; --ss-pw: 12px; }
+.ssp-ctl { min-height: 176px; display: flex; flex-direction: column; gap: 10px; justify-content: flex-start; }
+.ssp-sayw { min-height: 100px; display: flex; flex-direction: column; gap: 8px; }
+.ssp-head h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ssp-head .sub { min-height: 2.6em; }
+.ssp-wheel { width: min(46vw, 172px); aspect-ratio: 1; margin: 4px auto; --ss-pw: 12px; }
 .ssp-scores { display: flex; flex-direction: column; gap: 6px; }
 .ssp-scores .prow { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .ssp-scores .prow.on { font-weight: 800; }
@@ -115,7 +119,7 @@ export function render(app, v, ctx) {
   }
 
   put(app, header,
-    el('div', {}, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
-    board, controls, say, el('div', { class: 'ssp-ss' }, usedNode(v)), scores);
+    el('div', { class: 'ssp-head' }, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
+    board, el('div', { class: 'ssp-ctl' }, controls), el('div', { class: 'ssp-sayw' }, say), el('div', { class: 'ssp-ss' }, usedNode(v)), scores);
   if (v.phase === 'spinning') animateWheel('ss-phone-wheel', v.spin, ctx.now);
 }

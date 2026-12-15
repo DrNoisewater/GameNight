@@ -96,7 +96,7 @@ export function message(v, name, you) {
   const ev = v.lastEvent;
   const who = (id) => (id === you ? 'You' : name(id));
   if (v.phase === 'spinning') return [{ t: [el('b', {}, who(v.turnOf)), ' spun the wheel…'] }];
-  if (!ev || ev.round !== v.round) return [{ t: [el('b', {}, who(v.turnOf)), ' starts this round.'] }];
+  if (!ev || ev.round !== v.round) return [{ t: [el('b', {}, who(v.turnOf)), v.turnOf === you ? ' start this round.' : ' starts this round.'] }];
   const s = { spun: () => ({ t: [el('b', {}, who(ev.by)), ` landed on ${money(ev.value)} — call a consonant!`] }),
     bust: () => ({ t: [el('b', {}, who(ev.by)), ' hit Bust and lost this round\'s cash!'], c: 'bad' }),
     skip: () => ({ t: [el('b', {}, who(ev.by)), ' landed on Skip.'], c: 'bad' }),

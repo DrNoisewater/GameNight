@@ -5,7 +5,7 @@ import { CSS as TCSS, trickTable, SYM } from './hearts-common.js';
 
 const CSS = TCSS + `
 .hrt { display: flex; flex-direction: column; gap: 14px; height: 100%; }
-.hrt-top { display: flex; align-items: baseline; gap: 14px; }
+.hrt-top { display: flex; align-items: baseline; gap: 14px; height: 50px; flex-shrink: 0; }
 .hrt-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
 .hrt-row { flex: 1; display: flex; gap: 24px; min-height: 0; }
 .hrt-side { width: 400px; display: flex; flex-direction: column; gap: 10px; }
@@ -16,9 +16,9 @@ const CSS = TCSS + `
 .hrt-p .nm small { display: block; font-size: 17px; font-weight: 600; color: var(--mint); }
 .hrt-p .big { font-family: var(--serif); font-size: 62px; font-weight: 800; line-height: 1; }
 .hrt-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
-.hrt-say { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 14px 28px; font-size: 30px; font-weight: 600; text-align: center; max-width: 900px; }
+.hrt-say { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 0 28px; font-size: 30px; line-height: 66px; height: 66px; box-sizing: border-box; font-weight: 600; text-align: center; max-width: 900px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .hrt-say b { font-family: var(--serif); }
-.hrt-chip { display: inline-flex; gap: 10px; align-items: center; background: rgba(0,0,0,.3); border-radius: 999px; padding: 6px 22px; font-size: 24px; font-weight: 700; }
+.hrt-chip { flex-shrink: 0; height: 44px; box-sizing: border-box; display: inline-flex; gap: 10px; align-items: center; background: rgba(0,0,0,.3); border-radius: 999px; padding: 6px 22px; font-size: 24px; font-weight: 700; }
 .hrt .tk-table { width: 780px; }
 .hrt .tk-seat .nm { padding: 4px 16px; }
 .hrt-pass { display: flex; flex-direction: column; align-items: center; gap: 18px; }
@@ -70,7 +70,7 @@ export function render(root, v, ctx) {
     if (v.phase === 'trickEnd') say = [el('b', {}, name(v.lastTrick.winner)), v.lastTrick.pts ? ` takes the trick and ${v.lastTrick.pts} point${v.lastTrick.pts > 1 ? 's' : ''}.` : ' takes the trick.'];
     else if (v.leader && v.trickNo === 0) say = [el('b', {}, name(v.leader)), ' leads the 2 of clubs.'];
     else if (v.leader) say = [el('b', {}, name(v.leader)), ' leads.'];
-    center = el('div', { class: 'hrt-center' }, hearts, trickTable(v, me0, P, { w: 110, fs: 22, you: false }), say ? el('div', { class: 'hrt-say' }, say) : null);
+    center = el('div', { class: 'hrt-center' }, hearts, trickTable(v, me0, P, { w: 110, fs: 22, you: false }), el('div', { class: 'hrt-say', style: say ? null : { visibility: 'hidden' } }, say || ' '));
   }
   put(root, el('div', { class: 'hrt' }, head, el('div', { class: 'hrt-row' }, side, center)));
 }

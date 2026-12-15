@@ -10,11 +10,12 @@ const css = CSS + `
 .mjp-o .hd i { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
 .mjp-o .hd u { text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mjp-o .hd span { margin-left: auto; font-weight: 600; color: var(--mint); white-space: nowrap; }
-.mjp-o .tl { display: flex; flex-wrap: wrap; gap: 1px; margin-top: 4px; min-height: 8px; align-items: center; }
+.mjp-o .tl { display: flex; flex-wrap: wrap; gap: 1px; margin-top: 4px; min-height: 24px; align-items: center; }
 .mjp-mid { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.05); border-radius: 14px; padding: 8px 12px; }
-.mjp-mid .tx { font-size: 14px; color: var(--mint); line-height: 1.35; }
-.mjp-status { font-family: var(--serif); font-size: 24px; font-weight: 700; text-align: center; }
-.mjp-sub { font-size: 14px; color: var(--mint); text-align: center; margin-top: 2px; min-height: 18px; }
+.mjp-mid { min-height: 60px; box-sizing: border-box; }
+.mjp-mid .tx { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: var(--mint); line-height: 1.35; }
+.mjp-status { font-family: var(--serif); font-size: 24px; font-weight: 700; text-align: center; line-height: 1.2; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mjp-sub { font-size: 14px; color: var(--mint); text-align: center; margin-top: 2px; height: 18px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mjp-hand { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .mjp-ht { position: relative; display: block; border: none; background: none; padding: 0; margin: 0; padding-top: 130%; width: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .1s; }
 .mjp-ht svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
@@ -30,9 +31,10 @@ const css = CSS + `
 .mjp-claim .btn { flex: 1 1 40%; min-height: 52px; }
 .mjp-claim .btn.ghost { background: rgba(0,0,0,.1); color: var(--ink); box-shadow: inset 0 0 0 2px rgba(0,0,0,.3); }
 .mjp-claim .cd { margin-left: auto; font-size: 22px; font-weight: 800; }
-.mjp-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.mjp-act { display: flex; flex-wrap: wrap; gap: 8px; min-height: 52px; }
+.mjp-act .btn.mjp-hintbtn { flex: 0 0 112px; margin-left: auto; white-space: nowrap; }
 .mjp-act .btn { flex: 1 1 30%; min-height: 52px; }
-.mjp-hint { background: rgba(123,224,176,.12); border: 1.5px solid rgba(123,224,176,.5); border-radius: 14px; padding: 8px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.mjp-hint { min-height: 96px; box-sizing: border-box; background: rgba(123,224,176,.12); border: 1.5px solid rgba(123,224,176,.5); border-radius: 14px; padding: 8px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
 .mjp-hint .ws { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .mjp-lab { font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--mint); }
 .mjp-res .row { background: var(--panel); border-radius: 14px; padding: 8px 12px; margin-bottom: 8px; }
@@ -128,7 +130,7 @@ export function render(app, v, ctx) {
       if (v.canTsumo) acts.unshift(el('button', { class: 'btn', onclick: () => act({ type: 'tsumo' }) }, `Win! (${v.tsumo.faan} faan)`));
       for (const k of v.kongs || []) acts.push(el('button', { class: 'btn ghost', onclick: () => act({ type: 'kong', tile: k }) }, `Kong ${tileName(k).split(' ')[0]}`));
     }
-    acts.push(el('button', { class: `btn ghost`, 'aria-pressed': S.hint ? 'true' : 'false', onclick: () => { S.hint = !S.hint; redraw(); } }, S.hint ? 'Hint: on' : 'Hint'));
+    acts.push(el('button', { class: `btn ghost mjp-hintbtn`, 'aria-pressed': S.hint ? 'true' : 'false', onclick: () => { S.hint = !S.hint; redraw(); } }, S.hint ? 'Hint: on' : 'Hint'));
     parts.push(el('div', { class: 'mjp-act' }, acts));
     if (S.hint) {
       const box = [];

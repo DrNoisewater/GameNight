@@ -5,16 +5,17 @@ import { CSS, money, icon, makeWheel, pegs, careerCard, houseCard, tallyTable } 
 import { createFlow, STEP_MS } from './lifepath-flow.js';
 
 const css = CSS + `
-.lpp-status { font-family: var(--serif); font-size: 28px; font-weight: 800; text-align: center; line-height: 1.1; }
-.lpp-sub { font-size: 14.5px; color: var(--mint); text-align: center; margin-top: 3px; }
-.lpp-main { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.lpp-status { font-family: var(--serif); font-size: 28px; font-weight: 800; text-align: center; line-height: 1.2; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lpp-sub { height: 20px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; color: var(--mint); text-align: center; margin-top: 3px; }
+.lpp-main { min-height: 76px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .lpp-spin { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 0 4px; touch-action: none; }
 .lpp-spin .lp-wheel { touch-action: none; cursor: pointer; }
 .lpp-big { font-size: 22px; padding: 18px 22px; width: 100%; min-height: 64px; }
 .lpp-me { background: var(--panel); border-radius: 18px; padding: 14px 16px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px; }
 .lpp-me .cash { font-family: var(--serif); font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .lpp-me .row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 15px; }
-.lpp-me .row b { font-weight: 700; text-align: right; min-width: 0; }
+.lpp-me .row b { font-weight: 700; text-align: right; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lpp-me .row .muted { flex-shrink: 0; }
 .lpp-me .debt { color: #ff9b86; }
 .lpp-loans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .lpp-loans .btn { font-size: 15px; padding: 12px 8px; min-height: 48px; }

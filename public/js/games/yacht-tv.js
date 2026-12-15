@@ -8,13 +8,13 @@ const css = `
 .y-top .t1 { display: flex; align-items: baseline; gap: 16px; }
 .y-title { font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--cream); }
 .y-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-.y-turn { font-family: var(--serif); font-size: 60px; font-weight: 700; text-align: center; line-height: 1.05; }
-.y-status { font-size: 20px; color: var(--mint); text-align: center; margin-top: 6px; }
+.y-turn { font-family: var(--serif); font-size: 60px; font-weight: 700; text-align: center; line-height: 1.05; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.y-status { font-size: 20px; line-height: 26px; height: 52px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--mint); text-align: center; margin-top: 6px; }
 .y-dice { display: flex; gap: 24px; align-items: flex-end; height: 170px; }
 .y-dice .slot { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .y-dice .die { width: 124px; height: 124px; border-radius: 24px; }
 .y-dice button.die:hover { border-color: #f3d08a; }
-.y-actions { display: flex; gap: 14px; align-items: center; min-height: 62px; }
+.y-actions { display: flex; gap: 14px; align-items: center; height: 62px; }
 .y-actions .btn { font-size: 22px; padding: 16px 34px; }
 .y-players { display: grid; gap: 12px; }
 .y-player { background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -40,7 +40,7 @@ const css = `
 .yt button.pick { width: 100%; height: 30px; border: 1.5px dashed rgba(244,185,66,.7); background: rgba(244,185,66,.1); color: var(--gold); border-radius: 9px; font-weight: 700; font-size: 17px; }
 .yt button.pick.z { color: var(--mint); border-color: rgba(166,196,182,.35); background: transparent; }
 .yt button.pick:hover { background: var(--gold); color: #1d1404; border-style: solid; }
-.y-log { font-size: 14px; color: var(--mint); min-height: 18px; }
+.y-log { font-size: 14px; color: var(--mint); height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 `;
 
 function ensureCss() {
@@ -154,9 +154,9 @@ export function render(root, v, ctx) {
           el('span', { class: 'muted', style: { fontSize: '18px' } }, `Round ${v.round} of ${v.rounds}`)),
         el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')),
       el('div', { class: 'y-center' },
-        el('div', {}, el('div', { class: 'y-turn' }, cur ? `${cur.name}'s turn` : ''), el('div', { class: 'y-status' }, status)),
+        el('div', { style: { width: '100%' } }, el('div', { class: 'y-turn' }, cur ? `${cur.name}'s turn` : ''), el('div', { class: 'y-status' }, status)),
         el('div', { class: 'y-dice' }, dice),
-        el('div', { style: { display: 'flex', gap: '10px', minHeight: '38px' } }, chips),
+        el('div', { style: { display: 'flex', gap: '10px', height: '38px' } }, chips),
         el('div', { class: 'y-actions' }, actions)),
       strip),
     card));

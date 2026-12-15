@@ -11,10 +11,11 @@ const css = CSS + CHIP_CSS + `
 .tqt-count .big small { font-size: 44px; color: var(--mint); font-weight: 700; }
 .tqt-count .lbl { font-size: 14px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mint); opacity: .85; }
 .tqt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-.tqt-top { display: flex; align-items: center; gap: 16px; }
+.tqt-top { display: flex; align-items: center; gap: 16px; height: 44px; flex-shrink: 0; }
 .tqt-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
-.tqt-who { font-family: var(--serif); font-size: 42px; font-weight: 700; line-height: 1.05; }
-.tqt-sub { font-size: 20px; color: var(--mint); margin-top: 4px; min-height: 28px; }
+.tqt-who { font-family: var(--serif); font-size: 42px; font-weight: 700; line-height: 1.05; height: 2.1em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tqt-sub { font-size: 20px; line-height: 26px; color: var(--mint); margin-top: 4px; height: 52px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tqt-log > * { flex-shrink: 0; }
 .tqt-log { flex: 1; min-height: 0; background: var(--panel); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line); padding: 14px 20px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; overflow: hidden; }
 .tqt-row { display: flex; align-items: center; gap: 14px; font-size: 24px; line-height: 1.2; }
 .tqt-row .n { width: 40px; font-family: var(--serif); font-weight: 800; color: var(--gold); text-align: right; flex-shrink: 0; }
@@ -26,7 +27,7 @@ const css = CSS + CHIP_CSS + `
 .tqt-reveal { background: var(--cream); color: var(--ink); border-radius: 24px; padding: 22px 30px; display: flex; flex-direction: column; gap: 6px; }
 .tqt-reveal .it { font-family: var(--serif); font-size: 64px; font-weight: 800; line-height: 1; }
 .tqt-reveal .lb { font-size: 14px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-soft); }
-.tqt-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tqt-foot { min-height: 44px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .tqt-foot .wpc-chip { font-size: 18px; padding: 7px 16px 7px 11px; }
 .tqt-foot .wpc-chip b { font-size: 22px; }
 `;
@@ -74,8 +75,7 @@ export function render(root, v, ctx) {
         el('span', { class: 'muted', style: { marginLeft: 'auto', fontSize: '20px' } }, v.finished ? '' : `Round ${Math.min(v.round + 1, v.rounds)} of ${v.rounds}`)),
       el('div', {}, el('div', { class: 'tqt-who' }, who), el('div', { class: 'tqt-sub' }, sub)),
       reveal,
-      el('div', { class: 'tqt-log' }, rows.length || pend.length ? [rows, pend] : el('div', { style: { fontSize: '26px', color: 'var(--mint)', textAlign: 'center', alignSelf: 'center', marginBottom: '60px' } }, v.phase === 'pick' ? '…' : v.cpuGuess ? (v.phase === 'think' ? 'Waiting for you to think of something' : 'The computer’s questions will show up here') : 'No questions yet. Ask away!')),
-      guesses,
+      el('div', { class: 'tqt-log' }, rows.length || pend.length || guesses.length ? [rows, pend, guesses] : el('div', { style: { fontSize: '26px', color: 'var(--mint)', textAlign: 'center', alignSelf: 'center', marginBottom: '60px' } }, v.phase === 'pick' ? '…' : v.cpuGuess ? (v.phase === 'think' ? 'Waiting for you to think of something' : 'The computer’s questions will show up here') : 'No questions yet. Ask away!')),
       el('div', { class: 'tqt-foot' }, el('div', { class: 'wpc-row' }, v.order.map(id => el('span', { class: `wpc-chip${(v.cpuGuess ? id !== v.answerer : id === v.answerer) && !v.finished ? ' on' : ''}` },
         el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '16px', height: '16px' } }), el('span', {}, name(id)), el('b', {}, v.scores[id]),
         !v.finished && (v.cpuGuess || id === v.answerer) ? el('small', { style: { opacity: .7 } }, v.cpuGuess ? (id === v.answerer ? 'thinking of it' : 'guessing') : 'answerer') : null))),

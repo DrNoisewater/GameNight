@@ -7,7 +7,8 @@ const css = CSS + `
 .chp-claim .big { font-family: var(--serif); font-size: 34px; font-weight: 800; line-height: 1; }
 .chp-claim .l { font-size: 12px; letter-spacing: 1.4px; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; }
 .chp-claim .hold { margin-left: auto; text-align: right; font-size: 13px; color: var(--ink-soft); font-weight: 600; }
-.chp-last { background: var(--panel); border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.4; }
+.chp-last { background: var(--panel); border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.4; min-height: 90px; box-sizing: border-box; }
+.chp-bar .chp-last { min-height: 0; }
 .chp-last b { color: var(--gold); }
 .chp-hand { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 6px; padding: 8px 0 4px; justify-items: center; }
 .chp-c { position: relative; border: 0; padding: 0; background: none; border-radius: 6px; transition: transform .12s; }
