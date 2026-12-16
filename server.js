@@ -113,6 +113,18 @@ function broadcast(room) {
   scheduleWake(room);
 }
 
+// Someone is mid-game (any game not finished, with a move in the last 45 minutes) or gathered in the lobby
+// (a screen connected and something happened in the last 10 minutes). Restarting then would drop the table.
+function anyoneBusy(now = Date.now()) {
+  for (const room of rooms.values()) {
+    const connected = room.tvClients.size > 0 || [...room.playerClients.values()].some(set => set.size > 0);
+    const idle = now - room.touched;
+    if (room.game && room.game.state && !room.game.state.finished && idle < 45 * 60 * 1000) return true;
+    if (connected && idle < 10 * 60 * 1000) return true;
+  }
+  return false;
+}
+
 // Games can ask to be woken up later (computer players, countdown timers) by setting state.wakeAt.
 function scheduleWake(room) {
   clearTimeout(room.wakeTimer);
@@ -303,6 +315,14 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === 'GET' && url.pathname === '/api/version') return json(res, 200, { version: APP_VERSION });
+    // Asked by the auto-updater's pre-update hook (tools/pre-update.sh) from inside the container: "busy" makes it
+    // put the update off until the next check, so a new release never restarts the server in the middle of a game.
+    if (req.method === 'GET' && url.pathname === '/api/busy') {
+      const local = /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '');
+      if (!local) return json(res, 404, { error: 'Not found' });
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+      return res.end(anyoneBusy() ? 'busy' : 'idle');
+    }
     if (parts[0] !== 'api') return serveStatic(req, res, decodeURIComponent(url.pathname));
 
     // POST /api/rooms  -> new room (called by a TV)
@@ -336,7 +356,8 @@ const server = http.createServer(async (req, res) => {
         if (!room.playerClients.has(pid)) room.playerClients.set(pid, new Set());
         room.playerClients.get(pid).add(res);
       }
-      const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 20000);
+      // A named event (not a comment) so screens can tell a silent, dead connection from a quiet one and reconnect.
+      const ping = setInterval(() => { try { res.write('event: ping\ndata: 1\n\n'); } catch (_) {} }, 15000);
       req.on('close', () => {
         clearInterval(ping);
         room.tvClients.delete(res);

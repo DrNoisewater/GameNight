@@ -1,18 +1,35 @@
 // Tiny client for the Game Night server: one SSE stream in, JSON POSTs out.
+// The browser retries a dropped stream by itself, but gives up for good after some errors (a proxy hiccup, a 5xx
+// while the server restarts), and a phone that slept or changed network can be left holding a dead connection
+// that never errors. So: reopen a closed stream with backoff, reopen when the page comes back into view or the
+// network returns, and treat 40 s without anything (the server pings every 15 s) as a dead line.
 export function connect(url, onMessage, onStatus) {
-  let es, dead = false;
+  let es, dead = false, heard = Date.now(), backoff = 1500, retryTimer = null;
   function open() {
+    clearTimeout(retryTimer); retryTimer = null;
+    try { es && es.close(); } catch (_) {}
+    heard = Date.now();
     es = new EventSource(url);
-    es.onopen = () => onStatus && onStatus(true);
-    es.onerror = () => { onStatus && onStatus(false); };
+    es.onopen = () => { heard = Date.now(); backoff = 1500; onStatus && onStatus(true); };
+    es.onerror = () => {
+      onStatus && onStatus(false);
+      if (!dead && es.readyState === 2 && !retryTimer) { retryTimer = setTimeout(open, backoff); backoff = Math.min(15000, backoff * 1.7); }
+    };
+    es.addEventListener('ping', () => { heard = Date.now(); });
     es.onmessage = (e) => {
+      heard = Date.now();
       const msg = JSON.parse(e.data);
       if (msg.type === 'gone') { es.close(); dead = true; }
       onMessage(msg);
     };
   }
+  const revive = () => { if (!dead && (es.readyState === 2 || Date.now() - heard > 40000)) open(); };
+  const watchdog = setInterval(() => { if (dead) return clearInterval(watchdog); revive(); }, 10000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revive(); });
+  window.addEventListener('online', () => { if (!dead) open(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) revive(); });
   open();
-  return { close() { dead = true; es.close(); }, get dead() { return dead; } };
+  return { close() { dead = true; clearInterval(watchdog); es.close(); }, get dead() { return dead; } };
 }
 
 // ---- Live lane (real-time games) ----
