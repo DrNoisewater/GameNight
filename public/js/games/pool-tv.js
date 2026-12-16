@@ -305,7 +305,7 @@ async function playShot(S, v) {
   D.cap('');
   await tween(S, HIT_MS, () => {}, x => x);
   D.shot.phase = 'roll'; D.shot.t0 = performance.now();
-  ctx.sfx.tick();
+  ctx.sfx.play('cue');
   await tween(S, rp.dur * 1000 + 120, () => {}, x => x);
   D.shot.phase = 'done';
   settle(S, v);
@@ -328,8 +328,8 @@ export function render(root, v, ctx) {
   D.v = v; D.ctx = ctx;
   ctx.onLive('pool', (d, msg) => {
     if (msg.tv || !D.v || msg.from !== D.v.current) return;
-    if (d.k === 'aim') { D.aim.push(d); D.liveAt = performance.now(); ctx.live(d); }
-    else if (d.k === 'cue') { D.liveCue = { x: d.x, y: d.y, seq: D.v.seq }; ctx.live(d); }
+    if (d.k === 'aim') { D.aim.push(d); D.liveAt = performance.now(); }
+    else if (d.k === 'cue') { D.liveCue = { x: d.x, y: d.y, seq: D.v.seq }; }
   });
   if (S.fresh) {
     settle(S, v); hud(S, v, ctx); D.seen = v.shot?.seq; D.lastCur = v.current; D.lastTxt = '';
@@ -368,15 +368,15 @@ function frame(S, dt, t) {
       const evs = shot.rp.events;
       while (shot.ev < evs.length && evs[shot.ev].t <= tt) {
         const e = evs[shot.ev++];
-        if (e.k === 'hit' && e.v > 0.1 && now - D.lastHit > 30) { ctx.sfx.tick(); D.lastHit = now; if (e.v > 2.6) S.cam.shake(0.012, 280); }
-        else if (e.k === 'rail' && e.v > 0.5 && now - D.lastHit > 30) { ctx.sfx.flip(); D.lastHit = now; }
-        else if (e.k === 'pot') { ctx.sfx.rattle(); S.cam.shake(0.006, 200); }
+        if (e.k === 'hit' && e.v > 0.1 && now - D.lastHit > 30) { ctx.sfx.play('clack', e.v); D.lastHit = now; if (e.v > 2.6) S.cam.shake(0.012, 280); }
+        else if (e.k === 'rail' && e.v > 0.5 && now - D.lastHit > 30) { ctx.sfx.play('rail'); D.lastHit = now; }
+        else if (e.k === 'pot') { ctx.sfx.play('pocket'); S.cam.shake(0.006, 200); }
       }
     } else if (shot.phase === 'stroke') {
       for (let i = 0; i < 16; i++) setBall(S, i, start[i] ? [start[i].x, start[i].y] : null, 0, dt);
     }
     poseCue(S, [c0.x, c0.y], shot.shot.angle, pose.gap, shot.shot.sx, shot.shot.sy, pose.a > 0.04 && shot.phase !== 'done');
-    placeGuides(S, v, [], 0, false); D.hand.visible = false;
+    if (D.guideKey !== 'off') { D.guideKey = 'off'; placeGuides(S, v, [], 0, false); } D.hand.visible = false;
   } else {
     // aiming: human shooters stream their aim from the phone, the computer through the game state
     const c = v.balls[0] ? (D.liveCue && v.ballInHand ? [D.liveCue.x, D.liveCue.y] : v.balls[0]) : null;
@@ -386,9 +386,10 @@ function frame(S, dt, t) {
     const a = D.aim.step(dt), on = !v.finished && !!v.current && !!c && !!a;
     if (on) {
       poseCue(S, c, a.a, pullGap(a.p) + 0.004, a.sx, a.sy, true);
-      const balls = v.balls.slice(); balls[0] = c;
-      placeGuides(S, v, balls, a.a, true);
-    } else { D.cue.visible = false; placeGuides(S, v, [], 0, false); }
+      // the guide only changes when the aim or the cue ball moves: don't rebuild it (and make garbage) every frame
+      const key = `${v.seq}|${Math.round(a.a * 1e4)}|${Math.round(c[0] * 1e4)}|${Math.round(c[1] * 1e4)}`;
+      if (key !== D.guideKey) { D.guideKey = key; const balls = v.balls.slice(); balls[0] = c; placeGuides(S, v, balls, a.a, true); }
+    } else { D.cue.visible = false; if (D.guideKey !== 'off') { D.guideKey = 'off'; placeGuides(S, v, [], 0, false); } }
     D.hand.visible = !!(on && v.ballInHand);
     if (D.hand.visible) { D.hand.position.x = P3(c[0], c[1])[0]; D.hand.position.z = P3(c[0], c[1])[1]; D.hand.material.opacity = 0.55 + Math.sin(now / 240) * 0.3; }
     D.focusCue = c;

@@ -3,8 +3,8 @@ import { el } from '../net.js';
 
 export const CSS = `
 .oo-pill { display: inline-block; background: rgba(255,255,255,.10); border-radius: 999px; padding: 4px 14px; font-weight: 700; color: var(--cream); line-height: 1.25; animation: oo-pop .35s ease-out both; }
-.oo-pill.said { background: rgba(166,196,182,.18); color: var(--mint); font-style: italic; font-weight: 600; }
-.oo-pill.pass { background: transparent; color: rgba(166,196,182,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.oo-pill.said { background: rgba(var(--mint-rgb), .18); color: var(--mint); font-style: italic; font-weight: 600; }
+.oo-pill.pass { background: transparent; color: rgba(var(--mint-rgb), .5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
 .oo-pill.empty { background: transparent; border: 2px dashed rgba(255,255,255,.18); color: transparent; min-width: 70px; }
 .oo-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 @keyframes oo-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }

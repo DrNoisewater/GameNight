@@ -48,12 +48,12 @@ export const CSS = `
 .hb-word { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: center; }
 .hb-w { display: flex; gap: 6px; }
 .hb-slot { width: var(--hb-w, 52px); height: var(--hb-h, 68px); border-radius: 10px; background: var(--cream); color: var(--ink); display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-weight: 800; font-size: var(--hb-fs, 40px); box-shadow: 0 4px 0 #b9b19b; }
-.hb-slot.empty { background: rgba(255,255,255,.10); box-shadow: inset 0 -4px 0 rgba(244,185,66,.7); }
+.hb-slot.empty { background: rgba(255,255,255,.10); box-shadow: inset 0 -4px 0 rgba(var(--gold-rgb), .7); }
 .hb-slot.missed { background: #f3c9bd; color: #8a2f1c; }
 .hb-slot.sep { width: calc(var(--hb-w, 52px) * .45); background: none; box-shadow: none; color: var(--gold); }
 .hb-slot.pop { animation: hbpop .45s cubic-bezier(.3,1.5,.5,1) both; }
 @keyframes hbpop { from { transform: scale(.4) translateY(-12px); opacity: 0; } }
-.hb-cat { display: inline-flex; align-items: center; gap: 10px; background: rgba(244,185,66,.16); color: var(--gold); border-radius: 999px; padding: 6px 18px; font-weight: 700; letter-spacing: .5px; }
+.hb-cat { display: inline-flex; align-items: center; gap: 10px; background: rgba(var(--gold-rgb), .16); color: var(--gold); border-radius: 999px; padding: 6px 18px; font-weight: 700; letter-spacing: .5px; }
 `;
 
 export function wordNode(slots, { pop = new Set() } = {}) {

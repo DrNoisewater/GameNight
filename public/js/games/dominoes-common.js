@@ -4,7 +4,7 @@ import { el } from '../net.js';
 export const CSS = `
 .dm-tile { position: absolute; box-sizing: border-box; padding: 2px; }
 .dm-tile svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); }
-.dm-tile.endl::after, .dm-tile.endr::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 9px; box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(244,185,66,.7); pointer-events: none; animation: dmglow 1.1s ease-in-out infinite alternate; }
+.dm-tile.endl::after, .dm-tile.endr::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 9px; box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(var(--gold-rgb), .7); pointer-events: none; animation: dmglow 1.1s ease-in-out infinite alternate; }
 @keyframes dmglow { to { opacity: .45; } }
 .dm-tile.new svg { animation: dmpop .45s cubic-bezier(.2,.9,.3,1.3); }
 @keyframes dmpop { 0% { transform: scale(1.5); opacity: .2; } 100% { transform: scale(1); opacity: 1; } }
@@ -12,7 +12,7 @@ export const CSS = `
 .dm-hand-tile { position: relative; display: block; border: none; background: none; padding: 0; margin: 0; width: 100%; height: 0; padding-top: 200%; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s; }
 .dm-hand-tile svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); border-radius: 10px; }
 .dm-hand-tile.ok svg { box-shadow: 0 0 0 3px var(--gold); }
-.dm-hand-tile.ok::after { content: ''; position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: 12px; border: 3px solid var(--gold); box-shadow: 0 0 14px rgba(244,185,66,.6); pointer-events: none; }
+.dm-hand-tile.ok::after { content: ''; position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: 12px; border: 3px solid var(--gold); box-shadow: 0 0 14px rgba(var(--gold-rgb), .6); pointer-events: none; }
 .dm-hand-tile.no { opacity: .42; cursor: default; }
 .dm-hand-tile.sel { transform: translateY(-10px); }
 .dm-hand-tile.sel::after { border-color: #7be0b0; box-shadow: 0 0 18px #7be0b0; }

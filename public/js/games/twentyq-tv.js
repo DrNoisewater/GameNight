@@ -23,7 +23,7 @@ const css = CSS + CHIP_CSS + `
 .tqt-row .q small { color: var(--mint); font-size: 16px; margin-left: 8px; }
 .tqt-row .tq-ans { font-size: 17px; padding: 4px 14px; }
 .tqt-row.pend .q { color: var(--gold); }
-.tqt-guess { display: flex; align-items: center; gap: 12px; background: rgba(244,185,66,.16); border-radius: 14px; padding: 10px 16px; font-size: 24px; font-weight: 700; }
+.tqt-guess { display: flex; align-items: center; gap: 12px; background: rgba(var(--gold-rgb), .16); border-radius: 14px; padding: 10px 16px; font-size: 24px; font-weight: 700; }
 .tqt-reveal { background: var(--cream); color: var(--ink); border-radius: 24px; padding: 22px 30px; display: flex; flex-direction: column; gap: 6px; }
 .tqt-reveal .it { font-family: var(--serif); font-size: 64px; font-weight: 800; line-height: 1; }
 .tqt-reveal .lb { font-size: 14px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-soft); }
@@ -71,7 +71,7 @@ export function render(root, v, ctx) {
       el('div', { class: 'tqt-count' }, el('div', { class: 'lbl' }, 'Questions used'), el('div', { class: 'big' }, v.used, el('small', {}, ` / ${v.max}`)), dots(v))),
     el('div', { class: 'tqt-main' },
       el('div', { class: 'tqt-top' }, el('span', { class: 'tqt-title' }, '20 Questions'),
-        v.cat && v.phase === 'ask' ? el('span', { class: 'hb-cat', style: { background: 'rgba(244,185,66,.16)', color: 'var(--gold)', borderRadius: '999px', padding: '6px 18px', fontWeight: 700 } }, `Clue: ${v.cat}`) : null,
+        v.cat && v.phase === 'ask' ? el('span', { class: 'hb-cat', style: { background: 'rgba(var(--gold-rgb), .16)', color: 'var(--gold)', borderRadius: '999px', padding: '6px 18px', fontWeight: 700 } }, `Clue: ${v.cat}`) : null,
         el('span', { class: 'muted', style: { marginLeft: 'auto', fontSize: '20px' } }, v.finished ? '' : `Round ${Math.min(v.round + 1, v.rounds)} of ${v.rounds}`)),
       el('div', {}, el('div', { class: 'tqt-who' }, who), el('div', { class: 'tqt-sub' }, sub)),
       reveal,

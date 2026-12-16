@@ -16,10 +16,10 @@ export const CSS = `
 .mc-n { position: absolute; right: 4%; bottom: 3%; min-width: 26%; text-align: center; font-weight: 800; font-size: var(--mc-nf, 22px); line-height: 1.15; color: #fff; background: rgba(15,8,2,.78); border-radius: 999px; padding: 1px 4px; z-index: 2; }
 .mc-store .mc-n { right: auto; left: 50%; bottom: 6%; transform: translateX(-50%); min-width: 0; padding: 2px 12px; font-size: var(--mc-sf, 34px); }
 button.mc-pit { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button.mc-pit:hover, .mc-pit.hot { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 4px rgba(244,185,66,.7); }
-.mc-pit.mine.live { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 3px rgba(244,185,66,.45); }
+button.mc-pit:hover, .mc-pit.hot { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 4px rgba(var(--gold-rgb), .7); }
+.mc-pit.mine.live { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 3px rgba(var(--gold-rgb), .45); }
 .mc-pit.sel { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 5px var(--gold); }
-.mc-pit.path { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 3px rgba(166,196,182,.75); }
+.mc-pit.path { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 3px rgba(var(--mint-rgb), .75); }
 .mc-pit.land, .mc-store.land { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 5px #7be0b0, 0 0 22px #7be0b0; }
 .mc-pit.victim { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 5px #ff7a5c, 0 0 22px #ff7a5c; }
 .mc-pit.hi, .mc-store.hi { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 4px rgba(255,255,255,.85); }

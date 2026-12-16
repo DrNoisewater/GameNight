@@ -26,10 +26,10 @@ const css = CSS + `
 .bgt-side .ibox { flex: 1; }
 .bgt-mlist { display: grid; grid-template-columns: 40px 1fr 1fr; gap: 3px 10px; font-size: 19px; align-content: start; overflow: hidden; }
 .bgt-mlist .n { color: var(--mint); opacity: .6; }
-.bgt-mlist .lastm { background: var(--gold); color: #1d1404; border-radius: 6px; padding: 0 6px; margin-left: -6px; font-weight: 700; }
+.bgt-mlist .lastm { background: var(--gold); color: var(--on-accent); border-radius: 6px; padding: 0 6px; margin-left: -6px; font-weight: 700; }
 .bgt-thinking span { display: inline-block; animation: bgdot 1.2s infinite; } .bgt-thinking span:nth-child(2) { animation-delay: .2s } .bgt-thinking span:nth-child(3) { animation-delay: .4s }
 @keyframes bgdot { 0%, 60%, 100% { opacity: .2 } 30% { opacity: 1 } }
-.bgt-promo { position: absolute; inset: 0; background: rgba(15,30,23,.6); display: flex; align-items: center; justify-content: center; z-index: 8; }
+.bgt-promo { position: absolute; inset: 0; background: rgba(var(--shade-rgb), .6); display: flex; align-items: center; justify-content: center; z-index: 8; }
 .bgt-promo .card { flex-direction: row; gap: 14px; }
 .bgt-promo button { width: 110px; height: 110px; border-radius: 18px; border: 2px solid #d8c8a4; background: #fffaf0; }
 `;

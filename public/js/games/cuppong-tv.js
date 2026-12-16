@@ -13,7 +13,7 @@ addCss('cp-tv-css', `
 .cp-team.t0 { left: 24px; } .cp-team.t1 { right: 24px; }
 .cp-team h3 { margin: 0 0 6px; font-family: var(--serif); font-size: 28px; display: flex; justify-content: space-between; align-items: baseline; }
 .cp-team h3 b { font-size: 44px; }
-.cp-team.on { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(244,185,66,.5); }
+.cp-team.on { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), .5); }
 .cp-pl { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; padding: 2px 0; opacity: .7; }
 .cp-pl.on { opacity: 1; color: var(--gold); }
 .cp-pl i { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; }

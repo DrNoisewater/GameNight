@@ -8,7 +8,7 @@ const css = CSS + `
 .dmt-head { display: flex; align-items: baseline; gap: 18px; }
 .dmt-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
 .dmt-meta { font-size: 17px; color: var(--mint); }
-.dmt-table { position: relative; height: 560px; border-radius: 26px; background: radial-gradient(120% 100% at 50% 0%, #1b4a39 0%, #10291f 70%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.07), inset 0 10px 30px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 24px 20px; box-sizing: border-box; }
+.dmt-table { position: relative; height: 560px; border-radius: 26px; background: radial-gradient(120% 100% at 50% 0%, #3a332c 0%, #171310 70%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.07), inset 0 10px 30px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 24px 20px; box-sizing: border-box; }
 .dmt-empty { font-family: var(--serif); font-size: 34px; color: var(--mint); text-align: center; line-height: 1.3; }
 .dmt-status { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; }
 .dmt-sub { font-size: 19px; color: var(--mint); margin-top: 6px; min-height: 26px; }

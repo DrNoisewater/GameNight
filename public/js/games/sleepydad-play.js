@@ -17,7 +17,7 @@ addCss('sdp-css', `
 .sd-wheel::after { content: ''; position: absolute; left: 50%; top: -24px; margin-left: -13px; border: 13px solid transparent; border-top: 30px solid var(--cream); }
 .sd-wheel-hub { position: absolute; inset: 33%; border-radius: 50%; background: var(--cream); color: var(--ink); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; text-align: center; line-height: 1.1; }
 .sd-wheel.go { animation: sdpulse 1s ease-in-out infinite; }
-@keyframes sdpulse { 0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 0 0 rgba(244,185,66,.7); } 50% { box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 0 14px rgba(244,185,66,0); } }
+@keyframes sdpulse { 0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 0 0 rgba(var(--gold-rgb), .7); } 50% { box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 0 14px rgba(var(--gold-rgb), 0); } }
 .sd-alarm { width: min(46vw, 190px); height: min(46vw, 190px); border-radius: 50%; border: 0; background: radial-gradient(circle at 40% 30%, #ff7a73, #d9534f 60%, #a32a27); color: #fff; font-size: 28px; font-weight: 800; box-shadow: 0 10px 0 #7b1f1c, 0 16px 30px rgba(0,0,0,.5); touch-action: manipulation; transition: transform .08s, box-shadow .08s, filter .2s; }
 .sd-alarm:active, .sd-alarm.down { transform: translateY(8px); box-shadow: 0 2px 0 #7b1f1c; }
 .sd-alarm:disabled { filter: grayscale(.7) brightness(.7); }

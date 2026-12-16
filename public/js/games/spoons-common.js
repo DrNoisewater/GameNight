@@ -9,7 +9,7 @@ export const spoonNode = (cls = '', fill) => el('span', { class: `sp-spoon ${cls
 export const CSS = CARD_CSS + `
 @keyframes sp-in { from { opacity: 0; transform: translateY(-34px) scale(.85) rotate(-8deg); } to { opacity: 1; transform: none; } }
 @keyframes sp-pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
-@keyframes sp-pulse { 0%,100% { transform: scale(1); box-shadow: 0 10px 30px rgba(244,185,66,.45), 0 0 0 0 rgba(244,185,66,.6); } 50% { transform: scale(1.035); box-shadow: 0 10px 40px rgba(244,185,66,.75), 0 0 0 16px rgba(244,185,66,0); } }
+@keyframes sp-pulse { 0%,100% { transform: scale(1); box-shadow: 0 10px 30px rgba(var(--gold-rgb), .45), 0 0 0 0 rgba(var(--gold-rgb), .6); } 50% { transform: scale(1.035); box-shadow: 0 10px 40px rgba(var(--gold-rgb), .75), 0 0 0 16px rgba(var(--gold-rgb), 0); } }
 @keyframes sp-gone { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(-90px) rotate(40deg) scale(.5); opacity: 0; } }
 @keyframes sp-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
 .sp-spoon { display: inline-block; width: var(--sw, 40px); height: calc(var(--sw, 40px) * 3); }

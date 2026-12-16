@@ -16,7 +16,7 @@ const css = CSS + `
 .pkt-pot { background: rgba(0,0,0,.3); border-radius: 999px; padding: 8px 22px; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
 .chip-ico { width: 22px; height: 22px; border-radius: 50%; background: #d9573b; box-shadow: inset 0 0 0 4px #fff7, 0 2px 0 rgba(0,0,0,.3); display: inline-block; }
 .pkt-seat { position: absolute; transform: translate(-50%, -50%); width: 210px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.pkt-plate { width: 100%; background: rgba(15,30,23,.85); border: 2px solid rgba(246,238,220,.12); border-radius: 16px; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; }
+.pkt-plate { width: 100%; background: rgba(var(--shade-rgb), .85); border: 2px solid rgba(246,238,220,.12); border-radius: 16px; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; }
 .pkt-seat.on .pkt-plate { background: var(--cream); color: var(--ink); border-color: var(--gold); box-shadow: 0 0 0 4px rgba(230,184,92,.35); }
 .pkt-seat.fold { opacity: .45; }
 .pkt-seat.out { opacity: .25; }

@@ -6,8 +6,8 @@ const css = CSS + `
 .srv { display: flex; gap: 48px; height: 100%; align-items: center; }
 .srv-boardwrap { position: relative; width: 780px; height: 780px; flex-shrink: 0; background: var(--wood-dark); border-radius: 28px; padding: 26px; box-shadow: 0 16px 40px rgba(0,0,0,.4); box-sizing: border-box; }
 .srv-boardwrap .sr-board { width: 100%; height: 100%; }
-.srv .sr-c.given { background: rgba(244,185,66,.16); }
-.srv .sr-c.given::after { content: ''; width: 14px; height: 14px; border-radius: 4px; background: rgba(244,185,66,.55); transform: rotate(45deg); }
+.srv .sr-c.given { background: rgba(var(--gold-rgb), .16); }
+.srv .sr-c.given::after { content: ''; width: 14px; height: 14px; border-radius: 4px; background: rgba(var(--gold-rgb), .55); transform: rotate(45deg); }
 .srv .sr-c.open { background: rgba(255,255,255,.035); }
 .srv-dots { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 4px; padding: 5px; }
 .srv-dot { border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,.4); animation: srpop .35s ease both; }
@@ -32,7 +32,7 @@ const css = CSS + `
 .srv-p .rk { font-family: var(--serif); font-weight: 700; font-size: 22px; color: var(--ink); background: var(--gold); border-radius: 10px; padding: 2px 12px; }
 .srv-bar { height: 16px; border-radius: 8px; background: rgba(0,0,0,.35); overflow: hidden; }
 .srv-bar i { display: block; height: 100%; border-radius: 8px; transition: width .5s ease; }
-.srv-ready { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 5; background: rgba(4,12,9,.7); border-radius: 28px; }
+.srv-ready { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 5; background: rgba(var(--shade-rgb), .7); border-radius: 28px; }
 .srv-ready .n { font-family: var(--serif); font-size: 200px; font-weight: 700; line-height: 1; }
 .srv-ready .t { font-size: 28px; font-weight: 600; color: var(--cream); }
 `;

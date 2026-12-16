@@ -44,23 +44,24 @@ export function throttle(fn, ms = SEND_MS) {
 export function addCss(id, text) { if (!document.getElementById(id)) document.head.append(el('style', { id }, text)); }
 
 addCss('a3-css', `
-.a3-wrap { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: #06110d; }
+.a3-wrap { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: var(--deep); }
 .a3-wrap canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.a3-wrap.low::after { display: none; } /* one less full-screen layer to blend every frame on the TV */
 .a3-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%); }
 .a3-hud { z-index: 1; }
 .a3-hud .a3-pill { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-.a3-caption { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(6,17,13,.78); border: 1px solid var(--line); border-radius: 999px; padding: 8px 24px; font-size: 24px; font-weight: 700; color: var(--cream); white-space: nowrap; opacity: 0; transition: opacity .35s, transform .35s; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.a3-caption { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(var(--shade-rgb), .78); border: 1px solid var(--line); border-radius: 999px; padding: 8px 24px; font-size: 24px; font-weight: 700; color: var(--cream); white-space: nowrap; opacity: 0; transition: opacity .35s, transform .35s; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .a3-caption.on { opacity: 1; transform: translateX(-50%) translateY(-6px); }
 .a3-banner { transform: translate(-50%, -50%) scale(.9); transition: opacity .3s, transform .45s cubic-bezier(.2,1.4,.4,1); letter-spacing: 1px; }
 .a3-banner.on { transform: translate(-50%, -50%) scale(1); }
 /* phone mini views (top-down table drawn on a canvas) */
-.a3-mini { position: relative; width: 100%; border-radius: 18px; overflow: hidden; background: #0b1a14; box-shadow: inset 0 0 0 2px var(--line), 0 8px 24px rgba(0,0,0,.35); touch-action: none; }
+.a3-mini { position: relative; width: 100%; border-radius: 18px; overflow: hidden; background: var(--deep); box-shadow: inset 0 0 0 2px var(--line), 0 8px 24px rgba(0,0,0,.35); touch-action: none; }
 .a3-mini canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .a3-nudge { display: flex; gap: 8px; }
 .a3-nudge button { flex: 1; min-height: 52px; font-size: 20px; font-weight: 800; border-radius: 14px; border: 2px solid var(--line); background: rgba(255,255,255,.06); color: var(--cream); touch-action: manipulation; }
-.a3-nudge button:active { background: rgba(244,185,66,.25); }
+.a3-nudge button:active { background: rgba(var(--gold-rgb), .25); }
 .a3-hud { position: absolute; inset: 0; pointer-events: none; color: var(--cream); font-family: var(--sans); }
-.a3-hud .a3-pill { position: absolute; background: rgba(6,17,13,.78); border: 1px solid var(--line); border-radius: 18px; padding: 12px 20px; }
+.a3-hud .a3-pill { position: absolute; background: rgba(var(--shade-rgb), .78); border: 1px solid var(--line); border-radius: 18px; padding: 12px 20px; }
 .a3-banner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-family: var(--serif); font-size: 84px; font-weight: 800; color: var(--gold); text-shadow: 0 6px 30px rgba(0,0,0,.7); white-space: nowrap; opacity: 0; transition: opacity .25s; }
 .a3-banner.on { opacity: 1; }
 .a3-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; color: var(--mint); text-align: center; padding: 80px; }
@@ -84,21 +85,35 @@ let shared = null, live = null, raf = 0, lastT = 0;
 
 export const QUALITY = { high: false, tier: 'low' };
 function stageScale() { try { return Math.min(innerWidth / 1600, innerHeight / 900) * (devicePixelRatio || 1); } catch { return 1; } }
+// SMOOTHNESS FIRST. The old LG TV's GPU can't fill a 1600x900 canvas with multisampling and soft shadows at 60 fps,
+// and a stutter reads as lag. So the low tier skips multisampling, and a governor in loop() watches the frame time
+// and lowers the drawing resolution (the picture is scaled up by the browser) until frames are steady again; when a
+// scene is light it creeps back up. Shadows are refreshed every other frame at the lowest step.
+const GOV = { base: 1, ratio: 1, min: 0.55, ema: 16.7, slowFor: 0, fastFor: 0, lastStep: 0, frame: 0, shadowSkip: false };
+function hasWebGL2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } }
+// Smart TVs (the LG CX runs webOS 5 / Chromium 68) can report WebGL 2 yet have a phone-class GPU: never give them
+// the PC tier. Same for any browser that needed the old-TV compatibility build.
+export const IS_TV = typeof navigator !== 'undefined' && (/Web0S|webOS|SmartTV|SMART-TV|NetCast|Tizen|HbbTV|BRAVIA|CrKey|AFT[A-Z]/i.test(navigator.userAgent || '') || !!window.GN_LEGACY);
 function renderer(THREE) {
   if (shared) return shared;
   try {
-    const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     const force = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('gfx')) || '';
-    QUALITY.high = force ? force === 'high' : !!r.capabilities.isWebGL2;
+    const high = force ? force === 'high' : !IS_TV && hasWebGL2();
+    // Low tier: no multisampling, the cheapest shadows, and it starts at 80% resolution; the governor raises it if there is room.
+    const r = new THREE.WebGLRenderer({ antialias: high, powerPreference: 'high-performance', stencil: false });
+    QUALITY.high = high && (!!r.capabilities.isWebGL2 || force === 'high');
     QUALITY.tier = QUALITY.high ? 'high' : 'low';
     // High tier renders at the TV's real resolution (up to 2x the stage) so edges and text on balls stay crisp.
-    r.setPixelRatio(QUALITY.high ? clamp(stageScale(), 1, 2) : 1);
+    GOV.base = QUALITY.high ? clamp(stageScale(), 1, 2) : 1;
+    GOV.ratio = QUALITY.high ? GOV.base : 0.8;
+    GOV.min = QUALITY.high ? 0.75 : 0.5;
+    r.setPixelRatio(GOV.ratio);
     r.setSize(STAGE_W, STAGE_H, false);
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true;
-    r.shadowMap.type = QUALITY.high ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    r.shadowMap.type = QUALITY.high ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap; // one shadow lookup per pixel on TVs
     shared = r;
   } catch (e) { console.warn('WebGL unavailable', e); shared = false; }
   return shared;
@@ -114,15 +129,41 @@ function loop(t) {
   raf = 0;
   const S = live;
   if (!S) return;
-  if (!S.wrap.isConnected) { dispose(S); live = null; return; } // the game ended or another screen took over
+  if (!S.wrap.isConnected) { dispose(S); live = null; document.documentElement.classList.remove('a3-live'); return; } // the game ended or another screen took over
   const dt = Math.min(0.05, lastT ? (t - lastT) / 1000 : 0.016); lastT = t;
   try {
     if (S.tweens.length) { const now = performance.now(); S.tweens = S.tweens.filter(tw => tw(now)); }
     S.cam?.update(dt, t);
     S.frame?.(dt, t);
   } catch (e) { console.error(e); }
+  govern(S.renderer, dt * 1000, t);
   S.renderer.render(S.scene, S.camera);
   raf = requestAnimationFrame(loop);
+}
+const SHOW_FPS = typeof location !== 'undefined' && /[?&]fps=1/.test(location.search);
+let fpsEl = null, fpsAt = 0;
+function govern(r, ms, t) {
+  if (ms <= 0 || ms > 200) return; // first frame, or the tab was hidden
+  GOV.ema += (ms - GOV.ema) * 0.08;
+  GOV.frame++;
+  if (SHOW_FPS && t - fpsAt > 500) { // tv.html?fps=1: frames per second, drawing scale and tier, top left
+    fpsAt = t;
+    if (!fpsEl || !fpsEl.isConnected) { fpsEl = el('div', { style: { position: 'fixed', left: '8px', top: '8px', zIndex: 99, font: '700 14px monospace', background: 'rgba(0,0,0,.7)', color: '#7f7', padding: '4px 8px', borderRadius: '6px', pointerEvents: 'none' } }); document.body.append(fpsEl); }
+    fpsEl.textContent = `${Math.round(1000 / GOV.ema)} fps · ${Math.round(GOV.ratio * 100)}% · ${QUALITY.tier}${GOV.shadowSkip ? ' · shadows ½' : ''}${IS_TV ? ' · TV' : ''}`;
+  }
+  if (GOV.shadowSkip) r.shadowMap.autoUpdate = GOV.frame % 2 === 0;
+  if (t - GOV.lastStep < 1200) return;
+  if (GOV.ema > 21) { GOV.slowFor += ms; GOV.fastFor = 0; } else if (GOV.ema < 15.5) { GOV.fastFor += ms; GOV.slowFor = 0; } else { GOV.slowFor = GOV.fastFor = 0; }
+  if (GOV.slowFor > 800) {
+    GOV.slowFor = 0; GOV.lastStep = t;
+    if (!GOV.shadowSkip && !QUALITY.high) GOV.shadowSkip = true;
+    else if (GOV.ratio > GOV.min + 0.01) { GOV.ratio = Math.max(GOV.min, GOV.ratio * 0.84); r.setPixelRatio(GOV.ratio); }
+    else GOV.shadowSkip = true;
+  } else if (GOV.fastFor > 6000 && (GOV.ratio < GOV.base || GOV.shadowSkip)) {
+    GOV.fastFor = 0; GOV.lastStep = t;
+    if (GOV.shadowSkip) { GOV.shadowSkip = false; r.shadowMap.autoUpdate = true; }
+    else { GOV.ratio = Math.min(GOV.base, GOV.ratio * 1.08); r.setPixelRatio(GOV.ratio); }
+  }
 }
 
 // Returns the live stage for `key` (e.g. 'pool'), building it the first time (S.fresh is true then; build your
@@ -132,7 +173,7 @@ export function stage(THREE, root, key, setup, { fov = 40, bg = 0x06110d } = {})
   if (live && live.key === key && live.wrap.parentNode === root && live.wrap.isConnected) { live.fresh = false; return live; }
   const R = renderer(THREE);
   if (live) { dispose(live); live = null; }
-  const wrap = el('div', { class: 'a3-wrap' }), hud = el('div', { class: 'a3-hud' });
+  const wrap = el('div', { class: `a3-wrap${QUALITY.high || !shared ? '' : ' low'}` }), hud = el('div', { class: 'a3-hud' });
   if (!R) { wrap.append(el('div', { class: 'a3-fallback' }, 'This screen can’t draw 3D graphics (WebGL is off or missing).')); root.replaceChildren(wrap); return null; }
   wrap.append(R.domElement, hud);
   root.replaceChildren(wrap);
@@ -143,6 +184,7 @@ export function stage(THREE, root, key, setup, { fov = 40, bg = 0x06110d } = {})
   S.queue = makeQueue();
   R.toneMappingExposure = 1.0;
   live = S;
+  document.documentElement.classList.add('a3-live'); // tv.html hides the theme backdrop under the opaque 3D canvas
   setup?.(S);
   lastT = 0;
   if (!raf) raf = requestAnimationFrame(loop);

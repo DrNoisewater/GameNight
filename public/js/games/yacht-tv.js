@@ -34,12 +34,12 @@ const css = `
 .yt tr.sub th, .yt tr.sub td { font-size: 14px; color: var(--mint); height: 30px; }
 .yt tr.split th, .yt tr.split td { border-bottom: 1px solid rgba(255,255,255,.25); }
 .yt tfoot th, .yt tfoot td { border-bottom: none; font-family: var(--serif); font-weight: 700; font-size: 24px; height: 46px; }
-.yt .cur { background: rgba(244,185,66,.1); }
+.yt .cur { background: rgba(var(--gold-rgb), .1); }
 .yt .ghost { color: var(--gold); opacity: .8; font-style: italic; }
-.yt .zero { color: rgba(166,196,182,.45); }
-.yt button.pick { width: 100%; height: 30px; border: 1.5px dashed rgba(244,185,66,.7); background: rgba(244,185,66,.1); color: var(--gold); border-radius: 9px; font-weight: 700; font-size: 17px; }
-.yt button.pick.z { color: var(--mint); border-color: rgba(166,196,182,.35); background: transparent; }
-.yt button.pick:hover { background: var(--gold); color: #1d1404; border-style: solid; }
+.yt .zero { color: rgba(var(--mint-rgb), .45); }
+.yt button.pick { width: 100%; height: 30px; border: 1.5px dashed rgba(var(--gold-rgb), .7); background: rgba(var(--gold-rgb), .1); color: var(--gold); border-radius: 9px; font-weight: 700; font-size: 17px; }
+.yt button.pick.z { color: var(--mint); border-color: rgba(var(--mint-rgb), .35); background: transparent; }
+.yt button.pick:hover { background: var(--gold); color: var(--on-accent); border-style: solid; }
 .y-log { font-size: 14px; color: var(--mint); height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 `;
 

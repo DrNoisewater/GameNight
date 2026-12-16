@@ -18,7 +18,7 @@ const css = CSS + CHIP_CSS + `
 .hbp-k.hit:disabled { background: #2f7d5a; color: #fff; } .hbp-k.miss:disabled { background: #7d2f2a; color: #f3c2b8; text-decoration: line-through; }
 .hbp-cats { display: flex; flex-wrap: wrap; gap: 8px; }
 .hbp-catb { border: none; border-radius: 999px; min-height: 44px; padding: 0 16px; font-weight: 600; font-size: 15px; background: rgba(255,255,255,.08); color: var(--cream); }
-.hbp-catb.on { background: var(--gold); color: #1d1404; }
+.hbp-catb.on { background: var(--gold); color: var(--on-accent); }
 .hbp-secret { text-align: center; font-family: var(--serif); font-size: 26px; font-weight: 800; letter-spacing: 2px; color: var(--gold); word-break: break-word; }
 `;
 const S = { word: '', cat: '', solve: '', solving: false, round: -1 };

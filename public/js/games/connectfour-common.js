@@ -10,7 +10,7 @@ export const CSS = `
 button.c4-col { cursor: pointer; }
 button.c4-col:hover, .c4-col.hot { background: rgba(255,255,255,.08); }
 .c4-cell { aspect-ratio: 1; position: relative; display: flex; align-items: center; justify-content: center; }
-.c4-hole { width: 82%; height: 82%; border-radius: 50%; background: var(--felt-dark); box-shadow: inset 0 4px 8px rgba(0,0,0,.45); position: relative; overflow: visible; }
+.c4-hole { width: 82%; height: 82%; border-radius: 50%; background: var(--deep); box-shadow: inset 0 4px 8px rgba(0,0,0,.45); position: relative; overflow: visible; }
 .c4-disc { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 -5px 0 rgba(0,0,0,.2), inset 0 3px 0 rgba(255,255,255,.25); }
 .c4-disc::after { content: ''; position: absolute; inset: 22%; border-radius: 50%; border: 3px solid rgba(255,255,255,.18); }
 .c4-disc.r { background: var(--c4-side-r, #d9573b); } .c4-disc.y { background: var(--c4-side-y, #e6b85c); }

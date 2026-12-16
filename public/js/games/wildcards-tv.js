@@ -27,7 +27,7 @@ const css = CSS + `
 .wct-players { display: grid; gap: 12px; }
 .wct-p { position: relative; background: var(--panel); border: 2px solid transparent; border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .wct-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
-.wct-p.next::after { content: 'NEXT'; position: absolute; top: -10px; right: 12px; background: var(--felt); color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold); }
+.wct-p.next::after { content: 'NEXT'; position: absolute; top: -10px; right: 12px; background: var(--deep); color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold); }
 .wct-p .hd { display: flex; align-items: center; gap: 10px; }
 .wct-p .nm { font-weight: 700; font-size: 19px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wct-p .ct { font-family: var(--serif); font-weight: 700; font-size: 26px; }

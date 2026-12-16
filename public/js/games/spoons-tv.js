@@ -38,7 +38,7 @@ const css = COMMON + `
 .sp-seat.got .spn .sp-spoon { transform: rotate(35deg); }
 .sp-seat.early { animation: sp-shake .5s ease; box-shadow: inset 0 0 0 3px #e0a53f; }
 .sp-flow { position: absolute; inset: 0; pointer-events: none; }
-.sp-over { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(6,17,13,.78); backdrop-filter: blur(4px); }
+.sp-over { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(var(--shade-rgb), .78); backdrop-filter: blur(4px); }
 .sp-over .card { background: var(--panel); border-radius: 36px; padding: 40px 64px; text-align: center; display: flex; flex-direction: column; gap: 18px; align-items: center; box-shadow: 0 20px 80px rgba(0,0,0,.6), inset 0 0 0 3px var(--gold); animation: sp-pop .5s ease both; }
 .sp-over.out .card { box-shadow: 0 20px 80px rgba(0,0,0,.6), inset 0 0 0 4px #e0573f; }
 .sp-over .big { font-family: var(--serif); font-size: 96px; font-weight: 800; color: var(--cream); line-height: 1; }

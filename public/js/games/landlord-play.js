@@ -28,7 +28,7 @@ const css = CSS + `
 .llp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .llp-chip { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid transparent; background: rgba(255,255,255,.07); color: var(--cream); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
 .llp-chip i { width: 14px; height: 14px; border-radius: 4px; display: block; }
-.llp-chip.on { border-color: var(--gold); background: rgba(244,185,66,.18); }
+.llp-chip.on { border-color: var(--gold); background: rgba(var(--gold-rgb), .18); }
 .llp-chip:disabled { opacity: .35; }
 .llp-step { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .llp-step button { width: 56px; min-height: 48px; border-radius: 12px; border: 0; background: rgba(255,255,255,.1); color: var(--cream); font-size: 22px; font-weight: 800; }

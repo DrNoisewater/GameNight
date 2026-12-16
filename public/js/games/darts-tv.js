@@ -195,7 +195,6 @@ export function render(root, v, ctx) {
   ctx.onLive?.('darts-tv', (d, m) => {
     if (m?.tv || d?.k !== 'dtaim') return;
     D.live = { ...d, at: performance.now() };
-    ctx.live?.(d);
   });
   const sig = `${v.seq}|${v.current}|${v.finished}|${v.dart}`;
   if (!D.ready) { D.ready = true; D.seen = v.seq; D.sig = sig; settle(S, ctx, true); }

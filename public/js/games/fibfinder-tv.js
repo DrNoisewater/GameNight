@@ -7,7 +7,7 @@ const css = `
 .fft-top { display: flex; align-items: center; gap: 16px; height: 52px; flex-shrink: 0; }
 .fft-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
 .fft-round { font-size: 17px; color: var(--mint); font-weight: 600; }
-.fft-x2 { font-size: 13px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; background: var(--gold); color: #1d1404; padding: 4px 12px; border-radius: 999px; animation: ffpulse 1s ease-in-out infinite alternate; }
+.fft-x2 { font-size: 13px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; background: var(--gold); color: var(--on-accent); padding: 4px 12px; border-radius: 999px; animation: ffpulse 1s ease-in-out infinite alternate; }
 .fft-clock { margin-left: auto; display: flex; align-items: center; gap: 12px; font-family: var(--serif); font-weight: 800; font-size: 40px; color: var(--gold); font-variant-numeric: tabular-nums; line-height: 1; min-width: 260px; justify-content: flex-end; }
 .fft-clock .lbl { font-family: var(--sans, inherit); font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mint); font-weight: 700; }
 .fft-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 22px; align-items: center; justify-content: flex-start; }
@@ -32,15 +32,15 @@ const css = `
 .fft-opts { width: 100%; max-width: 1560px; display: grid; gap: 14px; grid-template-columns: repeat(2, 1fr); flex: 1; min-height: 0; align-content: start; }
 .fft-opts.three { grid-template-columns: repeat(3, 1fr); }
 .fft-opt { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 8px; border-radius: 20px; padding: 16px 22px 16px 80px; min-height: 96px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px var(--line); transition: background .3s, box-shadow .3s, opacity .3s, transform .3s; }
-.fft-opt .k { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 12px; background: rgba(244,185,66,.16); color: var(--gold); font-family: var(--serif); font-weight: 800; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+.fft-opt .k { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 12px; background: rgba(var(--gold-rgb), .16); color: var(--gold); font-family: var(--serif); font-weight: 800; font-size: 24px; display: flex; align-items: center; justify-content: center; }
 .fft-opt .t { font-family: var(--serif); font-weight: 700; font-size: 38px; line-height: 1.12; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .fft-opts.three .fft-opt .t { font-size: 32px; }
 .fft-opt .meta { font-size: 20px; font-weight: 600; color: var(--mint); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .fft-opt .meta .who { display: inline-flex; align-items: center; gap: 8px; }
 .fft-opt .meta .sw { width: 13px; height: 13px; border-radius: 50%; }
-.fft-opt .tag { font-size: 13px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: rgba(244,185,66,.2); color: var(--gold); }
+.fft-opt .tag { font-size: 13px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: rgba(var(--gold-rgb), .2); color: var(--gold); }
 .fft-opt.old { opacity: .72; }
-.fft-opt.fib.shown { background: rgba(244,185,66,.1); box-shadow: inset 0 0 0 2px rgba(244,185,66,.5); }
+.fft-opt.fib.shown { background: rgba(var(--gold-rgb), .1); box-shadow: inset 0 0 0 2px rgba(var(--gold-rgb), .5); }
 .fft-opt.truth.shown { background: #1f7a4c; box-shadow: 0 0 0 4px #7fe0a6, 0 18px 50px rgba(47,158,98,.5); opacity: 1; }
 .fft-opt.truth.shown .t { color: #fff; } .fft-opt.truth.shown .meta { color: #d6ffe6; } .fft-opt.truth.shown .k { background: rgba(255,255,255,.25); color: #fff; }
 .fft-opt.truth.shown .tag { background: #fff; color: #17603c; }
@@ -62,7 +62,7 @@ const css = `
 .fft-p .sw { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
 .fft-p .nm { font-weight: 700; font-size: 18px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fft-p .sc { font-family: var(--serif); font-weight: 800; font-size: 28px; font-variant-numeric: tabular-nums; }
-.fft-p .gain { position: absolute; right: 14px; top: -14px; font-family: var(--serif); font-weight: 800; font-size: 20px; color: #1d1404; background: #7fe0a6; border-radius: 999px; padding: 1px 10px; animation: ffpop .5s cubic-bezier(.2,.9,.3,1.3); }
+.fft-p .gain { position: absolute; right: 14px; top: -14px; font-family: var(--serif); font-weight: 800; font-size: 20px; color: var(--on-accent); background: #7fe0a6; border-radius: 999px; padding: 1px 10px; animation: ffpop .5s cubic-bezier(.2,.9,.3,1.3); }
 .fft-end { font-family: var(--serif); font-size: 36px; font-weight: 700; color: var(--gold); text-align: center; }
 `;
 function ensureCss() { if (!document.getElementById('ff-tv-css')) document.head.append(el('style', { id: 'ff-tv-css' }, css)); }

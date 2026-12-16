@@ -40,7 +40,7 @@ const css = CSS + `
 .lpp-card { background: var(--cream); color: var(--ink); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; border-top: 9px solid var(--gold); box-shadow: 0 10px 24px rgba(0,0,0,.35); animation: lppop2 .45s ease-out both; }
 .lpp-card.g { border-top-color: #2f9e68; } .lpp-card.b { border-top-color: #d9573f; }
 .lpp-card .who { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink-soft); letter-spacing: .6px; text-transform: uppercase; }
-.lpp-card .ico { width: 40px; height: 40px; border-radius: 50%; background: #10291f; color: var(--gold); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lpp-card .ico { width: 40px; height: 40px; border-radius: 50%; background: #14304f; color: var(--gold); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .lpp-card h3 { margin: 0; font-family: var(--serif); font-size: 25px; line-height: 1.1; }
 .lpp-card p { margin: 0; font-size: 17px; line-height: 1.35; }
 .lpp-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
@@ -48,7 +48,7 @@ const css = CSS + `
 .lpp-chip.up { background: #1f7a4b; } .lpp-chip.down { background: #b3361f; }
 .lpp-wait { text-align: center; color: var(--mint); font-size: 16px; font-weight: 700; padding: 6px; }
 .lpp-spinbtn { font-size: 30px; min-height: 84px; width: 100%; border-radius: 26px; animation: lppulse2 1.1s ease-in-out infinite; }
-@keyframes lppulse2 { 50% { box-shadow: 0 0 0 10px rgba(244,185,66,.25); } }
+@keyframes lppulse2 { 50% { box-shadow: 0 0 0 10px rgba(var(--gold-rgb), .25); } }
 .lpp-me .delta { font-size: 20px; font-weight: 800; margin-left: 10px; }
 .lpp-me .delta.up { color: #7fe0a6; } .lpp-me .delta.down { color: #ff9b86; }
 `;

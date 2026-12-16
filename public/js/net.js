@@ -39,10 +39,12 @@ export function liveSender(url, extra) {
   let busy = false, next = null;
   const go = (data) => {
     busy = true;
-    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...extra(), data }), keepalive: true })
+    const echo = !!(data && data.__echo), body = { ...extra(), data: echo ? data.d : data, echo };
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
       .catch(() => {}).finally(() => { busy = false; if (next) { const d = next; next = null; go(d); } });
   };
-  return (data) => { if (busy) next = data; else go(data); };
+  // opts.echo: the server also passes it straight to the other phones (so the TV never has to forward it).
+  return (data, opts) => { const d = opts && opts.echo ? { __echo: true, d: data } : data; if (busy) next = d; else go(d); };
 }
 // One listener per key (a renderer re-registers on every render without piling up listeners).
 const liveFns = new Map();
@@ -86,83 +88,9 @@ export function toast(message, ms = 2600) {
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms);
 }
 
-// Small synthesized sounds (no audio files needed).
-let ctx;
-function ac() {
-  if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    try { ctx = new AC({ latencyHint: 'interactive' }); } catch (_) { ctx = new AC(); }
-  }
-  // iOS suspends (or "interrupts") the context after a lock screen or call; wake it on use.
-  if (ctx.state !== 'running') { try { ctx.resume(); } catch (_) {} }
-  return ctx;
-}
-export const sfx = {
-  rattle() {
-    try {
-      const a = ac(), now = a.currentTime;
-      for (let i = 0; i < 9; i++) {
-        const t = now + i * 0.045 + Math.random() * 0.02;
-        const len = 0.03, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-        for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 3);
-        const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-        src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 1600; g.gain.value = 0.5;
-        src.connect(f).connect(g).connect(a.destination); src.start(t);
-      }
-    } catch (_) {}
-  },
-  chime(up = true) {
-    try {
-      const a = ac(), now = a.currentTime;
-      [0, 0.09, 0.18].forEach((dt, i) => {
-        const o = a.createOscillator(), g = a.createGain();
-        o.type = 'triangle'; o.frequency.value = (up ? [523, 659, 784] : [392, 330, 262])[i];
-        g.gain.setValueAtTime(0.0001, now + dt); g.gain.exponentialRampToValueAtTime(0.18, now + dt + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + dt + 0.35);
-        o.connect(g).connect(a.destination); o.start(now + dt); o.stop(now + dt + 0.4);
-      });
-    } catch (_) {}
-  },
-  boom() {
-    try {
-      const a = ac(), now = a.currentTime, len = 0.9;
-      const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 2.2);
-      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-      src.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(900, now); f.frequency.exponentialRampToValueAtTime(80, now + len);
-      g.gain.value = 0.9; src.connect(f).connect(g).connect(a.destination); src.start(now);
-      const o = a.createOscillator(), og = a.createGain(); o.frequency.setValueAtTime(120, now); o.frequency.exponentialRampToValueAtTime(40, now + 0.5);
-      og.gain.setValueAtTime(0.5, now); og.gain.exponentialRampToValueAtTime(0.0001, now + 0.6); o.connect(og).connect(a.destination); o.start(now); o.stop(now + 0.6);
-    } catch (_) {}
-  },
-  splash() {
-    try {
-      const a = ac(), now = a.currentTime, len = 0.7;
-      const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.sin(Math.PI * j / d.length) * 0.6;
-      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-      src.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(2500, now); f.frequency.exponentialRampToValueAtTime(600, now + len); f.Q.value = 0.8;
-      g.gain.value = 0.35; src.connect(f).connect(g).connect(a.destination); src.start(now);
-    } catch (_) {}
-  },
-  flip() {
-    try {
-      const a = ac(), now = a.currentTime, len = 0.06;
-      const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 4);
-      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-      src.buffer = buf; f.type = 'highpass'; f.frequency.value = 1500; g.gain.value = 0.4;
-      src.connect(f).connect(g).connect(a.destination); src.start(now);
-    } catch (_) {}
-  },
-  tick() {
-    try {
-      const a = ac(), o = a.createOscillator(), g = a.createGain(), now = a.currentTime;
-      o.frequency.value = 880; g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-      o.connect(g).connect(a.destination); o.start(now); o.stop(now + 0.07);
-    } catch (_) {}
-  },
-};
+// Sounds live in sounds.js: every game has its own voice (setSoundTheme picks it).
+import { sfx, ac, audioCtx, setSoundTheme } from './sounds.js';
+export { sfx, setSoundTheme };
 // iPhones only start Web Audio from inside a tap, and only if something is played right then.
 // They also mute it with the ring/silent switch unless the page asks for "playback" audio.
 // So: on every tap until audio is running, resume the context and play one silent sample.
@@ -180,9 +108,9 @@ export function unlockAudio() {
   } catch (_) {}
 }
 if (typeof document !== 'undefined') {
-  const wake = () => { if (!ctx || ctx.state !== 'running') unlockAudio(); };
+  const wake = () => { const ctx = audioCtx(); if (!ctx || ctx.state !== 'running') unlockAudio(); };
   ['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, wake, { capture: true, passive: true }));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (_) {} } });
+  document.addEventListener('visibilitychange', () => { const ctx = audioCtx(); if (!document.hidden && ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (_) {} } });
 }
 
 // ---- Server clock + countdowns ---------------------------------------------

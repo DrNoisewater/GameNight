@@ -17,7 +17,7 @@ const css = CSS + CHIP_CSS + `
 .tqp-card small { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-soft); }
 .tqp-ansbtns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .tqp-ab { border: none; border-radius: 12px; min-height: 52px; font-weight: 800; font-size: 14px; color: #fff; padding: 0 2px; }
-.tqp-pend { background: rgba(244,185,66,.12); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.tqp-pend { background: rgba(var(--gold-rgb), .12); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .tqp-pend .t { font-size: 18px; font-weight: 600; }
 .tqp-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
 .tqp-chip { flex-shrink: 0; border: none; border-radius: 999px; min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.09); color: var(--cream); }
@@ -27,7 +27,7 @@ const css = CSS + CHIP_CSS + `
 .tqp-cq { background: var(--cream); color: var(--ink); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
 .tqp-cq small { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-soft); }
 .tqp-cq b { font-family: var(--serif); font-size: 28px; line-height: 1.15; }
-.tqp-chip.on { background: var(--gold); color: #1d1404; }
+.tqp-chip.on { background: var(--gold); color: var(--on-accent); }
 `;
 // Loose form for suggestions: lower case, no 'a/an/the', no plural s.
 const simple = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/^\s*(a|an|the)\s+/, '').replace(/\s+/g, ' ').trim().replace(/(\w{3})s$/, '$1');

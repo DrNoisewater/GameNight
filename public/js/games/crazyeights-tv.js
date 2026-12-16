@@ -34,7 +34,7 @@ const css = CARD_CSS + `
 .cet-flash { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; font-family: var(--serif); font-weight: 700; font-size: 110px; white-space: nowrap; background: rgba(20,15,10,.9); padding: 14px 44px 18px; border-radius: 28px; border: 3px solid currentColor; animation: ceflash 1.7s ease forwards; text-align: center; line-height: 1; }
 .cet-flash small { display: block; font-size: 34px; margin-top: 8px; color: var(--cream); }
 @keyframes ceflash { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0 } 15% { transform: translate(-50%, -50%) scale(1.1); opacity: 1 } 75% { opacity: 1 } 100% { opacity: 0 } }
-.cet-round { position: absolute; inset: 0; z-index: 8; background: rgba(10,28,21,.94); border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 30px; }
+.cet-round { position: absolute; inset: 0; z-index: 8; background: rgba(var(--shade-rgb), .94); border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 30px; }
 .cet-round h2 { font-family: var(--serif); font-size: 64px; margin: 0; color: var(--gold); }
 .cet-round .sub { font-size: 28px; color: var(--cream); }
 .cet-rows { display: flex; flex-direction: column; gap: 10px; width: min(1300px, 100%); }

@@ -7,14 +7,14 @@ const css = CSS + CHIP_CSS + `
 .oot { display: flex; flex-direction: column; gap: 18px; height: 100%; }
 .oot-top { display: flex; align-items: center; gap: 16px; height: 44px; flex-shrink: 0; }
 .oot-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
-.oot-cat { background: rgba(244,185,66,.16); color: var(--gold); border-radius: 999px; padding: 6px 20px; font-weight: 700; font-size: 22px; }
+.oot-cat { background: rgba(var(--gold-rgb), .16); color: var(--gold); border-radius: 999px; padding: 6px 20px; font-weight: 700; font-size: 22px; }
 .oot-who { font-family: var(--serif); font-size: 46px; font-weight: 800; line-height: 1.05; height: 2.1em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .oot-sub { font-size: 22px; line-height: 28px; color: var(--mint); margin-top: 4px; height: 56px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .oot-time { min-width: 150px; text-align: right; white-space: nowrap; font-family: var(--serif); font-size: 34px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; margin-left: auto; }
 .oot-time.low { color: #ff8a6a; }
 .oot-wall { flex: 1; min-height: 0; display: grid; gap: 16px; align-content: start; }
 .oot-card { position: relative; background: var(--panel); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; min-height: 130px; transition: transform .3s, box-shadow .3s; }
-.oot-card.turn { box-shadow: inset 0 0 0 3px var(--gold), 0 0 40px rgba(244,185,66,.25); }
+.oot-card.turn { box-shadow: inset 0 0 0 3px var(--gold), 0 0 40px rgba(var(--gold-rgb), .25); }
 .oot-card.acc { box-shadow: inset 0 0 0 4px #ff6a4a, 0 0 50px rgba(255,106,74,.35); animation: oo-in .5s both; }
 .oot-card.odd { background: linear-gradient(180deg, rgba(255,106,74,.28), rgba(255,106,74,.10)); box-shadow: inset 0 0 0 3px #ff6a4a; }
 .oot-card.win { box-shadow: inset 0 0 0 3px var(--mint); }

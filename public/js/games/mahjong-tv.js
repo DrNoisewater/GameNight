@@ -4,7 +4,7 @@ import { CSS, tile, meldNode, logText, WIND, WIND_CH, CLAIM_LABEL, tileName } fr
 
 const css = CSS + `
 .mjt { display: flex; gap: 34px; height: 100%; }
-.mjt-table { width: 1130px; flex-shrink: 0; height: 100%; display: grid; grid-template-columns: 290px 550px 290px; grid-template-rows: 250px 1fr 250px; border-radius: 28px; background: radial-gradient(110% 100% at 50% 40%, #1b4a39 0%, #10291f 75%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.07), inset 0 10px 40px rgba(0,0,0,.45); padding: 10px; box-sizing: border-box; position: relative; }
+.mjt-table { width: 1130px; flex-shrink: 0; height: 100%; display: grid; grid-template-columns: 290px 550px 290px; grid-template-rows: 250px 1fr 250px; border-radius: 28px; background: radial-gradient(110% 100% at 50% 40%, #7a1d14 0%, #3a0b08 75%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.07), inset 0 10px 40px rgba(0,0,0,.45); padding: 10px; box-sizing: border-box; position: relative; }
 .mjt-seat { display: flex; flex-direction: column; gap: 6px; padding: 8px; min-width: 0; }
 .mjt-seat.s0 { grid-column: 2; grid-row: 3; flex-direction: column-reverse; justify-content: flex-start; } .mjt-seat.s2 { grid-column: 2; grid-row: 1; }
 .mjt-seat.s1 { grid-column: 3; grid-row: 2; } .mjt-seat.s3 { grid-column: 1; grid-row: 2; }

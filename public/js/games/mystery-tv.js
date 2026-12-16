@@ -42,7 +42,7 @@ export function render(root, v, ctx) {
   const ev = v.last, fresh = ev && ctx.prev && ctx.prev.seq !== v.seq;
   if (fresh) {
     const k = ev.kind;
-    if (k === 'roll') ctx.sfx.rattle(); else if (k === 'move' || k === 'passage') ctx.sfx.tick(); else if (k === 'suggest') ctx.sfx.flip();
+    if (k === 'roll') ctx.sfx.rattle(); else if (k === 'passage') ctx.sfx.play('passage'); else if (k === 'move') ctx.sfx.play('steps'); else if (k === 'suggest') ctx.sfx.flip();
     else if (k === 'showed' || k === 'passed') ctx.sfx.flip(); else if (k === 'accuse') ev.ok ? ctx.sfx.chime() : ctx.sfx.boom();
   }
 

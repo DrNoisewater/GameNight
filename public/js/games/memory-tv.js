@@ -12,7 +12,7 @@ const css = CSS + `
 .mmt-status { font-family: var(--serif); font-size: 36px; font-weight: 700; line-height: 1.15; min-height: 84px; }
 .mmt-status small { display: block; font-family: var(--sans); font-size: 20px; color: var(--mint); font-weight: 600; margin-top: 6px; }
 .mmt-p { display: flex; align-items: center; gap: 14px; background: var(--panel); border-radius: 18px; padding: 12px 18px; box-shadow: inset 0 0 0 3px transparent; }
-.mmt-p.on { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(244,185,66,.14); }
+.mmt-p.on { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(var(--gold-rgb), .14); }
 .mmt-p .nm { font-weight: 700; font-size: 26px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mmt-p .sc { font-family: var(--serif); font-size: 44px; font-weight: 800; color: var(--gold); line-height: 1; min-width: 44px; text-align: right; }
 .mmt-p .tr { font-size: 18px; color: var(--mint); text-align: right; }

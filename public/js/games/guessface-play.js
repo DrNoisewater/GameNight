@@ -15,7 +15,7 @@ const css = CSS + `
 .gfp-ask .btn { padding: 0 18px; min-height: 52px; }
 .gfp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .gfp-chip { border: none; border-radius: 999px; min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.09); color: var(--cream); }
-.gfp-q { background: rgba(244,185,66,.14); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.gfp-q { background: rgba(var(--gold-rgb), .14); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .gfp-q .t { font-size: 22px; font-weight: 700; line-height: 1.2; }
 .gfp-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .gfp-yn .btn { min-height: 62px; font-size: 22px; }

@@ -2,6 +2,8 @@
 import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
 import { tileArt, KIND } from './tile-art.js';
+import { applyGameTheme } from './game-themes.js';
+import { rulebook } from './rulebook.js';
 import * as yacht from './games/yacht-tv.js';
 import * as wordtiles from './games/wordtiles-tv.js';
 import * as wordhunt from './games/wordhunt-tv.js';
@@ -145,6 +147,8 @@ function scheduleRender() {
 }
 function render() {
   const inGame = !!(room.game && view);
+  // Each game dresses the whole screen in its own look (and sound); the setup card and rule book preview it.
+  applyGameTheme(inGame ? room.game.id : room.rules ? room.rules.game : setupFor ? setupFor.game.id : null);
   $('#lobby').hidden = inGame;
   $('#game').hidden = !inGame;
   if (!inGame) { paused = false; renderLobby(); }
@@ -224,9 +228,7 @@ function removePlayer(p) {
 function chooseGame(g) {
   unlockAudio();
   if (!room.players.length) return toast('Join the table first — scan the code or add a seat.');
-  const kinds = g.setup?.seatKinds || ['phone', 'keyboard', 'gamepad'];
-  const allOk = room.players.every(p => kinds.includes(p.kind === 'phone' ? 'phone' : p.input));
-  if (!(g.setup?.options?.length) && allOk && room.players.length <= g.maxPlayers) return startGame(g.id);
+  // Always open the setup card (even with nothing to choose), so the rule book is one press away before starting.
   setupFor = { game: g, panel: setupPanel(g, room.players, { navPrefix: 'su' }) };
   focusKey = 'su:start';
   render();
@@ -263,7 +265,15 @@ function renderGame() {
 function renderOverlay() {
   const host = $('#overlay-host');
   overlay = null;
-  if (!room.game && setupFor) {
+  if (!room.game && room.rules) {
+    const g = room.games.find(x => x.id === room.rules.game);
+    const choice = setupFor && setupFor.game.id === g?.id ? setupFor.panel.getChoice() : {};
+    if (g) overlay = el('div', { class: 'overlay rb-overlay' }, rulebook(g),
+      el('div', { class: 'rb-btns' },
+        el('button', { class: 'btn', 'data-nav': 'rb:start', onclick: () => startGame(g.id, choice) }, `Start ${g.name}`),
+        el('button', { class: 'btn ghost', 'data-nav': 'rb:close', onclick: () => act({ type: 'rules', game: null }).catch(() => {}) }, 'Close the rules')));
+  }
+  if (!overlay && !room.game && setupFor) {
     const g = setupFor.game;
     overlay = el('div', { class: 'overlay' }, el('div', { class: 'card setup-card' },
       el('div', { class: 'eyebrow', style: { color: 'var(--gold-deep)' } }, 'New game'),
@@ -271,8 +281,9 @@ function renderOverlay() {
       setupFor.panel.node,
       el('div', { class: 'row-btns' },
         el('button', { class: 'btn', 'data-nav': 'su:start', onclick: () => startGame(g.id, setupFor.panel.getChoice()) }, `Start ${g.name}`),
+        el('button', { class: 'btn ghost', 'data-nav': 'su:rules', onclick: () => act({ type: 'rules', game: g.id }).catch(() => {}) }, 'Show the rules'),
         el('button', { class: 'btn ghost', 'data-nav': 'su:cancel', onclick: () => { setupFor = null; render(); } }, 'Cancel'))));
-  } else if (room.game && view?.finished && view.results && !RENDERERS[view.game]?.ownResults && resultsReady()) {
+  } else if (!overlay && room.game && view?.finished && view.results && !RENDERERS[view.game]?.ownResults && resultsReady()) {
     const P = playerMap(room, view);
     const ranks = view.results.map(r => ({ ...r, name: P.get(r.id)?.name || '?', color: P.get(r.id)?.color }));
     const winners = ranks.filter(x => x.win);

@@ -14,13 +14,13 @@ const CSS = TSCSS + `
 .tp-table { display: flex; gap: 8px 10px; flex-wrap: wrap; }
 .tp-piles { display: flex; gap: 14px; justify-content: center; }
 .tp-pile { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 2px solid transparent; border-radius: 14px; background: none; padding: 6px 8px; color: var(--cream); font-size: 13px; font-weight: 700; min-height: 44px; }
-.tp-pile.go { border-color: var(--gold); background: rgba(244,185,66,.14); } .tp-pile:disabled { opacity: .7; }
+.tp-pile.go { border-color: var(--gold); background: rgba(var(--gold-rgb), .14); } .tp-pile:disabled { opacity: .7; }
 .tp-box { background: var(--panel); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .tp-box .row { display: flex; gap: 8px; flex-wrap: wrap; } .tp-box .row .btn { flex: 1; min-width: 120px; }
 .tp-big { height: 54px; font-size: 17px; }
 .tp-note { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
 .tp-slot { border: 2px dashed rgba(255,255,255,.25); background: none; color: var(--cream); border-radius: 12px; padding: 8px 10px; font-weight: 700; font-size: 14px; min-height: 44px; flex: 1; text-align: left; }
-.tp-slot.on { border: 2px solid var(--gold); background: rgba(244,185,66,.14); }
+.tp-slot.on { border: 2px solid var(--gold); background: rgba(var(--gold-rgb), .14); }
 .tp-hand .rc-row { gap: 14px 6px; }
 `;
 const S = { order: null, manual: false, sel: null, build: false, slot: 0, groups: [[], []], gkey: null, seen: null };

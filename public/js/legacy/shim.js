@@ -127,7 +127,8 @@ function fixDecls(body, sel) {
 function fixCss(css) {
   css = css.replace(/:focus-visible/g, ':focus');
   // Old Chromium draws these variable fonts with broken letter spacing: use the TV's own fonts instead.
-  css = css.replace(/@font-face\s*\{[^}]*\}/g, '');
+  // Single-weight (static) faces are fine and stay: they give each game its own lettering.
+  css = css.replace(/@font-face\s*\{[^}]*\}/g, function (m) { return /font-weight:\s*\d+\s+\d+/.test(m) ? '' : m; });
   return css.replace(/([^{}]*)\{([^{}]*)\}/g, function (all, sel, body) {
     var s = sel.trim();
     if (s.charAt(0) === '@') return all;

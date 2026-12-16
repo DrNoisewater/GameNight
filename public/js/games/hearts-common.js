@@ -18,7 +18,7 @@ export const CSS = `
 .tk-top { grid-column: 2; grid-row: 1; } .tk-left { grid-column: 1; grid-row: 2; } .tk-right { grid-column: 3; grid-row: 2; } .tk-bot { grid-column: 2; grid-row: 3; }
 .tk-mid { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: var(--mint); font-weight: 700; }
 @keyframes tkin { from { transform: translateY(-14px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes tkpulse { 50% { box-shadow: 0 0 0 4px rgba(244,185,66,.35); } }
+@keyframes tkpulse { 50% { box-shadow: 0 0 0 4px rgba(var(--gold-rgb), .35); } }
 .tk-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 3px; justify-items: center; padding: 12px 0 8px; }
 .tk-grid .it { position: relative; touch-action: manipulation; background: none; border: none; padding: 0; transition: transform .12s; }
 .tk-grid .it.sel { transform: translateY(-12px); }

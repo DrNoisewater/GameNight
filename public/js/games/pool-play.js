@@ -12,7 +12,7 @@ addCss('pool-play-css', `
 .plp-st span { display: block; font-size: 13px; color: var(--mint); margin-top: 2px; } .plp-st span.foul { color: #ff9b7a; }
 .plp-main { display: flex; gap: 8px; align-items: stretch; }
 .plp-main { justify-content: center; }
-.plp-main .a3-mini { flex: none; background: #0d1a14; }
+.plp-main .a3-mini { flex: none; background: #140b07; }
 .plp .a3-power .lbl { font-size: 10px; letter-spacing: 0; }
 .plp .a3-power { width: 58px; }
 .plp-meter { position: relative; width: 58px; flex-shrink: 0; border-radius: 20px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 2px var(--line); overflow: hidden; }
@@ -26,7 +26,7 @@ addCss('pool-play-css', `
 .plp-spinwrap { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--mint); text-transform: uppercase; letter-spacing: 1px; }
 .plp-score { display: flex; gap: 8px; min-height: 58px; }
 .plp-score > div { flex: 1; padding: 8px 10px; border-radius: 14px; border: 2px solid var(--line); background: rgba(255,255,255,.05); font-size: 13px; min-width: 0; }
-.plp-score > div.on { border-color: var(--gold); background: rgba(244,185,66,.12); }
+.plp-score > div.on { border-color: var(--gold); background: rgba(var(--gold-rgb), .12); }
 .plp-score b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plp-balls { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
 .plp-balls i { width: 15px; height: 15px; border-radius: 50%; font-style: normal; font-size: 8px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: #111; }
@@ -127,7 +127,7 @@ function build(box, ctx0) {
   const me = ctx0.pid;
   const K = { ctx: ctx0, v: null, mine: false, angle: 0, power: 0, sx: 0, sy: 0, hold: 0, rp: null, seenSeq: undefined, wasMine: false, geo: null,
     remote: makeAimSmoother(), remoteAt: 0, remoteBy: null, remoteCue: null, cueLocal: null, cueLocalSeq: -1, mode: null, last: 0, rpTimer: null, busyTimer: null };
-  const live = (d) => K.ctx.live?.(d);
+  const live = (d) => K.ctx.live?.(d, { echo: true }); // the server shows it on the other phones too
   const send = throttle(() => { if (!K.mine) return; live({ k: 'aim', by: me, a: r4(K.angle), p: Math.round(K.power * 1000) / 1000, sx: Math.round(K.sx * 100) / 100, sy: Math.round(K.sy * 100) / 100 }); }, 33);
   K.send = send;
   K.onLive = (d) => {
@@ -144,14 +144,32 @@ function build(box, ctx0) {
   K.mini = mini;
   const cur = () => K.cueLocal || (K.remoteCue && K.remoteCue.seq === K.v.seq && !K.mine && K.remoteCue.by === K.v.current ? [K.remoteCue.x, K.remoteCue.y] : null) || K.v.balls[0];
 
-  // ---- touch: aim anywhere, or drag the cue ball when you have ball in hand
+  // ---- touch. Aiming is relative, so the finger never has to sit on the line or cover where the ball goes:
+  //  - drag anywhere: the aim turns as your finger turns around the cue ball (far away = finer control);
+  //  - grab behind the cue ball and you are swinging the cue itself (the finger stays behind the shot);
+  //  - very close to the cue ball, sideways drags turn it slowly;
+  //  - a quick tap on a ball aims straight at it, a tap on the cloth aims at that spot;
+  //  - with ball in hand, drag the cue ball itself to move it.
   const cv = mini.canvas;
   const local = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const around = (px, py) => { const c = cur(); const [cx, cy] = K.geo.P(c[0], c[1]); return { a: angleOf(px - cx, py - cy), d: Math.hypot(px - cx, py - cy) }; };
   const aimTo = (px, py) => {
     const c = cur(); if (!c || !K.geo) return;
     const [cx, cy] = K.geo.P(c[0], c[1]), dx = px - cx, dy = py - cy;
     if (Math.hypot(dx, dy) < 12) return;
     K.angle = angleOf(dx, dy); send();
+  };
+  const dragAim = (px, py) => {
+    const g = K.grabAim; if (!g || !cur()) return;
+    if (Math.hypot(px - g.x0, py - g.y0) > 6) g.moved = true;
+    if (g.near) K.angle = g.aim0 - (px - g.x0) * 0.006;
+    else { const { a } = around(px, py); K.angle = g.aim0 + wrapAngle(a - g.f0); }
+    K.finger = [px, py]; send();
+  };
+  const tapAim = (px, py) => { // aim at the ball under the tap if there is one, else at the spot
+    const R = K.v.table.R * K.geo.k * VIS;
+    for (let i = 1; i < 16; i++) { const b = K.v.balls[i]; if (!b) continue; const [bx, by] = K.geo.P(b[0], b[1]); if (Math.hypot(px - bx, py - by) < R * 1.6) return aimTo(bx, by); }
+    aimTo(px, py);
   };
   const moveCue = (px, py) => {
     const [x, y] = fromScreen(K.geo, px - K.grab[0], py - K.grab[1]);
@@ -166,12 +184,19 @@ function build(box, ctx0) {
     try { cv.setPointerCapture(e.pointerId); } catch {}
     const [cx, cy] = c ? K.geo.P(c[0], c[1]) : [-99, -99];
     if (K.v.ballInHand && Math.hypot(px - cx, py - cy) < 38) { K.mode = 'place'; K.grab = [px - cx, py - cy]; moveCue(px, py); }
-    else { K.mode = 'aim'; aimTo(px, py); }
+    else if (c) {
+      const { a, d } = around(px, py), u = dirOf(K.angle), behind = (px - cx) * u[0] + (py - cy) * u[1] < 0;
+      K.mode = 'aim'; K.finger = [px, py];
+      K.grabAim = { x0: px, y0: py, t0: performance.now(), f0: a, aim0: K.angle, near: d < 34, moved: false, cue: behind && !(d < 34) };
+    }
     e.preventDefault();
   });
-  cv.addEventListener('pointermove', (e) => { if (!K.mode) return; const [px, py] = local(e); if (K.mode === 'place') moveCue(px, py); else aimTo(px, py); });
-  const up = () => {
+  cv.addEventListener('pointermove', (e) => { if (!K.mode) return; const [px, py] = local(e); if (K.mode === 'place') moveCue(px, py); else dragAim(px, py); });
+  const up = (e) => {
     if (!K.mode) return;
+    const g = K.grabAim;
+    if (K.mode === 'aim' && g && !g.moved && performance.now() - g.t0 < 350 && e && e.type === 'pointerup') tapAim(g.x0, g.y0);
+    K.grabAim = null; K.finger = null;
     const was = K.mode; K.mode = null; send.flush();
     if (was === 'place' && K.cueLocal) { const [x, y] = K.cueLocal; K.placeP = K.ctx.act({ type: 'place', x, y }).catch(() => { K.cueLocal = null; }); }
   };
@@ -229,7 +254,7 @@ function update(K, v, me) {
   let line, sub = '', foul = false;
   if (v.finished) { const won = v.teams.findIndex(t => t.includes(me)) === v.winner; line = rolling ? 'Balls rolling…' : won ? 'You won!' : `${teamName(v, P, v.winner)} won`; sub = rolling ? '' : v.last?.text || ''; }
   else if (rolling) line = 'Balls rolling…';
-  else if (mine) { line = v.ballInHand === 'kitchen' ? 'Your break · place the cue ball' : v.ballInHand ? 'Ball in hand' : v.isBreak ? 'Your break!' : 'Your shot'; sub = v.ballInHand ? 'Drag the cue ball to move it, drag elsewhere to aim, then pull the POWER bar down and let go' : v.last?.foul ? v.last.text : 'Drag on the table to aim, then pull the POWER bar down and let go to shoot'; foul = !!v.last?.foul && !v.ballInHand; }
+  else if (mine) { line = v.ballInHand === 'kitchen' ? 'Your break · place the cue ball' : v.ballInHand ? 'Ball in hand' : v.isBreak ? 'Your break!' : 'Your shot'; sub = v.ballInHand ? 'Drag the cue ball to move it, drag anywhere else to turn your aim, then pull POWER down and let go' : v.last?.foul ? v.last.text : 'Drag anywhere to turn your aim (or swing the cue), tap a ball to aim at it, then pull POWER down and let go'; foul = !!v.last?.foul && !v.ballInHand; }
   else { line = v.thinking ? `${shooter} is lining up…` : v.ballInHand ? `${shooter} has ball in hand` : `${shooter} to ${v.isBreak ? 'break' : 'shoot'}`; sub = v.last ? shotText(v, P) : ''; foul = !!v.last?.foul; }
   put(K.stEl, el('b', {}, line), sub ? el('span', { class: foul ? 'foul' : '' }, sub) : null);
 
@@ -339,10 +364,19 @@ function draw(K, g, w, h, now) {
   }
   // loupe: the contact point magnified, so fine aim is easy and the thumb never hides it
   if (guide && K.mine && K.mode !== 'place') {
-    const lr = Math.min(52, w * 0.17), zoom = 3.4, [fx, fy] = P(guide.x, guide.y), [ccx] = P(c.x, c.y);
-    const lx = ccx > w / 2 ? lr + 8 : w - lr - 8, ly = lr + 8;
+    const lr = Math.min(52, w * 0.17), zoom = 3.4, [fx, fy] = P(guide.x, guide.y);
+    // put the magnifier in the corner that hides the fewest balls and is away from the finger and the contact point
+    let lx = lr + 8, ly = lr + 8, best = 1e9;
+    for (const [qx, qy] of [[lr + 8, lr + 8], [w - lr - 8, lr + 8], [lr + 8, h - lr - 8], [w - lr - 8, h - lr - 8]]) {
+      let sc = 0;
+      balls.forEach((b) => { if (!b) return; const [bx, by] = P(b.x, b.y); if (Math.hypot(bx - qx, by - qy) < lr + rBall + 4) sc += 10; });
+      if (Math.hypot(fx - qx, fy - qy) < lr * 1.6) sc += 30;
+      if (K.finger && Math.hypot(K.finger[0] - qx, K.finger[1] - qy) < lr * 2.2) sc += 50;
+      const [ccx, ccy] = P(c.x, c.y); if (Math.hypot(ccx - qx, ccy - qy) < lr + rBall + 6) sc += 20;
+      if (sc < best) { best = sc; lx = qx; ly = qy; }
+    }
     g.save(); g.beginPath(); g.arc(lx, ly, lr, 0, 7); g.clip();
-    g.fillStyle = '#0b3a28'; g.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
+    g.fillStyle = '#165c3d'; g.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
     g.translate(lx, ly); g.scale(zoom, zoom); g.translate(-fx, -fy);
     g.drawImage(bed(G, d), 0, 0, w, h);
     drawGuide(g, zoom); drawBalls(g, zoom);

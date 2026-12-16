@@ -11,7 +11,7 @@ export const CSS = `
 .mj-row { display: flex; flex-wrap: wrap; gap: var(--gap, 3px); align-items: flex-start; }
 .mj-meld { display: inline-flex; gap: 1px; margin-right: 8px; }
 .mj-t.hl::after { content: ''; position: absolute; left: -3px; top: -3px; right: -3px; bottom: -3px; border-radius: 9px; border: 3px solid #7be0b0; box-shadow: 0 0 14px #7be0b0; pointer-events: none; }
-.mj-t.gold::after { content: ''; position: absolute; left: -3px; top: -3px; right: -3px; bottom: -3px; border-radius: 9px; border: 3px solid var(--gold); box-shadow: 0 0 14px rgba(244,185,66,.8); pointer-events: none; }
+.mj-t.gold::after { content: ''; position: absolute; left: -3px; top: -3px; right: -3px; bottom: -3px; border-radius: 9px; border: 3px solid var(--gold); box-shadow: 0 0 14px rgba(var(--gold-rgb), .8); pointer-events: none; }
 .mj-t.dim { opacity: .4; }
 .mj-t.sideways { transform: rotate(90deg); margin: 0 calc(var(--tw, 40px) * .15); }
 .mj-t.new svg { animation: mjpop .4s cubic-bezier(.2,.9,.3,1.3); }

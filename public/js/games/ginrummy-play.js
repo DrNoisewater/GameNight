@@ -10,7 +10,7 @@ const CSS = `
 .gp-score span { font-size: 12px; color: var(--mint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gp-table { display: flex; gap: 16px; justify-content: center; align-items: flex-start; }
 .gp-pile { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 2px solid transparent; border-radius: 14px; background: none; padding: 6px 8px; color: var(--cream); font-size: 13px; font-weight: 700; min-height: 44px; }
-.gp-pile.go { border-color: var(--gold); background: rgba(244,185,66,.14); }
+.gp-pile.go { border-color: var(--gold); background: rgba(var(--gold-rgb), .14); }
 .gp-pile:disabled { opacity: .7; }
 .gp-note { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
 .gp-btns { display: flex; flex-direction: column; gap: 8px; }

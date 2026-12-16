@@ -19,7 +19,7 @@ const css = CSS + CHIP_CSS + `
 .oop-pl.cur { box-shadow: inset 0 0 0 2px var(--gold); }
 .oop-vote { border: none; border-radius: 18px; min-height: 64px; padding: 10px 14px; text-align: left; background: rgba(255,255,255,.08); color: var(--cream); display: flex; flex-direction: column; gap: 6px; }
 .oop-vote .n { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; }
-.oop-vote.me { background: var(--gold); color: #1d1404; }
+.oop-vote.me { background: var(--gold); color: var(--on-accent); }
 .oop-vote:disabled { opacity: .55; }
 .oop-vote .oo-pill { font-size: 14px; padding: 2px 10px; }
 .oop-opt { border: none; border-radius: 16px; min-height: 56px; background: var(--cream); color: var(--ink); font-family: var(--serif); font-size: 21px; font-weight: 800; }

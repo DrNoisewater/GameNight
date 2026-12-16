@@ -14,9 +14,9 @@ const css = CSS + `
 .srp .sr-c { background: rgba(255,255,255,.04); font-family: var(--sans); font-size: 6.6vw; line-height: 1; font-weight: 600; color: var(--gold); -webkit-text-size-adjust: none; text-rendering: optimizeLegibility; cursor: pointer; }
 @media (min-width: 450px) { .srp .sr-c { font-size: 29px; } }
 .srp .sr-c.given { background: rgba(255,255,255,.12); color: var(--cream); font-weight: 800; }
-.srp .sr-c.peer { background: rgba(244,185,66,.16); }
-.srp .sr-c.given.peer { background: rgba(244,185,66,.24); }
-.srp .sr-c.same { background: rgba(244,185,66,.38); }
+.srp .sr-c.peer { background: rgba(var(--gold-rgb), .16); }
+.srp .sr-c.given.peer { background: rgba(var(--gold-rgb), .24); }
+.srp .sr-c.same { background: rgba(var(--gold-rgb), .38); }
 .srp .sr-c.sel { background: var(--gold); color: var(--ink); }
 .srp .sr-c.clash { color: #ff7b66; }
 .srp .sr-c.sel.clash { color: #b3200c; }

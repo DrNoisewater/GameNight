@@ -2,6 +2,8 @@
 import { connect, post, el, toast, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
 import { tileArt, KIND } from './tile-art.js';
+import { applyGameTheme } from './game-themes.js';
+import { rulebook } from './rulebook.js';
 import * as yacht from './games/yacht-play.js';
 import * as wordtiles from './games/wordtiles-play.js';
 import * as wordhunt from './games/wordhunt-play.js';
@@ -158,19 +160,23 @@ function gameGroups() {
 function openSheet(g) {
   const kinds = g.setup?.seatKinds || ['phone', 'keyboard', 'gamepad'];
   const allOk = room.players.every(p => kinds.includes(p.kind === 'phone' ? 'phone' : p.input));
-  if (!(g.setup?.options?.length) && allOk && room.players.length <= g.maxPlayers) return act({ type: 'start', game: g.id }).catch(() => {});
-  sheet = { game: g, panel: setupPanel(g, room.players, { compact: true }) };
-  lobbyScreen();
+  // The sheet always opens (even with nothing to choose) so the game master can put the rule book on the TV first.
+  sheet = { game: g, panel: setupPanel(g, room.players, { compact: true }), quick: !(g.setup?.options?.length) && allOk && room.players.length <= g.maxPlayers };
+  render();
 }
 function sheetNode() {
-  const g = sheet.game;
-  return el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target.classList.contains('sheet-bg')) { sheet = null; lobbyScreen(); } } },
+  const g = sheet.game, onTv = room.rules?.game === g.id;
+  return el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target.classList.contains('sheet-bg')) { sheet = null; if (onTv) act({ type: 'rules', game: null }).catch(() => {}); render(); } } },
     el('div', { class: 'sheet' },
-      el('h2', {}, g.name),
+      el('h2', { style: { fontFamily: 'var(--serif)' } }, g.name),
       el('div', { class: 'sub', style: { color: 'var(--ink-soft)', marginTop: 0 } }, g.blurb || ''),
-      sheet.panel.node,
-      el('button', { class: 'btn wide', onclick: () => act({ type: 'start', game: g.id, ...sheet.panel.getChoice() }).then(() => { sheet = null; }).catch(() => {}) }, `Start ${g.name}`),
-      el('button', { class: 'link', style: { color: 'var(--ink-soft)' }, onclick: () => { sheet = null; lobbyScreen(); } }, 'Cancel')));
+      sheet.quick ? null : sheet.panel.node,
+      el('button', { class: 'btn wide', onclick: () => act({ type: 'start', game: g.id, ...(sheet.quick ? {} : sheet.panel.getChoice()) }).then(() => { sheet = null; }).catch(() => {}) }, `Start ${g.name}`),
+      onTv
+        ? el('button', { class: 'btn ghost wide sheet-ghost', onclick: () => act({ type: 'rules', game: null }).catch(() => {}) }, 'Take the rules off the TV')
+        : el('button', { class: 'btn ghost wide sheet-ghost', onclick: () => act({ type: 'rules', game: g.id }).catch(() => {}) }, '📖 Show the rules on the TV'),
+      el('details', { class: 'sheet-rules' }, el('summary', {}, 'Read the rules here'), rulebook(g, { compact: true })),
+      el('button', { class: 'link', style: { color: 'var(--ink-soft)' }, onclick: () => { sheet = null; if (onTv) act({ type: 'rules', game: null }).catch(() => {}); render(); } }, 'Cancel')));
 }
 
 async function leave() {
@@ -184,6 +190,7 @@ function buzz() { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
 
 function render() {
   if (!room) return;
+  applyGameTheme(room.game && view ? room.game.id : sheet ? sheet.game.id : room.rules ? room.rules.game : null);
   if (room.game && view) {
     const r = RENDERERS[view.game];
     r.render(app, view, { room, pid, act, live, onLive, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
@@ -206,7 +213,7 @@ function render() {
 // ---- In-game "How to play" (a "?" button in the header bar opens a bottom sheet) ----
 // Fast lane for real-time games: positions go straight to the TV, never through the game state.
 let liveSend = null, liveCode = null;
-function live(data) { if (liveCode !== code) { liveCode = code; liveSend = liveSender(`/api/rooms/${code}/live`, () => ({ pid })); } liveSend(data); }
+function live(data, opts) { if (liveCode !== code) { liveCode = code; liveSend = liveSender(`/api/rooms/${code}/live`, () => ({ pid })); } liveSend(data, opts); }
 
 let helpEl = null;
 function closeHelp() { helpEl?.remove(); helpEl = null; }
@@ -242,10 +249,8 @@ function openGmMenu(g) {
 function openHelp(g) {
   closeHelp();
   helpEl = el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target.classList.contains('sheet-bg')) closeHelp(); } },
-    el('div', { class: 'sheet', role: 'dialog', 'aria-label': 'How to play' },
-      el('div', { class: 'eyebrow', style: { color: 'var(--gold-deep)' } }, 'How to play'),
-      el('h2', {}, g.name),
-      el('ol', { class: 'help-list' }, g.help.map(h => el('li', {}, h))),
+    el('div', { class: 'sheet rb-sheet', role: 'dialog', 'aria-label': 'How to play' },
+      rulebook(g, { compact: true }),
       el('button', { class: 'btn wide', onclick: closeHelp }, 'Got it')));
   document.body.append(helpEl);
 }

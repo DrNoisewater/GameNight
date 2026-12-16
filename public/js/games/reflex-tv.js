@@ -13,7 +13,7 @@ addCss('rx-tv-css', `
 .rx-round { left: 24px; top: 24px; font-size: 22px; }
 .rx-round b { font-family: var(--serif); font-size: 44px; color: var(--gold); display: block; line-height: 1; }
 .rx-players { position: absolute; left: 24px; right: 24px; bottom: 96px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-.rx-p { min-width: 170px; max-width: 250px; padding: 12px 16px; border-radius: 18px; background: rgba(6,17,13,.82); border: 3px solid var(--line); text-align: center; }
+.rx-p { min-width: 170px; max-width: 250px; padding: 12px 16px; border-radius: 18px; background: rgba(var(--shade-rgb), .82); border: 3px solid var(--line); text-align: center; }
 .rx-p .n { font-size: 24px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rx-p .s { font-family: var(--serif); font-size: 40px; font-weight: 800; color: var(--gold); line-height: 1.1; }
 .rx-p .t { font-size: 17px; color: var(--mint); height: 22px; }

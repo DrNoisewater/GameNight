@@ -8,7 +8,7 @@ const css = CSS + `
 .bjp-dealer .l { font-size: 12px; letter-spacing: 1.4px; font-weight: 700; color: var(--mint); text-transform: uppercase; }
 .bjp-hands { display: flex; flex-direction: column; gap: 10px; }
 .bjp-h { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 16px; background: rgba(0,0,0,.2); box-shadow: inset 0 0 0 2px transparent; }
-.bjp-h.cur { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(244,185,66,.12); }
+.bjp-h.cur { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(var(--gold-rgb), .12); }
 .bjp-h .cards { display: flex; }
 .bjp-h .cards .pc-card + .pc-card { margin-left: -30px; }
 .bjp-h .info { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }

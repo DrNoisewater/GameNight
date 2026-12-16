@@ -13,7 +13,7 @@ export const CSS = `
 .ts-grp .ts-card + .ts-card { margin-left: calc(var(--ov, 20px) * -1); }
 .ts-grp.mine { box-shadow: inset 0 0 0 2px var(--gold); }
 .ts-grp.tap { cursor: pointer; }
-.ts-grp.hot { box-shadow: 0 0 0 3px var(--mint), inset 0 0 0 1.5px var(--mint); background: rgba(166,196,182,.25); }
+.ts-grp.hot { box-shadow: 0 0 0 3px var(--mint), inset 0 0 0 1.5px var(--mint); background: rgba(var(--mint-rgb), .25); }
 .ts-grp .tag { position: absolute; }
 `;
 const STAIR = (x, y, s, col) => `<path d="M${x} ${y + s * 3}h${s}v${-s}h${s}v${-s}h${s}v${-s}h${s}v${s * 3}z" fill="${col}"/>`;

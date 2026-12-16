@@ -5,7 +5,7 @@ import { CSS as COMMON, cardNode, spoonNode, letterTiles, rankOf } from './spoon
 const css = COMMON + `
 .spp-status { background: var(--panel); border-radius: 16px; padding: 10px 14px; font-size: 16px; line-height: 1.35; min-height: 24px; }
 .spp-status b { color: var(--gold); }
-.spp-status.hot { background: rgba(244,185,66,.18); box-shadow: inset 0 0 0 2px var(--gold); }
+.spp-status.hot { background: rgba(var(--gold-rgb), .18); box-shadow: inset 0 0 0 2px var(--gold); }
 .spp-status.bad { background: rgba(200,67,47,.25); box-shadow: inset 0 0 0 2px #e0573f; }
 .spp-hand { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; justify-items: center; padding: 10px 0 4px; }
 .spp-c { border: 0; padding: 0; background: none; border-radius: 12px; min-width: 48px; min-height: 48px; transition: transform .12s; touch-action: manipulation; }

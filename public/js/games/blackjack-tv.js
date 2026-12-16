@@ -21,7 +21,7 @@ const css = CSS + `
 .bjt-banner .cd.low { color: #ff8e72; }
 .bjt-seats { flex: 1; display: flex; gap: 12px; min-height: 0; align-items: flex-start; justify-content: center; }
 .bjt-seat { min-height: 330px; flex: 1 1 0; max-width: 340px; min-width: 0; background: var(--panel); border-radius: 20px; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .2s, background .2s; }
-.bjt-seat.on { box-shadow: inset 0 0 0 3px var(--gold), 0 0 28px rgba(244,185,66,.3); background: rgba(244,185,66,.12); }
+.bjt-seat.on { box-shadow: inset 0 0 0 3px var(--gold), 0 0 28px rgba(var(--gold-rgb), .3); background: rgba(var(--gold-rgb), .12); }
 .bjt-seat.out { opacity: .45; }
 .bjt-seat .hd { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .bjt-seat .nm { font-weight: 700; font-size: 22px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -30,7 +30,7 @@ const css = CSS + `
 .bjt-bet { display: flex; align-items: center; gap: 10px; min-height: 46px; font-size: 18px; color: var(--mint); font-weight: 600; }
 .bjt-hands { display: flex; flex-wrap: wrap; gap: 10px 14px; align-content: flex-start; justify-content: center; flex: 1; }
 .bjt-h { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 6px 6px; border-radius: 12px; }
-.bjt-h.cur { background: rgba(244,185,66,.22); }
+.bjt-h.cur { background: rgba(var(--gold-rgb), .22); }
 .bjt-h .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .bjt-net { font-weight: 800; font-size: 22px; text-align: center; }
 .bjt-net.up { color: var(--gold); } .bjt-net.dn { color: #ff9a85; }

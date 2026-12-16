@@ -88,6 +88,7 @@ function roomSnapshot(room) {
     players: room.players.map(publicPlayer),
     hostId: hostOf(room),
     game: room.game ? { id: room.game.id, name: GAMES[room.game.id].name, seats: room.game.seats, options: room.game.options } : null,
+    rules: !room.game && room.rules && GAMES[room.rules.game] ? room.rules : null, // the rule book open on the TV: { game, page }
   };
 }
 
@@ -272,6 +273,16 @@ function handleAction(room, body) {
       if (seats.length > g.maxPlayers) throw new Error(`${g.name} is for up to ${g.maxPlayers} players — pick who's playing.`);
       const state = g.create(seats, options); // games throw friendly errors for bad seat counts
       room.game = { id: g.id, seats, options, state };
+      room.rules = null;
+      return;
+    }
+    case 'rules': {
+      // The game master (or the TV) opens a game's rule book on the TV before starting, turns its pages, closes it.
+      gmOnly();
+      if (!a.game) { room.rules = null; return; }
+      const g = GAMES[a.game];
+      if (!g) throw new Error('Unknown game.');
+      room.rules = { game: g.id, page: Math.max(0, Math.min(20, Math.floor(Number(a.page) || 0))) };
       return;
     }
     case 'lobby':
@@ -401,7 +412,11 @@ const server = http.createServer(async (req, res) => {
       const msg = JSON.stringify({ type: 'live', game: room.game.id, from, tv: fromTv, data: body.data });
       if (msg.length > 4096) return json(res, 413, { error: 'Too big' });
       if (fromTv) { for (const set of room.playerClients.values()) for (const r of set) sendRaw(r, msg); }
-      else { for (const r of room.tvClients) sendRaw(r, msg); }
+      else {
+        for (const r of room.tvClients) sendRaw(r, msg);
+        // echo: the other phones get it too, straight from here (marked as relayed, as if the TV had passed it on).
+        if (body.echo) { const relayed = JSON.stringify({ type: 'live', game: room.game.id, from, tv: true, data: body.data }); for (const [pid, set] of room.playerClients) if (pid !== from) for (const r of set) sendRaw(r, relayed); }
+      }
       res.writeHead(204); return res.end();
     }
 
