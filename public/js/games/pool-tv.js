@@ -9,14 +9,18 @@ import { ballColor, isStripe, teamName, groupLabel, aimGuide, makeReplay, makeAi
 addCss('pool-tv-css', `
 .pl-team { top: 22px; width: 360px; font-size: 20px; transition: background .25s, border-color .25s, opacity .25s; opacity: .85; }
 .pl-team.a { left: 24px; } .pl-team.b { right: 24px; text-align: right; }
-.pl-team.on { border-color: var(--gold); background: rgba(40,32,10,.85); opacity: 1; }
+[data-game="pool"] .a3-hud .pl-team { background: linear-gradient(180deg, rgba(74,40,20,.92), rgba(34,17,8,.94)); border: 2px solid #7a5420; box-shadow: inset 0 1px 0 rgba(255,210,150,.25), inset 0 0 0 1px rgba(0,0,0,.5), 0 10px 26px rgba(0,0,0,.5); border-radius: 14px; }
+.pl-team.on { border-color: var(--gold); background: linear-gradient(180deg, rgba(96,54,22,.95), rgba(46,24,10,.96)); opacity: 1; box-shadow: inset 0 1px 0 rgba(255,210,150,.35), 0 0 22px rgba(var(--gold-rgb), .38), 0 10px 26px rgba(0,0,0,.5); }
+.pl-team .nm { color: #f4d9a8; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+[data-game="pool"] .a3-hud .a3-caption { background: linear-gradient(180deg, rgba(74,40,20,.92), rgba(34,17,8,.94)); border: 2px solid #7a5420; color: #f4d9a8; }
+[data-game="pool"] .a3-banner { color: #ffc766; text-shadow: 0 4px 0 #6a3a0c, 0 8px 30px rgba(0,0,0,.8); }
 .pl-team .nm { font-family: var(--serif); font-size: 28px; font-weight: 800; line-height: 1.1; }
 .pl-team .gr { color: var(--mint); margin-top: 4px; font-size: 18px; }
 .pl-team .balls { display: flex; gap: 5px; margin-top: 10px; flex-wrap: wrap; }
 .pl-team.b .balls { justify-content: flex-end; }
 .pl-team .balls i { width: 26px; height: 26px; border-radius: 50%; font-style: normal; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: #111; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.4); }
 .pl-team .balls i.gone { opacity: .16; }
-.a3-caption { bottom: 30px; font-size: 28px; }
+[data-game="pool"] .a3-caption { bottom: 30px; font-size: 28px; }
 `);
 
 const R = 0.0286, CW = 0.05, RWD = 0.115, H_RAIL = 0.055, FLOOR = -0.82;
@@ -52,7 +56,7 @@ function clothTexture(L, W, inL, inW, headX) {
   const t = canvasTex(THREE, w, h, (g) => {
     const rnd = rngFn(21);
     const gr = g.createRadialGradient(w / 2, h / 2, h * 0.05, w / 2, h / 2, w * 0.55);
-    gr.addColorStop(0, '#198056'); gr.addColorStop(0.55, '#116a45'); gr.addColorStop(1, '#0a4a2f');
+    gr.addColorStop(0, '#1a7a5a'); gr.addColorStop(0.55, '#0f6046'); gr.addColorStop(1, '#073a2a');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     for (let n = 0; n < w * h / 90; n++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.5, 1); }
     for (let n = 0; n < 60; n++) { g.strokeStyle = `rgba(255,255,255,${0.012 + rnd() * 0.02})`; g.lineWidth = 2 + rnd() * 6; const y = rnd() * h; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + (rnd() - 0.5) * 20); g.stroke(); }
@@ -89,12 +93,47 @@ function roundRectPath(p, x, y, w, h, r) {
   p.lineTo(x + r, y + h); p.quadraticCurveTo(x, y + h, x, y + h - r); p.lineTo(x, y + r); p.quadraticCurveTo(x, y, x + r, y);
 }
 
+// Back wall of the hall, painted once: dark wood wainscot, oxblood wallpaper, a cue rack, framed prints, a chalkboard
+// score strip and warm pools of lamp light. One textured plane, no lights, so it costs one draw call.
+function hallWall(S) {
+  const T = THREE, w = 2048, h = 768;
+  const map = canvasTex(T, w, h, (g) => {
+    const rnd = rngFn(9);
+    g.fillStyle = '#3a1219'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 3;
+    for (let x = 0; x < w; x += 64) for (let y = 0; y < h * 0.62; y += 64) { g.beginPath(); g.moveTo(x + 32, y + 10); g.lineTo(x + 52, y + 32); g.lineTo(x + 32, y + 54); g.lineTo(x + 12, y + 32); g.closePath(); g.stroke(); }
+    // wainscot
+    const wy = h * 0.62; g.fillStyle = '#4a2814'; g.fillRect(0, wy, w, h - wy);
+    for (let i = 0; i < 400; i++) { g.strokeStyle = `rgba(0,0,0,${0.05 + rnd() * 0.12})`; g.lineWidth = 1 + rnd() * 2; const y = wy + rnd() * (h - wy); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + (rnd() - 0.5) * 8); g.stroke(); }
+    for (let x = 40; x < w; x += 170) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 5; g.strokeRect(x, wy + 36, 130, h - wy - 70); g.strokeStyle = 'rgba(255,190,110,.12)'; g.lineWidth = 2; g.strokeRect(x + 5, wy + 41, 120, h - wy - 80); }
+    g.fillStyle = '#6a3b1c'; g.fillRect(0, wy - 14, w, 22); g.fillStyle = 'rgba(255,210,150,.3)'; g.fillRect(0, wy - 14, w, 3); // chair rail
+    // cue rack (left)
+    g.fillStyle = '#2a140a'; g.fillRect(150, 150, 170, 330); g.fillStyle = '#6a3b1c'; g.fillRect(150, 150, 170, 16); g.fillRect(150, 440, 170, 16);
+    for (let i = 0; i < 4; i++) { const x = 176 + i * 36; const cg = g.createLinearGradient(x, 0, x + 14, 0); cg.addColorStop(0, '#d9b57a'); cg.addColorStop(1, '#8a5a2a'); g.fillStyle = cg; g.fillRect(x, 120, 12, 360); g.fillStyle = '#2a150c'; g.fillRect(x - 1, 360, 14, 120); g.fillStyle = '#c9a24a'; g.fillRect(x - 1, 356, 14, 4); }
+    // framed prints
+    const frame = (x, y, fw, fh, fn) => { g.fillStyle = '#c9a24a'; g.fillRect(x - 10, y - 10, fw + 20, fh + 20); g.fillStyle = '#2a140a'; g.fillRect(x - 4, y - 4, fw + 8, fh + 8); g.save(); g.beginPath(); g.rect(x, y, fw, fh); g.clip(); fn(x, y, fw, fh); g.restore(); };
+    frame(560, 130, 220, 170, (x, y, a, b) => { const gr = g.createLinearGradient(0, y, 0, y + b); gr.addColorStop(0, '#2f4a6a'); gr.addColorStop(0.6, '#d9a066'); gr.addColorStop(1, '#2a3a2a'); g.fillStyle = gr; g.fillRect(x, y, a, b); g.fillStyle = '#1a2416'; g.beginPath(); g.moveTo(x, y + b); g.lineTo(x + a * 0.3, y + b * 0.55); g.lineTo(x + a * 0.55, y + b * 0.8); g.lineTo(x + a * 0.8, y + b * 0.5); g.lineTo(x + a, y + b); g.fill(); });
+    frame(1740, 150, 150, 200, (x, y, a, b) => { g.fillStyle = '#e8dcc0'; g.fillRect(x, y, a, b); g.fillStyle = '#8a1f2a'; g.beginPath(); g.arc(x + a / 2, y + b * 0.4, 44, 0, 7); g.fill(); g.fillStyle = '#e8dcc0'; g.beginPath(); g.arc(x + a / 2, y + b * 0.4, 22, 0, 7); g.fill(); g.fillStyle = '#8a1f2a'; g.fillRect(x + 20, y + b * 0.78, a - 40, 8); });
+    // chalkboard strip with tally marks
+    g.fillStyle = '#c9a24a'; g.fillRect(1290, 150, 380, 190); g.fillStyle = '#1c2a22'; g.fillRect(1300, 160, 360, 170);
+    g.strokeStyle = 'rgba(245,240,225,.8)'; g.lineWidth = 4; g.lineCap = 'round';
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) { const x0 = 1330 + k * 100, y0 = 205 + r * 70; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x0 + i * 14, y0); g.lineTo(x0 + i * 14, y0 + 38); g.stroke(); } g.beginPath(); g.moveTo(x0 - 6, y0 + 30); g.lineTo(x0 + 54, y0 + 8); g.stroke(); }
+    // sconces and warm light pools
+    for (const x of [450, 1100, 1560]) { const gr = g.createRadialGradient(x, 240, 4, x, 240, 340); gr.addColorStop(0, 'rgba(255,196,110,.55)'); gr.addColorStop(1, 'rgba(255,196,110,0)'); g.fillStyle = gr; g.fillRect(x - 340, 0, 680, h); g.fillStyle = '#c9a24a'; g.fillRect(x - 6, 226, 12, 40); g.fillStyle = '#fff2c8'; g.beginPath(); g.arc(x, 220, 14, 0, 7); g.fill(); }
+    const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,.6)'); v.addColorStop(0.4, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+  });
+  const wall = new T.Mesh(new T.PlaneGeometry(6.6, 2.45), new T.MeshBasicMaterial({ map, fog: true }));
+  wall.position.set(0, FLOOR + 1.225, -1.9);
+  S.scene.add(wall);
+}
+
 // ---- the scene --------------------------------------------------------------------------------------------------
 function build(S, v) {
   const T = THREE, hi = HIGH(), { L, W, pockets, cornerMouth: cm, sideMouth: sm } = v.table, sc = S.scene, D = S.data;
-  look(S, { bg: 0x07100c, fog: [7, 24], exposure: hi ? 1.05 : 1.15, target: [0, 0, 0], key: { from: [0.9, 3.2, 1.3], size: 3.4, intensity: hi ? 1.1 : 1.1 }, rim: 0.4, fill: 0.5, warm: 0.65 });
-  const rm = room(S, { floorY: FLOOR, size: 16, floor: 'carpet', wall: 0x0c1411 });
-  rm.floor.material.color.set(HIGH() ? 0x505050 : 0xa0a0a0);
+  look(S, { bg: 0x120a06, fog: [7, 24], exposure: hi ? 1.05 : 1.15, target: [0, 0, 0], key: { from: [0.9, 3.2, 1.3], size: 3.4, intensity: hi ? 1.1 : 1.1 }, rim: 0.4, fill: 0.5, warm: 0.65 });
+  const rm = room(S, { floorY: FLOOR, size: 16, floor: 'wood', wall: 0x1a0d07 });
+  rm.floor.material.color.set(HIGH() ? 0x6a5a50 : 0x9a8a80);
+  hallWall(S);
   S.cam = director(S, { pos: [0, 1.85, 2.3], look: [0, 0, 0.1], drift: 0.008 });
   S.camera.fov = 38; S.camera.updateProjectionMatrix();
 
@@ -157,7 +196,7 @@ function build(S, v) {
   const chalk = new T.Mesh(roundedBox(T, 0.032, 0.03, 0.032, 0.004), mat(T, 'matte', 0x3f7fb5)); chalk.position.set(L / 2 - 0.45, H_RAIL + 0.016, W / 2 + off + 0.002); chalk.rotation.y = 0.5; chalk.castShadow = true; sc.add(chalk);
 
   // hanging lamp: three shades on one bar, warm light pools on the cloth
-  const lampY = 1.0, lampMat = mat(T, 'plastic', 0x1a4630, { side: T.DoubleSide, roughness: 0.6 });
+  const lampY = 1.0, lampMat = mat(T, 'plastic', 0x2c1a10, { side: T.DoubleSide, roughness: 0.5 });
   const lamp = new T.Group();
   const bar = new T.Mesh(roundedBox(T, 1.9, 0.045, 0.05, 0.015), mat(T, 'brass', 0x8a6a2a)); bar.position.y = 0.2; lamp.add(bar);
   const profile = [[0.05, 0.19], [0.07, 0.17], [0.15, 0.1], [0.26, 0.02], [0.3, 0]].map(([r, y]) => new T.Vector2(r, y));
@@ -165,7 +204,8 @@ function build(S, v) {
   for (const x of [-0.7, 0, 0.7]) {
     const g = new T.Group(); g.position.x = x;
     g.add(new T.Mesh(lathe, lampMat));
-    const bulb = new T.Mesh(new T.SphereGeometry(0.045, 16, 12), new T.MeshBasicMaterial({ color: 0xfff7e0 })); bulb.position.y = 0.06; g.add(bulb);
+    const rim = new T.Mesh(new T.TorusGeometry(0.3, 0.008, 6, hi ? 36 : 20), mat(T, 'brass', 0xc9a24a)); rim.rotation.x = Math.PI / 2; g.add(rim);
+    const bulb = new T.Mesh(new T.SphereGeometry(0.045, 16, 12), new T.MeshBasicMaterial({ color: 0xffe2a8 })); bulb.position.y = 0.06; g.add(bulb);
     const rod = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.18, 6), mat(T, 'brass', 0x8a6a2a)); rod.position.y = 0.27; g.add(rod);
     lamp.add(g);
     const sp = new T.SpotLight(0xffe0aa, hi ? 4 : 3.5, 6, 0.62, 1, 1.5); sp.position.set(x, 0.03, 0); sp.target.position.set(x * 0.8, -lampY, 0); lamp.add(sp, sp.target);

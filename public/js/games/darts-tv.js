@@ -12,7 +12,14 @@ addCss('darts-tv-css', `
 .dt-mode { font-family: var(--serif); color: var(--gold); font-size: 24px; font-weight: 800; }
 .dt-round { font-size: 17px; color: var(--mint); margin-bottom: 6px; }
 .dt-p { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 2px solid transparent; font-size: 26px; font-weight: 700; }
-.dt-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
+[data-game="darts"] .a3-hud .dt-side, [data-game="darts"] .a3-hud .dt-turn { background: linear-gradient(135deg, rgba(255,255,255,.05), rgba(255,255,255,0) 40%), #1f2b26; border: 7px solid #6b4a2a; border-radius: 10px; box-shadow: inset 0 0 40px rgba(0,0,0,.55), 0 0 0 2px #3a2614, 0 12px 28px rgba(0,0,0,.55); color: #f0ecde; }
+.dt-p { border-bottom: 2px dashed rgba(240,236,222,.22); border-radius: 6px; }
+.dt-p.on { background: rgba(240,236,222,.12); color: #fff; border-color: #f0ecde; border-bottom-style: solid; transform: rotate(-.6deg); }
+.dt-mode { color: #fff6c8; text-shadow: 0 0 6px rgba(255,246,200,.25); }
+.dt-turn .ds span { background: transparent; border: 2px solid rgba(240,236,222,.5); border-radius: 50% 46% 52% 48%; }
+[data-game="darts"] .a3-hud .a3-caption { background: #1f2b26; border: 4px solid #6b4a2a; border-radius: 8px; color: #f0ecde; }
+[data-game="darts"] .a3-banner { color: #f0ecde; text-shadow: 0 0 10px rgba(255,255,255,.3), 0 6px 24px rgba(0,0,0,.8); transform: translate(-50%, -50%) rotate(-3deg) scale(.9); }
+[data-game="darts"] .a3-banner.on { transform: translate(-50%, -50%) rotate(-3deg) scale(1); }
 .dt-p i { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
 .dt-p .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt-p b { font-family: var(--serif); font-size: 44px; }
@@ -57,6 +64,29 @@ function makeDart(color) {
   return g;
 }
 
+// Pub wall: dark red brick with pale mortar, and a corkboard for the dartboard to hang on. Drawn once each.
+function brickTex(T) {
+  const t = canvasTex(T, 512, 512, (g, w, h) => {
+    let sd = 5; const r = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    g.fillStyle = '#6a5a4c'; g.fillRect(0, 0, w, h);
+    const bh = 64, bw = 128;
+    for (let y = 0; y < h / bh; y++) for (let x = -1; x < w / bw; x++) {
+      const ox = (y % 2) * bw / 2, k = r(), c = 100 + Math.floor(k * 50);
+      g.fillStyle = `rgb(${c},${Math.floor(c * 0.38 + r() * 12)},${Math.floor(c * 0.3)})`; g.fillRect(x * bw + ox + 3, y * bh + 3, bw - 6, bh - 6);
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x * bw + ox + 3, y * bh + bh - 9, bw - 6, 6);
+      for (let n = 0; n < 14; n++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.1)'; g.fillRect(x * bw + ox + 4 + r() * (bw - 10), y * bh + 4 + r() * (bh - 10), 2 + r() * 4, 2); }
+    }
+  });
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(7, 4); return t;
+}
+function corkTex(T) {
+  return canvasTex(T, 256, 256, (g, w, h) => {
+    let sd = 9; const r = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    g.fillStyle = '#a8794a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = r() < 0.5 ? 'rgba(70,40,15,.28)' : 'rgba(230,190,130,.3)'; g.beginPath(); g.arc(r() * w, r() * h, 0.8 + r() * 2.4, 0, 7); g.fill(); }
+  });
+}
+
 // ---- the board ---------------------------------------------------------------------------------------------------
 function build(S) {
   const T = THREE, sc = S.scene, D = S.data;
@@ -65,9 +95,10 @@ function build(S) {
   // pub lamp pooling light on the board
   const spot = new T.SpotLight(0xffd9a0, QUALITY.high ? 14 : 12, 7, 0.5, 0.9, 1.6); spot.position.set(0, 1.1, 1.2); spot.target.position.set(0, 0, 0); sc.add(spot, spot.target);
   // wall: dark wood panelling, with a plaster band on top
-  const planks = tex.wood(T, { a: '#4a2e1b', b: '#1f1209', planks: 8, repeat: [3, 1] });
-  const wall = new T.Mesh(new T.PlaneGeometry(6, 3.2), mat(T, 'wood', 0x6a5848, { map: planks })); wall.position.set(0, 0, -0.06); wall.receiveShadow = true; sc.add(wall);
-  const cab = new T.Mesh(roundedBox(T, 0.86, 0.86, 0.05, 0.012), mat(T, 'wood', 0x6b4a30, { map: tex.wood(T, { a: '#6a4528', b: '#2f1b0d', seed: 3 }) })); cab.position.z = -0.032; cab.castShadow = cab.receiveShadow = true; sc.add(cab);
+  const wall = new T.Mesh(new T.PlaneGeometry(6, 3.2), mat(T, 'matte', 0x9a8c84, { map: brickTex(T) })); wall.position.set(0, 0, -0.06); wall.receiveShadow = true; sc.add(wall);
+  // cork surround behind the board, inside the cabinet frame
+  const cork = new T.Mesh(new T.PlaneGeometry(0.8, 0.8), mat(T, 'matte', 0xa8a098, { map: corkTex(T) })); cork.position.z = -0.0055; cork.receiveShadow = true;
+  const cab = new T.Mesh(roundedBox(T, 0.86, 0.86, 0.05, 0.012), mat(T, 'wood', 0x6b4a30, { map: tex.wood(T, { a: '#6a4528', b: '#2f1b0d', seed: 3 }) })); cab.position.z = -0.032; cab.castShadow = cab.receiveShadow = true; sc.add(cab, cork);
   // board
   const S1 = QUALITY.high ? 2048 : 1024, face = canvasTex(T, S1, S1, (g, s) => drawBoard(g, s, { wire: false }));
   face.anisotropy = QUALITY.high ? 8 : 2;

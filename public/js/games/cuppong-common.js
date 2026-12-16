@@ -41,14 +41,15 @@ export function drawScene(g, w, h, cups, color, o = {}) {
   const u = Math.min(w, h * 0.66), CY = 0.85, CZ = 0.5, F = u * 3.8, hy = h * 0.47 - F * CY / 2.55; // hy: the horizon (can be above the top)
   const proj = (x, y, d) => { const z = d + CZ; if (z < 0.08) return null; return [w / 2 + F * x / z, hy + F * (CY - y) / z, F / z]; };
   // back wall with a few warm party lights
-  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#26342d'); sky.addColorStop(0.5, '#162019'); sky.addColorStop(1, '#0a0f0c');
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#272a64'); sky.addColorStop(0.5, '#171a44'); sky.addColorStop(1, '#0a0c24');
   g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  for (const [x, c] of [[0.05, '255,60,80'], [0.95, '60,120,255']]) { const wg = g.createRadialGradient(w * x, h * 0.25, 4, w * x, h * 0.25, w * 0.7); wg.addColorStop(0, `rgba(${c},.4)`); wg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = wg; g.fillRect(0, 0, w, h); }
   for (let i = 0; i < 7; i++) {
     const lx = w * (0.08 + i * 0.14), ly = h * (0.05 + 0.04 * ((i * 5) % 3)), r = 9 + (i % 3) * 4;
     const gl = g.createRadialGradient(lx, ly, 0, lx, ly, r * 2.4); gl.addColorStop(0, ['rgba(255,214,140,.85)', 'rgba(255,120,110,.7)', 'rgba(140,200,255,.7)'][i % 3]); gl.addColorStop(1, 'rgba(255,200,120,0)');
     g.fillStyle = gl; g.beginPath(); g.arc(lx, ly, r * 2.4, 0, 7); g.fill();
   }
-  if (hy > 0) { const floor = g.createLinearGradient(0, hy, 0, h); floor.addColorStop(0, '#1d1812'); floor.addColorStop(1, '#0b0906'); g.fillStyle = floor; g.fillRect(0, hy + 2, w, h); }
+  if (hy > 0) { const floor = g.createLinearGradient(0, hy, 0, h); floor.addColorStop(0, '#2a1d1a'); floor.addColorStop(1, '#0e0a0a'); g.fillStyle = floor; g.fillRect(0, hy + 2, w, h); }
   // table top: painted deep green with white lines, wood edge
   const dN = 0.1, dF = TABLE_L, W = TABLE_HALF_W;
   const q = [proj(-W, 0, dN), proj(W, 0, dN), proj(W, 0, dF), proj(-W, 0, dF)];

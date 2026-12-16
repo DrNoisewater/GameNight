@@ -8,11 +8,12 @@ import { TEAM_COL, TEAM_NAME, CUP_H, BALL_R, PHONE_FROM, drawScene, drawBall, dr
 addCss('cp-play-css', `
 .cpp { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 .cpp-st { text-align: center; min-height: 46px; } .cpp-st b { display: block; font-family: var(--serif); font-size: 22px; } .cpp-st span { font-size: 14px; color: var(--mint); }
-.cpp .a3-mini { touch-action: none; }
+.cpp .a3-mini { touch-action: none; border-radius: 22px; box-shadow: inset 0 0 0 3px rgba(255,255,255,.7), 0 0 0 3px #d62a1f, 0 0 0 6px #1f5fd0, 0 12px 26px rgba(0,0,0,.5); }
+.cpp-st b { text-shadow: 0 3px 0 rgba(0,0,0,.4); }
 .cpp-how { text-align: center; font-size: 14px; font-weight: 700; color: var(--cream); min-height: 20px; }
 .cpp-how.off { color: var(--mint); font-weight: 400; }
 .cpp-teams { display: flex; gap: 6px; font-size: 13px; flex-wrap: wrap; justify-content: center; }
-.cpp-teams span { background: var(--panel); border-radius: 999px; padding: 4px 10px; border: 2px solid transparent; }
+.cpp-teams span { background: rgba(14,12,40,.7); border-radius: 999px 999px 14px 14px; padding: 4px 12px; border: 2px solid transparent; font-weight: 700; }
 .cpp-teams span.on { border-color: var(--gold); }
 `);
 
@@ -100,7 +101,7 @@ export function render(app, v, ctx) {
           g.save(); g.globalAlpha = k; g.textAlign = 'center';
           const txt = LABEL[L.result], tw = g.measureText(txt).width;
           g.font = '800 22px sans-serif'; const w2 = g.measureText(txt).width + 36;
-          g.fillStyle = 'rgba(6,17,13,.82)'; g.beginPath(); g.roundRect ? g.roundRect(w / 2 - w2 / 2, h * 0.08 - 24, w2, 44, 22) : g.rect(w / 2 - w2 / 2, h * 0.08 - 24, w2, 44); g.fill();
+          g.fillStyle = 'rgba(14,12,40,.88)'; g.beginPath(); g.roundRect ? g.roundRect(w / 2 - w2 / 2, h * 0.08 - 24, w2, 44, 22) : g.rect(w / 2 - w2 / 2, h * 0.08 - 24, w2, 44); g.fill();
           g.fillStyle = LCOL[L.result]; g.fillText(txt, w / 2, h * 0.08 + 7);
           if (L.note) { g.font = '700 15px sans-serif'; g.fillStyle = '#f4b942'; g.fillText(L.note, w / 2, h * 0.08 + 38); }
           g.restore();

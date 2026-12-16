@@ -8,15 +8,18 @@ import { drawBoard, drawStuck, labelAt, scoreText, needText, RING } from './dart
 addCss('darts-play-css', `
 .dp { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 .dp-st { text-align: center; min-height: 52px; } .dp-st b { display: block; font-family: var(--serif); font-size: 22px; } .dp-st span { font-size: 14px; color: var(--mint); }
-.dp .a3-mini { background: #0a0c0b; }
+.dp .a3-mini { background: radial-gradient(circle at 50% 50%, #b98a58, #8a5f36); border-radius: 10px; box-shadow: inset 0 0 0 5px #6b4a2a, inset 0 0 0 7px #2a1a0c, 0 10px 24px rgba(0,0,0,.5); }
+.dp-st { background: #1f2b26; border: 5px solid #6b4a2a; border-radius: 8px; padding: 8px 10px; box-shadow: inset 0 0 26px rgba(0,0,0,.5); color: #f0ecde; }
+.dp-st b { color: #fff6c8; } .dp-st span { color: #c9c4b6; }
+.dp .a3-pad { background: repeating-linear-gradient(90deg, #5a3a20 0 34px, #4a2e1a 34px 36px); border-radius: 10px; box-shadow: inset 0 0 0 3px #2a1a0c; }
 .dp-how { text-align: center; font-size: 14px; font-weight: 700; min-height: 20px; } .dp-how.off { color: var(--mint); font-weight: 400; }
 .dp .a3-pad { width: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .dp-dart { width: 34px; height: 100px; margin-bottom: 10px; pointer-events: none; }
 .dp-hint { position: absolute; top: 50%; left: 12px; width: calc(50% - 44px); transform: translateY(-50%); text-align: center; font-size: 15px; line-height: 1.25; color: var(--mint); pointer-events: none; }
 .dp-off { opacity: .4; }
 .dp-scores { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; font-size: 13px; }
-.dp-scores span { background: var(--panel); border-radius: 999px; padding: 4px 10px; border: 2px solid transparent; }
-.dp-scores span.on { border-color: var(--gold); }
+.dp-scores span { background: #1f2b26; color: #f0ecde; border-radius: 6px; padding: 4px 10px; border: 2px dashed rgba(240,236,222,.3); }
+.dp-scores span.on { border: 2px solid #f0ecde; background: #2a3a33; }
 `);
 
 const DART_SVG = '<svg viewBox="0 0 34 120" class="dp-dart"><path d="M17 0v22" stroke="#d6d9dc" stroke-width="2.4"/><rect x="12" y="22" width="10" height="38" rx="4" fill="#8f979e"/><path d="M12 30h10M12 36h10M12 42h10M12 48h10" stroke="#5d646a" stroke-width="1.2"/><rect x="15" y="60" width="4" height="22" fill="#2b2f33"/><path d="M17 78l-15 36h30z" fill="#f4b942"/><path d="M17 78v36" stroke="rgba(0,0,0,.25)"/></svg>';
@@ -72,8 +75,8 @@ export function render(app, v, ctx) {
         const d = an.d, t = clamp((now - an.t0 - FLY) / 250, 0, 1), txt = d.label === 'Miss' ? 'Miss' : `${d.label}${d.pts ? ' · ' + d.pts : ''}`;
         g.save(); g.globalAlpha = Math.min(1, t * (1.2 - clamp((now - an.t0 - FLY - 900) / 600, 0, 1)));
         g.font = '800 22px sans-serif'; const tw = g.measureText(txt).width + 30, cx = w / 2, cy = oy + s * 0.5;
-        g.fillStyle = 'rgba(6,17,13,.85)'; g.beginPath(); g.roundRect ? g.roundRect(cx - tw / 2, cy - 22, tw, 44, 22) : g.rect(cx - tw / 2, cy - 22, tw, 44); g.fill();
-        g.fillStyle = d.bust ? '#ff7a6e' : '#f4b942'; g.textAlign = 'center'; g.fillText(d.bust ? 'Bust!' : txt, cx, cy + 8); g.restore();
+        g.fillStyle = 'rgba(31,43,38,.94)'; g.beginPath(); g.roundRect ? g.roundRect(cx - tw / 2, cy - 22, tw, 44, 22) : g.rect(cx - tw / 2, cy - 22, tw, 44); g.fill();
+        g.fillStyle = d.bust ? '#ff9a8a' : '#fff6c8'; g.textAlign = 'center'; g.fillText(d.bust ? 'Bust!' : txt, cx, cy + 8); g.restore();
       }
       // reticle: mine, or the thrower's relayed one
       let aim = null;
