@@ -317,7 +317,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && sub === 'join-info') {
       const joinUrl = `${baseUrl(req)}/play.html?room=${room.code}`;
-      return json(res, 200, { joinUrl, qr: qrSvg(joinUrl), host: baseUrl(req).replace(/^https?:\/\//, '') });
+      return json(res, 200, { joinUrl, qr: qrSvg(joinUrl), host: baseUrl(req).replace(/^https?:\/\//, ''), version: APP_VERSION });
     }
 
     if (req.method === 'GET' && sub === 'stream') {
