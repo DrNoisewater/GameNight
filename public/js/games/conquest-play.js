@@ -26,7 +26,7 @@ const css = `
 .cqp-dice button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: inherit; font-weight: 700; font-size: 16px; }
 .cqp-dice button.on { background: var(--gold); color: var(--ink); border-color: var(--gold); }
 .cqp-bat { background: var(--panel); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
-.cqp-bat .cq-die { --d: 56px; }
+.cqp-bat .cq-die { --d: 40px; } .cqp-bat { padding: 8px 10px; gap: 4px; } .cqp-bat .t { font-size: 14px; } .cqp-bat .vs { gap: 14px; flex-wrap: nowrap; }
 .cqp-bat .t { font-weight: 700; text-align: center; }
 .cqp-bat .vs { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
 .cqp-hand { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -178,7 +178,7 @@ export function render(app, v, ctx) {
 
   const mapBox = S.mapBox || (S.mapBox = el('div', { class: 'cqp-map' }, S.map.svg));
   const ctlBox = el('div', { class: 'cqp-ctl' }, ctl.flat(2));
-  const parts = [el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Conquest'), el('span', { class: 'muted', style: { fontSize: '13px' } }, seated ? 'Pinch to zoom · drag to pan' : 'Watching')), head, pl, chips, mapBox, ctl.length ? ctlBox : null, bat, ...extras,
+  const parts = [el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Conquest'), el('span', { class: 'muted', style: { fontSize: '13px' } }, seated ? 'Pinch to zoom · drag to pan' : 'Watching')), head, pl, chips, mapBox, bat, ctl.length ? ctlBox : null, ...extras,
     el('div', { class: 'cqp-log' }, v.log.filter(e => e.k !== 'turn').slice(-3).map(e => el('div', {}, logText(e, name))))];
   // keep the map element in place between renders so a pinch is not interrupted
   if (S.wrap && S.wrap.parentNode === app) {

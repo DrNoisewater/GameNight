@@ -89,13 +89,13 @@ export function render(root, v, ctx) {
   const n = v.order.length;
   const seats = v.order.map((id, i) => {
     const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-    const x = 50 + 41 * Math.cos(ang), y = 50 + 40 * Math.sin(ang);
+    const fx = 0.5 + 0.5 * Math.cos(ang), fy = 0.5 + 0.5 * Math.sin(ang); // seats stay fully inside the cloth
     const inRing = v.ring.includes(id), isOut = !!v.out[id];
     const got = v.grabbed.includes(id), loser = v.roundResult && v.roundResult.loser === id;
     const earlyNow = fresh && ev && ev.kind === 'early' && ev.pid === id;
     const q = inRing ? v.queued[id] || 0 : 0;
     const cls = `sp-seat${isOut ? ' out' : ''}${got ? ' got' : ''}${loser && (v.phase === 'reveal' || v.finished) ? ' loser' : ''}${earlyNow ? ' early' : ''}`;
-    return el('div', { class: cls, style: { left: `${x}%`, top: `${y}%` } },
+    return el('div', { class: cls, style: { left: `calc(166px + (100% - 332px) * ${fx.toFixed(4)})`, top: `calc(76px + (100% - 152px) * ${fy.toFixed(4)})` } },
       el('div', { class: 'hd' }, el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '18px', height: '18px' } }), el('span', { class: 'nm' }, name(id)),
         isOut ? el('span', { class: 'tag' }, 'OUT') : (inRing && v.ring[0] === id && v.phase !== 'ready' ? el('span', { class: 'tag dl' }, 'DEALER') : null),
         el('span', { class: 'spn' }, spoonNode())),
