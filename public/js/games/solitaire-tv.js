@@ -46,8 +46,25 @@ const css = CSS + `
 .stv-mtop.spd .sc.slot.full::after { content: '\\2713'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: #3a2a05; }
 .stv-mtab.spd { grid-template-columns: repeat(10, 46px); }
 .stv-bar.runs i b { background: var(--mint); }
+
+.stv-title { letter-spacing: 1px; text-shadow: 0 3px 0 rgba(0,0,40,.5); }
+.stv-clock { color: var(--gold); text-shadow: 0 3px 0 rgba(0,0,40,.5); }
+.stv-row { background: linear-gradient(90deg, rgba(8,18,60,.75), rgba(20,40,110,.55)); border-radius: 14px; border-left-width: 14px; box-shadow: inset 0 0 0 2px rgba(255,216,130,.22); position: relative; }
+.stv-row.lead { box-shadow: inset 0 0 0 3px var(--gold), 0 0 0 2px rgba(255,216,130,.4); }
+.stv-row.won { background: linear-gradient(90deg, rgba(120,90,20,.7), rgba(255,216,130,.25)); }
+.stv-pos { font-size: 52px; text-shadow: 0 3px 0 rgba(0,0,0,.4); }
+.stv-bar { height: 20px; }
+.stv-bar i { border-radius: 3px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1.5px rgba(255,216,130,.25); }
+.stv-bar i b { border-radius: 2px; background: #9fb8ff; }
+.stv-bar i.red b { background: #ff8f84; }
+.stv-lane { position: relative; height: 18px; margin: 8px 14px 0 4px; border-top: 3px dashed rgba(255,216,130,.35); }
+.stv-lane::after { content: ''; position: absolute; right: -14px; top: -14px; width: 20px; height: 30px; background: linear-gradient(90deg, #fff 50%, #111 50%) 0 0 / 10px 100%, #fff; border: 2px solid #fff; border-radius: 2px; opacity: .9; }
+.stv-lane i { position: absolute; top: -13px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: var(--pc); border: 3px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,.5); transition: left .6s var(--ease); }
+.stv-side { background: radial-gradient(ellipse at 50% 30%, #1d3a96, #0f2162); border: 4px solid #ffd882; border-radius: 18px; box-shadow: 0 0 0 4px #0b1642, inset 0 0 40px rgba(0,0,30,.5); }
+.stv-side h3 { color: var(--gold); }
+.stv-ready { background: rgba(var(--shade-rgb), .7); }
 `;
-function ensureCss() { if (!document.getElementById('sp-tv-css')) document.head.append(el('style', { id: 'sp-tv-css' }, css)); }
+function ensureCss() { if (!document.getElementById('sol-tv-css')) document.head.append(el('style', { id: 'sol-tv-css' }, css)); }
 
 let round = null, tickT = null, revealT = null, lastHome = {}, doneSeen = {};
 
@@ -90,7 +107,7 @@ export function render(root, v, ctx) {
     const running = !p.done && !before && !v.finished;
     return el('div', { class: `stv-row${p.done === 'won' ? ' won' : ''}${i === 0 && !solo && (sp ? p.runs + p.ordered : p.home) > 0 ? ' lead' : ''}`, style: { '--pc': col } },
       el('div', { class: 'stv-pos' }, i + 1),
-      el('div', { class: 'stv-who' }, el('div', { class: 'nm' }, name(id)), el('div', { class: 'tag' }, tag), bar),
+      el('div', { class: 'stv-who' }, el('div', { class: 'nm' }, name(id)), el('div', { class: 'tag' }, tag), bar, el('div', { class: 'stv-lane' }, el('i', { style: { left: `${Math.min(100, (sp ? p.runs / SPIDER_RUNS : p.home / 52) * 100)}%` } }))),
       el('div', { class: 'stv-big' }, `${sp ? p.runs : p.home}`, el('small', {}, sp ? `OF ${SPIDER_RUNS} RUNS` : 'OF 52 HOME')),
       el('div', { class: 'stv-big sm' }, el('span', running ? { 'data-since': String(v.startsAt) } : {}, fmtTime(p.at != null ? p.at : Math.max(0, now - v.startsAt))), el('small', {}, `${p.moves} MOVES`)));
   });

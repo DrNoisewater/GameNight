@@ -30,6 +30,14 @@ const css = CSS + CHIP_CSS + `
 .tqt-foot { min-height: 44px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .tqt-foot .wpc-chip { font-size: 18px; padding: 7px 16px 7px 11px; }
 .tqt-foot .wpc-chip b { font-size: 22px; }
+.tqt-count { background: linear-gradient(#232563, #12133a); border: 2px solid rgba(160,170,255,.35); border-radius: 18px; }
+.tqt-count .big { color: #ffe39a; text-shadow: 0 0 18px rgba(255,200,74,.5); }
+.tqt-log { background: rgba(12,13,46,.75); border: 2px solid rgba(160,170,255,.25); border-radius: 18px; }
+.tqt-row .q::before { content: '? '; color: #7ee8de; font-weight: 800; }
+.tqt-row .n { color: #7ee8de; }
+.tqt-guess { background: rgba(194,122,194,.25); border: 2px dashed #c27ac2; }
+.tqt-reveal { background: radial-gradient(circle at 50% 0%, #fff6c0, #e8d68a); border-radius: 18px; box-shadow: 0 0 40px rgba(255,220,120,.4); }
+.tqt-title { text-shadow: 0 0 14px rgba(110,240,230,.5); }
 `;
 
 export function render(root, v, ctx) {

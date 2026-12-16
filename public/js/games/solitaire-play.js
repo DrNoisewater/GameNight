@@ -55,8 +55,16 @@ const css = CSS + `
 .sp-bar .btn.deal { flex: 2; min-height: 52px; font-size: 16px; font-weight: 800; }
 .sp-bar .btn.deal:disabled { opacity: .45; }
 .sp-bar .btn { min-height: 52px; }
+
+.sp-head { border-bottom: 2px solid rgba(255,216,130,.3); }
+.sp-head .st b { color: var(--gold); }
+.sp-head .pl { border-radius: 3px; }
+.sp-row { background: linear-gradient(90deg, rgba(8,18,60,.75), rgba(20,40,110,.55)); border-radius: 10px; box-shadow: inset 0 0 0 1.5px rgba(255,216,130,.22); }
+.sp-row.me { background: linear-gradient(90deg, rgba(120,90,20,.55), rgba(255,216,130,.2)); }
+.sp-pips i { border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(255,216,130,.25); }
+.sp-bar .btn.warn { background: #7a2a2a; }
 `;
-function ensureCss() { if (!document.getElementById('sp-play-css')) document.head.append(el('style', { id: 'sp-play-css' }, css)); }
+function ensureCss() { if (!document.getElementById('sol-play-css')) document.head.append(el('style', { id: 'sol-play-css' }, css)); }
 
 const S = { app: null, v: null, ctx: null, gest: null, drag: null, pending: false, busy: false, busyT: null, give: false, giveT: null, round: null, reveal: null, moves: -1, home: 0, won: false, timer: null, sel: null };
 const GAP = 4;

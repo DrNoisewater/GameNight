@@ -7,6 +7,11 @@ export const CSS = `
 .oo-pill.pass { background: transparent; color: rgba(var(--mint-rgb), .5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
 .oo-pill.empty { background: transparent; border: 2px dashed rgba(255,255,255,.18); color: transparent; min-width: 70px; }
 .oo-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+/* personality: interrogation room, typed evidence strips */
+.oo-pill { background: #f1e9d2; color: #1a1210; border-radius: 2px; font-family: 'Courier New', Courier, monospace; font-weight: 700; box-shadow: 1px 2px 0 rgba(0,0,0,.45); }
+.oo-pill.said { background: #d9cfb4; color: #4a3a30; }
+.oo-pill.pass { background: transparent; color: rgba(255,200,200,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+.oo-pill.empty { border-radius: 2px; }
 @keyframes oo-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes oo-in { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 `;

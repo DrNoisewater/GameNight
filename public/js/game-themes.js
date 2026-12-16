@@ -174,7 +174,7 @@ const THEMES = {
 };
 
 const LOBBY = null; // the lobby keeps theme.css's own values
-const VARS = ['--mint-rgb', '--shade-rgb', '--deep', '--felt-bg', '--serif', '--gold', '--gold-rgb', '--gold-deep', '--on-accent', '--mint', '--panel', '--line', '--frame', '--theme-base'];
+const VARS = ['--btn-radius', '--btn-font', '--btn-track', '--mint-rgb', '--shade-rgb', '--deep', '--felt-bg', '--serif', '--gold', '--gold-rgb', '--gold-deep', '--on-accent', '--mint', '--panel', '--line', '--frame', '--theme-base'];
 
 export function themeOf(id) { return THEMES[id] || LOBBY; }
 
@@ -184,6 +184,8 @@ export function applyGameTheme(id) {
   current = id;
   setSoundTheme(id || 'lobby');
   const root = document.documentElement, th = id && THEMES[id];
+  const meta = document.querySelector('meta[name="theme-color"]'); // phone browser bar takes the game's colour
+  if (meta) { meta.dataset.orig = meta.dataset.orig || meta.content; meta.content = th ? th.base : meta.dataset.orig; }
   if (!th) { VARS.forEach(v => root.style.removeProperty(v)); delete root.dataset.game; return; }
   const [r, g, b] = th.accent, [tr, tg, tb] = th.tint;
   root.dataset.game = id;
@@ -198,6 +200,12 @@ export function applyGameTheme(id) {
   root.style.setProperty('--panel', `linear-gradient(180deg, rgba(${tr},${tg},${tb},.11), rgba(${tr},${tg},${tb},.045))`);
   root.style.setProperty('--line', `rgba(${tr},${tg},${tb},.13)`);
   root.style.setProperty('--frame', th.frame);
+  // Buttons follow the game's character: pills for the toy-box games, hard corners for arcade and military, classic for the rest.
+  const BTN = { Fredoka: ['999px', 1], 'Lilita One': ['999px', 1], Bungee: ['6px', 1], 'Black Ops One': ['4px', 1], Anton: ['8px', 1, '.04em'], 'Alfa Slab One': ['10px', 1], 'Permanent Marker': ['16px 6px 18px 8px', 1] };
+  const [rad, face, track] = BTN[th.font] || ['10px', 0];
+  root.style.setProperty('--btn-radius', rad);
+  if (face) root.style.setProperty('--btn-font', `'${th.font}', 'Inter', sans-serif`); else root.style.removeProperty('--btn-font');
+  if (track) root.style.setProperty('--btn-track', track); else root.style.removeProperty('--btn-track');
   const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), [br, bg, bb] = hex(th.base), mix = (k) => [br, bg, bb].map(c => Math.round(c * k));
   root.style.setProperty('--mint-rgb', hex(th.soft).join(','));
   root.style.setProperty('--shade-rgb', mix(0.45).join(','));

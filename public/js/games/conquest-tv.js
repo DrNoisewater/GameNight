@@ -27,6 +27,14 @@ const css = `
 .cqt-reg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 16px; margin-top: 4px; } .cqt-bat .cqt-reg { margin-top: auto; }
 .cqt-reg span { display: flex; align-items: center; gap: 6px; } .cqt-reg i { width: 14px; height: 14px; border-radius: 4px; }
 .cqt-note { font-size: 18px; color: var(--mint); opacity: .8; }
+.cqt-bat, .cqt-log { background: linear-gradient(180deg, #4a2e1a, #33200f); border: 2px solid #b08a3c; box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,220,150,.2), 0 3px 0 rgba(0,0,0,.4); color: #f1e2bd; border-radius: 8px; }
+.cqt-p { background: linear-gradient(180deg, #4a2e1a, #33200f); border: 2px solid #b08a3c; box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,220,150,.2), 0 3px 0 rgba(0,0,0,.4); color: #f1e2bd; border-radius: 8px; }
+.cqt-p.on { background: linear-gradient(180deg, #e8d6a4, #cdb67c); color: #2a1a0a; border-color: #fff; }
+.cqt-p .nm { font-family: var(--serif); }
+.cqt-bat .row .lb { color: #d9bf84; font-family: var(--serif); }
+.cqt-title { font-size: 30px; letter-spacing: 2px; text-transform: uppercase; color: #e2be78; text-shadow: 0 3px 0 rgba(0,0,0,.5); }
+.cqt-status { letter-spacing: 1px; }
+.cqt-sub, .cqt-note { color: #d9bf84; }
 `;
 const S = { map: null, shell: null, battleSeq: undefined, lastSeq: -1, batKey: '' };
 

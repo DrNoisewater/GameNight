@@ -14,6 +14,15 @@ const css = CSS + `
 .c4t-p .disc { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); flex-shrink: 0; }
 .c4t-p .nm { font-weight: 700; font-size: 21px; }
 .c4t-p .sub { font-size: 14px; color: var(--mint); } .c4t-p.on .sub { color: var(--ink-soft); }
+.c4t-title { font-size: 40px; letter-spacing: 1px; text-shadow: 0 4px 0 #0d2f86; -webkit-text-stroke: 1px #0d2f86; }
+.c4t-status { text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.c4t-p { background: #1c5ae0; border: 4px solid #0d2f86; border-radius: 26px; box-shadow: 0 6px 0 #0a2468; color: #fff; }
+.c4t-p .sub { color: #cfe0ff; }
+.c4t-p.on { background: var(--gold); color: var(--on-accent); border-color: #fff; transform: translateY(-3px); box-shadow: 0 9px 0 #0a2468; }
+.c4t-p.on .sub { color: var(--on-accent); opacity: .75; }
+.c4t-p .disc { width: 52px; height: 52px; box-shadow: inset 0 0 0 4px rgba(0,0,0,.18), inset 0 -5px 0 rgba(0,0,0,.2), inset 0 4px 0 rgba(255,255,255,.3); }
+.c4t-p .nm { font-family: var(--serif); font-size: 26px; font-weight: 400; }
+.c4t-side .ibox, .c4t-side .stat { border-radius: 22px; }
 `;
 function ensureCss() { if (!document.getElementById('c4-tv-css')) document.head.append(el('style', { id: 'c4-tv-css' }, css)); }
 let hot = 3;

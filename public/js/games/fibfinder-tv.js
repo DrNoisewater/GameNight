@@ -64,6 +64,30 @@ const css = `
 .fft-p .sc { font-family: var(--serif); font-weight: 800; font-size: 28px; font-variant-numeric: tabular-nums; }
 .fft-p .gain { position: absolute; right: 14px; top: -14px; font-family: var(--serif); font-weight: 800; font-size: 20px; color: var(--on-accent); background: #7fe0a6; border-radius: 999px; padding: 1px 10px; animation: ffpop .5s cubic-bezier(.2,.9,.3,1.3); }
 .fft-end { font-family: var(--serif); font-size: 36px; font-weight: 700; color: var(--gold); text-align: center; }
+/* personality: tabloid front page, black + yellow, newspaper clippings */
+.fft-title { font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; font-size: 34px; background: var(--gold); color: #141414; padding: 0 14px; transform: rotate(-1.5deg); box-shadow: 3px 3px 0 #000; }
+.fft-clock { font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; }
+.fft-x2 { border-radius: 2px; background: #e02a2a; color: #fff; }
+.fft-q { background: #fff; color: #141414; border-radius: 0; border: 6px solid #141414; box-shadow: 8px 8px 0 var(--gold), 8px 8px 0 2px #000; font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; }
+.fft-q { background-image: linear-gradient(var(--gold) 0 14px, transparent 14px); }
+.fft-blank { color: #c4001a; border-bottom-color: #c4001a; }
+.fft-blank.filled { color: #0a7a3a; border-bottom-color: #0a7a3a; }
+.fft-hint { font-family: 'Abril Fatface', var(--serif), serif; }
+.fft-opt { background: #f1ede0; color: #141414; border-radius: 1px; box-shadow: 4px 5px 0 rgba(0,0,0,.6); transform: rotate(-.5deg); border: 1px solid #b8b29a; }
+.fft-opt:nth-child(even) { transform: rotate(.5deg); background: #e8e3d0; }
+.fft-opt .k { background: #141414; color: var(--gold); border-radius: 2px; font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; }
+.fft-opt .t { font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; letter-spacing: 0; }
+.fft-opt .meta { color: #4a4638; }
+.fft-opt .tag { background: #141414; color: var(--gold); border-radius: 2px; }
+.fft-opt.fib.shown { background: #fff3a0; box-shadow: 4px 5px 0 rgba(0,0,0,.6), 0 0 0 3px #141414; }
+.fft-opt.truth.shown { background: #b8f0c8; color: #06301a; box-shadow: 4px 5px 0 rgba(0,0,0,.6), 0 0 0 4px #0a7a3a; }
+.fft-opt.truth.shown .t { color: #06301a; } .fft-opt.truth.shown .meta { color: #0a4a26; } .fft-opt.truth.shown .k { background: #0a7a3a; color: #fff; }
+.fft-opt.truth.shown .tag { background: #0a7a3a; color: #fff; }
+.fft-chip { background: #f1ede0; color: #141414; border-radius: 2px; box-shadow: 2px 3px 0 rgba(0,0,0,.5); }
+.fft-chip.done { background: #fff3a0; color: #141414; }
+.fft-p { background: #f1ede0; color: #141414; border-radius: 2px; box-shadow: 3px 4px 0 rgba(0,0,0,.55); }
+.fft-p .sc { font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; }
+.fft-end { font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; }
 `;
 function ensureCss() { if (!document.getElementById('ff-tv-css')) document.head.append(el('style', { id: 'ff-tv-css' }, css)); }
 

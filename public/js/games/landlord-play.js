@@ -43,6 +43,11 @@ const css = CSS + `
 .llp-body > .llp-box { flex: 1; }
 .llp-log div:last-child { color: var(--cream); font-weight: 600; }
 .llp-pad { height: 24px; flex-shrink: 0; }
+.llp-cash { background: #e4eccb; color: #1f5a2a; border: 3px double #3a6b3a; border-radius: 8px; padding: 2px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.llp-prop { background: #f7f2e4; color: #171f1b; border-radius: 6px; border: 3px double #2a2a2a; border-left: 10px solid #888; } .llp-prop .nm small { color: #5d6b64; }
+.llp-prop button { background: #e9e1c8; color: #171f1b; }
+.llp-big { text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.llp-tabs button { border-radius: 6px 6px 0 0; }
 `;
 function ensureCss() { if (!document.getElementById('ll-play-css')) document.head.append(el('style', { id: 'll-play-css' }, css)); }
 

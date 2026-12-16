@@ -6,6 +6,13 @@ export const CSS = `
 .sr-c.cb { border-bottom: 3px solid var(--cream); }
 .sr-c:nth-child(9n) { border-right: 0; }
 .sr-c:nth-child(n+73) { border-bottom: 0; }
+/* personality: newspaper puzzle page, crisp ink grid on paper */
+.sr-board { border: 4px solid #1a1a1a; border-radius: 2px; background: #f7f3e6; background-image: linear-gradient(rgba(60,90,140,.06) 1px, transparent 1px); background-size: 100% 11.11%; }
+.sr-c { border-right: 1px solid #8a8a80; border-bottom: 1px solid #8a8a80; }
+.sr-c.cr { border-right: 3px solid #1a1a1a; }
+.sr-c.cb { border-bottom: 3px solid #1a1a1a; }
+.sr-c:nth-child(9n) { border-right: 0; }
+.sr-c:nth-child(n+73) { border-bottom: 0; }
 `;
 
 // Which squares share a row, column or box with `i`.

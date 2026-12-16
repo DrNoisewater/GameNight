@@ -169,7 +169,7 @@ export function tvLayout(root, v, ctx, o) {
     el('span', { class: 'dot', html: miniPawn(colorOf(v, c.id), DARK[Math.max(0, v.order.indexOf(c.id))]) }),
     el('div', {}, el('div', { class: 'nm' }, nameOf(ctx, c.id)), el('div', { class: 'sb' }, c.sub || '')),
     c.big != null ? el('span', { class: 'big' }, c.big) : null));
-  put(root, el('div', { class: 'kb-tv' },
+  put(root, el('div', { class: 'kb-tv' + (o.cls ? ' ' + o.cls : '') },
     el('div', { class: 'kb-boardbox' }, o.board),
     el('div', { class: 'kb-side' },
       el('div', { class: 'kb-title' }, o.title),
@@ -212,6 +212,7 @@ export function phoneLayout(app, v, ctx, o) {
   const ends = v.finished ? [
     el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: v.game, seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
     el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
+  app.setAttribute('data-kbg', o.cls || '');
   put(app,
     el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, o.title), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.order.includes(ctx.pid) ? '' : 'Watching')),
     el('div', {}, el('div', { class: 'kb-pstatus' }, o.status), el('div', { class: 'kb-psub' }, o.sub || '')),

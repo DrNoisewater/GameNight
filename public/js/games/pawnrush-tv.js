@@ -7,27 +7,36 @@ const css = CSS + `
 .prt { display: flex; gap: 36px; height: 100%; align-items: center; }
 .prt-board { width: 810px; height: 810px; flex-shrink: 0; filter: drop-shadow(0 14px 30px rgba(0,0,0,.45)); }
 .prt-side { flex: 1; display: flex; flex-direction: column; gap: 14px; height: 100%; min-width: 0; justify-content: center; }
-.prt-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
+.prt-title { align-self: flex-start; font-family: var(--serif); font-size: 32px; letter-spacing: 2px; text-transform: uppercase; color: #8a1a20; background: #f6e7bf; padding: 4px 24px; border-radius: 6px; border: 3px solid #8a1a20; box-shadow: 4px 4px 0 rgba(0,0,0,.35); transform: rotate(-1.5deg); }
 .prt-top { display: flex; gap: 26px; align-items: center; }
-.prt-status { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; }
-.prt-sub { font-size: 20px; color: var(--mint); margin-top: 8px; min-height: 26px; }
-.prt-p { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 10px 16px; }
-.prt-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
+.prt-status { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; color: #fff6e0; text-shadow: 3px 3px 0 #5a0a10; }
+.prt-sub { font-size: 20px; color: #ffd9d0; margin-top: 8px; min-height: 26px; }
+.prt-p { display: flex; align-items: center; gap: 14px; background: #f6e7bf; color: #4a0a0d; border: 3px solid #8a1a20; border-radius: 10px; padding: 10px 16px; box-shadow: 4px 4px 0 rgba(0,0,0,.35); }
+.prt-p.on { background: #fff; border-color: #ffd45a; box-shadow: 0 0 0 4px #ffd45a, 4px 4px 0 rgba(0,0,0,.35); }
 .prt-p .dot { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); flex-shrink: 0; }
 .prt-p .nm { font-weight: 700; font-size: 22px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prt-p .sub { font-size: 14px; color: var(--mint); font-weight: 400; } .prt-p.on .sub { color: var(--ink-soft); }
+.prt-p .sub { font-size: 14px; color: #8a5a50; font-weight: 400; } .prt-p.on .sub { color: #6b3a30; }
 .prt-pips { display: flex; gap: 7px; }
 .prt-pips i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid currentColor; opacity: .4; }
 .prt-pips i.in { opacity: 1; background: currentColor; }
-.prt-log { background: var(--panel); border-radius: 16px; padding: 12px 18px; display: flex; flex-direction: column; gap: 6px; min-height: 120px; }
-.prt-log div { font-size: 19px; opacity: .55; } .prt-log div:last-child { opacity: 1; font-weight: 700; font-size: 21px; color: var(--cream); }
+.prt-log { background: #f6e7bf; color: #4a0a0d; border: 3px solid #8a1a20; border-radius: 10px; padding: 12px 18px; display: flex; flex-direction: column; gap: 6px; min-height: 120px; }
+.prt-log div { font-size: 19px; opacity: .55; } .prt-log div:last-child { opacity: 1; font-weight: 700; font-size: 21px; color: #8a1a20; }
 .prt-moves { display: flex; flex-wrap: wrap; gap: 10px; }
 .prt-moves .btn { font-size: 20px; padding: 12px 18px; }
+.prt-bump { position: absolute; left: 50%; top: 50%; margin: -70px 0 0 -230px; width: 460px; text-align: center; font-family: var(--serif); font-size: 120px; line-height: 1.1; letter-spacing: 4px; color: #fff6e0; -webkit-text-stroke: 6px #8a1a20; paint-order: stroke fill; text-shadow: 8px 8px 0 #3a0a0a; pointer-events: none; z-index: 5; animation: prbump 1.5s ease-out both; }
+.prt-bump.slide { font-size: 90px; color: #ffd45a; }
+@keyframes prbump { 0% { opacity: 0; transform: scale(.2) rotate(-14deg); } 18% { opacity: 1; transform: scale(1.25) rotate(5deg); } 30% { transform: scale(.95) rotate(-3deg); } 42% { transform: scale(1) rotate(0); } 82% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+.prt-board { position: relative; }
 `;
 function ensureCss() { if (!document.getElementById('pr-tv-css')) document.head.append(el('style', { id: 'pr-tv-css' }, css)); }
 let board = null, host = null;
 
 export function render(root, v, ctx) { playQueue('pr-tv', v, ctx, (view, before, animate) => draw(root, view, ctx, animate)); }
+
+function popBig(t, cls) {
+  const n = el('div', { class: 'prt-bump ' + cls }, t);
+  setTimeout(() => host && host.append(n), 450); setTimeout(() => n.remove(), 2000);
+}
 
 function draw(root, v, ctx, animate) {
   ensureCss();
@@ -42,7 +51,8 @@ function draw(root, v, ctx, animate) {
     else {
       ctx.sfx.tick();
       const fx = v.last.fx || { bump: [] };
-      if (fx.bump.length) setTimeout(() => ctx.sfx.splash(), 500);
+      if (fx.bump.length) { setTimeout(() => ctx.sfx.splash(), 500); popBig('BUMP!', ''); }
+      else if (fx.slide) popBig('WHEEE!', 'slide');
       if (fx.slide) setTimeout(() => ctx.sfx.rattle(), 300);
       if (fx.home) setTimeout(() => ctx.sfx.chime(), 700);
     }

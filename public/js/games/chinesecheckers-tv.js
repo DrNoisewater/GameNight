@@ -13,6 +13,11 @@ const css = CSS + `
 .cct-p .m { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset -3px -4px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.3); flex-shrink: 0; }
 .cct-p .nm { font-weight: 700; font-size: 19px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cct-p .g { font-size: 15px; color: var(--mint); } .cct-p.on .g { color: var(--ink-soft); }
+.cct-title { font-size: 36px; letter-spacing: 4px; text-transform: uppercase; color: #e6c46a; }
+.cct-p { background: linear-gradient(180deg, #14245a, #0b1535); border: 2px solid #b8913d; color: #e9eeff; border-radius: 14px; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.cct-p.on { background: linear-gradient(180deg, #fff6d6, #e6c46a); color: #0b1535; border-color: #fff; }
+.cct-p .g { color: #b9c6f0; } .cct-p.on .g { color: #3b3a22; }
+.cct-p .m { width: 34px; height: 34px; box-shadow: inset -3px -4px 6px rgba(0,0,0,.35), inset 2px 2px 4px rgba(255,255,255,.4), 0 2px 3px rgba(0,0,0,.5); }
 .cct-bar { width: 90px; height: 8px; border-radius: 4px; background: rgba(0,0,0,.25); overflow: hidden; } .cct-bar i { display: block; height: 100%; background: var(--gold); }
 `;
 function ensureCss() { if (!document.getElementById('cc-tv-css')) document.head.append(el('style', { id: 'cc-tv-css' }, css)); }

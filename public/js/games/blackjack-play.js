@@ -29,6 +29,18 @@ const css = CSS + `
 .bjp-banner .cd { font-weight: 800; }
 .bjp-oth .prow { font-size: 15px; }
 .bjp-oth .prow .c { margin-left: auto; color: var(--mint); font-weight: 700; }
+
+.bjp-pn { background: radial-gradient(ellipse at 50% 0%, #1b2c80, #0c1550 85%); border: 2px solid rgba(var(--gold-rgb), .45); border-radius: 20px; box-shadow: inset 0 0 26px rgba(0,0,0,.4); }
+.bjp-dealer .l { font-family: var(--serif); font-size: 15px; font-weight: 400; letter-spacing: 3px; color: var(--gold); }
+.bjp-h { background: rgba(8,14,56,.5); box-shadow: inset 0 0 0 2px rgba(var(--gold-rgb), .22); border-radius: 20px 20px 40px 40px / 20px 20px 24px 24px; }
+.bjp-h.cur { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(var(--gold-rgb), .14); }
+.bjp-bet { color: var(--gold); font-weight: 400; text-shadow: 0 3px 0 rgba(0,0,0,.45); }
+.bjp-acts .btn { font-family: var(--serif); font-weight: 400; border-radius: 16px; letter-spacing: .02em; }
+.bjp-acts .btn.sec { font-family: var(--sans); font-weight: 800; }
+.bjp-banner { border-radius: 18px 18px 36px 36px / 18px 18px 22px 22px; border: 3px double rgba(8,14,56,.35); }
+.bjp-banner.gold { border-color: rgba(8,14,56,.45); }
+.bjp-banner b { font-weight: 400; }
+.bjp-oth .prow .c { font-family: var(--serif); font-weight: 400; color: var(--gold); }
 `;
 function ensureCss() { if (!document.getElementById('bj-play-css')) document.head.append(el('style', { id: 'bj-play-css' }, css)); }
 const S = { bet: 0, round: -1, seen: null, turnKey: '' };
@@ -48,7 +60,7 @@ export function render(app, v, ctx) {
     const r = v.results.find(x => x.id === me);
     put(app, header,
       el('div', {}, el('h1', {}, r?.win ? 'You won!' : 'Game over'), el('div', { class: 'sub' }, `You finished with ${r?.label}.`)),
-      el('div', { class: 'panel' }, v.results.map((x, i) => el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1),
+      el('div', { class: 'panel bjp-pn' }, v.results.map((x, i) => el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1),
         el('span', { class: 'swatch', style: { background: P.get(x.id)?.color } }), el('span', {}, name(x.id)), el('b', { style: { marginLeft: 'auto' } }, x.label)))),
       el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'blackjack', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
       el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
@@ -78,7 +90,7 @@ export function render(app, v, ctx) {
   S.bet = Math.max(0, Math.min(S.bet, maxBet));
 
   const d = v.dealer;
-  const dealer = el('div', { class: 'panel' }, el('div', { class: 'bjp-dealer' },
+  const dealer = el('div', { class: 'panel bjp-pn' }, el('div', { class: 'bjp-dealer' },
     el('div', {}, el('div', { class: 'l' }, 'Dealer'), d.cards.length ? el('span', { class: `bj-tot${d.total > 21 ? ' bust' : ''}`, style: { marginTop: '6px' } }, d.hidden ? `${d.total} + ?` : d.bj ? 'BJ' : totalText(d)) : null),
     el('div', { style: { display: 'flex', minHeight: '73px' } }, d.cards.length ? d.cards.map(c => cardNode(c, { w: 52 })) : el('span', { class: 'muted', style: { alignSelf: 'center', fontSize: '14px' } }, 'Waiting for bets'))));
 
@@ -98,7 +110,7 @@ export function render(app, v, ctx) {
       note = el('div', { class: 'bjp-banner' }, el('b', {}, `Bet placed: ${v.bets[me]}`), el('div', {}, 'Waiting for the others… ', cd, 's'));
     } else {
       const add = (n) => () => { S.bet = Math.min(maxBet, S.bet + n); redraw(); };
-      controls = el('div', { class: 'panel' },
+      controls = el('div', { class: 'panel bjp-pn' },
         el('div', { class: 'bjp-bet' }, String(S.bet), el('small', {}, `Your bet · table limit ${v.rules.maxBet} · `, cd, 's')),
         el('div', { class: 'bjp-chips' }, [10, 20, 50, 100].map(n => el('button', { 'aria-label': `Add ${n}`, disabled: S.bet + n > maxBet, style: { opacity: S.bet + n > maxBet ? .35 : 1 }, onclick: add(n) }, chipNode(n, 62)))),
         el('div', { class: 'bjp-row2' },
@@ -111,7 +123,7 @@ export function render(app, v, ctx) {
       const h = hands[v.turn.h], two = h.cards.length === 2;
       const canDouble = two && chips >= h.bet, canSplit = two && h.cards[0].r === h.cards[1].r && chips >= h.bet && hands.length < 4;
       const go = (type) => () => ctx.act({ type }).catch(() => {});
-      controls = el('div', { class: 'panel' },
+      controls = el('div', { class: 'panel bjp-pn' },
         el('div', { style: { fontWeight: 700 } }, hands.length > 1 ? `Your turn · hand ${v.turn.h + 1} of ${hands.length} · ` : 'Your turn · ', cd, 's'),
         el('div', { class: 'bjp-acts' },
           el('button', { class: 'btn', onclick: go('hit') }, 'Hit'),

@@ -32,6 +32,47 @@ const css = CSS + `
 .bgt-promo { position: absolute; inset: 0; background: rgba(var(--shade-rgb), .6); display: flex; align-items: center; justify-content: center; z-index: 8; }
 .bgt-promo .card { flex-direction: row; gap: 14px; }
 .bgt-promo button { width: 110px; height: 110px; border-radius: 18px; border: 2px solid #d8c8a4; background: #fffaf0; }
+
+.k-chess .bd-frame { background: linear-gradient(135deg, #5a3419, #3c2210); box-shadow: 0 16px 34px rgba(0,0,0,.5), inset 0 0 0 2px #8a5a32, inset 0 0 0 5px #2a170a, inset 0 0 0 7px #d6b672, inset 0 0 0 9px #2a170a; }
+.k-chess .bd { box-shadow: 0 0 0 2px #1d0f05, 0 0 0 3px #d6b672; border-radius: 0; }
+.k-chess .bd-sq.l { background: linear-gradient(135deg, #f2dfb6, #e3c994); } .k-chess .bd-sq.d { background: linear-gradient(135deg, #8a5430, #6e4122); }
+.k-chess .bd-sq.last.l { background: #f3dc86; } .k-chess .bd-sq.last.d { background: #b88a3a; }
+.k-chess .bd-sq .co { font-family: var(--serif); font-weight: 700; opacity: .9; }
+.k-chess .bd-sq.l .co { color: #7a4a28; } .k-chess .bd-sq.d .co { color: #f0dcb0; }
+.k-chess .pc { filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+
+.k-checkers .bd-frame { background: linear-gradient(#2a1a10, #170d07); box-shadow: 0 16px 0 #0d0704, 0 24px 30px rgba(0,0,0,.5), inset 0 0 0 3px #c4281c, inset 0 0 0 6px #111; }
+.k-checkers .bd { box-shadow: 0 0 0 3px #f4efe2; border-radius: 0; }
+.k-checkers .bd-sq.l { background: #c4281c; } .k-checkers .bd-sq.d { background: #151515; }
+.k-checkers .bd-sq.last.l { background: #e0402e; } .k-checkers .bd-sq.last.d { background: #3a3a2a; }
+.k-checkers .bd-sq .dot { background: rgba(255,230,120,.75); }
+.k-checkers .bd-sq .ring { box-shadow: inset 0 0 0 var(--bd-ring, 5px) rgba(255,230,120,.8); }
+.k-checkers .ck { box-shadow: 0 5px 0 rgba(0,0,0,.55), 0 0 0 2px rgba(255,255,255,.28), 0 8px 10px rgba(0,0,0,.4); }
+.k-checkers .ck::before { inset: 9%; border: 4px dashed rgba(255,255,255,.28); }
+.k-checkers .ck::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; box-shadow: inset 0 2px 3px rgba(0,0,0,.4), 0 1px 0 rgba(255,255,255,.25); }
+.k-checkers .ck svg { z-index: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.k-checkers .ck:not(.r):not(.b)::after { display: none; }
+
+.bgt.k-chess .bgt-title { font-size: 40px; letter-spacing: 6px; text-transform: uppercase; color: #e6c98a; text-shadow: 0 3px 0 #2a170a; }
+.bgt.k-chess .bgt-status { letter-spacing: 1px; }
+.bgt.k-chess .bgt-p { background: linear-gradient(180deg, #4a2c16, #321d0e); border: 2px solid #b8913d; border-radius: 6px; color: #f3e6c8; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.bgt.k-chess .bgt-p .nm { font-family: var(--serif); letter-spacing: 1px; }
+.bgt.k-chess .bgt-p.on { background: linear-gradient(180deg, #f6e8c4, #e3cc98); color: #2a170a; border-color: #fff; }
+.bgt.k-chess .bgt-p .sub { color: #d9c49a; } .bgt.k-chess .bgt-p.on .sub { color: #6b4a22; }
+.bgt.k-chess .bgt-moves { background: repeating-linear-gradient(180deg, #f7efd9 0 31px, #d9c9a2 31px 32px); color: #1d1308; border-radius: 4px; box-shadow: 0 0 0 3px #8a5a32, 0 6px 14px rgba(0,0,0,.4); }
+.bgt.k-chess .bgt-moves .h { color: #6b4a22; font-family: var(--serif); letter-spacing: 4px; }
+.bgt.k-chess .bgt-mlist { font-family: 'Courier New', monospace; font-weight: 700; }
+.bgt.k-chess .bgt-moves > div[style] { color: #8a6a3a !important; font-family: var(--serif); }
+.bgt.k-chess .bgt-mlist .n { color: #8a6a3a; }
+.bgt.k-chess .bgt-mlist .lastm { background: #b8913d; color: #fff; }
+
+.bgt.k-checkers .bgt-title { font-size: 44px; color: #fff; text-shadow: 0 4px 0 #c4281c, 0 8px 0 #111; letter-spacing: 1px; }
+.bgt.k-checkers .bgt-status { text-shadow: 0 3px 0 rgba(0,0,0,.4); }
+.bgt.k-checkers .bgt-p { background: #151515; color: #f4efe2; border: 4px solid #f4efe2; border-radius: 22px; box-shadow: 0 6px 0 #000; }
+.bgt.k-checkers .bgt-p .sub { color: #cfc8b4; }
+.bgt.k-checkers .bgt-p.on { background: #c4281c; color: #fff; border-color: #ffe27a; }
+.bgt.k-checkers .bgt-p.on .sub { color: #ffe0da; }
+.bgt.k-checkers .bgt-p .side .ck { width: 90%; height: 90%; }
 `;
 
 export function make(kind) {
@@ -135,7 +176,7 @@ export function make(kind) {
         helpBox(ctx.help)];
     }
 
-    const children = [el('div', { class: 'bgt-board' }, board),
+    const children = [el('div', { class: `bgt-board k-${kind}` }, board),
       el('div', { class: 'bgt-side' },
         el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'bgt-title' }, kind === 'chess' ? 'Chess' : 'Checkers')),
         el('div', {}, el('div', { class: 'bgt-status' }, status), el('div', { class: 'bgt-sub' }, sub)),
@@ -145,7 +186,7 @@ export function make(kind) {
     if (S.promo) children.push(el('div', { class: 'bgt-promo' }, el('div', { class: 'card' },
       ['q', 'r', 'b', 'n'].map(p => el('button', { 'data-nav': `promo:${p}`, 'aria-label': PIECE_NAME[p], onclick: () => { const { from, to } = S.promo; S.promo = null; ctx.act({ type: 'move', from, to, promo: p }); } },
         chessPiece(v.turn === 'w' ? p.toUpperCase() : p))))));
-    put(root, el('div', { class: 'bgt', style: { position: 'relative' } }, children));
+    put(root, el('div', { class: `bgt k-${kind}`, style: { position: 'relative' } }, children));
   }
 
   function hotkey(k, v, ctx) {

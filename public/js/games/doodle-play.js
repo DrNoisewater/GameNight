@@ -35,6 +35,11 @@ const css = CSS + CHIP_CSS + `
 .dp-blanks { --dd-w: 24px; --dd-h: 34px; --dd-fs: 22px; }
 .dp-blanks.long { --dd-w: 17px; --dd-h: 30px; --dd-fs: 17px; }
 .dp-small canvas { max-height: 46vh; width: 100%; }
+.dp-word, .dp-time { font-family: 'Permanent Marker', var(--serif), cursive; font-weight: 400; }
+.dp-b { border-radius: 4px; box-shadow: 2px 3px 0 rgba(0,0,0,.35); }
+.dp-choice { border-radius: 3px; border: 2px solid #1d1a00; box-shadow: 3px 4px 0 rgba(0,0,0,.35); font-family: 'Permanent Marker', var(--serif), cursive; font-weight: 400; background: #fff3a0; transform: rotate(-.6deg); }
+.dp-choice:nth-child(even) { background: #b8f0c8; transform: rotate(.6deg); }
+.dp-c { border-radius: 50%; }
 `;
 
 const S = { holder: {}, key: null, scr: null, nextId: 1, chain: Promise.resolve(), fb: null, fbSeq: -1, guess: '', lastSeq: null, color: 0, size: 0 };

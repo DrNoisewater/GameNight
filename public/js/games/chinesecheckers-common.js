@@ -5,12 +5,12 @@ export const CSS = `
 .cc-star { position: relative; }
 .cc-star > svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cc-star > svg.trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-.cc-hole { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: none; padding: 0; background: radial-gradient(circle at 50% 60%, #2b2118 0%, #3e2a1a 60%, #5a3a22 100%); box-shadow: inset 0 2px 3px rgba(0,0,0,.6); }
+.cc-hole { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: none; padding: 0; background: radial-gradient(circle at 50% 60%, #02050f 0%, #07112a 65%, #12204a 100%); box-shadow: inset 0 2px 3px rgba(0,0,0,.8), 0 0 0 1.5px rgba(230,196,106,.55); }
 button.cc-hole { cursor: pointer; }
 .cc-hole.tgt::after { content: ''; position: absolute; inset: 28%; border-radius: 50%; background: rgba(246,238,220,.85); box-shadow: 0 0 0 3px rgba(230,184,92,.6); }
-.cc-hole.sel { box-shadow: 0 0 0 4px var(--gold), inset 0 2px 3px rgba(0,0,0,.6); }
-.cc-marble { position: absolute; inset: -6%; border-radius: 50%; box-shadow: 0 3px 4px rgba(0,0,0,.45); z-index: 1; }
-.cc-marble::after { content: ''; position: absolute; left: 22%; top: 16%; width: 30%; height: 26%; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(1px); }
+.cc-hole.sel { box-shadow: 0 0 0 4px var(--gold), inset 0 2px 3px rgba(0,0,0,.8); }
+.cc-marble { position: absolute; inset: -6%; border-radius: 50%; box-shadow: inset -3px -4px 6px rgba(0,0,0,.35), inset 2px 2px 4px rgba(255,255,255,.35), 0 3px 4px rgba(0,0,0,.55); z-index: 1; }
+.cc-marble::after { content: ''; position: absolute; left: 22%; top: 16%; width: 30%; height: 26%; border-radius: 50%; background: rgba(255,255,255,.8); transform: rotate(-30deg); }
 .cc-marble.can { animation: ccbob 1.1s ease-in-out infinite alternate; }
 @keyframes ccbob { to { transform: translateY(-8%); } }
 .cc-marble.landed { animation: ccland .4s cubic-bezier(.2,1.4,.4,1); }
@@ -45,7 +45,7 @@ export function starNode(o) {
     const r = [W / 2 + Math.cos(a + Math.PI / 6) * 7.3 * u, o.H / 2 + Math.sin(a + Math.PI / 6) * 7.3 * u];
     tints += `<polygon points="${pts([tip, l, r])}" fill="${cornerTint[c]}" opacity="${cornerTint[c].length > 7 ? 0.55 : 0.4}"/>`;
   }
-  const bg = el('span', { html: `<svg class="bg" viewBox="0 0 ${W.toFixed(1)} ${o.H}" aria-hidden="true"><polygon points="${pts(star)}" fill="#b98a5a" stroke="#6b4528" stroke-width="${u * 0.35}" stroke-linejoin="round"/>${tints}</svg>` });
+  const bg = el('span', { html: `<svg class="bg" viewBox="0 0 ${W.toFixed(1)} ${o.H}" aria-hidden="true"><defs><radialGradient id="ccl" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#26418c"/><stop offset=".55" stop-color="#112056"/><stop offset="1" stop-color="#060d2c"/></radialGradient></defs><polygon points="${pts(star)}" fill="url(#ccl)" stroke="#d9ae4a" stroke-width="${u * 0.3}" stroke-linejoin="round"/><polygon points="${pts(star)}" fill="none" stroke="#6b4a10" stroke-width="${u * 0.08}" stroke-linejoin="round" transform="translate(${W / 2} ${o.H / 2}) scale(.95) translate(${-W / 2} ${-o.H / 2})" opacity=".7"/>${tints}</svg>` });
   const holes = v.holes.map((h, i) => {
     const [x, y] = px(h);
     const p = v.board[i];

@@ -12,6 +12,12 @@ const CSS = TCSS + `
 .hrp-note { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
 .hrp-box { background: var(--panel); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .hrp-row { display: flex; justify-content: space-between; font-size: 16px; padding: 3px 0; } .hrp-row.me { font-weight: 800; color: var(--gold); }
+.hrp-score > div { background: linear-gradient(#fdf1f3, #efc6d1); color: #4a0a1e; box-shadow: inset 0 0 0 2px #c9708b; }
+.hrp-score > div.me { box-shadow: inset 0 0 0 3px #e0476b, 0 0 0 2px var(--gold); }
+.hrp-score b { font-family: var(--serif); font-weight: 400; color: #a01c40; font-size: 22px; } .hrp-score span { color: #8a3a52; font-weight: 700; }
+.hrp-note, .hrp-box { background: linear-gradient(#fdf1f3, #f0c9d3); color: #4a0a1e; border: 3px double #c9708b; }
+.hrp-row.me { color: #a01c40; } .hrp-box .muted { color: #8a3a52; }
+.hrp-big { font-family: var(--serif); font-weight: 400; font-size: 20px; border-radius: 16px; }
 `;
 const S = { sel: [], seen: null, gkey: null };
 let last = null;
@@ -57,6 +63,7 @@ export function render(app, v, ctx) {
   const recv = new Set(v.received || []);
 
   const grid = handGrid(hand, {
+    theme: 'tkh',
     cls: (c) => (S.sel.includes(c.id) ? 'sel' : mine ? (legal.has(c.id) ? 'ok' : 'no') : ''),
     isNew: (c) => recv.has(c.id),
     onTap: (c) => {
@@ -87,5 +94,5 @@ export function render(app, v, ctx) {
   }
   const tags = (pid) => [phase === 'pass' && v.passed[pid] ? { text: 'ready', ok: true } : null, v.pts[pid] > 0 && phase !== 'pass' ? `${v.pts[pid]} pts` : null].filter(Boolean);
   put(app, header, scores, el('div', {}, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
-    phase === 'scored' || phase === 'pass' ? null : trickTable(v, me, P, { w: 36, fs: 12, tags }), box, phase === 'scored' ? null : grid);
+    phase === 'scored' || phase === 'pass' ? null : trickTable(v, me, P, { w: 36, fs: 12, tags, theme: 'tk-h' }), box, phase === 'scored' ? null : grid);
 }

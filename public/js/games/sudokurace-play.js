@@ -41,6 +41,7 @@ const css = CSS + `
 .srp-ready { text-align: center; padding: 40px 0; }
 .srp-ready .n { font-family: var(--serif); font-size: 120px; font-weight: 700; line-height: 1; }
 .srp-done { background: var(--gold); color: var(--ink); border-radius: 14px; padding: 12px 14px; font-weight: 800; text-align: center; font-size: 18px; }
+@media (min-width: 0px) { .srp .sr-c { background: transparent; color: #2c4a86; font-family: 'Zilla Slab', var(--serif), serif; font-weight: 500; } .srp .sr-c.given { background: rgba(26,26,26,.09); color: #111; font-weight: 700; } .srp .sr-c.peer { background: rgba(var(--gold-rgb), .28); } .srp .sr-c.given.peer { background: rgba(var(--gold-rgb), .38); } .srp .sr-c.same { background: rgba(var(--gold-rgb), .6); } .srp .sr-c.sel { background: var(--gold); color: var(--ink); } .srp .sr-c.clash { color: #c4301c; } .srp .sr-c.wrong, .srp .sr-c.lock { background: rgba(214,69,46,.7); color: #fff; } .srp .sr-notes { color: #5a6580; } .srp .sr-c.sel .sr-notes { color: var(--ink); } }
 `;
 function ensureCss() { if (!document.getElementById('sr-play-css')) document.head.append(el('style', { id: 'sr-play-css' }, css)); }
 

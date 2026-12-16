@@ -49,6 +49,10 @@ const css = CSS + `
 .lpp-wait { text-align: center; color: var(--mint); font-size: 16px; font-weight: 700; padding: 6px; }
 .lpp-spinbtn { font-size: 30px; min-height: 84px; width: 100%; border-radius: 26px; animation: lppulse2 1.1s ease-in-out infinite; }
 @keyframes lppulse2 { 50% { box-shadow: 0 0 0 10px rgba(var(--gold-rgb), .25); } }
+.lpp-status { text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.lpp-me { background: #fffaf0; color: #1d4f87; border: 3px solid #bfe0ff; box-shadow: 0 4px 0 rgba(0,0,0,.22); } .lpp-me .muted { color: #5a7a9a; } .lpp-me .cash { color: #1f7a4b; } .lpp-me .debt { color: #c9472f; }
+.lpp-card { background: #fffaf0; border: 4px solid #1d4f87; border-top-width: 12px; outline: 3px solid #fff6dc; outline-offset: -10px; }
+.lpp-card .ico { background: #ff8a5c; color: #fff; }
 .lpp-me .delta { font-size: 20px; font-weight: 800; margin-left: 10px; }
 .lpp-me .delta.up { color: #7fe0a6; } .lpp-me .delta.down { color: #ff9b86; }
 `;

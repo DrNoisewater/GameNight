@@ -42,6 +42,13 @@ const css = `
 .ffp-row { display: flex; align-items: center; gap: 10px; font-size: 15px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .ffp-row .nm { flex: 1; } .ffp-row .sc { font-family: var(--serif); font-weight: 800; } .ffp-row.me .nm { font-weight: 700; color: var(--gold); }
 .ffp-row .sw { width: 12px; height: 12px; border-radius: 50%; }
+.ffp-me { background: #f1ede0; color: #141414; border-radius: 2px; box-shadow: 3px 4px 0 rgba(0,0,0,.55); border-top: 6px solid var(--gold); }
+.ffp-me .l { color: #4a4638; }
+.ffp-me .s, .ffp-big { font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; }
+.ffp-q { background: #fff; color: #141414; border-radius: 0; border: 4px solid #141414; font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; box-shadow: 5px 5px 0 var(--gold); }
+.ffp-blank { color: #c4001a; border-bottom-color: #c4001a; }
+.ffp-blank.filled { color: #0a7a3a; border-bottom-color: #0a7a3a; }
+.ffp-box input { border-radius: 2px; }
 `;
 function ensureCss() { if (!document.getElementById('ff-play-css')) document.head.append(el('style', { id: 'ff-play-css' }, css)); }
 

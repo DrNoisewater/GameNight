@@ -24,6 +24,23 @@ const CSS = TCSS + `
 .spt-sum { background: var(--panel); border-radius: 22px; padding: 22px 36px; min-width: 800px; display: flex; flex-direction: column; gap: 8px; font-size: 30px; }
 .spt-sum .r { display: grid; grid-template-columns: 1fr 160px 160px; gap: 12px; align-items: center; } .spt-sum .r.h { font-size: 20px; color: var(--mint); }
 .spt-sum .r span + span, .spt-sum .r b { text-align: right; } .spt-sum small { display: block; font-size: 19px; color: var(--mint); }
+.spt-title { background: linear-gradient(#ffffff, #8c9bb8); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: .04em; }
+.spt-title::after { content: ' ♠'; -webkit-text-fill-color: #7d93bd; font-size: .6em; }
+.spt-team { position: relative; background: linear-gradient(160deg, #141826, #05060a); border: 2px solid #5f78a8; border-radius: 16px; box-shadow: 0 0 0 4px #05060a, 0 0 0 5px rgba(130,160,220,.4), 0 0 22px rgba(110,150,230,.22), inset 0 0 30px rgba(0,0,0,.6); }
+.spt-team.lead { border-color: #d6e2ff; box-shadow: 0 0 0 4px #05060a, 0 0 0 6px #d6e2ff, 0 0 26px rgba(160,195,255,.4), inset 0 0 30px rgba(0,0,0,.6); }
+.spt-team .nm { display: inline-block; align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 0 12px; border-radius: 6px; background: linear-gradient(#e9eef8, #a9b5cc); color: #0b1020; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; }
+.spt-team .big { background: linear-gradient(#ffffff, #8fa3cc); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 400; font-size: 100px; text-shadow: none; }
+.spt-team .sm { font-family: ui-monospace, 'Courier New', monospace; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #8fc4ff; font-size: 18px; text-shadow: 0 0 8px rgba(120,185,255,.55); }
+.spt-pips i { background: #121624; box-shadow: inset 0 0 0 2px #2c3750; } .spt-pips i.w { background: #bfe0ff; box-shadow: 0 0 10px #6fb2ff, 0 0 0 2px #2c3750; } .spt-pips i.x { background: #ff7b7b; box-shadow: 0 0 10px #ff4b4b; }
+.spt-bags i { background: #121624; box-shadow: inset 0 0 0 2px #2c3750; border-radius: 3px 3px 7px 7px; } .spt-bags i.w { background: #c9a66b; box-shadow: none; }
+.spt-say { background: linear-gradient(#f6f8fc, #bcc7da); color: #0b1020; border: 3px solid #5f78a8; border-radius: 14px; }
+.spt-say b { color: #1f3a78; }
+.spt-chip { background: #05060a; box-shadow: inset 0 0 0 2px #5f78a8, 0 0 14px rgba(110,150,230,.3); font-family: ui-monospace, 'Courier New', monospace; letter-spacing: 3px; text-transform: uppercase; font-size: 20px; color: #bfe0ff; }
+.spt .tk-table { padding: 22px 34px; }
+.spt-sum { background: linear-gradient(160deg, #141826, #05060a); border: 2px solid #5f78a8; border-radius: 16px; box-shadow: 0 0 0 4px #05060a, 0 0 0 5px rgba(130,160,220,.4); }
+.spt-sum .r.h { font-family: ui-monospace, 'Courier New', monospace; letter-spacing: 2px; text-transform: uppercase; color: #8fc4ff; }
+.spt-sum .r b { font-family: var(--serif); font-weight: 400; font-size: 40px; color: #e6eeff; }
+.spt-sum .r { border-bottom: 1px solid rgba(130,160,220,.25); padding-bottom: 4px; }
 `;
 
 export function render(root, v, ctx) {
@@ -68,7 +85,7 @@ export function render(root, v, ctx) {
     else if (v.phase === 'trickEnd') say = [el('b', {}, name(v.lastTrick.winner)), ' takes the trick.'];
     else if (v.leader) say = [el('b', {}, name(v.leader)), ' leads.'];
     const chip = el('span', { class: 'spt-chip' }, el('span', { style: { color: v.broken ? 'var(--cream)' : 'rgba(255,255,255,.4)' } }, SYM.s), v.broken ? 'Spades broken' : 'Spades not broken');
-    center = el('div', { class: 'spt-center' }, chip, trickTable(v, me0, P, { w: 110, fs: 22, you: false, tags }), el('div', { class: 'spt-say', style: say ? null : { visibility: 'hidden' } }, say || ' '));
+    center = el('div', { class: 'spt-center' }, chip, trickTable(v, me0, P, { w: 110, fs: 22, you: false, tags, theme: 'tk-s' }), el('div', { class: 'spt-say', style: say ? null : { visibility: 'hidden' } }, say || ' '));
   }
   put(root, el('div', { class: 'spt' }, head, el('div', { class: 'spt-row' }, side, center)));
 }

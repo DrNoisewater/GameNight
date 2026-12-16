@@ -70,6 +70,14 @@ const css = CSS + `
 .whr-missed { background: var(--panel); border-radius: 18px; padding: 14px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .whr-missed .w { background: rgba(246,238,220,.14); border-radius: 8px; padding: 4px 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
 .whr-btns { display: flex; gap: 12px; }
+.whv-gridwrap { background: linear-gradient(#1c4a6e, #0f2f48); border-radius: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.45), inset 0 0 0 6px #e8d6a8, inset 0 0 0 9px #8a6a30, inset 0 10px 24px rgba(0,0,0,.55); }
+.whv-timer .cd { padding-top: 40px; color: #ffe2a0; }
+.whv-timer .cd::before { content: ''; position: absolute; top: 58px; left: 50%; margin-left: -17px; width: 34px; height: 42px; background: #e6b85c; clip-path: polygon(0 0, 100% 0, 58% 50%, 100% 100%, 0 100%, 42% 50%); opacity: .9; }
+.whv-p { background: linear-gradient(#1c4a6e, #14384f); border-radius: 12px; border-bottom: 3px solid #0a2030; }
+.whv-kb { background: #f3e8c8; border-radius: 12px; box-shadow: inset 0 3px 0 #fff, 0 4px 0 #b79f6a; }
+.whc-col { background: linear-gradient(#173f5d, #102f46); border-radius: 12px; }
+.whc-p { background: linear-gradient(#1c4a6e, #14384f); }
+.whc-chip { background-image: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,0) 60%); border-radius: 6px; }
 `;
 function ensureCss() { if (!document.getElementById('wh-tv-css')) document.head.append(el('style', { id: 'wh-tv-css' }, css)); }
 

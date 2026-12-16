@@ -8,6 +8,8 @@ export const CSS = `
 .wh-die.hide { background: linear-gradient(#e6b85c, #c99a3e); color: transparent; box-shadow: 0 6px 0 #8f6a26, 0 10px 18px rgba(0,0,0,.3); }
 .wh-die.hide::after { display: none; }
 .wh-die.shake { animation: whshake .6s ease both; }
+/* personality: glossy chunky cubes */
+.wh-die { background: linear-gradient(145deg, #fffdf4 0%, #f3e8c8 60%, #e2d1a3 100%); border-radius: 22%; box-shadow: inset 0 3px 0 #fff, inset 0 -6px 0 rgba(150,120,60,.28), 0 7px 0 #b79f6a, 0 12px 16px rgba(0,0,0,.35); font-family: 'Zilla Slab', var(--serif), serif; font-weight: 700; }
 @keyframes whshake { 0% { transform: rotate(0) scale(.6); opacity: 0 } 40% { transform: rotate(14deg) scale(1.08); opacity: 1 } 70% { transform: rotate(-6deg) } 100% { transform: rotate(0) scale(1) } }
 `;
 

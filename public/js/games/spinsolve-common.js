@@ -17,6 +17,14 @@ export const CSS = `
 .ss-used span { width: var(--ss-uw, 30px); height: var(--ss-uw, 30px); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; background: rgba(0,0,0,.22); color: var(--cream); }
 .ss-used span.gone { background: rgba(0,0,0,.08); color: rgba(246,238,220,.25); text-decoration: line-through; }
 .ss-used span.v { color: var(--gold); }
+/* personality: game-show stage, framed glowing panels, marquee bulbs */
+.ss-board { background: linear-gradient(#0d2a8c, #08195a); box-shadow: inset 0 0 0 4px #e6b85c, inset 0 0 0 7px #08195a, inset 0 0 0 9px rgba(255,236,160,.7), 0 12px 30px rgba(0,0,0,.45); background-image: radial-gradient(circle, #ffe9a0 0 3px, transparent 4px), linear-gradient(#0d2a8c, #08195a); background-size: 22px 22px, 100% 100%; background-position: 0 0, 0 0; }
+.ss-cell.none { background: #061246; box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
+.ss-cell.tile { background: linear-gradient(#ffffff, #dfe6f5); color: #0b1f6e; border: 2px solid #e6b85c; box-shadow: 0 0 10px rgba(255,236,160,.45), inset 0 -3px 0 rgba(0,0,40,.15); font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; }
+.ss-cell.hid { background: linear-gradient(#2fb6a8, #178a7e); border: 2px solid #e6b85c; box-shadow: inset 0 3px 0 rgba(255,255,255,.3), inset 0 -3px 0 rgba(0,0,0,.25); }
+.ss-cat { background: #08195a; border: 2px solid #e6b85c; border-radius: 999px; padding: 4px 18px; color: #ffe9a0; text-transform: uppercase; }
+.ss-used span { background: #0d2a8c; border: 1px solid rgba(230,184,92,.5); }
+.ss-used span.gone { background: rgba(0,0,0,.2); border-color: transparent; }
 `;
 
 export const money = (n) => `$${Number(n || 0).toLocaleString('en-US')}`;
@@ -50,7 +58,8 @@ export function wheelNode(wedges, id) {
   svg.setAttribute('viewBox', '-104 -104 208 208'); svg.setAttribute('class', 'ss-wheel'); svg.id = id;
   const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
   const mk = (tag, attrs) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-  svg.append(mk('circle', { r: 103, fill: '#3f2816' }));
+  svg.append(mk('circle', { r: 103, fill: '#8a1c2a' }));
+  svg.append(mk('circle', { r: 102, fill: 'none', stroke: '#ffe9a0', 'stroke-width': 3, 'stroke-dasharray': '1.2 6.4', 'stroke-linecap': 'round' }));
   wedges.forEach((w, i) => {
     const a0 = i * step - step / 2, a1 = a0 + step;
     const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R);
@@ -61,6 +70,7 @@ export function wheelNode(wedges, id) {
     t.textContent = w === 'BUST' ? 'BUST' : w === 'SKIP' ? 'SKIP' : String(w);
     svg.append(t);
   });
+  svg.append(mk('ellipse', { cx: -22, cy: -52, rx: 34, ry: 16, fill: '#fff', opacity: 0.16, transform: 'rotate(-30 -22 -52)' }));
   svg.append(mk('circle', { r: 16, fill: '#e6b85c', stroke: '#9c7426', 'stroke-width': 3 }));
   return svg;
 }

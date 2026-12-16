@@ -35,6 +35,19 @@ const css = CSS + `
 .srv-ready { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 5; background: rgba(var(--shade-rgb), .7); border-radius: 28px; }
 .srv-ready .n { font-family: var(--serif); font-size: 200px; font-weight: 700; line-height: 1; }
 .srv-ready .t { font-size: 28px; font-weight: 600; color: var(--cream); }
+.srv-boardwrap { background: #e8dfc6; background-image: linear-gradient(135deg, #efe6cc, #d9ccaa); border-radius: 4px; box-shadow: 0 16px 40px rgba(0,0,0,.45), 0 0 0 2px #1a1a1a; }
+.srv .sr-c.given { background: rgba(26,26,26,.1); }
+.srv .sr-c.given::after { background: #1a1a1a; border-radius: 1px; width: 12px; height: 12px; }
+.srv .sr-c.open { background: transparent; }
+.srv-dot { box-shadow: 0 0 0 2px rgba(26,26,26,.55); }
+.srv-title { font-family: 'Zilla Slab', var(--serif), serif; letter-spacing: 3px; text-transform: uppercase; border-bottom: 3px double rgba(var(--gold-rgb), .7); padding-bottom: 4px; }
+.srv-timer { font-family: 'Zilla Slab', var(--serif), serif; }
+.srv-p { background: #f1ebd8; color: #1a1a1a; border-radius: 3px; border: 2px solid #1a1a1a; box-shadow: 4px 4px 0 rgba(0,0,0,.35); }
+.srv-p .ct small { color: #5a5648; }
+.srv-p.done { box-shadow: 4px 4px 0 var(--gold), inset 0 0 0 2px var(--gold); }
+.srv-bar { background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 10px); border-radius: 0; border: 1px solid #1a1a1a; height: 18px; }
+.srv-bar i { border-radius: 0; }
+.srv-ready { border-radius: 4px; }
 `;
 function ensureCss() { if (!document.getElementById('sr-tv-css')) document.head.append(el('style', { id: 'sr-tv-css' }, css)); }
 

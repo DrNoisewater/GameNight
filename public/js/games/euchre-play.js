@@ -1,7 +1,7 @@
 // Euchre — phone: your hand with legal cards lit, bidding prompts, play a card.
 import { el, put, sfx } from '../net.js';
 import { ensureCss, cardNode, fmtCard, SYM, isRedSuit } from './rummy-common.js';
-import { CSS as ECSS, trickTable, suitText, SUIT_WORD } from './euchre-common.js';
+import { CSS as ECSS, trickTable, suitText, SUIT_WORD, bowerOf } from './euchre-common.js';
 
 const CSS = ECSS + `
 .ep-score { display: flex; gap: 8px; }
@@ -23,6 +23,17 @@ const CSS = ECSS + `
 .ep-suits .btn { height: 54px; font-size: 18px; }
 .ep-chk { display: flex; align-items: center; gap: 10px; font-size: 15px; min-height: 44px; }
 .ep-chk input { width: 24px; height: 24px; }
+.ep-score > div { background: repeating-linear-gradient(transparent 0 21px, rgba(70,110,170,.28) 21px 22px), linear-gradient(#f8efd6, #ecdcb4); color: #3a1d0c; border-top: 7px solid #b3382a; border-radius: 6px; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.ep-score > div.me { box-shadow: 0 0 0 3px var(--gold), 0 3px 0 rgba(0,0,0,.35); }
+.ep-score b { font-family: var(--serif); font-weight: 400; font-size: 30px; } .ep-score span { color: #7a4a22; font-weight: 700; }
+.ep-hand { background: linear-gradient(180deg, #7a4a2a, #4a2812); border-radius: 14px; box-shadow: 0 0 0 2px #2a1508, inset 0 0 0 2px rgba(255,220,170,.25); padding: 16px 4px 10px; }
+.ep-hand .it.bw .pc-card { box-shadow: 0 0 0 3px #ffcf5a, 0 0 12px rgba(255,207,90,.6); }
+.ep-hand .it .bwt { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); z-index: 3; background: #ffcf5a; color: #3a1d0c; font-size: 9px; font-weight: 900; letter-spacing: .04em; padding: 0 5px; border-radius: 3px; white-space: nowrap; }
+.ep-box { background: linear-gradient(180deg, #6a4026, #43250f); border: 2px solid #b98550; border-radius: 12px; }
+.ep-note { background: #fbf2dc; border: 3px dashed #b3562c; }
+.ep-big { font-family: var(--serif); font-weight: 400; font-size: 20px; border-radius: 12px; }
+.ep-suits .btn { font-family: var(--serif); font-weight: 400; font-size: 20px; }
+.eu-trump { font-family: var(--serif); }
 `;
 const S = { sel: null, alone: false, seen: null, gkey: null };
 let last = null;
@@ -79,9 +90,9 @@ export function render(app, v, ctx) {
   const selCard = S.sel ? hand.find(c => c.id === S.sel) : null;
 
   const handNode = el('div', { class: 'ep-hand' }, hand.map(c => el('button', {
-    class: `it${S.sel === c.id ? ' sel' : ''}${mine && phase === 'play' ? (legal.has(c.id) ? ' ok' : ' no') : ''}`, 'aria-label': fmtCard(c),
+    class: `it${bowerOf(c, trump) ? ' bw' : ''}${S.sel === c.id ? ' sel' : ''}${mine && phase === 'play' ? (legal.has(c.id) ? ' ok' : ' no') : ''}`, 'aria-label': fmtCard(c),
     onclick: () => { if (!mine || !(phase === 'play' || phase === 'discard')) return; if (phase === 'play' && !legal.has(c.id)) return; S.sel = S.sel === c.id ? null : c.id; redraw(); },
-  }, cardNode(c, { w: 58, small: true }))));
+  }, cardNode(c, { w: 58, small: true }), bowerOf(c, trump) ? el('span', { class: 'bwt' }, bowerOf(c, trump).replace(' BOWER', '')) : null)));
 
   // status + prompts
   let title = '', sub = '', box = null;

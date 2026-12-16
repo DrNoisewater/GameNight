@@ -31,6 +31,14 @@ const css = CSS + `
 .dmt-rrow .hand span { display: block; width: 60px; height: 30px; }
 .dmt-rrow .pp { font-size: 26px; font-weight: 800; width: 90px; text-align: right; }
 .dmt-rrow.w { box-shadow: inset 0 0 0 3px var(--gold); }
+.dmt-table { background: radial-gradient(120% 100% at 50% 0%, #3d423f 0%, #1a1d1c 75%); border: 14px solid #4a2c16; border-image: none; box-shadow: 0 0 0 3px #c9a24a, 0 0 0 6px #2a1608, 0 14px 30px rgba(0,0,0,.5), inset 0 0 0 2px rgba(0,0,0,.5), inset 0 10px 30px rgba(0,0,0,.5); }
+.dmt-title { font-size: 38px; letter-spacing: 1px; color: var(--cream); text-shadow: 0 3px 0 rgba(0,0,0,.5); }
+.dmt-p { background: linear-gradient(180deg, #4a2c16, #33200f); border: 2px solid #c9a24a; border-radius: 14px; color: #f3e6c8; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.dmt-p.on { background: linear-gradient(180deg, #fffdf4, #eadfc2); color: #2a1608; border-color: #fff; }
+.dmt-p .sc { background: rgba(0,0,0,.35); border-radius: 10px; padding: 0 14px; color: #e6c46a; }
+.dmt-p.on .sc { background: #1a1d1c; }
+.dmt-p .sub { color: #d9c9a6; } .dmt-p.on .sub { color: #6b5a3a; }
+.dmt-ends b { background: linear-gradient(180deg, #fffdf4, #eadfc2); border-radius: 8px; box-shadow: 0 3px 0 #a89b7c; font-family: var(--serif); }
 `;
 function ensureCss() { if (!document.getElementById('dm-tv-css')) document.head.append(el('style', { id: 'dm-tv-css' }, css)); }
 const FIT = fitLine(28, 1040, 500, 96);

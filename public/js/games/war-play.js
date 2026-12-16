@@ -21,6 +21,15 @@ const css = CARD_CSS + `
 .wp-flip:disabled { background: #3b4a42; color: var(--mint); box-shadow: 0 6px 0 #26332c; font-size: 30px; }
 .wp-flip.war { background: linear-gradient(#ff8a5c, #e2401a); color: #fff; box-shadow: 0 10px 0 #8f2a10, 0 18px 30px rgba(0,0,0,.4); animation: wppulse .6s ease-in-out infinite alternate; }
 @keyframes wppulse { to { transform: scale(1.03); } }
+
+.wp-counts > div { border-radius: 6px; border: 3px solid #2a2416; background: linear-gradient(#cdbd8b, #a89868); color: #2a2416; text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+.wp-counts > div.me { background: linear-gradient(#f0dfa6, #d6c07a); outline: 3px solid var(--gold); }
+.wp-msg { text-transform: uppercase; letter-spacing: 2px; }
+.wp-flip { border-radius: 10px; letter-spacing: 6px; text-transform: uppercase; border: 5px solid #2a2416; background: repeating-linear-gradient(45deg, #e9cd8c 0 22px, #dcbc72 22px 44px); color: #2a2416; box-shadow: 0 10px 0 #5c4a1c, 0 18px 30px rgba(0,0,0,.4); }
+.wp-flip:active:not(:disabled) { box-shadow: 0 4px 0 #5c4a1c; }
+.wp-flip.war { background: repeating-linear-gradient(45deg, #e2401a 0 22px, #c2330f 22px 44px); }
+.wp .pc-card.back { background: #e9dfc0; }
+.wp .pc-card.back .bk { background: repeating-linear-gradient(45deg, #6b6a3a 0 8px, #5a5a30 8px 16px); box-shadow: inset 0 0 0 2px #e9cd8c; color: #e9cd8c; }
 `;
 function ensureCss() { if (!document.getElementById('war-play-css')) document.head.append(el('style', { id: 'war-play-css' }, css)); }
 let lastRev = -1;

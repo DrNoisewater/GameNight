@@ -4,19 +4,19 @@ import { CSS, makeBoard, sectorColors, cardEl, describe, moveLabel, CARD_INFO } 
 import { playQueue } from './kidsboard-common.js';
 
 const css = CSS + `
-.prp-status { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.1; }
+.prp-status { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.1; color: #fff6e0; text-shadow: 2px 2px 0 #5a0a10; }
 .prp-sub { font-size: 14px; color: var(--mint); margin-top: 4px; }
 .prp-top { display: flex; gap: 14px; align-items: center; }
 .prp-board { width: 100%; max-width: 400px; aspect-ratio: 1; margin: 0 auto; }
 .prp-ps { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.prp-ps > span { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 999px; padding: 5px 10px; font-size: 13px; font-weight: 600; border: 2px solid transparent; }
-.prp-ps > span.on { border-color: var(--gold); }
+.prp-ps > span { display: inline-flex; align-items: center; gap: 6px; background: #f6e7bf; color: #4a0a0d; border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; border: 2px solid transparent; }
+.prp-ps > span.on { border-color: #ffd45a; background: #fff; }
 .prp-ps i { width: 12px; height: 12px; border-radius: 50%; }
 .prp-draw { min-height: 76px; font-size: 28px; }
 .prp-list { display: flex; flex-direction: column; gap: 8px; }
-.prp-mv { min-height: 56px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel); color: inherit; font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; }
-.prp-mv small { font-weight: 400; font-size: 13px; color: var(--mint); }
-.prp-mv.sel { border-color: var(--gold); background: rgba(232,184,74,.16); }
+.prp-mv { min-height: 56px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 14px; border-radius: 10px; border: 3px solid #8a1a20; background: #f6e7bf; color: #4a0a0d; box-shadow: 3px 3px 0 rgba(0,0,0,.35); font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; }
+.prp-mv small { font-weight: 400; font-size: 13px; color: #8a5a50; }
+.prp-mv.sel { border-color: #ffd45a; background: #fff; box-shadow: 0 0 0 3px #ffd45a; }
 .prp-note { font-size: 13px; color: var(--mint); text-align: center; }
 .prp-log { font-size: 13px; text-align: center; color: var(--mint); min-height: 18px; }
 .prp-turn { text-align: center; font-weight: 800; letter-spacing: .5px; color: var(--gold); font-size: 13px; text-transform: uppercase; }

@@ -17,6 +17,8 @@ export const CSS = `
 .dd-l.hint { color: var(--gold); border-bottom-color: var(--gold); animation: ddpop .5s ease-out; }
 .dd-l.open { color: var(--mint); border-bottom-color: var(--mint); }
 @keyframes ddpop { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+.dd-paper { border-radius: 4px; box-shadow: 0 10px 26px rgba(0,0,0,.4), 0 0 0 10px #f7f2e2, 0 0 0 12px rgba(0,0,0,.25); }
+.dd-l { border-bottom-style: dashed; border-bottom-width: 4px; font-family: 'Permanent Marker', var(--serif), cursive; }
 .dd-timer { font-family: var(--serif); font-weight: 800; font-variant-numeric: tabular-nums; }
 .dd-timer.low { color: #ff7b6b; }
 `;

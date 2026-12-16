@@ -31,6 +31,19 @@ const css = CARD_CSS + `
 .cep-others > span.on { background: var(--cream); color: var(--ink); }
 .cep-others span b { font-family: var(--serif); font-size: 15px; }
 .cep-hand.locked .pc-card { cursor: default; }
+
+.cep-top { background: #fff3d6; color: var(--ink); border: 3px solid #c2321f; border-radius: 14px; padding: 8px 12px; box-shadow: inset 0 0 0 3px #fff3d6, inset 0 0 0 5px rgba(194,50,31,.5); }
+.cep-top .pc-card { box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+.cep-status { color: #c2321f; }
+.cep-sub { color: #7a1d10; font-weight: 700; }
+.cep-pick { background: #c2321f; border: 3px solid #fff7e0; }
+.cep-suits button { border: 3px solid #c2321f; border-radius: 50%; min-height: 76px; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.cep-suits button b { color: #c2321f; font-family: var(--serif); }
+.cep-hand .pc-card.sel { box-shadow: 0 0 0 3px #c2321f, 0 10px 18px rgba(0,0,0,.35); }
+.cep-others > span { background: #fff3d6; color: var(--ink); border: 2px solid #c2321f; }
+.cep-others > span.on { background: #ffd36b; }
+.cep .pc-card.back { background: #fff7e0; }
+.cep .pc-card.back .bk { background: repeating-linear-gradient(45deg, #c2321f 0 8px, #a82a19 8px 16px); box-shadow: inset 0 0 0 2px #fff3d6; color: #fff3d6; }
 `;
 function ensureCss() { if (!document.getElementById('ce-play-css')) document.head.append(el('style', { id: 'ce-play-css' }, css)); }
 const SUIT_COL = { s: '#2b2118', c: '#2b2118', h: '#c4442a', d: '#c4442a' };

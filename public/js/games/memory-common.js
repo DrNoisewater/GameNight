@@ -116,14 +116,18 @@ export const CSS = `
 .mm-grid { display: grid; }
 .mm-cell { position: relative; border: 0; padding: 0; background: none; border-radius: 14%; font-family: var(--sans); }
 .mm-face, .mm-back { position: absolute; inset: 0; border-radius: 14%; display: flex; align-items: center; justify-content: center; }
-.mm-back { background: repeating-linear-gradient(45deg, #1f4d3a 0 7px, #24573f 7px 14px); box-shadow: inset 0 0 0 3px #e6b85c, 0 3px 0 rgba(0,0,0,.3), 0 6px 12px rgba(0,0,0,.28); color: #e6b85c; font-family: var(--serif); font-weight: 800; }
+.mm-back { background: radial-gradient(circle at 20% 25%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 75% 20%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 60% 78%, #fff 0 1.6px, transparent 2px), radial-gradient(circle at 18% 80%, #ffe9a8 0 1.2px, transparent 1.8px), radial-gradient(circle at 85% 65%, #ffe9a8 0 1.4px, transparent 2px), linear-gradient(160deg, #8a6ee0, #5b3fb8); box-shadow: inset 0 0 0 4px #e8dcff, 0 3px 0 rgba(0,0,0,.3), 0 6px 12px rgba(0,0,0,.28); color: #ffe27a; font-family: var(--serif); font-weight: 800; }
+.mm-back svg { filter: drop-shadow(0 0 3px rgba(255,226,122,.8)); }
 .mm-back svg { width: 38%; height: 38%; }
-.mm-face { background: linear-gradient(#fffdf6, #f4ead5); box-shadow: 0 3px 0 rgba(0,0,0,.18), 0 6px 12px rgba(0,0,0,.3); padding: 9%; }
+.mm-face { background: linear-gradient(#fffdfa, #f3ecff); box-shadow: 0 3px 0 rgba(0,0,0,.18), 0 6px 12px rgba(0,0,0,.3); padding: 9%; }
 .mm-face svg { width: 100%; height: 100%; }
 .mm-cell.new .mm-face { animation: mm-flip .3s ease both; }
 .mm-cell.mine .mm-face { box-shadow: 0 0 0 4px var(--gold), 0 6px 14px rgba(0,0,0,.4); }
-.mm-cell.done .mm-face { background: linear-gradient(#f4ead5, #e4d8bd); box-shadow: 0 0 0 4px var(--own, #888), 0 2px 6px rgba(0,0,0,.3); }
+.mm-cell.done .mm-face { background: linear-gradient(#f3ecff, #e2d6fa); box-shadow: 0 0 0 4px var(--own, #888), 0 2px 6px rgba(0,0,0,.3); }
 .mm-cell.done.hit .mm-face { animation: mm-hit .45s ease; }
+.mm-cell.done::before { content: '\\2605'; position: absolute; right: -6%; top: -8%; z-index: 2; width: 30%; height: 30%; border-radius: 50%; background: var(--own, #888); color: #fff; font-size: 10px; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff; }
+.mm-cell.done.hit::after { content: '\\2728'; position: absolute; left: 50%; top: 50%; z-index: 3; font-size: 56px; line-height: 1; margin: -28px 0 0 -28px; pointer-events: none; animation: mm-spark .9s ease-out both; }
+@keyframes mm-spark { 0% { transform: scale(.2) rotate(0); opacity: 1; } 100% { transform: scale(2.2) rotate(90deg); opacity: 0; } }
 .mm-cell.pickable { cursor: pointer; }
 .mm-cell:disabled { opacity: 1; }
 `;

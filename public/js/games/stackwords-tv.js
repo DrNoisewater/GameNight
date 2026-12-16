@@ -22,6 +22,15 @@ const css = CSS + `
 .swt-word small { color: var(--gold); margin-left: 6px; letter-spacing: 0; }
 .swt-key { display: flex; align-items: center; gap: 8px; font-size: 20px; color: var(--mint); }
 .swt-key i { width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; color: var(--ink); }
+.swt-board-wrap { background: linear-gradient(135deg, #5d2a82, #2c0f3d); border: 3px solid #ffc45a; box-shadow: 0 0 0 4px #2c0f3d, 0 14px 34px rgba(0,0,0,.5); border-radius: 16px; }
+.swt-turn { background: linear-gradient(#4a1d68, #331049); border: 2px solid rgba(255,196,90,.6); border-radius: 14px; }
+.swt-p { background: rgba(60,20,90,.7); border-radius: 12px; }
+.swt-p.on { background: linear-gradient(#f7e3a1, #f0b85a); border-color: #fff; box-shadow: 0 4px 0 #a8671a; }
+.swt-backs i { background: linear-gradient(#f7e3a1, #e0a84a); box-shadow: 0 2px 0 #8a5510; border-radius: 2px; }
+.swt-last { background: rgba(44,15,61,.8); border-radius: 14px; }
+.swt-word { background: linear-gradient(#f7e3a1, #f0b85a); color: #240c00; box-shadow: 0 3px 0 #a8671a; border-radius: 6px; font-family: 'Zilla Slab', serif; }
+.swt-word small { color: #7a2a00; }
+.swt-key i { box-shadow: 0 3px 0 rgba(0,0,0,.4); }
 `;
 
 export function render(root, v, ctx) {

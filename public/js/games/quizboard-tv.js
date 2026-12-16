@@ -66,6 +66,25 @@ const css = `
 .qbt-p.ans { background: var(--ivory); color: var(--ink); box-shadow: 0 0 0 3px var(--gold), 0 10px 30px rgba(var(--gold-rgb), .3); }
 .qbt-p.ans .sc.neg { color: #c2412a; }
 .qbt-p.out { opacity: .45; }
+/* personality: classic TV quiz board, royal blue + gold Anton, podium nameplates */
+.qbt-title { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; color: #ffd24a; text-shadow: 0 3px 0 #06128a; }
+.qbt-cat { background: linear-gradient(#2a3fd0, #0b1a9a); box-shadow: inset 0 0 0 2px #0a1478, inset 0 2px 0 rgba(255,255,255,.25); border-radius: 6px; color: #fff; font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 1px; }
+.qbt-cell { background: linear-gradient(#1f35c8, #0a1480); box-shadow: inset 0 0 0 3px #050c5e, inset 0 3px 0 rgba(255,255,255,.2), 0 4px 0 #030848; border-radius: 6px; color: #ffd24a; font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; font-size: 52px; letter-spacing: 1px; text-shadow: 0 3px 0 rgba(0,0,30,.6); }
+.qbt-cell.can:hover, .qbt-cell.nav-focus { background: linear-gradient(#3a52f0, #1a2ab0); box-shadow: inset 0 0 0 3px #ffd24a, 0 4px 0 #030848; }
+.qbt-cell.used { background: #050a50; box-shadow: inset 0 0 0 2px #030848; }
+.qbt-cell.hot { background: #ffd24a; color: #0a1480; text-shadow: none; }
+.qbt-clue { background: radial-gradient(120% 100% at 50% 0%, #2a40d8, #070f78 75%); border-radius: 10px; box-shadow: inset 0 0 0 6px #050c5e, inset 0 0 0 8px #ffd24a, 0 30px 60px rgba(0,0,0,.5); }
+.qbt-q { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; text-shadow: 0 4px 0 rgba(0,0,40,.6); line-height: 1.25; }
+.qbt-dd { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; }
+.qbt-tag b { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; color: #ffd24a; }
+.qbt-ch { background: linear-gradient(#1f35c8, #0a1480); box-shadow: inset 0 0 0 2px #050c5e; border-radius: 8px; color: #fff; }
+.qbt-ch .k { background: #ffd24a; color: #0a1480; font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; border-radius: 50%; }
+.qbt-p { background: linear-gradient(#2a3fd0, #0b1a9a); box-shadow: inset 0 0 0 2px #050c5e, inset 0 2px 0 rgba(255,255,255,.2), 0 4px 0 #030848; border-radius: 6px 6px 0 0; border-bottom: 4px solid #ffd24a; }
+.qbt-p .sc { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; background: #02073c; color: #fff; border-radius: 4px; padding: 2px 10px; letter-spacing: 1px; }
+.qbt-p .sc.neg { color: #ff8a73; }
+.qbt-p.ans { background: linear-gradient(#fff3c0, #ffd24a); color: #0a1480; }
+.qbt-p.ans .sc { background: #0a1480; color: #ffd24a; }
+.qbt-p .tag { background: #ffd24a; color: #0a1480; }
 `;
 function ensureCss() { if (!document.getElementById('qb-tv-css')) document.head.append(el('style', { id: 'qb-tv-css' }, css)); }
 

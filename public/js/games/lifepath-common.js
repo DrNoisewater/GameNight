@@ -38,6 +38,8 @@ export const CSS = `
 .lp-wheel .ptr { position: absolute; left: 50%; top: -6px; width: 0; height: 0; margin-left: -14px; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 32px solid #ff5a47; filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); z-index: 2; }
 .lp-wheel .hub { position: absolute; left: 50%; top: 50%; width: 26%; height: 26%; margin: -13% 0 0 -13%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2f5f8f, #14304f 70%); box-shadow: inset 0 0 0 4px var(--gold), 0 4px 10px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-weight: 800; color: var(--cream); z-index: 2; }
 .lp-card { display: flex; flex-direction: column; gap: 6px; text-align: left; border: 2px solid rgba(255,255,255,.14); background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); color: var(--cream); border-radius: 18px; padding: 14px 16px; min-width: 0; font-family: inherit; }
+.lp-card { background: #fffaf0; color: #1d4f87; border: 3px solid #bfe0ff; box-shadow: 0 4px 0 rgba(0,0,0,.22); }
+.lp-card .big { color: #1f7a4b; } .lp-card .sub { color: #5a7a9a; } .lp-card .tag { background: #ff8a5c; color: #fff; }
 button.lp-card { cursor: pointer; width: 100%; min-height: 64px; }
 button.lp-card:active { transform: scale(.98); border-color: var(--gold); }
 .lp-card .nm { font-family: var(--serif); font-size: 21px; font-weight: 800; line-height: 1.1; }

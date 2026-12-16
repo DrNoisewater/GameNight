@@ -42,6 +42,10 @@ const css = CSS + `
 .mjp-res .tl { display: flex; flex-wrap: wrap; gap: 1px; margin-top: 6px; }
 .mjp-items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .mjp-items span { background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px 11px; font-size: 14px; }
+.mjp-o { background: linear-gradient(180deg, #4a0d08, #2e0705); border-color: #b8913d; color: #f6e2b0; }
+.mjp-o.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); } .mjp-o.dec { border-color: #7be0b0; }
+.mjp-o .hd span { color: #e6c46a; }
+.mjp-mid { background: radial-gradient(120% 140% at 50% 30%, #8a1c12, #4a0d08); border: 2px solid #d9ae4a; }
 `;
 function ensureCss() { if (!document.getElementById('mj-play-css')) document.head.append(el('style', { id: 'mj-play-css' }, css)); }
 const S = { sel: null, hint: false, gid: null, seq: -1 };

@@ -59,8 +59,8 @@ function face(k) {
   return `<rect x="7" y="9" width="26" height="36" rx="4" fill="none" stroke="${BLUE}" stroke-width="3"/><rect x="12" y="14" width="16" height="26" rx="2" fill="none" stroke="${BLUE}" stroke-width="1.4"/>`;
 }
 export function tileSvg(k, back) {
-  if (back) return `<svg viewBox="0 0 40 54" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="52" rx="6" fill="#2f7a63" stroke="#1d4a3b" stroke-width="2"/><rect x="6" y="6" width="28" height="42" rx="3" fill="none" stroke="#8fd0b6" stroke-width="1.3" opacity=".6"/></svg>`;
-  return `<svg viewBox="0 0 40 54" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${tileName(k)}"><rect x="1" y="2.5" width="38" height="51" rx="6" fill="#c7bda0"/><rect x="1" y="1" width="38" height="49.5" rx="6" fill="#f8f3e5" stroke="#b9ae92" stroke-width="1.4"/>${face(k)}</svg>`;
+  if (back) return `<svg viewBox="0 0 40 54" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="1" y="1" width="38" height="52" rx="6" fill="#2f9a6e" stroke="#14583e" stroke-width="2"/><rect x="1" y="1" width="38" height="47" rx="6" fill="#1f8a5b" stroke="#14583e" stroke-width="1.5"/><rect x="6" y="6" width="28" height="37" rx="3" fill="none" stroke="#e6c46a" stroke-width="1.3" opacity=".75"/><path d="M20 14 L28 24.5 L20 35 L12 24.5Z" fill="none" stroke="#e6c46a" stroke-width="1.2" opacity=".75"/></svg>`;
+  return `<svg viewBox="0 0 40 54" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${tileName(k)}"><rect x="1" y="4" width="38" height="49.5" rx="6" fill="#16694a"/><rect x="1" y="3" width="38" height="48" rx="6" fill="#2f9a6e"/><rect x="1" y="1" width="38" height="47.5" rx="6" fill="#f8f3e5" stroke="#d3c8aa" stroke-width="1.2"/><rect x="3" y="2.6" width="34" height="3" rx="1.5" fill="#fff" opacity=".7"/>${face(k)}</svg>`;
 }
 export function tileName(k) {
   if (k < 27) return `${(k % 9) + 1} ${['dots', 'bamboo', 'characters'][Math.floor(k / 9)]}`;

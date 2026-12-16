@@ -26,6 +26,18 @@ const css = COMMON + `
 .spp-oth .prow .l { margin-left: auto; }
 .spp-oth .prow.has { color: #8fe0b3; }
 .spp-oth .prow.out { opacity: .4; }
+
+.spp-status { background: #fffaf0; color: var(--ink); border: 3px solid #b81f2a; border-radius: 12px; }
+.spp-status b { color: #b81f2a; }
+.spp-status.hot { background: #ffe9a8; box-shadow: none; } .spp-status.bad { background: #ffd9d2; box-shadow: none; }
+.spp-slot { border-color: rgba(255,255,255,.4); border-radius: 10px; }
+.spp-spoon { border-radius: 40px 40px 40px 40px / 50%; border: 4px solid #8a929c; background: linear-gradient(#f4f6f8, #b9c0c9 55%, #d9dee4); }
+.spp-spoon.go { background: linear-gradient(#fff, #c4cbd4 55%, #eef1f4); border-color: #ffd96b; }
+.spp-spoon.have { background: linear-gradient(#8fe0b3, #4fbf8a); border-color: #2f9a5e; }
+.spp-spoon .sp-spoon { --sw: 26px; }
+.spp-bar { background: linear-gradient(rgba(59,15,18,0), rgba(59,15,18,.95) 22%); }
+.spp .pc-card.back { background: #fff; }
+.spp .pc-card.back .bk { background: repeating-linear-gradient(45deg, #b81f2a 0 8px, #fff 8px 16px); box-shadow: inset 0 0 0 2px #b81f2a; color: #b81f2a; }
 `;
 function ensureCss() { if (!document.getElementById('sp-play-css')) document.head.append(el('style', { id: 'sp-play-css' }, css)); }
 const S = { seen: null, open: false, round: 0, ids: new Set() };

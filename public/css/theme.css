@@ -85,7 +85,7 @@ button { font-family: inherit; cursor: pointer; }
 .chip.solid { background: var(--ivory); color: var(--ink); font-weight: 600; box-shadow: 0 6px 16px rgba(0,0,0,.22); }
 .chip.keyhint { font-size: 12.5px; font-weight: 600; padding: 6px 12px; background: transparent; color: rgba(166,196,182,.6); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); backdrop-filter: none; }
 .btn {
-  border: none; border-radius: 14px; background: var(--gold); color: var(--on-accent); font-weight: 700; font-size: 18px; letter-spacing: -.01em;
+  border: none; border-radius: var(--btn-radius, 14px); background: var(--gold); color: var(--on-accent); font-weight: 700; font-size: 18px; letter-spacing: var(--btn-track, -.01em); font-family: var(--btn-font, inherit);
   padding: 16px 22px; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 24px rgba(var(--gold-rgb), .22); transition: transform .12s ease, box-shadow .15s, filter .15s, background .15s;
 }
 .btn:hover:not(:disabled) { filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 30px rgba(var(--gold-rgb), .32); }

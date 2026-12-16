@@ -44,6 +44,17 @@ const css = `
 .qbp-state.out { background: rgba(255,255,255,.05); color: rgba(241,239,232,.5); font-size: 26px; }
 .qbp-hint { font-size: 13px; text-align: center; color: rgba(241,239,232,.5); }
 .qbp-q.small { font-size: 15px; font-weight: 600; opacity: .6; }
+.qbp-me { background: linear-gradient(#2a3fd0, #0b1a9a); box-shadow: inset 0 0 0 2px #050c5e, 0 4px 0 #030848; border-radius: 8px; border-bottom: 4px solid #ffd24a; }
+.qbp-me .s, .qbp-big, .qbp-wager .amt { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; letter-spacing: 1px; }
+.qbp-me .s { background: #02073c; border-radius: 4px; padding: 0 10px; }
+.qbp-q { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; }
+.qbp-q.small { text-transform: none; font-family: var(--sans); }
+.qbp-cat { background: linear-gradient(#1f35c8, #0a1480); box-shadow: inset 0 0 0 2px #050c5e; border-radius: 8px; }
+.qbp-cat .n { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; color: #fff; }
+.qbp-cat .vals button { background: #0a1480; box-shadow: inset 0 0 0 2px #050c5e, 0 3px 0 #030848; color: #ffd24a; font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; border-radius: 4px; }
+.qbp-ch button { background: linear-gradient(#1f35c8, #0a1480); box-shadow: inset 0 0 0 2px #050c5e; border-radius: 8px; color: #fff; }
+.qbp-ch .k { background: #ffd24a; color: #0a1480; border-radius: 50%; }
+.qbp-wager { background: linear-gradient(#1f35c8, #0a1480); border-radius: 8px; }
 .qbp-ch.locked button { opacity: .35; }
 .qbp-buzz { margin: 6px 0; }
 `;

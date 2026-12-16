@@ -18,12 +18,14 @@ export const textOn = (hex) => lum(hex) > 150 ? '#1a1410' : '#ffffff';
 export const REGION_OF = Object.fromEntries(REGIONS.map(r => [r.id, r]));
 
 export const CSS = `
-.cq-map { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; background: radial-gradient(ellipse at 50% 40%, #12332f 0%, #0b211f 100%); border-radius: 18px; }
+.cq-map { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; background: radial-gradient(ellipse at 50% 45%, #cdb98a 0%, #b89f6c 70%, #8a6f3e 100%); border-radius: 10px; box-shadow: 0 0 0 4px #5a3a1a, 0 0 0 7px #b08a3c, inset 0 0 50px rgba(70,40,10,.55); }
 .cq-map .cq-t polygon { stroke-width: 4; stroke-linejoin: round; transition: fill .2s; }
 .cq-map.phone .cq-t { cursor: pointer; }
-.cq-map .cq-t .cq-c { stroke: rgba(0,0,0,.45); stroke-width: 2.5; }
+.cq-map .cq-t .cq-c { stroke: #2c1a0a; stroke-width: 3; }
+.cq-map .cq-tk { fill: #1c1006; opacity: .55; }
+.cq-map .cq-rim { fill: none; stroke: rgba(255,235,190,.55); stroke-width: 1.6; }
 .cq-map .cq-n { font-family: var(--serif); font-weight: 800; font-size: 21px; text-anchor: middle; pointer-events: none; }
-.cq-map .cq-nm { font-family: var(--sans, inherit); font-weight: 700; font-size: 14px; fill: #fff; text-anchor: middle; paint-order: stroke; stroke: rgba(0,0,0,.75); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; display: none; }
+.cq-map .cq-nm { font-family: var(--sans, inherit); font-weight: 700; font-size: 14px; fill: #fff; text-anchor: middle; paint-order: stroke; stroke: rgba(30,15,0,.85); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; display: none; }
 .cq-map.names .cq-nm { display: block; }
 .cq-map .cq-cap { fill: none; stroke: #ffd36b; stroke-width: 3; stroke-dasharray: 5 4; display: none; }
 .cq-map .cq-t.cap .cq-cap { display: block; }
@@ -33,10 +35,10 @@ export const CSS = `
 .cq-map .cq-t.tgt { opacity: 1; }
 .cq-map .cq-t.ok polygon { stroke: #fff !important; stroke-width: 5; }
 @keyframes cqmarch { to { stroke-dashoffset: -34; } }
-.cq-map .cq-wall { fill: none; stroke: #f5ecd5; stroke-opacity: .55; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.cq-map .cq-wall { fill: none; stroke: #3a2410; stroke-opacity: .7; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .cq-map .cq-gate { fill: #ffd36b; stroke: #1a1410; stroke-width: 2; pointer-events: none; }
-.cq-map .cq-sea { fill: none; stroke: #7dd3fc; stroke-width: 4; stroke-dasharray: 3 9; stroke-linecap: round; opacity: .8; pointer-events: none; }
-.cq-map .cq-seat { fill: #7dd3fc; font-size: 15px; font-weight: 700; text-anchor: middle; pointer-events: none; opacity: .9; }
+.cq-map .cq-sea { fill: none; stroke: #2a5d8a; stroke-width: 4; stroke-dasharray: 3 9; stroke-linecap: round; opacity: .8; pointer-events: none; }
+.cq-map .cq-seat { fill: #2a5d8a; font-size: 15px; font-weight: 700; text-anchor: middle; pointer-events: none; opacity: .9; }
 .cq-map .cq-in.pop { animation: cqpop .6s ease-out; }
 @keyframes cqpop { 0% { transform: scale(1); } 30% { transform: scale(1.55); } 100% { transform: scale(1); } }
 .cq-arrow { pointer-events: none; animation: cqarrow 1.5s ease-out both; }
@@ -68,7 +70,8 @@ export function createMap(o) {
     const ring = sv('circle', { class: 'cq-cap', r: 24 });
     const circ = sv('circle', { class: 'cq-c', r: 18 });
     const num = sv('text', { class: 'cq-n', y: 7 }, '0');
-    const inner = sv('g', { class: 'cq-in' }, ring, circ, num);
+    const tk = sv('circle', { class: 'cq-tk', r: 18, cy: 4 }), rim = sv('circle', { class: 'cq-rim', r: 13.5 });
+    const inner = sv('g', { class: 'cq-in' }, ring, tk, circ, rim, num);
     const badge = sv('g', { transform: `translate(${t.cx} ${t.cy - 6})` }, inner);
     const nm = sv('text', { class: 'cq-nm', x: t.cx, y: t.cy + 30 }, t.name);
     const g = sv('g', { class: 'cq-t', 'data-t': t.id }, poly, badge);

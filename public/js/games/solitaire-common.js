@@ -50,9 +50,9 @@ export const CSS = `
 .sc.nr .big { display: none; }
 .sc.nr .ix { left: calc(var(--w) * .06); font-size: calc(var(--w) * .4); letter-spacing: -.06em; gap: 0; }
 .sc.nr .ix svg { width: calc(var(--w) * .28); height: calc(var(--w) * .28); }
-.sc.dn { background: #1d5a45; box-shadow: 0 1px 0 rgba(0,0,0,.35), 0 2px 5px rgba(0,0,0,.35), inset 0 0 0 calc(var(--w) * .05) #fbf8ef; }
-.sc.dn::after { content: ''; position: absolute; inset: calc(var(--w) * .09); border-radius: calc(var(--w) * .08); background: repeating-linear-gradient(45deg, #2a7a5e 0 5px, #1d5a45 5px 10px); box-shadow: inset 0 0 0 1.5px #e6b85c; }
-.sc.slot { background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18); }
+.sc.dn { background: #1c3a8c; box-shadow: 0 1px 0 rgba(0,0,0,.35), 0 2px 5px rgba(0,0,0,.35), inset 0 0 0 calc(var(--w) * .05) #fbf8ef; }
+.sc.dn::after { content: ''; position: absolute; inset: calc(var(--w) * .09); border-radius: calc(var(--w) * .08); background: repeating-linear-gradient(45deg, #2f55b8 0 5px, #1c3a8c 5px 10px); box-shadow: inset 0 0 0 1.5px #ffd882; }
+.sc.slot { background: rgba(255,216,130,.06); box-shadow: inset 0 0 0 2px rgba(255,216,130,.35); }
 .sc.slot .big { opacity: .22; right: auto; bottom: auto; left: 50%; top: 50%; margin: calc(var(--w) * -.23) 0 0 calc(var(--w) * -.23); }
 `;
 

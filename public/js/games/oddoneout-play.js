@@ -23,6 +23,13 @@ const css = CSS + CHIP_CSS + `
 .oop-vote:disabled { opacity: .55; }
 .oop-vote .oo-pill { font-size: 14px; padding: 2px 10px; }
 .oop-opt { border: none; border-radius: 16px; min-height: 56px; background: var(--cream); color: var(--ink); font-family: var(--serif); font-size: 21px; font-weight: 800; }
+.oop-role { border-radius: 3px; box-shadow: 4px 5px 0 rgba(0,0,0,.5); border-left: 12px solid #c8202a; }
+.oop-role.crowd { background: #f1e9d2; }
+.oop-role b, .oop-h { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; letter-spacing: 1px; }
+.oop-pl { background: linear-gradient(#d9b878, #c8a15a); color: #2a1a0c; border-radius: 3px 12px 3px 3px; box-shadow: 3px 4px 0 rgba(0,0,0,.45); }
+.oop-vote { background: linear-gradient(#d9b878, #c8a15a); color: #2a1a0c; border-radius: 3px 12px 3px 3px; box-shadow: 3px 4px 0 rgba(0,0,0,.45); }
+.oop-vote.me { background: #c8202a; color: #fff; }
+.oop-opt { border-radius: 3px; background: #d9b878; box-shadow: 3px 4px 0 rgba(0,0,0,.45); }
 .oop-delta { font-family: var(--serif); font-size: 26px; font-weight: 800; color: var(--gold); text-align: center; }
 `;
 const S = { text: '', round: -1 };

@@ -64,6 +64,11 @@ export const CSS = `
 .gf-card .fc { position: relative; border-radius: 10px; overflow: hidden; }
 .gf-card.down .fc { filter: grayscale(1) brightness(.35); }
 .gf-card.down .fc::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 6px, transparent 6px 12px); }
+.gf-card .fc { border-radius: 8px; background: #fff7e8; padding: 4px 4px 0; box-shadow: 0 3px 0 #b8480a, 0 5px 6px rgba(0,0,0,.35); border-top: 6px solid #ff8a2a; }
+.gf-card .fc::before { content: ''; position: absolute; top: -4px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #7a3306; z-index: 2; }
+.gf-face { border-radius: 4px; }
+.gf-card .nm { font-family: var(--serif); text-transform: uppercase; letter-spacing: .5px; }
+.gf-card.down .fc { transform: perspective(300px) rotateX(-55deg); transform-origin: 50% 0; filter: grayscale(1) brightness(.4); }
 .gf-card.pick .fc { box-shadow: 0 0 0 4px var(--gold); }
 .gf-card.mine .fc { box-shadow: 0 0 0 3px #7fb4e8; }
 `;

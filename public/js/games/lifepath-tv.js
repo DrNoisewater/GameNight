@@ -57,6 +57,16 @@ const css = CSS + `
 .lpt-opts .lp-card { padding: 10px 12px; gap: 3px; background: #14304f; }
 .lpt-opts .lp-card .nm { font-size: 18px; } .lpt-opts .lp-card .big { font-size: 24px; } .lpt-opts .lp-card .sub { font-size: 12.5px; }
 .lpt-wait { font-size: 17px; font-weight: 700; color: var(--gold-deep); }
+.lpt-board { box-shadow: 0 14px 34px rgba(0,0,0,.4), 0 0 0 6px #fff6dc, 0 0 0 9px #ff8a5c; }
+.lpt-title { font-size: 30px; color: #ff8a5c; text-shadow: 0 2px 0 rgba(255,255,255,.25); }
+.lpt-status { text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.lpt-p { background: #fffaf0; color: #1d4f87; border: 3px solid #bfe0ff; border-radius: 12px; box-shadow: 0 4px 0 rgba(0,0,0,.22); }
+.lpt-p .sub { color: #5a7a9a; } .lpt-p .cash { color: #1f7a4b; }
+.lpt-p.on { background: #fff; border-color: #ff8a5c; box-shadow: 0 0 0 4px rgba(255,138,92,.45), 0 4px 0 rgba(0,0,0,.22); } .lpt-p.on .sub { color: #5a7a9a; } .lpt-p .debt, .lpt-p.on .debt { color: #c9472f; }
+.lpt-card { border: 4px solid #1d4f87; border-top-width: 14px; border-radius: 16px; background: #fffaf0; outline: 3px solid #fff6dc; outline-offset: -11px; }
+.lpt-card.empty { background: var(--panel); border: 0; outline: 0; }
+.lpt-card .ico { background: #ff8a5c; color: #fff; }
+.lpt-opts .lp-card { color: #fff6dc; border-color: #3a6aa0; } .lpt-opts .lp-card .big { color: var(--gold); } .lpt-opts .lp-card .sub { color: var(--mint); } .lpt-opts .lp-card .tag { color: #14304f; background: var(--mint); }
 .lpt-fin { flex-direction: column; justify-content: center; align-items: stretch; gap: 14px; }
 .lpt-tallybox { width: 1010px; flex-shrink: 0; }
 `;
@@ -117,7 +127,7 @@ function scenery(B, edges) {
 function buildBoard(v) {
   const B = v.board;
   const svg = svgEl('svg', { viewBox: '0 0 1200 740', preserveAspectRatio: 'xMidYMid meet' });
-  const defs = svgEl('defs', {}, svgEl('radialGradient', { id: 'lpbg', cx: '40%', cy: '30%', r: '90%' }, svgEl('stop', { offset: '0', 'stop-color': '#2a6e52' }), svgEl('stop', { offset: '1', 'stop-color': '#0e2c20' })),
+  const defs = svgEl('defs', {}, svgEl('radialGradient', { id: 'lpbg', cx: '40%', cy: '30%', r: '90%' }, svgEl('stop', { offset: '0', 'stop-color': '#66b85a' }), svgEl('stop', { offset: '1', 'stop-color': '#2f7a46' })),
     grad('lpg-g', ...TONE.g), grad('lpg-b', ...TONE.b), grad('lpg-n', ...TONE.n), grad('lpg-pay', '#9af0b8', '#2a9a5a'), grad('lpg-enrol', '#bcd6ff', '#5a86cc'), grad('lpg-junc', '#ffffff', '#cfc8b4'), grad('lpg-stop', '#fff0b0', '#e3a021'),
     svgEl('linearGradient', { id: 'lproad', x1: '0', y1: '0', x2: '0', y2: '1' }, svgEl('stop', { offset: '0', 'stop-color': '#efe6cc' }), svgEl('stop', { offset: '1', 'stop-color': '#cdbf9c' })));
   svg.append(defs);

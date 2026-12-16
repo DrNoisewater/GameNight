@@ -20,7 +20,22 @@ export const CSS = `
 .eu-suit.red { color: #ef6a55; } .eu-suit.blk { color: var(--cream); }
 .eu-trump { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 4px 12px; background: rgba(0,0,0,.28); font-weight: 700; color: var(--cream); }
 .eu-trump b.red { color: #ef6a55; }
+.eu-table { padding: 16px 14px; border-radius: 26px; background: repeating-linear-gradient(90deg, rgba(0,0,0,.09) 0 2px, transparent 2px 11px, rgba(255,235,200,.05) 11px 13px, transparent 13px 29px), repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 5px, transparent 5px 61px), linear-gradient(180deg, #8a5430, #5d3418 60%, #4a2812); box-shadow: 0 0 0 4px #2a1508, 0 0 0 6px #b98550, 0 12px 24px rgba(0,0,0,.5), inset 0 0 0 3px rgba(255,220,170,.2), inset 0 0 40px rgba(0,0,0,.35); isolation: isolate; }
+.eu-table::before { content: ''; position: absolute; left: 10px; right: 10px; top: 10px; bottom: 10px; z-index: -1; border-radius: 18px; border: 2px dashed rgba(255,220,170,.22); }
+.eu-seat .nm { background: rgba(30,14,6,.6); box-shadow: inset 0 0 0 1px rgba(255,210,150,.3); font-family: var(--serif); font-weight: 400; }
+.eu-seat.on .nm { background: var(--gold); color: var(--ink); box-shadow: none; }
+.eu-slot { position: relative; border-color: rgba(255,225,180,.25); background: rgba(30,14,6,.18); }
+.eu-slot.out { background: rgba(30,14,6,.35); }
+.eu-suit { text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.eu-slot .pc-card.bower { box-shadow: 0 0 0 4px #ffcf5a, 0 0 16px rgba(255,207,90,.65), 0 6px 14px rgba(0,0,0,.4); }
+.eu-slot .bw { position: absolute; left: 50%; bottom: calc(var(--eu-w) * -.1); transform: translateX(-50%); z-index: 3; white-space: nowrap; background: #ffcf5a; color: #3a1d0c; font-weight: 900; letter-spacing: .06em; font-size: max(9px, calc(var(--eu-w) * .13)); padding: 1px 8px; border-radius: 4px; box-shadow: 0 2px 0 rgba(0,0,0,.45); animation: eubw .3s ease-out both; }
+@keyframes eubw { from { transform: translateX(-50%) scale(.5); opacity: 0; } }
+.eu-trump { background: linear-gradient(#fff4d8, #e8c88a); color: #3a1d0c; box-shadow: 0 0 0 3px #8a5a22, 0 4px 0 rgba(0,0,0,.35); }
+.eu-trump b.red { color: #c4442a; }
 `;
+const SAME = { s: 'c', c: 's', h: 'd', d: 'h' };
+const bowerOf = (card, trump) => (trump && card.r === 'J' ? (card.s === trump ? 'RIGHT BOWER' : card.s === SAME[trump] ? 'LEFT BOWER' : '') : '');
+export { bowerOf };
 export const suitNode = (s, extra = '') => el('span', { class: `eu-suit ${isRedSuit(s) ? 'red' : 'blk'} ${extra}` }, SYM[s]);
 export const suitText = (s) => el('b', { class: isRedSuit(s) ? 'red' : '' }, `${SYM[s]} ${SUIT_WORD[s]}`);
 
@@ -36,7 +51,7 @@ export function trickTable(v, me, P, { w = 56, fs = 13, you = true } = {}) {
     const out = v.sitOut === pid;
     const nm = (you && pid === me && P.get(pid) ? 'You' : P.get(pid)?.name) || '?';
     const slot = out ? el('div', { class: 'eu-slot out' }, 'sitting out')
-      : played ? el('div', { class: 'eu-slot', style: { border: 'none' } }, cardNode(played.card, { w, cls: pid === winner ? 'win' : '' }))
+      : played ? el('div', { class: 'eu-slot', style: { border: 'none' } }, cardNode(played.card, { w, cls: `${pid === winner ? 'win' : ''}${bowerOf(played.card, v.trump) ? ' bower' : ''}` }), bowerOf(played.card, v.trump) ? el('span', { class: 'bw' }, bowerOf(played.card, v.trump)) : null)
         : el('div', { class: 'eu-slot' }, '');
     return el('div', { class: `eu-seat ${pos[rel]}${pid === v.current ? ' on' : ''}` },
       rel === 0 || rel === 1 ? null : null,

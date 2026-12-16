@@ -28,6 +28,14 @@ const css = CSS + `
 .wtv-word small { font-weight: 600; color: var(--gold); letter-spacing: 0; margin-left: 6px; }
 .wtv-log { font-size: 20px; color: var(--mint); display: flex; flex-direction: column; gap: 3px; }
 .wtv-foot { margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+.wtv-board-wrap { background: linear-gradient(135deg, #8a6234, #5a3a1c 60%, #7a5328); box-shadow: inset 0 2px 0 rgba(255,255,255,.2), inset 0 -3px 0 rgba(0,0,0,.35), 0 14px 34px rgba(0,0,0,.5); border-radius: 14px; }
+.wtv-turn { background: linear-gradient(#6b4726, #4a3019); border: 2px solid #a8844f; border-radius: 14px; box-shadow: inset 0 2px 0 rgba(255,255,255,.15), 0 6px 14px rgba(0,0,0,.35); }
+.wtv-p { background: rgba(58,36,20,.7); border-radius: 12px; }
+.wtv-p.on { background: linear-gradient(#f3d9a0, #e0b86e); border-color: #fff3d0; box-shadow: 0 3px 0 #8a6330; }
+.wtv-backs i { background: linear-gradient(#f3d9a0, #d9b068); box-shadow: 0 2px 0 #8a6330; border-radius: 2px; }
+.wtv-word { background: linear-gradient(135deg, #f3d9a0, #dcb066); color: #2b1a08; box-shadow: 0 3px 0 #8a6330; border-radius: 6px; font-family: 'Zilla Slab', serif; }
+.wtv-word small { color: #9c3a22; }
+.wtv-last { background: rgba(58,36,20,.7); border-radius: 14px; }
 `;
 function ensureCss() { if (!document.getElementById('wt-tv-css')) document.head.append(el('style', { id: 'wt-tv-css' }, css)); }
 
