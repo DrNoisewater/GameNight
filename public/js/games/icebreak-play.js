@@ -23,8 +23,9 @@ function drawBoard(g, w, h, now, K) {
   const v = K.v; if (!v) return;
   const side = Math.min(w, h), ox = (w - side) / 2, oy = (h - side) / 2, pad = side * 0.045, cs = (side - pad * 2) / N, steady = v.steady;
   // wooden frame and the dark water showing through the holes
-  g.fillStyle = '#7a4c28'; rr(g, ox, oy, side, side, side * 0.05); g.fill();
-  g.fillStyle = '#9a6637'; rr(g, ox + 3, oy + 3, side - 6, side - 10, side * 0.045); g.fill();
+  g.fillStyle = '#a9d8f5'; rr(g, ox, oy, side, side, side * 0.05); g.fill();
+  g.fillStyle = '#f2fbff'; rr(g, ox + 3, oy + 3, side - 6, side - 10, side * 0.045); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.95)'; for (let k = 0; k < 26; k++) { const a = (k * 2.399) % 6.28, rad = side * (0.47 + (k % 3) * 0.01); g.fillRect(ox + side / 2 + Math.cos(a) * rad - 1, oy + side / 2 + Math.sin(a) * rad - 1, 3, 3); }
   const wg = g.createLinearGradient(0, oy, 0, oy + side); wg.addColorStop(0, '#1f6a9c'); wg.addColorStop(1, '#0d3a5e');
   g.fillStyle = wg; rr(g, ox + pad * 0.6, oy + pad * 0.6, side - pad * 1.2, side - pad * 1.2, side * 0.03); g.fill();
   g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 2;
@@ -43,6 +44,7 @@ function drawBoard(g, w, h, now, K) {
     const gr = g.createLinearGradient(x, y, x + cs, y + cs); gr.addColorStop(0, sel ? '#fff7d1' : '#f4fdff'); gr.addColorStop(1, sel ? '#ffd86a' : crit ? '#8fcdea' : '#a8dcf3');
     g.fillStyle = gr; rr(g, x + 2 + shake, y + 2 + lift, cs - 4, cs - 4, 9); g.fill();
     g.fillStyle = 'rgba(255,255,255,.55)'; rr(g, x + 7 + shake, y + 6 + lift, cs * 0.45, cs * 0.12, 5); g.fill();
+    { const ph = (now / 900 + i * 0.37) % 3; if (ph < 1) { const a = Math.sin(ph * Math.PI), gx = x + cs * 0.74, gy = y + cs * 0.3 + lift; g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(gx - 1, gy - 6 * a, 2, 12 * a); g.fillRect(gx - 6 * a, gy - 1, 12 * a, 2); } } // a twinkle on the ice
     g.strokeStyle = 'rgba(40,110,150,.45)'; g.lineWidth = 1.4;
     for (const c of CRACKS[i]) { g.beginPath(); c.forEach((p, k) => k ? g.lineTo(x + p[0] * cs + shake, y + p[1] * cs + lift) : g.moveTo(x + p[0] * cs + shake, y + p[1] * cs + lift)); g.stroke(); }
     if (sel) { g.strokeStyle = colorOf(K.ctx, K.ctx.pid); g.lineWidth = 4 + Math.sin(now / 120) * 1.5; rr(g, x + 2 + shake, y + 2 + lift, cs - 4, cs - 4, 9); g.stroke(); }
@@ -98,7 +100,7 @@ export function render(app, v, ctx) {
       K.go.disabled = !K.mine || K.sel < 0; K.go.classList.toggle('sp-off', K.go.disabled); K.go.classList.toggle('ready', !K.go.disabled);
       K.go.textContent = K.sel >= 0 && K.mine ? 'SMASH IT!' : K.mine ? 'Pick a block' : 'Wait for your turn';
     };
-    box.append(el('div', { class: 'sp' }, K.st, el('div', { class: 'ib-wrap' }, K.mini.el, K.how, K.go, K.mood)));
+    box.append(el('div', { class: 'sp gt-ice' }, K.st, el('div', { class: 'ib-wrap' }, K.mini.el, K.how, K.go, K.mood)));
     return K;
   });
   K.ctx = ctx;

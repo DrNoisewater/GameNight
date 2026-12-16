@@ -12,7 +12,14 @@ addCss('pool-play-css', `
 .plp-st span { display: block; font-size: 13px; color: var(--mint); margin-top: 2px; } .plp-st span.foul { color: #ff9b7a; }
 .plp-main { display: flex; gap: 8px; align-items: stretch; }
 .plp-main { justify-content: center; }
-.plp-main .a3-mini { flex: none; background: #140b07; }
+.plp-main .a3-mini { flex: none; background: #140b07; border-radius: 12px; box-shadow: inset 0 0 0 2px #7a5420, 0 0 0 3px #2a140a, 0 10px 26px rgba(0,0,0,.55); }
+.plp-st b { color: #f4d9a8; text-shadow: 0 2px 0 rgba(0,0,0,.55); }
+.plp .a3-power, .plp-meter { background: linear-gradient(90deg, #3a1d0d, #6a3a1c 45%, #3a1d0d); box-shadow: inset 0 0 0 2px #7a5420, inset 0 0 14px rgba(0,0,0,.6); border-radius: 14px; }
+.plp .a3-power .grip { background: linear-gradient(180deg, #e9cf8e, #b88a3a); border-radius: 6px; box-shadow: 0 3px 8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.5); color: #2a140a; }
+.plp .a3-power .lbl, .plp-meter b { color: #e9cf8e; }
+.plp .a3-nudge button { border-radius: 10px; border: 2px solid #7a5420; background: linear-gradient(180deg, #5a2f16, #34190a); color: #f4d9a8; box-shadow: inset 0 1px 0 rgba(255,210,150,.2); }
+.plp .a3-nudge button:active { background: linear-gradient(180deg, #7a4420, #4a2410); }
+.plp .a3-spin { box-shadow: 0 0 0 3px #7a5420, 0 6px 14px rgba(0,0,0,.5); }
 .plp .a3-power .lbl { font-size: 10px; letter-spacing: 0; }
 .plp .a3-power { width: 58px; }
 .plp-meter { position: relative; width: 58px; flex-shrink: 0; border-radius: 20px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 2px var(--line); overflow: hidden; }
@@ -25,8 +32,8 @@ addCss('pool-play-css', `
 .plp .a3-spin { width: 58px; height: 58px; }
 .plp-spinwrap { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--mint); text-transform: uppercase; letter-spacing: 1px; }
 .plp-score { display: flex; gap: 8px; min-height: 58px; }
-.plp-score > div { flex: 1; padding: 8px 10px; border-radius: 14px; border: 2px solid var(--line); background: rgba(255,255,255,.05); font-size: 13px; min-width: 0; }
-.plp-score > div.on { border-color: var(--gold); background: rgba(var(--gold-rgb), .12); }
+.plp-score > div { flex: 1; padding: 8px 10px; border-radius: 12px; border: 2px solid #5a3a1a; background: linear-gradient(180deg, #4a2812, #2a1409); font-size: 13px; min-width: 0; }
+.plp-score > div.on { border-color: var(--gold); background: linear-gradient(180deg, #6a3a1a, #3a1c0c); box-shadow: 0 0 16px rgba(var(--gold-rgb), .3); }
 .plp-score b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plp-balls { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
 .plp-balls i { width: 15px; height: 15px; border-radius: 50%; font-style: normal; font-size: 8px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: #111; }
@@ -72,7 +79,7 @@ function bed(G, d) {
   // felt
   const iw = (t.W + 2 * CUSH) * k, ih = (t.L + 2 * CUSH) * k;
   rr(g, ix, iy, iw, ih, 0.012 * k);
-  const fg = g.createRadialGradient(G.cx0, G.cy0, 10, G.cx0, G.cy0, ih * 0.62); fg.addColorStop(0, '#2f9468'); fg.addColorStop(0.6, '#1f7a52'); fg.addColorStop(1, '#165c3d');
+  const fg = g.createRadialGradient(G.cx0, G.cy0, 10, G.cx0, G.cy0, ih * 0.62); fg.addColorStop(0, '#23805f'); fg.addColorStop(0.6, '#17684a'); fg.addColorStop(1, '#0d4531');
   g.fillStyle = fg; g.fill();
   g.save(); g.clip();
   for (let i = 0; i < 2600; i++) { g.fillStyle = R() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; g.fillRect(ix + R() * iw, iy + R() * ih, 1.2, 1.2); }
@@ -376,7 +383,7 @@ function draw(K, g, w, h, now) {
       if (sc < best) { best = sc; lx = qx; ly = qy; }
     }
     g.save(); g.beginPath(); g.arc(lx, ly, lr, 0, 7); g.clip();
-    g.fillStyle = '#165c3d'; g.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
+    g.fillStyle = '#0d4531'; g.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
     g.translate(lx, ly); g.scale(zoom, zoom); g.translate(-fx, -fy);
     g.drawImage(bed(G, d), 0, 0, w, h);
     drawGuide(g, zoom); drawBalls(g, zoom);

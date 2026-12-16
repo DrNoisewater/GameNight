@@ -18,7 +18,7 @@ const css = CSS + `
 .pkt-seat { position: absolute; transform: translate(-50%, -50%); width: 210px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .pkt-plate { width: 100%; background: rgba(var(--shade-rgb), .85); border: 2px solid rgba(246,238,220,.12); border-radius: 16px; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; }
 .pkt-seat.on .pkt-plate { background: var(--cream); color: var(--ink); border-color: var(--gold); box-shadow: 0 0 0 4px rgba(230,184,92,.35); }
-.pkt-seat.fold { opacity: .45; }
+.pkt-seat.fold { filter: brightness(.55) saturate(.6); }
 .pkt-seat.out { opacity: .25; }
 .pkt-plate .nm { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 6px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pkt-plate .ch { font-family: var(--serif); font-weight: 700; font-size: 22px; }

@@ -6,18 +6,19 @@ import { CMD_COL, CMD_TEXT, CMD_HOW, CMD_ICON } from './reflex-common.js';
 
 addCss('rx-play-css', `
 .rxp { display: flex; flex-direction: column; gap: 10px; }
-.rxp-pad { position: relative; height: calc(100vh - 250px); min-height: 300px; border-radius: 26px; touch-action: none; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px; box-shadow: inset 0 0 0 3px var(--line); background: rgba(255,255,255,.05); transition: background .12s; }
+.rxp-pad { position: relative; height: calc(100vh - 250px); min-height: 300px; border-radius: 26px; touch-action: none; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px; border: 5px solid rgba(var(--gold-rgb), .9); background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.2), rgba(255,255,255,.05) 55%), rgba(255,79,200,.22); box-shadow: 0 10px 0 rgba(var(--shade-rgb), .9), 0 18px 28px rgba(0,0,0,.4), inset 0 6px 0 rgba(255,255,255,.25); transition: background .12s, transform .08s, box-shadow .08s; }
+.rxp-pad:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(var(--shade-rgb), .9), 0 8px 14px rgba(0,0,0,.4), inset 0 6px 0 rgba(255,255,255,.25); }
 .rxp-pad b { font-family: var(--serif); font-size: 52px; line-height: 1.05; }
 .rxp-pad span { margin-top: 10px; font-size: 16px; color: var(--mint); }
-.rxp-pad.go { background: rgba(255,255,255,.12); }
-.rxp-pad.ok { box-shadow: inset 0 0 0 6px #5bb07a; }
-.rxp-pad.bad { box-shadow: inset 0 0 0 6px #e0664a; }
+.rxp-pad.go { background: rgba(255,255,255,.22); }
+.rxp-pad.ok { border-color: #5bb07a; }
+.rxp-pad.bad { border-color: #e0664a; }
 .rxp-pad.out { opacity: .5; }
-.rxp-ico { font-size: 110px; line-height: 1; margin-bottom: 8px; font-family: var(--serif); }
+.rxp-ico { text-shadow: 0 6px 0 rgba(var(--shade-rgb), .8); font-size: 110px; line-height: 1; margin-bottom: 8px; font-family: var(--serif); }
 .rxp-ico.tap { animation: rxtap .7s ease-in-out infinite; } .rxp-ico.swipe { animation: rxswipe .8s ease-in-out infinite; } .rxp-ico.twist { animation: rxtwist 1.1s linear infinite; } .rxp-ico.shake { animation: rxshake .35s linear infinite; }
 @keyframes rxtap { 50% { transform: scale(.7); } } @keyframes rxswipe { 0% { transform: translateX(-50px); opacity: .3; } 70% { transform: translateX(50px); opacity: 1; } 100% { transform: translateX(50px); opacity: 0; } }
 @keyframes rxtwist { to { transform: rotate(360deg); } } @keyframes rxshake { 25% { transform: translateX(-12px) rotate(-8deg); } 75% { transform: translateX(12px) rotate(8deg); } }
-.rxp-bar { height: 22px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; }
+.rxp-bar { height: 26px; border-radius: 14px; border: 4px solid var(--cream); background: rgba(var(--shade-rgb), .7); overflow: hidden; box-shadow: 0 4px 0 rgba(var(--shade-rgb), .9); }
 .rxp-bar i { display: block; height: 100%; width: 100%; border-radius: 12px; transform-origin: left; }
 .rxp-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--mint); }
 .rxp-top b { font-family: var(--serif); font-size: 30px; color: var(--gold); }

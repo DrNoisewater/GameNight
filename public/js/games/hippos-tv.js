@@ -18,6 +18,11 @@ addCss('hp-tv-css', `
 .hp-mid { left: 50%; top: 12px; padding: 6px 18px; transform: translateX(-50%); text-align: center; font-size: 20px; font-weight: 700; min-width: 260px; }
 .hp-mid b { font-family: var(--serif); font-size: 32px; line-height: 1.1; color: var(--gold); display: block; }
 .hp-count { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); font-family: var(--serif); font-size: 160px; font-weight: 800; color: var(--cream); text-shadow: 0 8px 40px rgba(0,0,0,.8); }
+/* bubbly pond toy: round bubbly panels */
+.hp-card, .hp-mid { border-radius: 999px !important; border: 4px solid #fff !important; background: linear-gradient(180deg, rgba(20,150,160,.92), rgba(8,100,112,.94)) !important; box-shadow: 0 7px 0 #064a52, 0 14px 26px rgba(0,0,0,.35), inset 0 3px 0 rgba(255,255,255,.35) !important; }
+.hp-card b { color: #ffd23a; text-shadow: 0 3px 0 rgba(6,74,82,.8); }
+.hp-card.pop { transform: scale(1.12); }
+.hp-count { -webkit-text-stroke: 8px #d0680a; paint-order: stroke fill; color: #fff; }
 `);
 
 const R = 1.0, MR = 0.07, HEAD_R = 0.17, N_DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]];
@@ -79,26 +84,37 @@ function makeCreature(i, color, name) {
 function build(S, v, ctx) {
   const T = THREE, sc = S.scene, D = S.data, hi = QUALITY.high;
   S.camera.fov = 42; S.camera.updateProjectionMatrix();
-  look(S, { bg: 0x1a1612, fog: [7, 18], exposure: 1.1, target: [0, 0, 0.2], key: { from: [1.2, 4.2, 2.2], size: 6, intensity: 2.8 }, rim: 0.8, fill: 1.0, warm: 0.4 });
+  look(S, { bg: 0x0a5560, fog: [8, 20], exposure: 1.15, target: [0, 0, 0.2], key: { from: [1.2, 4.2, 2.2], size: 6, intensity: 2.8 }, rim: 0.8, fill: 1.0, warm: 0.4 });
   const floorY = -0.46;
-  room(S, { floorY, size: 16, floor: 'wood', wall: 0x2a2018, lamp: hi ? { at: [0, 3.6, 0.3], color: 0xd9a21b, width: 1.6, power: 20, angle: 0.9 } : null });
+  const rm = room(S, { floorY, size: 16, floor: 'wood', wall: 0x0d6e7a, lamp: hi ? { at: [0, 3.6, 0.3], color: 0xd9a21b, width: 1.6, power: 20, angle: 0.9 } : null });
+  rm.floor.material.map = null; rm.floor.material.color.set(0x1b98a6); rm.floor.material.needsUpdate = true;
   // the board: a round tray with the player colours as wedges, a raised rim and a chunky base
   const wedge = canvasTex(T, 1024, 1024, (g, w, h) => {
     const cx = w / 2, cy = h / 2;
-    g.fillStyle = '#f4ecd2'; g.fillRect(0, 0, w, h);
+    const wg = g.createRadialGradient(cx, cy, 20, cx, cy, cx); wg.addColorStop(0, '#7ff0e8'); wg.addColorStop(0.6, '#2fc4c8'); wg.addColorStop(1, '#128a9a'); g.fillStyle = wg; g.fillRect(0, 0, w, h);
     v.order.forEach((id, i) => {
       const a0 = Math.atan2(N_DIR[i][1], N_DIR[i][0]) - Math.PI / 4;
-      g.fillStyle = colOf(ctx, id, i); g.globalAlpha = 0.5; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, cx, a0, a0 + Math.PI / 2); g.closePath(); g.fill(); g.globalAlpha = 1;
+      g.fillStyle = colOf(ctx, id, i); g.globalAlpha = 0.38; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, cx, a0, a0 + Math.PI / 2); g.closePath(); g.fill(); g.globalAlpha = 1;
     });
-    const gr = g.createRadialGradient(cx, cy, 20, cx, cy, cx); gr.addColorStop(0, 'rgba(255,255,255,.7)'); gr.addColorStop(0.7, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(80,50,20,.28)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 10; for (const r of [150, 300, 450]) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 8; for (const r of [130, 260, 390]) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
+    // lily pads on the corners between creatures, with a pink flower, plus a few bubbles
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2 + Math.PI / 4, px = cx + Math.cos(a) * 330, py = cy + Math.sin(a) * 330;
+      g.fillStyle = '#2f9a4a'; g.strokeStyle = '#1c6a33'; g.lineWidth = 6; g.beginPath(); g.moveTo(px, py); g.arc(px, py, 78, a + 0.3, a + 6.0); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#ff7ab8'; for (let q = 0; q < 6; q++) { g.beginPath(); g.ellipse(px + Math.cos(q) * 14, py + Math.sin(q) * 14, 16, 8, q, 0, 7); g.fill(); }
+      g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(px, py, 8, 0, 7); g.fill();
+    }
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 4; g.fillStyle = 'rgba(255,255,255,.22)';
+    for (let k = 0; k < 14; k++) { const a = k * 2.4, r = 120 + (k * 53) % 300, br = 10 + (k * 7) % 16; g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, br, 0, 7); g.fill(); g.stroke(); }
+    const gr = g.createRadialGradient(cx, cy, 20, cx, cy, cx); gr.addColorStop(0.75, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,60,80,.3)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   });
-  const dish = new T.Mesh(new T.CircleGeometry(R, 72), mat(T, 'plastic', 0xffffff, { map: wedge })); dish.rotation.x = -Math.PI / 2; dish.position.y = 0.012; dish.receiveShadow = true; sc.add(dish);
-  const rim = new T.Mesh(new T.TorusGeometry(R + 0.04, 0.07, 16, 80), mat(T, 'gloss', 0x3b78b8)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.05; rim.castShadow = true; sc.add(rim);
-  const slope = new T.Mesh(new T.CylinderGeometry(R + 0.05, R + 0.05, 0.1, 72, 1, true), mat(T, 'plastic', 0x2c5e92, { side: T.DoubleSide })); slope.position.y = 0.0; sc.add(slope);
-  const base = new T.Mesh(new T.CylinderGeometry(R + 0.12, R + 0.32, 0.26, 72), mat(T, 'plastic', 0x2b4f7a)); base.position.y = -0.14; base.receiveShadow = true; base.castShadow = true; sc.add(base);
-  const disc = new T.Mesh(new T.CylinderGeometry(R + 0.85, R + 0.9, 0.12, 72), mat(T, 'wood', 0x8a6a4a, { map: null })); disc.position.y = floorY + 0.06; disc.receiveShadow = true; sc.add(disc);
+  const dish = new T.Mesh(new T.CircleGeometry(R, 72), mat(T, 'gloss', 0xffffff, { map: wedge })); dish.rotation.x = -Math.PI / 2; dish.position.y = 0.012; dish.receiveShadow = true; sc.add(dish);
+  const rim = new T.Mesh(new T.TorusGeometry(R + 0.04, 0.07, 16, 80), mat(T, 'gloss', 0xff8a1f)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.05; rim.castShadow = true; sc.add(rim);
+  const slope = new T.Mesh(new T.CylinderGeometry(R + 0.05, R + 0.05, 0.1, 72, 1, true), mat(T, 'plastic', 0xe0680a, { side: T.DoubleSide })); slope.position.y = 0.0; sc.add(slope);
+  const base = new T.Mesh(new T.CylinderGeometry(R + 0.12, R + 0.32, 0.26, 72), mat(T, 'gloss', 0xff9a2a)); base.position.y = -0.14; base.receiveShadow = true; base.castShadow = true; sc.add(base);
+  const disc = new T.Mesh(new T.CylinderGeometry(R + 0.85, R + 0.9, 0.12, 72), mat(T, 'gloss', 0x2fb4b8)); disc.position.y = floorY + 0.06; disc.receiveShadow = true; sc.add(disc);
   const cap = new T.Mesh(new T.CylinderGeometry(0.14, 0.16, 0.05, 28), mat(T, 'gloss', 0xf4b942)); cap.position.y = 0.04; sc.add(cap);
+  if (hi) { const bm = mat(T, 'glass', 0xcff8f4, { transparent: true, opacity: 0.45 }), bg = new T.SphereGeometry(1, 12, 8); D.bub = []; for (let k = 0; k < 10; k++) { const b = new T.Mesh(bg, bm), r = 0.04 + (k % 4) * 0.02; b.scale.setScalar(r); b.userData = { a: k * 0.63, r: 1.15 + (k % 3) * 0.12, ph: k * 1.7, s: r }; sc.add(b); D.bub.push(b); } }
   D.cr = v.order.map((id, i) => { const c = makeCreature(i, colOf(ctx, id, i), (ctx.players.get(id)?.name || CREATURE_NAME(v, i))); sc.add(c.g); return c; });
   D.marbles = []; D.byId = new Map(); D.say = banner(S); D.released = 0; D.chomps = v.chomps.slice(); D.t = 0; D.spawn = []; D.reports = new Set(); D.eaten = Object.assign({}, v.eaten);
   D.cards = v.order.map((_, i) => { const c = el('div', { class: `a3-pill hp-card hp-c${i}` }); S.hud.append(c); return c; });
@@ -221,6 +237,7 @@ export function render(root, v, ctx) {
     for (const s of D.spawn.slice()) if (D.t >= s.at) { spawnMarble(S, s.id); D.spawn.splice(D.spawn.indexOf(s), 1); }
     const left = vv.startAt - D.ctx.now(), txt = vv.phase === 'ready' && left > 0 ? String(Math.ceil(left / 1000)) : '';
     if (D.count.textContent !== txt) D.count.textContent = txt;
+    if (D.bub) for (const b of D.bub) { const u = b.userData, k = (D.t * 0.25 + u.ph) % 1; b.position.set(Math.cos(u.a) * u.r + Math.sin(D.t + u.ph) * 0.04, -0.36 + k * 1.6, Math.sin(u.a) * u.r); }
     step(S, dt / 2); step(S, dt / 2);
     for (const m of D.marbles) {
       if (!m.eaten) { m.age += dt; m.obj.position.set(m.x, MR + Math.max(0, 0.6 * (1 - m.age / 0.45) ** 2), m.y); m.obj.rotation.x += m.vy * dt / MR; m.obj.rotation.z -= m.vx * dt / MR; }

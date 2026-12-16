@@ -3,7 +3,7 @@
 // the server's result slowly: block out, lifted, carried to the top, dropped on, or (seeded by the server) the tumble.
 import * as THREE from '../../vendor/three.module.min.js';
 import { el, put } from '../net.js';
-import { stage, look, room, mat, tex, roundedBox, director, tween, wait, caption, banner, addCss, lerp, clamp, ease, easeOut, QUALITY } from './arcade3d-common.js';
+import { stage, look, room, mat, tex, roundedBox, director, tween, wait, caption, banner, addCss, canvasTex, lerp, clamp, ease, easeOut, QUALITY } from './arcade3d-common.js';
 
 addCss('st-tv-css', `
 .st-side { left: 24px; top: 24px; width: 360px; }
@@ -20,6 +20,11 @@ addCss('st-tv-css', `
 .st-meter small { display: block; font-size: 17px; color: var(--mint); margin-bottom: 6px; font-weight: 700; }
 .st-meter .bar { height: 18px; border-radius: 10px; background: rgba(255,255,255,.12); overflow: hidden; }
 .st-meter .bar i { display: block; height: 100%; border-radius: 10px; transition: width .25s, background .25s; }
+/* warm wooden den: carved plank panels */
+.st-side, .st-turn, .st-meter { background: linear-gradient(180deg, rgba(110,70,36,.92), rgba(70,42,20,.94)) !important; border: 3px solid #c58a4c !important; border-radius: 16px !important; box-shadow: 0 8px 0 rgba(30,16,6,.7), 0 14px 28px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,220,170,.25) !important; }
+.st-p { border-radius: 10px; }
+.st-p.on { background: #f3dcb4; border-color: #b8752a; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.st-meter .bar { background: rgba(30,16,6,.6); border: 2px solid #c58a4c; }
 `);
 
 const U = 0.25, BL = 0.75, BH = 0.15;      // block width, length, height (world units; a real tower block is 1 : 3 : 0.6)
@@ -49,8 +54,23 @@ const hoverPos = (v) => new THREE.Vector3(0.95, topY(v) + 0.32, -0.65);
 function build(S) {
   const T = THREE, sc = S.scene, D = S.data, hi = QUALITY.high;
   S.camera.fov = 38; S.camera.updateProjectionMatrix();
-  look(S, { bg: 0x120c08, fog: [7, 20], exposure: 1.12, target: [0, 1.1, 0], key: { from: [2.4, 5, 2.8], size: 7, intensity: 2.8 }, rim: 0.9, fill: 0.9, warm: 0.7 });
-  room(S, { floorY: -0.95, floor: 'wood', wall: 0x2a1b12, lamp: hi ? { at: [0, 3.4, 0], color: 0x7a3b1c, width: 1.5, power: 26, angle: 0.8 } : null });
+  look(S, { bg: 0x2a1809, fog: [7, 20], exposure: 1.2, target: [0, 1.1, 0], key: { from: [2.4, 5, 2.8], size: 7, intensity: 2.8 }, rim: 0.9, fill: 0.9, warm: 0.7 });
+  const rm = room(S, { floorY: -0.95, floor: 'wood', wall: 0x6b4a30, lamp: hi ? { at: [0, 3.4, 0], color: 0x7a3b1c, width: 1.5, power: 26, angle: 0.8 } : null });
+  rm.floor.material.color.set(0xb89066);
+  // woven rug under the table + a warm lamp glow on the wall + a mug and a spare block (cheap extras)
+  const rug = new T.Mesh(new T.CircleGeometry(2.6, 48), new T.MeshLambertMaterial({ map: canvasTex(T, 512, 512, (g, w, h) => {
+    g.fillStyle = '#8c2f2a'; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < 9; r++) { g.strokeStyle = ['#e8c98f', '#2f5a4a', '#c9783a'][r % 3]; g.lineWidth = r % 2 ? 10 : 22; g.beginPath(); g.arc(w / 2, h / 2, 245 - r * 26, 0, 6.283); g.stroke(); }
+    g.globalAlpha = 0.18; g.strokeStyle = '#000'; g.lineWidth = 1; for (let y = 0; y < h; y += 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  }) }));
+  rug.rotation.x = -Math.PI / 2; rug.position.y = -0.94; rug.receiveShadow = true; sc.add(rug);
+  const glow = new T.Mesh(new T.PlaneGeometry(9, 5), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, map: canvasTex(T, 128, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,200,110,.55)'); r.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }) }));
+  glow.position.set(-2.6, 1.9, -6.9); sc.add(glow);
+  const mug = new T.Group(), mugM = mat(T, 'ceramic', 0xd9573b);
+  const cup = new T.Mesh(new T.CylinderGeometry(0.11, 0.1, 0.2, 20), mugM); cup.position.y = 0.1; cup.castShadow = true;
+  const hdl = new T.Mesh(new T.TorusGeometry(0.06, 0.015, 8, 16), mugM); hdl.position.set(0.12, 0.1, 0); mug.add(cup, hdl); mug.position.set(-1.05, 0, 0.5); sc.add(mug);
+  const spare = new T.Mesh(blocks().geo, mat(T, 'wood', 0xe9cfae, { map: blocks().maps[1] })); spare.position.set(1.05, BH / 2, -0.2); spare.rotation.y = 0.5; spare.castShadow = true; sc.add(spare);
+  if (hi) { const spare2 = spare.clone(); spare2.position.set(1.1, BH * 1.5, -0.18); spare2.rotation.y = 0.35; sc.add(spare2); }
   const top = new T.Mesh(new T.CylinderGeometry(1.5, 1.5, 0.1, hi ? 64 : 36), mat(T, 'wood', 0xffffff, { map: tex.wood(T, { a: '#9a6a3c', b: '#4e2d14', seed: 5, planks: 5, repeat: [2, 2] }) }));
   top.position.y = -0.05; top.receiveShadow = true; top.castShadow = true; sc.add(top);
   const leg = new T.Mesh(new T.CylinderGeometry(0.12, 0.2, 0.9, 16), mat(T, 'wood', 0x6b4426)); leg.position.y = -0.55; sc.add(leg);

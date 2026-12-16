@@ -13,9 +13,10 @@ addCss('sdp-css', `
 .sd-meter i { width: 38px; height: 10px; border-radius: 6px; background: rgba(255,255,255,.14); }
 .sd-meter i.on { background: #6fcf8a; } .sd-meter i.on.hot { background: #f0a53a; } .sd-meter i.on.max { background: #e5484d; }
 .sd-ctl { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 220px; justify-content: center; }
-.sd-wheel { width: min(42vw, 170px); height: min(42vw, 170px); border-radius: 50%; border: 6px solid #fff; position: relative; background: conic-gradient(#e5484d 0 25%, #3e7bfa 25% 50%, #3fb868 50% 75%, #f5c542 75% 100%); box-shadow: 0 8px 24px rgba(0,0,0,.5); touch-action: manipulation; }
+.sd-wheel { width: min(42vw, 170px); height: min(42vw, 170px); border-radius: 50%; border: 6px solid #ffe2a8; position: relative; background: conic-gradient(#e5484d 0 25%, #3e7bfa 25% 50%, #3fb868 50% 75%, #f5c542 75% 100%); box-shadow: 0 8px 24px rgba(0,0,0,.5); touch-action: manipulation; }
 .sd-wheel::after { content: ''; position: absolute; left: 50%; top: -24px; margin-left: -13px; border: 13px solid transparent; border-top: 30px solid var(--cream); }
 .sd-wheel-hub { position: absolute; inset: 33%; border-radius: 50%; background: var(--cream); color: var(--ink); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; text-align: center; line-height: 1.1; }
+.sd-wheel { outline: 3px dashed rgba(255,226,168,.55); outline-offset: 5px; }
 .sd-wheel.go { animation: sdpulse 1s ease-in-out infinite; }
 @keyframes sdpulse { 0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 0 0 rgba(var(--gold-rgb), .7); } 50% { box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 0 14px rgba(var(--gold-rgb), 0); } }
 .sd-alarm { width: min(46vw, 190px); height: min(46vw, 190px); border-radius: 50%; border: 0; background: radial-gradient(circle at 40% 30%, #ff7a73, #d9534f 60%, #a32a27); color: #fff; font-size: 28px; font-weight: 800; box-shadow: 0 10px 0 #7b1f1c, 0 16px 30px rgba(0,0,0,.5); touch-action: manipulation; transition: transform .08s, box-shadow .08s, filter .2s; }
@@ -34,7 +35,9 @@ const MOOD = ['Grandpa is fast asleep.', 'Grandpa is snoring softly.', 'Grandpa 
 function draw(g, w, h, now, K) {
   const v = K.v; if (!v) return;
   const stir = v.stir, wake = K.wakeAt && now - K.wakeAt < 1600, wk = wake ? 1 - (now - K.wakeAt) / 1600 : 0;
-  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#2a2147'); sky.addColorStop(1, '#3d2d5c'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#1a1540'); sky.addColorStop(1, '#3d2d5c'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 14; k++) { const tw = 0.4 + 0.6 * Math.abs(Math.sin(now / 900 + k * 1.7)); g.fillStyle = `rgba(255,246,210,${tw * 0.85})`; const sx = (k * 97 % 100) / 100 * w, sy = (k * 53 % 40) / 100 * h; g.fillRect(sx, sy, 2.5, 2.5); g.fillRect(sx - 3, sy + 0.5, 8.5, 1.2); }
+  const lg = g.createRadialGradient(w * 0.12, h * 0.34, 4, w * 0.12, h * 0.34, w * 0.38); lg.addColorStop(0, 'rgba(255,196,110,.5)'); lg.addColorStop(1, 'rgba(255,196,110,0)'); g.fillStyle = lg; g.fillRect(0, 0, w, h); // bedside lamp glow
   g.fillStyle = '#f7efc0'; g.beginPath(); g.arc(w * 0.84, h * 0.2, 16, 0, 7); g.fill(); g.fillStyle = '#2f2552'; g.beginPath(); g.arc(w * 0.84 + 7, h * 0.2 - 3, 14, 0, 7); g.fill();
   const bh = h * 0.78, cx = w * 0.5, cy = h * 0.38;
   // bed, pillow, blanket
@@ -61,6 +64,7 @@ function draw(g, w, h, now, K) {
   g.fillStyle = '#fff'; g.beginPath(); g.arc(w * 0.2, -h * 0.02, 8, 0, 7); g.fill();
   g.restore();
   g.fillStyle = '#4a7bd0'; rr(g, w * 0.1, h * 0.5, w * 0.8, h * 0.28, 16); g.fill(); g.fillStyle = '#f5c542'; g.fillRect(w * 0.1, h * 0.54, w * 0.8, 8);
+  g.save(); rr(g, w * 0.1, h * 0.5, w * 0.8, h * 0.28, 16); g.clip(); const qs = w * 0.1; for (let a = 0; a < 8; a++) for (let b = 0; b < 3; b++) { if ((a + b) % 2) continue; g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(w * 0.1 + a * qs, h * 0.6 + b * qs * 0.8, qs, qs * 0.8); } g.restore();
   g.save(); g.beginPath(); rr(g, w * 0.1, h * 0.5, w * 0.8, h * 0.28, 16); g.clip(); g.fillStyle = 'rgba(0,0,0,.14)'; g.beginPath(); g.ellipse(cx, h * 0.5 + Math.sin(now / 700) * 2, w * 0.42, 14 + Math.sin(now / 700) * 2, 0, 0, 7); g.fill(); g.restore();
   // snore Zs: bigger the more restless he is
   if (!wake) for (let k = 0; k < 3; k++) { const ph = ((now / (2200 - stir * 250)) + k / 3) % 1; g.globalAlpha = (1 - ph) * 0.9; g.fillStyle = '#fff'; g.font = `800 ${14 + ph * 14 + stir * 3}px sans-serif`; g.fillText('Z', w * 0.62 + ph * 26, h * 0.22 - ph * 36); }
@@ -103,7 +107,7 @@ export function render(app, v, ctx) {
       K.alarm.textContent = K.pending ? '...' : K.canPress ? 'PRESS' : 'Shhh';
       put(K.dots, Array.from({ length: v.need }, (_, i) => el('i', { class: i < v.done ? 'on' : '' })));
     };
-    box.append(el('div', { class: 'sp' }, K.st, el('div', { class: 'sd-top' }, K.mini.el, K.meter, K.mood), K.spinBox, K.pressBox, K.hint));
+    box.append(el('div', { class: 'sp gt-sleepy' }, K.st, el('div', { class: 'sd-top' }, K.mini.el, K.meter, K.mood), K.spinBox, K.pressBox, K.hint));
     return K;
   });
   K.ctx = ctx; K.v = v; K.mine = mine;

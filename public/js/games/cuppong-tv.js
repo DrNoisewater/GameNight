@@ -13,7 +13,14 @@ addCss('cp-tv-css', `
 .cp-team.t0 { left: 24px; } .cp-team.t1 { right: 24px; }
 .cp-team h3 { margin: 0 0 6px; font-family: var(--serif); font-size: 28px; display: flex; justify-content: space-between; align-items: baseline; }
 .cp-team h3 b { font-size: 44px; }
-.cp-team.on { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), .5); }
+.a3-hud .cp-team { border-width: 3px; border-radius: 12px 12px 26px 26px; }
+.a3-hud .cp-team.t0 { background: linear-gradient(180deg, rgba(190,30,40,.55), rgba(40,8,20,.88)); border-color: #ff5a5a; }
+.a3-hud .cp-team.t1 { background: linear-gradient(180deg, rgba(40,90,210,.55), rgba(8,14,50,.88)); border-color: #6a9bff; }
+.cp-team h3 { color: #fff !important; text-shadow: 0 3px 0 rgba(0,0,0,.4); }
+.cp-team.on { box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 26px rgba(255,255,255,.35); }
+[data-game="cuppong"] .a3-hud .cp-turn { border-radius: 999px; border: 3px dashed rgba(255,255,255,.55); background: rgba(14,12,40,.86); }
+[data-game="cuppong"] .a3-hud .a3-caption { background: rgba(14,12,40,.86); border: 3px solid #fff; color: #fff; }
+[data-game="cuppong"] .a3-banner { color: #fff; text-shadow: 0 5px 0 #d62a1f, 0 10px 0 #1f5fd0, 0 14px 30px rgba(0,0,0,.6); }
 .cp-pl { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; padding: 2px 0; opacity: .7; }
 .cp-pl.on { opacity: 1; color: var(--gold); }
 .cp-pl i { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; }
@@ -61,6 +68,30 @@ function makeCup(t) {
   return g;
 }
 
+// Party wall painted once: navy with red and blue light washes, bunting, confetti dots and balloon clusters.
+function partyWall(T) {
+  const t = canvasTex(T, 1024, 384, (g, w, h) => {
+    let sd = 3; const r = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    g.fillStyle = '#141a40'; g.fillRect(0, 0, w, h);
+    for (const [x, c] of [[0.1, '255,60,80'], [0.9, '60,120,255'], [0.5, '200,80,255']]) { const gr = g.createRadialGradient(w * x, h * 0.5, 10, w * x, h * 0.5, w * 0.4); gr.addColorStop(0, `rgba(${c},.45)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+    for (let i = 0; i < 90; i++) { g.fillStyle = ['#ff5a5a', '#6a9bff', '#ffd27a', '#ffffff'][i % 4]; g.globalAlpha = 0.35; g.fillRect(r() * w, r() * h, 6, 3); } g.globalAlpha = 1;
+    // bunting
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 175); g.quadraticCurveTo(w / 2, 255, w, 175); g.stroke();
+    for (let i = 1; i < 30; i++) { const u = i / 30, x = u * w, y = 175 + 4 * u * (1 - u) * 40 + 1; g.fillStyle = ['#e0342a', '#2a6bdc', '#f6f0e2'][i % 3]; g.beginPath(); g.moveTo(x - 14, y); g.lineTo(x + 14, y); g.lineTo(x, y + 34); g.closePath(); g.fill(); }
+    // balloons
+    const balloon = (x, y, c) => { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + 30); g.quadraticCurveTo(x - 8, y + 80, x + 4, h); g.stroke(); const gr = g.createRadialGradient(x - 8, y - 10, 2, x, y, 36); gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, c); gr.addColorStop(1, c); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, 24, 33, 0, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(x - 5, y + 38); g.lineTo(x + 5, y + 38); g.lineTo(x, y + 31); g.fill(); };
+    [[330, 300, '#e0342a'], [378, 322, '#2a6bdc'], [292, 330, '#f6c33a'], [700, 306, '#2a6bdc'], [748, 328, '#e0342a'], [660, 332, '#b04adc']].forEach(a => balloon(...a));
+  });
+  return t;
+}
+function clothTex(T) {
+  return canvasTex(T, 256, 128, (g, w, h) => {
+    g.fillStyle = '#c8281f'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 16) { const gr = g.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, 'rgba(0,0,0,.25)'); gr.addColorStop(0.5, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = gr; g.fillRect(x, 0, 16, h); }
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 6, w, 6);
+  });
+}
+
 function paintedTop(T) {
   const w = 512, h = 1536;
   const map = canvasTex(T, w, h, (g) => {
@@ -80,8 +111,8 @@ function build(S) {
   const T = THREE, sc = S.scene, D = S.data;
   S.camera.fov = 40; S.camera.updateProjectionMatrix();
   look(S, { bg: 0x0b1210, fog: [10, 30], exposure: 0.95, target: [0, 0, 0], key: { from: [0.9, 3.1, 0.6], size: 3.4, intensity: 2.8 }, rim: 0.9, fill: 0.9 });
-  room(S, { floorY: -0.76, size: 14, floor: 'wood', wall: 0x33443a, lamp: { at: [0, 1.75, 0], width: 1.5, color: 0x1f5a45, power: 18, angle: 0.9 } });
-  const back = new T.Mesh(new T.PlaneGeometry(14, 6), mat(T, 'matte', 0x33443a)); back.position.set(0, 2.24, 7); back.rotation.y = Math.PI; sc.add(back);
+  room(S, { floorY: -0.76, size: 14, floor: 'wood', wall: 0x33443a, lamp: { at: [0, 1.75, 0], width: 1.5, color: 0xb02a2a, power: 18, angle: 0.9 } });
+  const back = new T.Mesh(new T.PlaneGeometry(14, 6), mat(T, 'matte', 0x1a2048)); back.position.set(0, 2.24, 7); back.rotation.y = Math.PI; sc.add(back);
   // the table: wooden slab, painted top, legs
   const woodMap = tex.wood(T, { a: '#8a5a34', b: '#4a2c14', planks: 0 });
   const woodM = mat(T, 'wood', 0xb89a7a, { map: woodMap });
@@ -92,8 +123,11 @@ function build(S) {
     const lg = new T.Mesh(new T.CylinderGeometry(0.03, 0.022, 0.72, 14), woodM); lg.position.set(sx * (TABLE_HALF_W - 0.06), -0.41, sz * (L2 - 0.15)); lg.castShadow = true; sc.add(lg);
   }
   const bar = new T.Mesh(new T.BoxGeometry(0.03, 0.05, TABLE_L - 0.4), woodM); bar.position.y = -0.2; sc.add(bar);
+  // paper tablecloth hanging off both long sides, red with white pleat stripes
+  const clothM = mat(T, 'cloth', 0xffffff, { map: clothTex(T), side: T.DoubleSide });
+  for (const sx of [-1, 1]) { const c = new T.Mesh(new T.PlaneGeometry(TABLE_L + 0.06, 0.5), clothM); c.rotation.y = sx * Math.PI / 2; c.position.set(sx * (TABLE_HALF_W + 0.031), -0.26, 0); sc.add(c); }
   // near walls behind each end of the table, with party string lights hung across them and a soft lamp glow
-  const wallM = new T.MeshBasicMaterial({ color: 0x2d3d34 }), cordM = new T.MeshBasicMaterial({ color: 0x050505 }), bulbG = new T.SphereGeometry(0.045, 10, 8);
+  const wallM = new T.MeshBasicMaterial({ map: partyWall(T) }), cordM = new T.MeshBasicMaterial({ color: 0x050505 }), bulbG = new T.SphereGeometry(0.045, 10, 8);
   for (const sz of [-1, 1]) {
     const wl = new T.Mesh(new T.PlaneGeometry(9, 3.4), wallM); wl.position.set(0, 0.95, sz * 3.4); wl.rotation.y = sz > 0 ? Math.PI : 0; wl.receiveShadow = true; sc.add(wl);
     const pl = new T.PointLight(0xffc88a, QUALITY.high ? 1.6 : 1.2, 5, 2); pl.position.set(0, 1.6, sz * 3.1); sc.add(pl);

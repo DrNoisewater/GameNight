@@ -8,6 +8,7 @@ const CSS = ECSS + `
 .ep-score > div { flex: 1; background: var(--panel); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; }
 .ep-score > div.me { box-shadow: inset 0 0 0 2px var(--gold); }
 .ep-score b { font-size: 26px; line-height: 1.1; } .ep-score span { font-size: 12px; color: var(--mint); }
+.ep-dock { position: sticky; bottom: 0; z-index: 5; margin: 0 -16px; padding: 14px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(36,18,9,0), rgba(36,18,9,.96) 18%); display: flex; flex-direction: column; gap: 8px; }
 .ep-hand { display: flex; gap: 6px; justify-content: center; padding: 14px 0 8px; }
 .ep-hand .it { position: relative; transition: transform .12s; touch-action: manipulation; background: none; border: none; padding: 0; }
 .ep-hand .it.sel { transform: translateY(-14px); }
@@ -128,6 +129,6 @@ export function render(app, v, ctx) {
   }
   const sitting = v.sitOut === me ? el('div', { class: 'ep-note' }, 'You are sitting out: your partner went alone.') : null;
   put(app, header, scores, el('div', {}, el('h1', {}, title), el('div', { class: 'sub' }, sub)), trumpChip,
-    phase === 'scored' ? null : trickTable(v, me, P, { w: 50, fs: 12 }), sitting, box, phase === 'scored' ? null : handNode);
+    phase === 'scored' ? null : trickTable(v, me, P, { w: 44, fs: 12 }), sitting, phase === 'scored' ? box : (phase === 'play' || phase === 'trickEnd' || phase === 'discard') ? el('div', { class: 'ep-dock' }, box, handNode) : el('div', { style: { display: 'contents' } }, box, handNode));
 }
 function sum(v, t) { return v.order.reduce((a, id) => a + (v.teams[id] === t ? v.tricks[id] : 0), 0); }

@@ -19,6 +19,15 @@ addCss('st-play-css', `
 .stp-place button { flex: 1; min-height: 76px; font-size: 20px; font-weight: 800; }
 .stp-wob { height: 12px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; }
 .stp-wob i { display: block; height: 100%; width: 4%; border-radius: 8px; background: #5bb07a; }
+/* wooden den styling: plank track, turned-wood grip, block buttons */
+.stp-slide { background: repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 3px, transparent 3px 11px), linear-gradient(180deg, #7a4d27, #5a3718); box-shadow: inset 0 4px 10px rgba(0,0,0,.5), 0 4px 0 rgba(20,10,3,.7); border: 3px solid #3a230f; }
+.stp-slide .grip { background: radial-gradient(circle at 36% 30%, #ffe0ab, var(--gold) 55%, #8a5520); border: 2px solid #5a3412; box-shadow: 0 5px 0 #3a230f, 0 8px 14px rgba(0,0,0,.45); }
+.stp-slide .fill { background: linear-gradient(180deg, #e8b568, #c58a4c); opacity: .6; }
+.stp-wob { height: 14px; background: #2a190c; border: 2px solid #6b4426; box-shadow: inset 0 2px 4px rgba(0,0,0,.5); }
+.stp-place button, .a3-nudge button { background: linear-gradient(180deg, #e3b97c, #b98a54) !important; color: #3a230f !important; border: 2px solid #6b4426 !important; box-shadow: 0 5px 0 #4a2d14, inset 0 2px 0 rgba(255,255,255,.4); text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+.stp-place button:active, .a3-nudge button:active { transform: translateY(4px); box-shadow: 0 1px 0 #4a2d14; background: linear-gradient(180deg, #d4a869, #a97a44) !important; }
+.stp-place button:disabled { opacity: .45; }
+.stp-st b { text-shadow: 0 3px 0 rgba(30,16,6,.7); }
 `);
 
 const SLOW = 1800;

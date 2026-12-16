@@ -264,8 +264,20 @@ export function makeBoard({ numbers = true } = {}) {
 
 export function sectorColors(v, P) {
   const out = FALLBACK.slice(), byId = {};
+  const rgb = (h) => [1, 3, 5].map(i => parseInt(String(h).slice(i, i + 2), 16) || 0);
+  const dist = (x, y) => { const a = rgb(x), b = rgb(y); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
+  const used = v.order.map(id => { const p = P.get(id); return p && p.kind !== 'cpu' ? p.color : null; }).filter(Boolean);
   for (const id of v.order) {
-    const p = P.get(id), col = (p && p.kind !== 'cpu' && p.color) || FALLBACK[v.sector[id]];
+    const p = P.get(id);
+    let col = p && p.kind !== 'cpu' && p.color;
+    if (!col) { // a computer seat: keep its sector colour unless it looks like someone's (cream vanishes into the track, so skip it)
+      col = FALLBACK[v.sector[id]];
+      if (col === FALLBACK[2] || used.some(u => dist(u, col) < 90)) {
+        const pool = FALLBACK.filter(c => c !== FALLBACK[2]);
+        col = pool.map(c => ({ c, d: Math.min(...used.map(u => dist(u, c)), 999) })).sort((x, y) => y.d - x.d)[0].c;
+      }
+      used.push(col);
+    }
     out[v.sector[id]] = col; byId[id] = col;
   }
   return { sectorColor: out, colorOf: (id) => byId[id] };

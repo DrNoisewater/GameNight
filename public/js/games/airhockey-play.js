@@ -17,7 +17,7 @@ let holes = null;
 function holePattern(g) {
   if (holes) return holes;
   const c = document.createElement('canvas'); c.width = c.height = 12;
-  const k = c.getContext('2d'); k.fillStyle = 'rgba(110,140,170,.22)'; k.beginPath(); k.arc(6, 6, 1.1, 0, 7); k.fill();
+  const k = c.getContext('2d'); k.fillStyle = 'rgba(120,210,255,.16)'; k.beginPath(); k.arc(6, 6, 1.1, 0, 7); k.fill();
   return (holes = g.createPattern(c, 'repeat'));
 }
 
@@ -49,23 +49,24 @@ function build(box, K, ctx) {
 
   const draw = (g, w, h, now) => {
     const v = K.v, L = lay(w, h), s = L.s, { ox, oy } = L, rw = s, rh = 2 * s, mine = colMine(), opp = colOpp();
-    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0b1220'); bg.addColorStop(1, '#101a17');
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0b0820'); bg.addColorStop(1, '#06182a');
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     // surface
     g.save(); g.beginPath(); g.roundRect ? g.roundRect(ox, oy, rw, rh, 16) : g.rect(ox, oy, rw, rh); g.clip();
-    const sf = g.createLinearGradient(0, oy, 0, oy + rh); sf.addColorStop(0, '#eaf1f7'); sf.addColorStop(0.5, '#f8fbfd'); sf.addColorStop(1, '#eaf1f7');
+    const sf = g.createLinearGradient(0, oy, 0, oy + rh); sf.addColorStop(0, '#0a1024'); sf.addColorStop(0.5, '#121c3c'); sf.addColorStop(1, '#0a1024');
     g.fillStyle = sf; g.fillRect(ox, oy, rw, rh);
     g.fillStyle = holePattern(g); g.fillRect(ox, oy, rw, rh);
-    g.globalAlpha = 0.14; g.fillStyle = opp; g.fillRect(ox, oy, rw, rh / 2); g.fillStyle = mine; g.fillRect(ox, oy + rh / 2, rw, rh / 2); g.globalAlpha = 1;
+    g.strokeStyle = 'rgba(80,200,255,.09)'; g.lineWidth = 1; g.beginPath(); for (let i = 1; i < 8; i++) { g.moveTo(ox + rw * i / 8, oy); g.lineTo(ox + rw * i / 8, oy + rh); } for (let i = 1; i < 16; i++) { g.moveTo(ox, oy + rh * i / 16); g.lineTo(ox + rw, oy + rh * i / 16); } g.stroke();
+    g.globalAlpha = 0.2; g.fillStyle = opp; g.fillRect(ox, oy, rw, rh / 2); g.fillStyle = mine; g.fillRect(ox, oy + rh / 2, rw, rh / 2); g.globalAlpha = 1;
     // big faint scores
     const sm = v.score[view], so = v.score[view === 'L' ? 'R' : 'L'];
     g.font = `800 ${Math.round(s * 0.62)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.globalAlpha = 0.2; g.fillStyle = opp; g.fillText(String(so), ox + rw / 2, oy + rh * 0.25); g.fillStyle = mine; g.fillText(String(sm), ox + rw / 2, oy + rh * 0.75); g.globalAlpha = 1;
     // markings
-    g.strokeStyle = 'rgba(217,87,59,.75)'; g.lineWidth = 3; g.beginPath(); g.moveTo(ox, oy + rh / 2); g.lineTo(ox + rw, oy + rh / 2); g.stroke();
-    g.beginPath(); g.arc(ox + rw / 2, oy + rh / 2, s * 0.17, 0, 7); g.stroke();
-    g.strokeStyle = 'rgba(59,125,217,.5)'; g.lineWidth = 2.5;
-    g.beginPath(); g.arc(ox + rw / 2, oy, s * 0.3, 0, Math.PI); g.stroke(); g.beginPath(); g.arc(ox + rw / 2, oy + rh, s * 0.3, Math.PI, 0); g.stroke();
+    g.shadowBlur = 10; g.shadowColor = '#ff3fd0'; g.strokeStyle = '#ff5fd8'; g.lineWidth = 3; g.beginPath(); g.moveTo(ox, oy + rh / 2); g.lineTo(ox + rw, oy + rh / 2); g.stroke();
+    g.shadowColor = CYAN; g.strokeStyle = CYAN; g.beginPath(); g.arc(ox + rw / 2, oy + rh / 2, s * 0.17, 0, 7); g.stroke();
+    g.shadowColor = '#4fd8ff'; g.strokeStyle = 'rgba(100,220,255,.6)'; g.lineWidth = 2.5;
+    g.beginPath(); g.arc(ox + rw / 2, oy, s * 0.3, 0, Math.PI); g.stroke(); g.beginPath(); g.arc(ox + rw / 2, oy + rh, s * 0.3, Math.PI, 0); g.stroke(); g.shadowBlur = 0;
     g.restore();
     // rails (glowing, in each player's colour) with goal gaps
     const gx0 = ox + rw / 2 - GOAL * s, gx1 = ox + rw / 2 + GOAL * s;
@@ -112,8 +113,8 @@ function build(box, K, ctx) {
     g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.75)';
     g.fillText(P(v.sides[view === 'L' ? 'R' : 'L'])?.name || '?', w / 2, 9);
     g.fillText(side ? 'You' : (P(v.sides[view])?.name || '?'), w / 2, h - 14);
-    if (side && !K.touched && !v.finished) { g.font = '700 15px system-ui, sans-serif'; g.fillStyle = 'rgba(20,30,40,.7)'; g.fillText('Drag anywhere to move', w / 2, oy + rh * 0.66); }
-    if (performance.now() - (K.at || 0) > 2000) { g.font = '600 14px system-ui, sans-serif'; g.fillStyle = 'rgba(20,30,40,.75)'; g.fillText('Waiting for the TV…', w / 2, oy + rh / 2 - 24); }
+    if (side && !K.touched && !v.finished) { g.font = '700 15px system-ui, sans-serif'; g.fillStyle = 'rgba(200,235,255,.8)'; g.fillText('Drag anywhere to move', w / 2, oy + rh * 0.66); }
+    if (performance.now() - (K.at || 0) > 2000) { g.font = '600 14px system-ui, sans-serif'; g.fillStyle = 'rgba(200,235,255,.85)'; g.fillText('Waiting for the TV…', w / 2, oy + rh / 2 - 24); }
     // serve countdown
     const left = v.resumeAt - K.ctx.now();
     if (!v.finished && left > 0 && left < 3000) {

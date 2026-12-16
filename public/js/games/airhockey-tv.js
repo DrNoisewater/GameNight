@@ -11,6 +11,10 @@ addCss('ah-tv-css', `
 .ah-score b { font-family: var(--serif); font-size: 68px; line-height: 1; color: var(--cream); text-shadow: 0 0 22px var(--c, #888); }
 .ah-score i { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; background: var(--c, #888); box-shadow: 0 0 14px var(--c, #888); }
 .ah-score small { display: block; font-size: 15px; color: var(--mint); font-weight: 600; }
+[data-game="airhockey"] .a3-hud .a3-pill { background: rgba(6,8,24,.82); border: 2px solid rgba(127,233,255,.55); box-shadow: 0 0 18px rgba(79,216,255,.25), inset 0 0 14px rgba(255,63,208,.12); }
+[data-game="airhockey"] .a3-hud .ah-score.L { border-color: var(--c); box-shadow: 0 0 20px var(--c), inset 0 0 14px rgba(255,255,255,.06); }
+[data-game="airhockey"] .a3-hud .ah-score.R { border-color: var(--c); box-shadow: 0 0 20px var(--c), inset 0 0 14px rgba(255,255,255,.06); }
+[data-game="airhockey"] .a3-banner { text-shadow: 0 0 12px currentColor, 0 0 34px currentColor, 0 6px 30px rgba(0,0,0,.7); letter-spacing: 3px; }
 .ah-to { left: 50%; top: 26px; transform: translateX(-50%); font-size: 18px; color: var(--mint); }
 .ah-count { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--serif); font-size: 190px; font-weight: 800; color: var(--cream); text-shadow: 0 8px 40px rgba(0,0,0,.85), 0 0 60px rgba(127,233,255,.45); animation: ahpop .95s ease-out; }
 @keyframes ahpop { 0% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; } 22% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(.85); opacity: .85; } }
@@ -38,19 +42,20 @@ function glowTex(T) { return canvasTex(T, 64, 64, (g, w) => { const gr = g.creat
 
 function rinkTex(T, cl, cr) {
   return canvasTex(T, 1024, 512, (g, w, h) => {
-    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#f2f7fb'); bg.addColorStop(0.5, '#ffffff'); bg.addColorStop(1, '#e9f0f6');
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0a1230'); bg.addColorStop(0.5, '#142450'); bg.addColorStop(1, '#0a1230');
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     for (const [x0, col] of [[0, cl], [w / 2, cr]]) { // faint colour wash on each player's half
       const gr = g.createLinearGradient(x0 === 0 ? 0 : w, 0, w / 2, 0); gr.addColorStop(0, col + '55'); gr.addColorStop(1, col + '00');
       g.fillStyle = gr; g.fillRect(x0, 0, w / 2, h);
     }
-    g.fillStyle = 'rgba(90,120,150,.28)'; // the air holes
+    g.strokeStyle = 'rgba(80,200,255,.12)'; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= w; x += 64) { g.moveTo(x, 0); g.lineTo(x, h); } for (let y = 0; y <= h; y += 64) { g.moveTo(0, y); g.lineTo(w, y); } g.stroke();
+    g.fillStyle = 'rgba(130,220,255,.2)'; // the air holes
     for (let x = 6; x < w; x += 12) for (let y = 6 + ((x / 12) % 2) * 6; y < h; y += 12) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
-    g.strokeStyle = '#d9573b'; g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();
-    g.beginPath(); g.arc(w / 2, h / 2, 70, 0, 7); g.stroke();
-    g.fillStyle = '#d9573b'; g.beginPath(); g.arc(w / 2, h / 2, 9, 0, 7); g.fill();
+    g.shadowBlur = 14; g.shadowColor = '#ff3fd0'; g.strokeStyle = '#ff5fd8'; g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();
+    g.shadowColor = '#7fe9ff'; g.strokeStyle = '#7fe9ff'; g.beginPath(); g.arc(w / 2, h / 2, 70, 0, 7); g.stroke();
+    g.fillStyle = '#ff5fd8'; g.beginPath(); g.arc(w / 2, h / 2, 9, 0, 7); g.fill();
     g.lineWidth = 5;
-    for (const [x, col, a0, a1] of [[0, cl, -Math.PI / 2, Math.PI / 2], [w, cr, Math.PI / 2, Math.PI * 1.5]]) { g.strokeStyle = col; g.beginPath(); g.arc(x, h / 2, 150, a0, a1); g.stroke(); }
+    for (const [x, col, a0, a1] of [[0, cl, -Math.PI / 2, Math.PI / 2], [w, cr, Math.PI / 2, Math.PI * 1.5]]) { g.shadowColor = col; g.shadowBlur = 14; g.strokeStyle = col; g.beginPath(); g.arc(x, h / 2, 150, a0, a1); g.stroke(); }
   });
 }
 
@@ -58,9 +63,22 @@ function build(S, v, ctx) {
   const T = THREE, sc = S.scene, hi = QUALITY.high, P = ctx.players;
   const col = (side) => new T.Color(P.get(v.sides[side])?.color || (side === 'L' ? '#3b7dd9' : '#e6b85c'));
   const cols = { L: col('L'), R: col('R') };
-  look(S, { bg: 0x070b12, fog: [4, 13], exposure: 1.12, key: { from: [0.8, 3, 1.5], size: 3.2 }, rim: 0.9, fill: 0.9 });
+  look(S, { bg: 0x060616, fog: [4, 13], exposure: 1.12, key: { from: [0.8, 3, 1.5], size: 3.2 }, rim: 0.9, fill: 0.9 });
   room(S, { floorY: -0.75, size: 14, floor: 'wood', wall: 0x0e131b, lamp: hi ? { at: [0, 1.95, 0], width: 1.5, power: 10, color: 0x18222f } : null });
   director(S, { pos: [0, 1.7, 1.7], look: [0, -0.04, 0.08], drift: 0.008 });
+
+  // neon grid floor laid just over the room floor, plus glowing strips round the cabinet
+  const gridTex = canvasTex(T, 512, 512, (g, w, h) => {
+    g.fillStyle = '#080a1e'; g.fillRect(0, 0, w, h);
+    g.lineWidth = 3; g.shadowBlur = 8;
+    for (let i = 0; i <= 8; i++) { const p = i * w / 8; g.strokeStyle = i % 2 ? '#2fb8e8' : '#e03cc4'; g.shadowColor = g.strokeStyle; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); }
+  });
+  gridTex.wrapS = gridTex.wrapT = T.RepeatWrapping; gridTex.repeat.set(5, 5);
+  const grid = new T.Mesh(new T.PlaneGeometry(14, 14), new T.MeshBasicMaterial({ map: gridTex, fog: true, color: 0x70707e }));
+  grid.rotation.x = -Math.PI / 2; grid.position.y = -0.749; sc.add(grid);
+  const strip = (w, d, x, z, c) => { const m = new T.Mesh(new T.BoxGeometry(w, 0.014, d), new T.MeshBasicMaterial({ color: c })); m.position.set(x, -0.1, z); sc.add(m); };
+  for (const z of [-1, 1]) { strip(HL + 0.17, 0.016, -(HL + 0.17) / 2, z * (HW + 0.175), 0x35e6ff); strip(HL + 0.17, 0.016, (HL + 0.17) / 2, z * (HW + 0.175), 0xff3fd0); }
+  strip(0.016, 2 * HW + 0.35, -(HL + 0.175), 0, 0x35e6ff); strip(0.016, 2 * HW + 0.35, HL + 0.175, 0, 0xff3fd0);
 
   // glow pools on the floor
   const gt = glowTex(T);
@@ -75,7 +93,7 @@ function build(S, v, ctx) {
   const top = new T.Mesh(new T.PlaneGeometry(2 * HL, 2 * HW), mat(T, 'gloss', 0xffffff, { map: rinkTex(T, '#' + cols.L.getHexString(), '#' + cols.R.getHexString()) }));
   top.rotation.x = -Math.PI / 2; top.position.y = 0.0005; top.receiveShadow = true; sc.add(top);
   // rails (each half lit in its player's colour), goal slots and posts
-  const rail = (c) => mat(T, 'plastic', c, { emissive: c, emissiveIntensity: 0.22 });
+  const rail = (c) => mat(T, 'plastic', c, { emissive: c, emissiveIntensity: 0.55 });
   for (const s of [1, -1]) for (const e of ['L', 'R']) {
     const len = HL + 0.06, m = new T.Mesh(roundedBox(T, len, 0.07, 0.065, 0.02), rail(cols[e]));
     m.position.set((e === "L" ? -1 : 1) * (len / 2), 0.032, s * (HW + 0.0325)); m.castShadow = m.receiveShadow = true; sc.add(m);
@@ -114,7 +132,8 @@ function build(S, v, ctx) {
     const mid = new T.Mesh(new T.CylinderGeometry(MR * 0.6, MR * 0.7, 0.014, 32), mat(T, 'plastic', c.clone().multiplyScalar(0.75))); mid.position.y = 0.037;
     const neck = new T.Mesh(new T.CylinderGeometry(0.013, 0.019, 0.05, 16), mat(T, 'metal', 0xdfe5ec)); neck.position.y = 0.067;
     const knob = new T.Mesh(new T.SphereGeometry(0.034, 24, 16), mat(T, 'gloss', c)); knob.scale.y = 0.85; knob.position.y = 0.1;
-    g.add(base, rim, mid, neck, knob); g.traverse(o => { o.castShadow = true; }); sc.add(g); return g;
+    const aura = new T.Mesh(new T.PlaneGeometry(MR * 4.2, MR * 4.2), new T.MeshBasicMaterial({ map: gt, color: c, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending })); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.004;
+    g.add(aura, base, rim, mid, neck, knob); g.traverse(o => { o.castShadow = true; }); sc.add(g); return g;
   };
   const D = S.data;
   D.meshes = { puck, pshadow, trail, L: mallet('L'), R: mallet('R') };
