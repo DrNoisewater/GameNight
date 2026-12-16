@@ -9,7 +9,10 @@ const css = CSS + `
 .c4p-vs { display: flex; justify-content: space-between; gap: 10px; }
 .c4p-vs span { display: flex; align-items: center; gap: 8px; font-weight: 600; background: var(--panel); border-radius: 999px; padding: 6px 12px; border: 2px solid transparent; }
 .c4p-vs span.on { border-color: var(--gold); }
-.c4p-vs i { width: 16px; height: 16px; border-radius: 50%; }
+.c4p-vs i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.3); }
+.c4p-vs span { background: #1c5ae0; border: 3px solid #0d2f86; color: #fff; box-shadow: 0 3px 0 #0a2468; font-family: var(--serif); font-weight: 400; }
+.c4p-vs span.on { background: var(--gold); color: var(--on-accent); border-color: #fff; }
+.c4p-status { text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 `;
 function ensureCss() { if (!document.getElementById('c4-play-css')) document.head.append(el('style', { id: 'c4-play-css' }, css)); }
 const S = { seen: null };

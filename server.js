@@ -88,6 +88,7 @@ function roomSnapshot(room) {
     players: room.players.map(publicPlayer),
     hostId: hostOf(room),
     game: room.game ? { id: room.game.id, name: GAMES[room.game.id].name, seats: room.game.seats, options: room.game.options } : null,
+    rules: !room.game && room.rules && GAMES[room.rules.game] ? room.rules : null, // the rule book open on the TV: { game, page }
   };
 }
 
@@ -111,6 +112,18 @@ function broadcast(room) {
     for (const res of set) send(res, { type: 'state', room: snap, me: pid, view, now });
   }
   scheduleWake(room);
+}
+
+// Someone is mid-game (any game not finished, with a move in the last 45 minutes) or gathered in the lobby
+// (a screen connected and something happened in the last 10 minutes). Restarting then would drop the table.
+function anyoneBusy(now = Date.now()) {
+  for (const room of rooms.values()) {
+    const connected = room.tvClients.size > 0 || [...room.playerClients.values()].some(set => set.size > 0);
+    const idle = now - room.touched;
+    if (room.game && room.game.state && !room.game.state.finished && idle < 45 * 60 * 1000) return true;
+    if (connected && idle < 10 * 60 * 1000) return true;
+  }
+  return false;
 }
 
 // Games can ask to be woken up later (computer players, countdown timers) by setting state.wakeAt.
@@ -260,6 +273,16 @@ function handleAction(room, body) {
       if (seats.length > g.maxPlayers) throw new Error(`${g.name} is for up to ${g.maxPlayers} players — pick who's playing.`);
       const state = g.create(seats, options); // games throw friendly errors for bad seat counts
       room.game = { id: g.id, seats, options, state };
+      room.rules = null;
+      return;
+    }
+    case 'rules': {
+      // The game master (or the TV) opens a game's rule book on the TV before starting, turns its pages, closes it.
+      gmOnly();
+      if (!a.game) { room.rules = null; return; }
+      const g = GAMES[a.game];
+      if (!g) throw new Error('Unknown game.');
+      room.rules = { game: g.id, page: Math.max(0, Math.min(20, Math.floor(Number(a.page) || 0))) };
       return;
     }
     case 'lobby':
@@ -303,6 +326,14 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === 'GET' && url.pathname === '/api/version') return json(res, 200, { version: APP_VERSION });
+    // Asked by the auto-updater's pre-update hook (tools/pre-update.sh) from inside the container: "busy" makes it
+    // put the update off until the next check, so a new release never restarts the server in the middle of a game.
+    if (req.method === 'GET' && url.pathname === '/api/busy') {
+      const local = /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '');
+      if (!local) return json(res, 404, { error: 'Not found' });
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+      return res.end(anyoneBusy() ? 'busy' : 'idle');
+    }
     if (parts[0] !== 'api') return serveStatic(req, res, decodeURIComponent(url.pathname));
 
     // POST /api/rooms  -> new room (called by a TV)
@@ -336,7 +367,8 @@ const server = http.createServer(async (req, res) => {
         if (!room.playerClients.has(pid)) room.playerClients.set(pid, new Set());
         room.playerClients.get(pid).add(res);
       }
-      const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 20000);
+      // A named event (not a comment) so screens can tell a silent, dead connection from a quiet one and reconnect.
+      const ping = setInterval(() => { try { res.write('event: ping\ndata: 1\n\n'); } catch (_) {} }, 15000);
       req.on('close', () => {
         clearInterval(ping);
         room.tvClients.delete(res);
@@ -380,7 +412,11 @@ const server = http.createServer(async (req, res) => {
       const msg = JSON.stringify({ type: 'live', game: room.game.id, from, tv: fromTv, data: body.data });
       if (msg.length > 4096) return json(res, 413, { error: 'Too big' });
       if (fromTv) { for (const set of room.playerClients.values()) for (const r of set) sendRaw(r, msg); }
-      else { for (const r of room.tvClients) sendRaw(r, msg); }
+      else {
+        for (const r of room.tvClients) sendRaw(r, msg);
+        // echo: the other phones get it too, straight from here (marked as relayed, as if the TV had passed it on).
+        if (body.echo) { const relayed = JSON.stringify({ type: 'live', game: room.game.id, from, tv: true, data: body.data }); for (const [pid, set] of room.playerClients) if (pid !== from) for (const r of set) sendRaw(r, relayed); }
+      }
       res.writeHead(204); return res.end();
     }
 

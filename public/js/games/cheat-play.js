@@ -29,6 +29,17 @@ const css = CSS + `
 .chp-res .row .pc-card.bad { box-shadow: 0 0 0 3px #e0573f; } .chp-res .row .pc-card.ok { box-shadow: 0 0 0 3px #4fbf8a; }
 .chp-oth .prow { font-size: 15px; } .chp-oth .prow .c { margin-left: auto; color: var(--mint); font-weight: 700; }
 .chp-oth .prow.now { color: var(--gold); }
+
+.chp-claim { background: #f0e6d0; border-radius: 4px; border-left: 8px solid #e0273f; }
+.chp-claim .big { text-transform: uppercase; letter-spacing: 2px; color: #b0192f; }
+.chp-last { border-radius: 4px; background: #17111a; border: 2px solid #3a2a30; }
+.chp-call { border-radius: 6px; background: #e0273f; border: 6px double #fff; text-transform: uppercase; letter-spacing: 6px; box-shadow: 0 0 0 4px #e0273f, 0 10px 24px rgba(0,0,0,.5); }
+.chp-call:active:not(:disabled) { transform: rotate(-3deg) scale(.97); }
+.chp-res { border-radius: 4px; border: 4px double currentColor; text-transform: none; }
+.chp-res.liar { background: #2a0d12; color: #ff6a7a; } .chp-res.honest { background: #0e2218; color: #7fe0ae; }
+.chp-bar { background: linear-gradient(rgba(10,6,14,0), rgba(10,6,14,.95) 22%); }
+.chp .pc-card.back { background: #2a2230; }
+.chp .pc-card.back .bk { background: repeating-linear-gradient(45deg, #1a1418 0 6px, #2a1219 6px 12px); box-shadow: inset 0 0 0 2px #e0273f; color: #e0273f; }
 `;
 function ensureCss() { if (!document.getElementById('ch-play-css')) document.head.append(el('style', { id: 'ch-play-css' }, css)); }
 const S = { sel: new Set(), seen: null, turnKey: '' };

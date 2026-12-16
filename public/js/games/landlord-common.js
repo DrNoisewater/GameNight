@@ -97,7 +97,9 @@ export function deed(b, v, sqIndex) {
 
 export const CSS = `
 .ll-tok { display: block; flex-shrink: 0; overflow: visible; }
-.ll-deed { background: #f7f2e4; color: #171f1b; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+.ll-deed { background: #f7f2e4; color: #171f1b; border-radius: 6px; border: 4px double #2a2a2a; overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+.ll-deed-h { border-bottom: 3px solid #2a2a2a; text-transform: uppercase; }
+.ll-deed::before { content: 'TITLE DEED'; display: block; text-align: center; font-size: 11px; letter-spacing: 4px; font-weight: 800; padding: 5px 0 3px; color: #5d6b64; background: #efe7cf; }
 .ll-deed-h { font-family: var(--serif); font-weight: 800; text-align: center; padding: 8px 10px; font-size: 20px; letter-spacing: .2px; }
 .ll-deed-b { padding: 8px 14px 4px; }
 .ll-deed-r { display: flex; justify-content: space-between; font-size: 15px; padding: 2px 0; }

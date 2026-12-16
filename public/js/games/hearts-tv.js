@@ -31,6 +31,27 @@ const CSS = TCSS + `
 .hrt-sum .r { display: grid; grid-template-columns: 1fr 140px 160px; font-size: 34px; gap: 12px; align-items: center; } .hrt-sum .r.h { font-size: 20px; color: var(--mint); }
 .hrt-sum .r b { text-align: right; } .hrt-sum .r span:nth-child(2) { text-align: right; }
 .hrt-sum .r.moon b { color: var(--gold); }
+.hrt-title { color: #ffb3c3; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+.hrt-title::after { content: ' ♥'; font-size: .6em; color: #ff6f8f; vertical-align: .15em; }
+.hrt-p { position: relative; background: linear-gradient(135deg, #fdf1f3, #efc6d1); color: #4a0a1e; border: 3px solid #c9708b; border-radius: 20px; box-shadow: 0 5px 0 rgba(0,0,0,.3), inset 0 0 0 3px rgba(255,255,255,.6); }
+.hrt-p .nm { font-family: var(--serif); font-weight: 400; } .hrt-p .nm small { font-family: var(--sans); color: #8a3a52; font-weight: 700; }
+.hrt-p .big { color: #a01c40; font-weight: 400; }
+.hrt-p.lead .big { color: #a01c40; } .hrt-p.lead::after { content: '♥'; position: absolute; right: 12px; top: 2px; font-size: 20px; color: #e0476b; }
+.hrt-p.on { border-color: #ffd36b; box-shadow: 0 0 0 5px rgba(var(--gold-rgb), .5), 0 5px 0 rgba(0,0,0,.3), inset 0 0 0 3px rgba(255,255,255,.6); }
+.hrt-say { background: #fdf1f3; color: #4a0a1e; border: 3px double #c9708b; font-weight: 600; }
+.hrt-say b { color: #a01c40; }
+.hrt-say.qs { background: #17030a; color: #ffd7de; border: 3px solid #e0476b; } .hrt-say.qs b { color: #ff8da3; }
+.hrt-chip { background: rgba(30,2,14,.55); box-shadow: inset 0 0 0 1px rgba(240,169,187,.4); font-family: var(--serif); font-weight: 400; }
+.hrt-chip.qs { background: #17030a; color: #ffd7de; box-shadow: inset 0 0 0 2px #e0476b, 0 0 18px rgba(224,71,107,.5); animation: hrtqs .5s ease both; }
+.hrt-chip.qs b { font-size: 30px; line-height: 1; color: #fff; }
+@keyframes hrtqs { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12) rotate(-2deg); } 100% { transform: none; opacity: 1; } }
+.hrt .tk-table { padding: 22px 34px; }
+.hrt-sum { background: linear-gradient(#fdf1f3, #f0c9d3); color: #4a0a1e; border: 4px double #c9708b; border-radius: 26px; }
+.hrt-sum .r { border-bottom: 1px dashed rgba(160,28,64,.3); padding-bottom: 4px; } .hrt-sum .r.h { color: #a01c40; border-bottom: 2px solid #c9708b; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.hrt-sum .r b { font-family: var(--serif); font-weight: 400; color: #a01c40; font-size: 40px; } .hrt-sum .r.moon b { color: #e0476b; }
+.hrt-sum .muted { color: #8a3a52; }
+.hrt-ready span { background: rgba(30,2,14,.55); box-shadow: inset 0 0 0 1px rgba(240,169,187,.4); } .hrt-ready span.ok { background: #fdf1f3; color: #a01c40; }
+.hrt-arrow { color: #ff8da3; text-shadow: 0 6px 0 rgba(0,0,0,.35); }
 `;
 const ARROW = { left: '→', right: '←', across: '↑', none: '' };
 
@@ -53,7 +74,9 @@ export function render(root, v, ctx) {
 
   let say = '', center;
   const me0 = v.order[0];
-  const hearts = el('span', { class: 'hrt-chip' }, el('span', { style: { color: v.broken ? '#ef6a55' : 'rgba(255,255,255,.4)' } }, SYM.h), v.broken ? 'Hearts broken' : 'Hearts not broken');
+  const tc = v.phase === 'trickEnd' && v.lastTrick ? v.lastTrick.cards : v.trick;
+  const qs = (tc || []).some(t => t.card.r === 'Q' && t.card.s === 's');
+  const hearts = qs ? el('span', { class: 'hrt-chip qs' }, el('b', {}, SYM.s), 'The Black Lady: 13 points!') : el('span', { class: 'hrt-chip' }, el('span', { style: { color: v.broken ? '#ef6a55' : 'rgba(255,255,255,.4)' } }, SYM.h), v.broken ? 'Hearts broken' : 'Hearts not broken');
   if (v.phase === 'pass') {
     center = el('div', { class: 'hrt-center' }, el('div', { class: 'hrt-pass' },
       el('div', { class: 'hrt-say' }, `Pass three cards ${v.passDir === 'across' ? 'across the table' : `to the ${v.passDir}`}`),
@@ -70,7 +93,7 @@ export function render(root, v, ctx) {
     if (v.phase === 'trickEnd') say = [el('b', {}, name(v.lastTrick.winner)), v.lastTrick.pts ? ` takes the trick and ${v.lastTrick.pts} point${v.lastTrick.pts > 1 ? 's' : ''}.` : ' takes the trick.'];
     else if (v.leader && v.trickNo === 0) say = [el('b', {}, name(v.leader)), ' leads the 2 of clubs.'];
     else if (v.leader) say = [el('b', {}, name(v.leader)), ' leads.'];
-    center = el('div', { class: 'hrt-center' }, hearts, trickTable(v, me0, P, { w: 110, fs: 22, you: false }), el('div', { class: 'hrt-say', style: say ? null : { visibility: 'hidden' } }, say || ' '));
+    center = el('div', { class: 'hrt-center' }, hearts, trickTable(v, me0, P, { w: 110, fs: 22, you: false, theme: 'tk-h' }), el('div', { class: `hrt-say${qs ? ' qs' : ''}`, style: say ? null : { visibility: 'hidden' } }, say || ' '));
   }
   put(root, el('div', { class: 'hrt' }, head, el('div', { class: 'hrt-row' }, side, center)));
 }

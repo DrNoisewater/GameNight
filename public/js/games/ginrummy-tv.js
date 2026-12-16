@@ -34,6 +34,26 @@ const CSS = `
 .gt-hr .who .dw { font-size: 22px; color: var(--mint); }
 .gt-hr .who .dl { font-family: var(--serif); font-size: 52px; font-weight: 800; color: var(--gold); }
 .gt-hr .rc-melds { flex: 1; align-items: center; }
+.gt-title { color: #fff3da; text-shadow: 0 0 6px #7ff2e6, 0 0 16px #2fd5c6, 0 0 30px rgba(47,213,198,.6); letter-spacing: .03em; }
+.gt-p { position: relative; background: radial-gradient(ellipse at 50% 30%, #1d5f5e, #0b2c2e 75%); border: 4px solid #cdb27a; border-radius: 44px; box-shadow: 0 0 0 4px #0a1a1b, 0 0 0 6px rgba(205,178,122,.5), 0 14px 28px rgba(0,0,0,.5), inset 0 0 40px rgba(0,0,0,.4); }
+.gt-p.on { background: radial-gradient(ellipse at 50% 30%, #fffaf0, #efe2c4 80%); color: #08302f; border-color: #fff3c4; box-shadow: 0 0 0 4px #0a1a1b, 0 0 0 7px rgba(var(--gold-rgb), .55), 0 14px 28px rgba(0,0,0,.5); }
+.gt-p .nm { font-family: var(--serif); font-weight: 400; font-size: 32px; }
+.gt-p .big { color: #fff3da; font-weight: 400; text-shadow: 0 0 10px rgba(127,242,230,.55); } .gt-p.on .big { color: #0b4a48; text-shadow: none; }
+.gt-p .sm { letter-spacing: .06em; text-transform: uppercase; font-size: 17px; font-weight: 700; }
+.gt-piles { padding: 30px 72px 18px; border-radius: 150px; background: radial-gradient(ellipse at 50% 30%, #1f6664, #0b2c2e 75%); box-shadow: 0 0 0 6px #b9955a, 0 0 0 9px #1a1008, 0 16px 30px rgba(0,0,0,.55), inset 0 0 40px rgba(0,0,0,.45); }
+.gt-pile { color: #f3e9d2; font-family: var(--serif); font-weight: 400; letter-spacing: .04em; }
+.gt .pc-card.back { background: #f6edd6; }
+.gt .pc-card.back .bk { background: repeating-linear-gradient(45deg, #0f5f5c 0 5px, #137a76 5px 10px); box-shadow: inset 0 0 0 2px #f3e9d2; font-size: 0; }
+.gt .pc-card.back .bk::after { content: '♪'; font-size: calc(var(--pc-w) * .4); color: #f3e9d2; }
+.gt-say { background: #fbf4e2; border: 4px double #b9955a; border-radius: 18px; }
+.gt-say b { color: #0f5f5c; }
+.gt-banner { background: #04191a; color: #fff3da; border: 3px solid #7ff2e6; box-shadow: 0 0 14px rgba(127,242,230,.5), inset 0 0 14px rgba(127,242,230,.25); text-shadow: 0 0 8px rgba(127,242,230,.7); font-family: var(--serif); font-weight: 400; }
+.gt-hr { background: radial-gradient(ellipse at 20% 50%, #164f4e, #0a2527 80%); box-shadow: inset 0 0 0 2px rgba(205,178,122,.45); border-radius: 30px; }
+.gt-hr.win { box-shadow: inset 0 0 0 4px var(--gold), 0 0 18px rgba(var(--gold-rgb), .35); }
+.gt-hr .who .nm { font-family: var(--serif); font-weight: 400; }
+.gt-hr .who .dl { color: #fff3da; font-weight: 400; text-shadow: 0 0 10px rgba(127,242,230,.55); }
+.gt-neon { align-self: flex-start; display: inline-block; font-family: var(--serif); font-size: 22px; letter-spacing: 3px; text-transform: uppercase; color: #eafffb; padding: 2px 14px; border-radius: 12px; border: 2px solid #7ff2e6; text-shadow: 0 0 5px #7ff2e6, 0 0 12px #2fd5c6; box-shadow: 0 0 8px rgba(127,242,230,.6), inset 0 0 8px rgba(127,242,230,.35); white-space: nowrap; }
+.gt-neon b { font-weight: 400; font-size: 1.3em; margin-left: 6px; color: #ffd9a8; text-shadow: 0 0 5px #ff9a4a, 0 0 12px #ff7a2a; }
 `;
 
 export function render(root, v, ctx) {
@@ -61,7 +81,7 @@ export function render(root, v, ctx) {
       el('span', {}, v.phase === 'layoff' ? `${name(by)} ${v.reveal.gin ? 'went gin' : 'knocked'}: ${name(v.current)} may lay off` : resultText(v, name)),
       v.nextAt ? el('span', { class: 'cd' }, 'Next hand in ', el('span', { 'data-ends': v.nextAt, 'data-fmt': 's' }, ''), 's') : null);
     const rows = [by, v.order.find(i => i !== by)].map(id => el('div', { class: `gt-hr${r && r.by === id && r.kind !== 'draw' ? ' win' : ''}` },
-      el('div', { class: 'who' }, el('span', { class: 'nm' }, name(id)), el('span', { class: 'dw' }, `${id === by ? 'Knocked · ' : ''}${v.reveal.dw[id]} deadwood`),
+      el('div', { class: 'who' }, el('span', { class: 'nm' }, name(id)), id === by ? el('span', { class: 'dw' }, v.reveal.gin ? 'Went gin' : 'Knocked') : null, el('span', { class: 'gt-neon' }, 'Deadwood', el('b', {}, String(v.reveal.dw[id]))),
         el('span', { class: 'dl' }, r && r.delta[id] ? `+${r.delta[id]}` : String(v.scores[id])),
         r && r.delta[id] ? el('span', { class: 'dw' }, `Total ${v.scores[id]}`) : el('span', { class: 'dw' }, 'Score')),
       meldRow(v.reveal.hands[id], { w: 96, laid: v.reveal.laid })));

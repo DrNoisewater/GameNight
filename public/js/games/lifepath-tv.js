@@ -15,7 +15,7 @@ const css = CSS + `
 .lp-car { transition: transform .3s ease-in-out; }
 .lp-car .inner.hop { animation: lphop .33s ease-out; }
 @keyframes lphop { 45% { transform: translateY(-17px) scale(1.07, .93); } 100% { transform: none; } }
-.lp-fly { animation: lpfly 1.8s ease-out forwards; font-family: var(--serif); font-weight: 800; font-size: 28px; fill: #fff; stroke: #10291f; stroke-width: 6px; paint-order: stroke; text-anchor: middle; }
+.lp-fly { animation: lpfly 1.8s ease-out forwards; font-family: var(--serif); font-weight: 800; font-size: 28px; fill: #fff; stroke: #14304f; stroke-width: 6px; paint-order: stroke; text-anchor: middle; }
 @keyframes lpfly { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-52px); opacity: 0; } }
 .lp-pop { animation: lppop .45s ease-out both; transform-origin: center; }
 @keyframes lppop { from { opacity: 0; transform: translateY(14px) scale(.6); } to { opacity: 1; transform: none; } }
@@ -25,7 +25,7 @@ const css = CSS + `
 @keyframes lppulse { from { opacity: .35; } to { opacity: 1; } }
 .lpt-players { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 10px; }
 .lpt-p { background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 3px; min-width: 0; position: relative; transition: background .3s; }
-.lpt-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); box-shadow: 0 0 22px rgba(244,185,66,.35); }
+.lpt-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); box-shadow: 0 0 22px rgba(var(--gold-rgb), .35); }
 .lpt-p .t { display: flex; align-items: center; gap: 8px; }
 .lpt-p .nm { font-weight: 800; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .lpt-p .cash { font-family: var(--serif); font-weight: 800; font-size: 31px; line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -46,17 +46,27 @@ const css = CSS + `
 .lpt-card.g { border-top: 10px solid #2f9e68; } .lpt-card.b { border-top: 10px solid #d9573f; } .lpt-card.n { border-top: 10px solid var(--gold); }
 .lpt-card.empty { background: var(--panel); color: var(--cream); box-shadow: inset 0 0 0 1px var(--line); justify-content: center; border-top: 0; }
 .lpt-card .who { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; color: var(--ink-soft); letter-spacing: .6px; text-transform: uppercase; }
-.lpt-card .ico { width: 52px; height: 52px; border-radius: 50%; background: #10291f; color: var(--gold); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lpt-card .ico { width: 52px; height: 52px; border-radius: 50%; background: #14304f; color: var(--gold); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .lpt-card h3 { font-family: var(--serif); font-size: 34px; line-height: 1.05; margin: 0; }
 .lpt-card p { font-size: 22px; line-height: 1.35; margin: 0; }
 .lpt-card.small h3 { font-size: 26px; } .lpt-card.small p { font-size: 18px; }
 .lpt-chips { display: flex; gap: 10px; flex-wrap: wrap; }
 .lpt-chip { font-family: var(--serif); font-weight: 800; font-size: 30px; padding: 4px 18px; border-radius: 999px; animation: lppop .5s .15s ease-out both; }
-.lpt-chip.up { background: #1f7a4b; color: #fff; } .lpt-chip.down { background: #b3361f; color: #fff; } .lpt-chip.flat { background: var(--gold); color: #10291f; }
+.lpt-chip.up { background: #1f7a4b; color: #fff; } .lpt-chip.down { background: #b3361f; color: #fff; } .lpt-chip.flat { background: var(--gold); color: #14304f; }
 .lpt-opts { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; margin-top: auto; }
-.lpt-opts .lp-card { padding: 10px 12px; gap: 3px; background: #10291f; }
+.lpt-opts .lp-card { padding: 10px 12px; gap: 3px; background: #14304f; }
 .lpt-opts .lp-card .nm { font-size: 18px; } .lpt-opts .lp-card .big { font-size: 24px; } .lpt-opts .lp-card .sub { font-size: 12.5px; }
 .lpt-wait { font-size: 17px; font-weight: 700; color: var(--gold-deep); }
+.lpt-board { box-shadow: 0 14px 34px rgba(0,0,0,.4), 0 0 0 6px #fff6dc, 0 0 0 9px #ff8a5c; }
+.lpt-title { font-size: 30px; color: #ff8a5c; text-shadow: 0 2px 0 rgba(255,255,255,.25); }
+.lpt-status { text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.lpt-p { background: #fffaf0; color: #1d4f87; border: 3px solid #bfe0ff; border-radius: 12px; box-shadow: 0 4px 0 rgba(0,0,0,.22); }
+.lpt-p .sub { color: #5a7a9a; } .lpt-p .cash { color: #1f7a4b; }
+.lpt-p.on { background: #fff; border-color: #ff8a5c; box-shadow: 0 0 0 4px rgba(255,138,92,.45), 0 4px 0 rgba(0,0,0,.22); } .lpt-p.on .sub { color: #5a7a9a; } .lpt-p .debt, .lpt-p.on .debt { color: #c9472f; }
+.lpt-card { border: 4px solid #1d4f87; border-top-width: 14px; border-radius: 16px; background: #fffaf0; outline: 3px solid #fff6dc; outline-offset: -11px; }
+.lpt-card.empty { background: var(--panel); border: 0; outline: 0; }
+.lpt-card .ico { background: #ff8a5c; color: #fff; }
+.lpt-opts .lp-card { color: #fff6dc; border-color: #3a6aa0; } .lpt-opts .lp-card .big { color: var(--gold); } .lpt-opts .lp-card .sub { color: var(--mint); } .lpt-opts .lp-card .tag { color: #14304f; background: var(--mint); }
 .lpt-fin { flex-direction: column; justify-content: center; align-items: stretch; gap: 14px; }
 .lpt-tallybox { width: 1010px; flex-shrink: 0; }
 `;
@@ -117,7 +127,7 @@ function scenery(B, edges) {
 function buildBoard(v) {
   const B = v.board;
   const svg = svgEl('svg', { viewBox: '0 0 1200 740', preserveAspectRatio: 'xMidYMid meet' });
-  const defs = svgEl('defs', {}, svgEl('radialGradient', { id: 'lpbg', cx: '40%', cy: '30%', r: '90%' }, svgEl('stop', { offset: '0', 'stop-color': '#2a6e52' }), svgEl('stop', { offset: '1', 'stop-color': '#0e2c20' })),
+  const defs = svgEl('defs', {}, svgEl('radialGradient', { id: 'lpbg', cx: '40%', cy: '30%', r: '90%' }, svgEl('stop', { offset: '0', 'stop-color': '#66b85a' }), svgEl('stop', { offset: '1', 'stop-color': '#2f7a46' })),
     grad('lpg-g', ...TONE.g), grad('lpg-b', ...TONE.b), grad('lpg-n', ...TONE.n), grad('lpg-pay', '#9af0b8', '#2a9a5a'), grad('lpg-enrol', '#bcd6ff', '#5a86cc'), grad('lpg-junc', '#ffffff', '#cfc8b4'), grad('lpg-stop', '#fff0b0', '#e3a021'),
     svgEl('linearGradient', { id: 'lproad', x1: '0', y1: '0', x2: '0', y2: '1' }, svgEl('stop', { offset: '0', 'stop-color': '#efe6cc' }), svgEl('stop', { offset: '1', 'stop-color': '#cdbf9c' })));
   svg.append(defs);
@@ -143,11 +153,11 @@ function buildBoard(v) {
     const r = stop ? 29 : t === 'junction' ? 22 : 19;
     const gid = stop ? 'lpg-stop' : t === 'junction' ? 'lpg-junc' : t === 'pay' ? 'lpg-pay' : t === 'enrol' ? 'lpg-enrol' : 'lpg-' + (TONE[tone] ? tone : 'n');
     spaces.append(svgEl('ellipse', { cx: x + 2, cy: y + 6, rx: r + 3, ry: r + 1, fill: 'rgba(0,0,0,.45)' }), svgEl('circle', { cx: x, cy: y, r: r + 3.5, fill: '#0a1a14' }), svgEl('circle', { cx: x, cy: y, r, fill: `url(#${gid})`, stroke: stop ? '#fff6dc' : 'rgba(255,255,255,.55)', 'stroke-width': stop ? 2.5 : 1.5 }),
-      svgEl('ellipse', { cx: x - r * .28, cy: y - r * .5, rx: r * .5, ry: r * .26, fill: '#fff', opacity: .35 }), iconG(ic || 'info', x, y + 1, stop ? 32 : t === 'junction' ? 22 : 23, '#10291f'));
+      svgEl('ellipse', { cx: x - r * .28, cy: y - r * .5, rx: r * .5, ry: r * .26, fill: '#fff', opacity: .35 }), iconG(ic || 'info', x, y + 1, stop ? 32 : t === 'junction' ? 22 : 23, '#14304f'));
     const lab = STOP_LABEL[t];
     if (lab) {
       const w = lab[0].length * 12 + 20;
-      spaces.append(svgEl('rect', { x: x + lab[1] - w / 2, y: y + lab[2] - 20, width: w, height: 28, rx: 14, fill: '#10291f', stroke: '#f4b942', 'stroke-width': 2, opacity: .92 }),
+      spaces.append(svgEl('rect', { x: x + lab[1] - w / 2, y: y + lab[2] - 20, width: w, height: 28, rx: 14, fill: '#14304f', stroke: '#f4b942', 'stroke-width': 2, opacity: .92 }),
         svgEl('text', { x: x + lab[1], y: y + lab[2], 'text-anchor': lab[3], 'font-size': 18, 'font-weight': 800, fill: '#f6e7b4', 'font-family': SANS, 'letter-spacing': 1 }, lab[0]));
     }
   });
@@ -165,7 +175,7 @@ function carNode() {
 function paintCar(g, color, p, current, initial) {
   const inner = g.querySelector('.inner');
   inner.replaceChildren();
-  const dk = '#10291f';
+  const dk = '#14304f';
   inner.append(
     svgEl('ellipse', { cx: 2, cy: 15, rx: 27, ry: 7, fill: 'rgba(0,0,0,.4)' }),
     svgEl('circle', { cx: -13, cy: 11, r: 6.5, fill: dk }), svgEl('circle', { cx: 13, cy: 11, r: 6.5, fill: dk }), svgEl('circle', { cx: -13, cy: 11, r: 2.6, fill: '#cfd6d2' }), svgEl('circle', { cx: 13, cy: 11, r: 2.6, fill: '#cfd6d2' }),
@@ -219,7 +229,7 @@ function setCaption(v, at, text, tone) {
   const w = Math.max(120, text.length * 15 + 36), cx = Math.max(w / 2 + 6, Math.min(1194 - w / 2, x)), cy = y < 120 ? y + 66 : y - 62;
   const g = svgEl('g', { class: 'lp-cap lp-pop', style: `transform-origin:${cx}px ${cy}px` },
     svgEl('rect', { x: cx - w / 2 + 3, y: cy - 20 + 5, width: w, height: 42, rx: 21, fill: 'rgba(0,0,0,.4)' }),
-    svgEl('rect', { x: cx - w / 2, y: cy - 20, width: w, height: 42, rx: 21, fill: tone === 'up' ? '#1f7a4b' : tone === 'down' ? '#b3361f' : '#10291f', stroke: '#fff6dc', 'stroke-width': 3 }),
+    svgEl('rect', { x: cx - w / 2, y: cy - 20, width: w, height: 42, rx: 21, fill: tone === 'up' ? '#1f7a4b' : tone === 'down' ? '#b3361f' : '#14304f', stroke: '#fff6dc', 'stroke-width': 3 }),
     svgEl('text', { x: cx, y: cy + 8, 'text-anchor': 'middle', 'font-size': 23, 'font-weight': 800, fill: '#fff', 'font-family': SANS }, text));
   ui.fx.append(g);
 }

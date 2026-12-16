@@ -18,6 +18,16 @@ const css = CSS + `
 .gfp-last b { font-family: var(--serif); }
 .gfp-books { display: flex; flex-wrap: wrap; gap: 5px; }
 .gfp-books span { background: var(--gold); color: var(--ink); font-weight: 800; font-size: 13px; border-radius: 6px; padding: 3px 8px; }
+
+.gfp-t { border-radius: 999px; background: rgba(7,70,120,.6); border: 2px solid rgba(160,220,255,.35); }
+.gfp-t.on { background: #f4fbff; color: #05375c; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,196,70,.4); }
+.gfp-t.on small { color: #1d78b0; }
+.gfp-last { background: #f4fbff; border-radius: 26px; box-shadow: 0 5px 0 rgba(0,50,100,.35); }
+.gfp-group.on .pc-card { box-shadow: 0 0 0 3px #5fc0e8, 0 8px 14px rgba(0,30,70,.5); }
+.gfp-group .n { background: #ffc446; color: #3a2000; border: 2px solid #fff; }
+.gfp-books span { background: #ffc446; color: #3a2000; border-radius: 60% 40% 40% 60% / 50%; padding: 3px 10px; font-family: var(--serif); }
+.gfp .pc-card.back { background: #f4fbff; }
+.gfp .pc-card.back .bk { background: repeating-radial-gradient(circle at 50% 50%, #1d78b0 0 6px, #2a8cc8 6px 12px); box-shadow: inset 0 0 0 2px #ffd27a; color: #ffd27a; }
 `;
 function ensureCss() { if (!document.getElementById('gf-play-css')) document.head.append(el('style', { id: 'gf-play-css' }, css)); }
 const S = { rank: null, target: null, seen: null };

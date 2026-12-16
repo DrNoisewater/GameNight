@@ -2,7 +2,7 @@
 import { el } from '../net.js';
 
 export const N = 60, PER = 15, START = -1, LANE = 100, HOME = 200;
-export const FALLBACK = ['#e0583c', '#3c9be0', '#e8b84a', '#4fc08d'];
+export const FALLBACK = ['#e0583c', '#3c9be0', '#f6e7bf', '#4fc08d'];
 const SLIDE_DEF = [[5, 7], [10, 13]];
 const NS = 'http://www.w3.org/2000/svg';
 const STEP_MS = 300, DIRECT_MS = 700;
@@ -41,14 +41,14 @@ function S(tag, attrs = {}, ...kids) {
 
 // ---- cards (HTML) -------------------------------------------------------------------
 export const CSS = `
-.pr-card { position: relative; width: var(--pr-cw, 190px); aspect-ratio: 5 / 7; border-radius: 16px; background: #f4ecd6; color: #2a2a2a; box-shadow: 0 10px 26px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; flex-direction: column; overflow: hidden; border: 3px solid #fff3; }
+.pr-card { font-family: var(--serif); position: relative; width: var(--pr-cw, 190px); aspect-ratio: 5 / 7; border-radius: 16px; background: #f4ecd6; color: #2a2a2a; box-shadow: 0 10px 26px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; flex-direction: column; overflow: hidden; border: 4px solid #fff9e8; outline: 2px solid #8a1a20; outline-offset: -2px; }
 .pr-card::before { content: ''; position: absolute; inset: 7px; border-radius: 11px; border: 2px solid var(--pr-acc, #b9ad8c); background: repeating-linear-gradient(45deg, transparent 0 14px, rgba(0,0,0,.035) 14px 15px), repeating-linear-gradient(-45deg, transparent 0 14px, rgba(0,0,0,.035) 14px 15px); }
 .pr-card .n { position: relative; font-family: var(--serif); font-weight: 800; font-size: calc(var(--pr-cw, 190px) * .56); line-height: 1; color: var(--pr-acc, #2a2a2a); }
 .pr-card.word .n { font-size: calc(var(--pr-cw, 190px) * .3); }
 .pr-card .c { position: absolute; font-weight: 800; font-size: calc(var(--pr-cw, 190px) * .13); color: var(--pr-acc, #2a2a2a); }
 .pr-card .c.tl { top: 11px; left: 15px; } .pr-card .c.br { bottom: 11px; right: 15px; transform: rotate(180deg); }
-.pr-card.back { background: #1d4a56; --pr-acc: #e8b84a; }
-.pr-card.back::before { background: repeating-linear-gradient(45deg, transparent 0 12px, rgba(232,184,74,.25) 12px 14px), repeating-linear-gradient(-45deg, transparent 0 12px, rgba(232,184,74,.25) 12px 14px); }
+.pr-card.back { background: #a3191f; --pr-acc: #f6e7bf; }
+.pr-card.back::before { background: repeating-linear-gradient(45deg, transparent 0 12px, rgba(246,231,191,.25) 12px 14px), repeating-linear-gradient(-45deg, transparent 0 12px, rgba(246,231,191,.25) 12px 14px); }
 .pr-card.dir-back { --pr-acc: #c2402a; } .pr-card.special { --pr-acc: #a8741a; } .pr-card.swap { --pr-acc: #2a6aa8; }
 .pr-card.b { --pr-acc: #7a2fa0; }
 @keyframes prflip { from { transform: rotateY(90deg) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -131,10 +131,10 @@ export function makeBoard({ numbers = true } = {}) {
   function drawStatic(cols) {
     gStatic.replaceChildren();
     gStatic.append(
-      S('rect', { x: -0.2, y: -0.2, width: 16.4, height: 16.4, rx: 0.6, fill: '#0b1b21' }),
-      S('defs', {}, (() => { const g = S('radialGradient', { id: 'prbg', cx: '50%', cy: '40%', r: '75%' }); g.append(S('stop', { offset: '0', 'stop-color': '#1f5666' }), S('stop', { offset: '1', 'stop-color': '#0d2830' })); return g; })()),
+      S('rect', { x: -0.2, y: -0.2, width: 16.4, height: 16.4, rx: 0.6, fill: '#f1e3bd' }),
+      S('defs', {}, (() => { const g = S('radialGradient', { id: 'prbg', cx: '50%', cy: '40%', r: '75%' }); g.append(S('stop', { offset: '0', 'stop-color': '#c0303a' }), S('stop', { offset: '1', 'stop-color': '#7c1419' })); return g; })()),
       S('rect', { x: 1.0, y: 1.1, width: 14.2, height: 14.2, rx: 0.5, fill: 'rgba(0,0,0,.4)' }),
-      S('rect', { x: 0.9, y: 0.9, width: 14.2, height: 14.2, rx: 0.5, fill: 'url(#prbg)', stroke: '#2a6578', 'stroke-width': 0.1 }));
+      S('rect', { x: 0.9, y: 0.9, width: 14.2, height: 14.2, rx: 0.5, fill: 'url(#prbg)', stroke: '#e8d3a0', 'stroke-width': 0.12 }));
     for (let s = 0; s < 4; s++) {
       const c = cols[s], g = S('g');
       const [sx, sy] = rot(s, START_C[0], START_C[1]);
@@ -156,7 +156,7 @@ export function makeBoard({ numbers = true } = {}) {
       let fill = '#efe6d0', stroke = '#b9ad8c', sw = 0.04, extra = null;
       let slideOf = null;
       for (const [a, b] of SLIDE_DEF) if (local >= a && local <= b) slideOf = { a, b };
-      if (slideOf) { fill = cols[s]; stroke = '#07151b'; sw = 0.05; }
+      if (slideOf) { fill = cols[s]; stroke = '#3a0a0a'; sw = 0.05; }
       gStatic.append(S('rect', { x: x - 0.42, y: y - 0.36, width: 0.9, height: 0.9, rx: 0.14, fill: 'rgba(0,0,0,.35)' }), S('rect', { x: x - 0.45, y: y - 0.45, width: 0.9, height: 0.9, rx: 0.14, fill, stroke, 'stroke-width': sw }), S('rect', { x: x - 0.4, y: y - 0.42, width: 0.8, height: 0.28, rx: 0.12, fill: '#fff', opacity: 0.22 }));
       if (slideOf) {
         const head = local === slideOf.a, tail = local === slideOf.b;
@@ -168,17 +168,17 @@ export function makeBoard({ numbers = true } = {}) {
       if (local === 4) gStatic.append(S('rect', { x: x - 0.45, y: y - 0.45, width: 0.9, height: 0.9, rx: 0.14, fill: 'none', stroke: cols[s], 'stroke-width': 0.14 }), S('circle', { cx: x, cy: y, r: 0.12, fill: cols[s] }));
       if (local === 2) { gStatic.append(S('path', { d: 'M-0.16 -0.12 L0 0.12 L0.16 -0.12', fill: 'none', stroke: cols[s], 'stroke-width': 0.1, 'stroke-linecap': 'round', transform: `translate(${x} ${y}) rotate(${s * 90})` })); }
     }
-    gStatic.append(S('text', { x: 8, y: 6.15, 'text-anchor': 'middle', 'font-size': 0.95, 'font-weight': 800, 'letter-spacing': 0.12, fill: '#e8b84a', 'font-family': 'inherit' }, 'PAWN RUSH'),
-      S('path', { d: 'M5.6 6.5 H10.4', stroke: '#e8b84a', 'stroke-width': 0.06, opacity: 0.6 }));
+    gStatic.append(S('text', { x: 8, y: 6.15, 'text-anchor': 'middle', 'font-size': 1.05, 'font-weight': 800, 'letter-spacing': 0.14, fill: '#f6e7bf', 'font-family': 'inherit' }, 'PAWN RUSH'),
+      S('path', { d: 'M5.6 6.5 H10.4', stroke: '#f6e7bf', 'stroke-width': 0.06, opacity: 0.6 }));
   }
 
   function drawCentre(v) {
     gCentre.replaceChildren();
     const key = `${v.deckLeft}|${v.card}|${v.seq}`;
-    const deck = S('g', { transform: 'translate(6.35 9.2)' }, S('rect', { x: -0.95, y: -1.3, width: 1.9, height: 2.6, rx: 0.2, fill: '#0d2a33', stroke: '#e8b84a', 'stroke-width': 0.07, transform: 'translate(0.12 0.12)' }),
-      S('rect', { x: -0.95, y: -1.3, width: 1.9, height: 2.6, rx: 0.2, fill: '#1d4a56', stroke: '#e8b84a', 'stroke-width': 0.07 }),
-      S('path', { d: 'M0 -0.7 L0.5 0 L0 0.7 L-0.5 0 Z', fill: 'none', stroke: '#e8b84a', 'stroke-width': 0.07 }),
-      S('text', { x: 0, y: 1.9, 'text-anchor': 'middle', 'font-size': 0.42, fill: '#9fc3c9', 'font-family': 'inherit' }, `${v.deckLeft} left`));
+    const deck = S('g', { transform: 'translate(6.35 9.2)' }, S('rect', { x: -0.95, y: -1.3, width: 1.9, height: 2.6, rx: 0.2, fill: '#4a0a0d', stroke: '#f6e7bf', 'stroke-width': 0.07, transform: 'translate(0.12 0.12)' }),
+      S('rect', { x: -0.95, y: -1.3, width: 1.9, height: 2.6, rx: 0.2, fill: '#a3191f', stroke: '#f6e7bf', 'stroke-width': 0.07 }),
+      S('path', { d: 'M0 -0.7 L0.5 0 L0 0.7 L-0.5 0 Z', fill: 'none', stroke: '#f6e7bf', 'stroke-width': 0.07 }),
+      S('text', { x: 0, y: 1.9, 'text-anchor': 'middle', 'font-size': 0.42, fill: '#f6e7bf', 'font-family': 'inherit' }, `${v.deckLeft} left`));
     gCentre.append(deck);
     const info = v.card ? CARD_INFO[v.card] : null;
     if (info) {

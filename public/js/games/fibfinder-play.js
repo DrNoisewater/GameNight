@@ -9,7 +9,7 @@ const css = `
 .ffp-me .s { font-family: var(--serif); font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
 .ffp-tag { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--mint); display: flex; justify-content: space-between; align-items: center; }
 .ffp-tag b { color: var(--gold); font-family: var(--serif); font-size: 18px; letter-spacing: 0; }
-.ffp-x2 { background: var(--gold); color: #1d1404; border-radius: 999px; padding: 2px 10px; }
+.ffp-x2 { background: var(--gold); color: var(--on-accent); border-radius: 999px; padding: 2px 10px; }
 .ffp-q { font-family: var(--serif); font-size: 24px; font-weight: 700; line-height: 1.28; letter-spacing: -.01em; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: 18px; padding: 16px 16px; }
 .ffp-blank { display: inline-block; min-width: 70px; border-bottom: 3px solid var(--gold); color: var(--gold); text-align: center; line-height: 1.05; margin: 0 3px; }
 .ffp-blank.filled { color: #7fe0a6; border-bottom-color: #7fe0a6; }
@@ -25,12 +25,12 @@ const css = `
 .ffp-locked .mine { font-family: var(--serif); font-size: 26px; font-weight: 800; margin-top: 6px; overflow-wrap: anywhere; }
 .ffp-ch { display: flex; flex-direction: column; gap: 10px; }
 .ffp-ch button { display: flex; align-items: center; gap: 14px; text-align: left; border: none; border-radius: 16px; padding: 12px 16px; min-height: 60px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px var(--line); color: var(--cream); font-size: 20px; font-weight: 600; font-family: inherit; overflow-wrap: anywhere; }
-.ffp-ch button:active:not(:disabled) { background: rgba(244,185,66,.22); }
-.ffp-ch .k { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; background: rgba(244,185,66,.14); color: var(--gold); font-family: var(--serif); font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.ffp-ch button:active:not(:disabled) { background: rgba(var(--gold-rgb), .22); }
+.ffp-ch .k { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; background: rgba(var(--gold-rgb), .14); color: var(--gold); font-family: var(--serif); font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .ffp-ch .own { margin-left: auto; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--mint); white-space: nowrap; }
 .ffp-ch button:disabled { opacity: .55; }
 .ffp-ch button.mine { opacity: .4; }
-.ffp-ch button.picked { opacity: 1; background: rgba(244,185,66,.22); box-shadow: inset 0 0 0 2px var(--gold); }
+.ffp-ch button.picked { opacity: 1; background: rgba(var(--gold-rgb), .22); box-shadow: inset 0 0 0 2px var(--gold); }
 .ffp-ch button.truth { opacity: 1; background: #2f9e62; color: #fff; box-shadow: none; } .ffp-ch button.truth .k { background: rgba(255,255,255,.25); color: #fff; }
 .ffp-ch button.wrongpick { opacity: 1; background: rgba(224,86,58,.35); box-shadow: inset 0 0 0 2px #e0563a; }
 .ffp-gain { text-align: center; border-radius: 20px; padding: 18px 12px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--line); }
@@ -42,6 +42,13 @@ const css = `
 .ffp-row { display: flex; align-items: center; gap: 10px; font-size: 15px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .ffp-row .nm { flex: 1; } .ffp-row .sc { font-family: var(--serif); font-weight: 800; } .ffp-row.me .nm { font-weight: 700; color: var(--gold); }
 .ffp-row .sw { width: 12px; height: 12px; border-radius: 50%; }
+.ffp-me { background: #f1ede0; color: #141414; border-radius: 2px; box-shadow: 3px 4px 0 rgba(0,0,0,.55); border-top: 6px solid var(--gold); }
+.ffp-me .l { color: #4a4638; }
+.ffp-me .s, .ffp-big { font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; }
+.ffp-q { background: #fff; color: #141414; border-radius: 0; border: 4px solid #141414; font-family: 'Abril Fatface', var(--serif), serif; font-weight: 400; box-shadow: 5px 5px 0 var(--gold); }
+.ffp-blank { color: #c4001a; border-bottom-color: #c4001a; }
+.ffp-blank.filled { color: #0a7a3a; border-bottom-color: #0a7a3a; }
+.ffp-box input { border-radius: 2px; }
 `;
 function ensureCss() { if (!document.getElementById('ff-play-css')) document.head.append(el('style', { id: 'ff-play-css' }, css)); }
 

@@ -1,7 +1,7 @@
 // Ten Steps — phone: your step panel, laydown helper, hits, discard.
 import { el, put, sfx } from '../net.js';
 import { ensureCss, sortableRow, mergeOrder } from './rummy-common.js';
-import { CSS as TSCSS, tsCard, groupNode, groupTitle, NAME } from './tensteps-common.js';
+import { CSS as TSCSS, tsCard, groupNode, groupTitle, NAME, stairs } from './tensteps-common.js';
 
 const CSS = TSCSS + `
 .tp-goal { background: var(--cream); color: var(--ink); border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
@@ -14,14 +14,25 @@ const CSS = TSCSS + `
 .tp-table { display: flex; gap: 8px 10px; flex-wrap: wrap; }
 .tp-piles { display: flex; gap: 14px; justify-content: center; }
 .tp-pile { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 2px solid transparent; border-radius: 14px; background: none; padding: 6px 8px; color: var(--cream); font-size: 13px; font-weight: 700; min-height: 44px; }
-.tp-pile.go { border-color: var(--gold); background: rgba(244,185,66,.14); } .tp-pile:disabled { opacity: .7; }
+.tp-pile.go { border-color: var(--gold); background: rgba(var(--gold-rgb), .14); } .tp-pile:disabled { opacity: .7; }
 .tp-box { background: var(--panel); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .tp-box .row { display: flex; gap: 8px; flex-wrap: wrap; } .tp-box .row .btn { flex: 1; min-width: 120px; }
 .tp-big { height: 54px; font-size: 17px; }
 .tp-note { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
 .tp-slot { border: 2px dashed rgba(255,255,255,.25); background: none; color: var(--cream); border-radius: 12px; padding: 8px 10px; font-weight: 700; font-size: 14px; min-height: 44px; flex: 1; text-align: left; }
-.tp-slot.on { border: 2px solid var(--gold); background: rgba(244,185,66,.14); }
+.tp-slot.on { border: 2px solid var(--gold); background: rgba(var(--gold-rgb), .14); }
 .tp-hand .rc-row { gap: 14px 6px; }
+.tp-goal { background: linear-gradient(#fff3dc, #ffd9a8); border: 4px solid #1a0b3a; border-radius: 22px; box-shadow: 0 5px 0 #130829; padding-top: 14px; }
+.tp-goal .k { color: #c4561c; } .tp-goal .t { font-weight: 400; color: #2a0c00; font-size: 26px; }
+.tp-goal .ts-stairs { margin-top: 10px; } .tp-goal .ts-stairs i { background: rgba(60,20,0,.14); } .tp-goal .ts-stairs i.d { background: linear-gradient(#6a2fb8, #4a1f90); box-shadow: inset 0 2px 0 rgba(255,255,255,.3); }
+.tp-p { background: linear-gradient(#4a2a8a, #321a66); border: 2px solid #1a0b3a; border-radius: 14px; box-shadow: 0 3px 0 #130829; }
+.tp-p.on { box-shadow: 0 0 0 3px var(--gold), 0 3px 0 #130829; }
+.tp-box { background: linear-gradient(#4a2a8a, #321a66); border: 3px solid #1a0b3a; box-shadow: 0 4px 0 #130829; border-radius: 16px; }
+.tp-note { background: #fff3dc; border: 3px solid #1a0b3a; box-shadow: 0 3px 0 #130829; }
+.tp-big { font-family: var(--serif); font-weight: 400; font-size: 20px; border-radius: 16px; }
+.tp-slot { border-color: rgba(255,207,168,.5); border-radius: 14px; } .tp-slot.on { border-color: var(--gold); }
+.tp-pile { font-family: var(--serif); font-weight: 400; color: #ffcfa8; }
+.tp-pile.go { border-color: var(--gold); box-shadow: 0 0 10px rgba(var(--gold-rgb), .4); }
 `;
 const S = { order: null, manual: false, sel: null, build: false, slot: 0, groups: [[], []], gkey: null, seen: null };
 let last = null;
@@ -62,7 +73,7 @@ export function render(app, v, ctx) {
 
   const stepNo = v.stepNo[me];
   const goal = el('div', { class: 'tp-goal' }, el('div', { class: 'k' }, `Your step · ${stepNo} of 10${v.laid[me] ? ' · laid down' : ''}`), el('div', { class: 't' }, v.phaseText[stepNo - 1]),
-    el('div', { class: 'tp-dots' }, Array.from({ length: 10 }, (_, i) => el('i', { class: i + 1 < stepNo ? 'd' : i + 1 === stepNo ? 'n' : '' }))));
+    stairs(stepNo, { h: 46, color: P.get(me)?.color, cls: 'tp-dots' }));
 
   if (v.phase === 'scored') {
     const rdy = v.ready[me], res = v.result;

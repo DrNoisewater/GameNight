@@ -10,7 +10,7 @@ const CSS = `
 .gp-score span { font-size: 12px; color: var(--mint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gp-table { display: flex; gap: 16px; justify-content: center; align-items: flex-start; }
 .gp-pile { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 2px solid transparent; border-radius: 14px; background: none; padding: 6px 8px; color: var(--cream); font-size: 13px; font-weight: 700; min-height: 44px; }
-.gp-pile.go { border-color: var(--gold); background: rgba(244,185,66,.14); }
+.gp-pile.go { border-color: var(--gold); background: rgba(var(--gold-rgb), .14); }
 .gp-pile:disabled { opacity: .7; }
 .gp-note { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
 .gp-btns { display: flex; flex-direction: column; gap: 8px; }
@@ -19,6 +19,24 @@ const CSS = `
 .gp-sum { display: flex; flex-direction: column; gap: 6px; background: var(--panel); border-radius: 14px; padding: 10px 12px; }
 .gp-sum .nm { font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; }
 .gp-hand { padding-bottom: 14px; }
+.gp-score > div { background: radial-gradient(ellipse at 50% 0%, #1d5f5e, #0b2c2e 80%); border: 2px solid rgba(205,178,122,.6); border-radius: 22px; }
+.gp-score > div.me { border-color: #fff3c4; box-shadow: 0 0 0 2px rgba(var(--gold-rgb), .5); }
+.gp-score b { font-family: var(--serif); font-weight: 400; color: #fff3da; font-size: 30px; text-shadow: 0 0 8px rgba(127,242,230,.5); }
+.gp-table { background: radial-gradient(ellipse at 50% 30%, #1f6664, #0b2c2e 75%); border-radius: 60px; padding: 12px 26px; box-shadow: 0 0 0 3px #b9955a, 0 0 0 5px #1a1008, inset 0 0 26px rgba(0,0,0,.45); margin: 4px 8px; }
+.gp-pile { font-family: var(--serif); font-weight: 400; letter-spacing: .03em; color: #f3e9d2; }
+.gp-pile.go { border-color: #7ff2e6; background: rgba(127,242,230,.12); box-shadow: 0 0 10px rgba(127,242,230,.4); }
+.gp-table .pc-card.back { background: #f6edd6; }
+.gp-table .pc-card.back .bk { background: repeating-linear-gradient(45deg, #0f5f5c 0 5px, #137a76 5px 10px); box-shadow: inset 0 0 0 2px #f3e9d2; font-size: 0; }
+.gp-table .pc-card.back .bk::after { content: '♪'; font-size: calc(var(--pc-w) * .4); color: #f3e9d2; }
+.gp-note { background: #fbf4e2; border: 3px double #b9955a; }
+.gp-big { font-family: var(--serif); font-weight: 400; font-size: 20px; border-radius: 14px; }
+.gp-sum { background: radial-gradient(ellipse at 50% 0%, #1d5f5e, #0b2c2e 85%); border: 2px solid rgba(205,178,122,.5); border-radius: 22px; }
+.gp-sum .nm { font-family: var(--serif); font-weight: 400; font-size: 17px; }
+.gp-hand { background: linear-gradient(#0e3a3b, #071b1d); border-radius: 18px; box-shadow: inset 0 0 0 2px rgba(205,178,122,.4); padding: 18px 6px 14px; }
+.gp-neon { display: inline-flex; align-items: baseline; gap: 8px; font-family: var(--serif); font-size: 17px; letter-spacing: 3px; text-transform: uppercase; color: #cfeeea; padding: 3px 16px; border-radius: 14px; border: 2px solid rgba(127,242,230,.55); text-shadow: 0 0 4px rgba(127,242,230,.5); }
+.gp-neon b { font-weight: 400; font-size: 26px; color: #eafffb; }
+.gp-neon.lit { color: #eafffb; border-color: #7ff2e6; text-shadow: 0 0 5px #7ff2e6, 0 0 12px #2fd5c6; box-shadow: 0 0 10px rgba(127,242,230,.6), inset 0 0 8px rgba(127,242,230,.3); }
+.gp-neon.lit b { color: #ffd9a8; text-shadow: 0 0 5px #ff9a4a, 0 0 12px #ff7a2a; }
 `;
 const S = { order: null, manual: false, sel: null, selKey: null, prev: null, fresh: new Set(), seen: null, pick: null };
 let last = null;
@@ -158,7 +176,7 @@ export function render(app, v, ctx) {
   }
 
   const dwChip = phase === 'scored' || phase === 'layoff' ? null : el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' } },
-    el('span', { class: `rc-chip${v.dw <= 10 ? ' good' : ' mint'}` }, `Deadwood ${v.dw}`),
+    el('span', { class: `gp-neon${v.dw <= 10 ? ' lit' : ''}` }, 'Deadwood', el('b', {}, String(v.dw))),
     el('span', { class: 'rc-chip' }, `${opp ? name(opp) : ''}: ${v.counts[opp]} cards`),
     el('button', { class: 'rc-chip', style: { border: 'none', minHeight: '32px' }, onclick: () => { S.manual = false; S.order = null; redraw(); } }, 'Auto-sort'));
 

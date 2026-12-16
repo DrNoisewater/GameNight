@@ -24,6 +24,12 @@ const css = CSS + CHIP_CSS + `
 .hbt-foot .wpc-chip { line-height: 1.2; box-sizing: border-box; height: 38px; font-size: 18px; padding: 7px 16px 7px 11px; }
 .hbt-foot .wpc-chip b { font-size: 22px; }
 .hbt-reveal { font-size: 22px; font-weight: 700; padding: 10px 18px; border-radius: 14px; background: var(--cream); color: var(--ink); align-self: flex-start; }
+.hbt-sky { background: radial-gradient(circle at 20% 12%, rgba(255,255,255,.9) 0 1.5px, transparent 2px) 0 0/90px 70px, radial-gradient(circle at 70% 40%, rgba(255,255,255,.7) 0 1px, transparent 2px) 0 0/60px 90px, linear-gradient(#1d1946 0%, #5a2d6e 45%, #c4586a 80%, #f0a060 100%); box-shadow: inset 0 0 0 3px #3a2410, 0 10px 26px rgba(0,0,0,.4); border-radius: 22px; }
+.hbt-board { background: rgba(30,14,40,.55); border-radius: 18px; }
+.hbt-l { background: linear-gradient(145deg, #e7c48a, #cf9f58); color: #3a2410; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 3px 0 #7d5428; font-family: 'Zilla Slab', var(--serif), serif; }
+.hbt-l.hit { background: linear-gradient(145deg, #8fd6a8, #3f9a68); color: #0d3a22; }
+.hbt-l.miss { background: rgba(30,14,40,.5); box-shadow: inset 0 2px 4px rgba(0,0,0,.5); color: #c88a80; }
+.hbt-reveal { background: linear-gradient(145deg, #e7c48a, #cf9f58); box-shadow: 0 4px 0 #7d5428; }
 `;
 
 export function render(root, v, ctx) {

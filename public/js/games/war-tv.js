@@ -46,6 +46,25 @@ const css = CARD_CSS + `
 .wt-fx.war { color: #ff6a3d; }
 .wt-fx small { display: block; font-size: 36px; margin-top: 10px; color: var(--cream); font-family: var(--sans); font-weight: 700; }
 @keyframes wtfx { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0 } 15% { transform: translate(-50%, -50%) scale(1.1); opacity: 1 } 80% { opacity: 1 } 100% { opacity: 0 } }
+
+.wt-title { letter-spacing: 6px; text-transform: uppercase; padding: 2px 16px; border: 3px solid var(--gold); border-radius: 4px; }
+.wt-banner { text-transform: uppercase; letter-spacing: 3px; }
+.wt-arena { background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.28), transparent 70%); border-top: 4px dashed rgba(233,205,140,.3); border-bottom: 4px dashed rgba(233,205,140,.3); }
+.wt-arena::before { content: ''; position: absolute; left: 50%; top: 6%; bottom: 6%; width: 0; border-left: 4px dashed rgba(233,205,140,.25); }
+.wt-name { background: linear-gradient(#cdbd8b, #a89868); color: #2a2416; padding: 4px 26px 4px 18px; border-radius: 40px 8px 8px 40px; border: 3px solid #2a2416; text-transform: uppercase; letter-spacing: 3px; font-size: 30px; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.wt-slot { border-radius: 24px; }
+.wt-side.win .wt-slot { transform: scale(1.05); }
+.wt-ready { border-radius: 4px; text-transform: uppercase; letter-spacing: 3px; background: rgba(0,0,0,.5); }
+.wt-ready.yes { background: var(--gold); color: #1d1608; border-color: #1d1608; }
+.wt-pot .pc-card { box-shadow: 0 2px 0 rgba(0,0,0,.5); }
+.wt-potn { text-transform: uppercase; letter-spacing: 2px; font-size: 20px; }
+.wt-bar .nums { letter-spacing: 2px; }
+.wt-track { border-radius: 6px; height: 34px; background: repeating-linear-gradient(45deg, rgba(0,0,0,.45) 0 10px, rgba(0,0,0,.3) 10px 20px); border: 3px solid #2a2416; }
+.wt-fx { border-radius: 6px; background: rgba(25,20,8,.94); border: 6px solid currentColor; text-transform: uppercase; letter-spacing: 6px; box-shadow: inset 0 0 0 4px rgba(0,0,0,.6); }
+.wt-fx.war { background: #5a1608; color: #ffb48c; text-shadow: 0 0 24px #ff3a1a, 0 6px 0 #2a0a04; }
+.wt-fx.war small { color: #ffe0c8; }
+.wt .pc-card.back { background: #e9dfc0; }
+.wt .pc-card.back .bk { background: repeating-linear-gradient(45deg, #6b6a3a 0 8px, #5a5a30 8px 16px); box-shadow: inset 0 0 0 2px #e9cd8c; color: #e9cd8c; }
 `;
 function ensureCss() { if (!document.getElementById('war-tv-css')) document.head.append(el('style', { id: 'war-tv-css' }, css)); }
 
@@ -106,7 +125,7 @@ export function render(root, v, ctx) {
   const pot = el('div', { class: `wt-pot${potTotal ? '' : ' none'}` }, Array.from({ length: Math.max(stack, 1) }, (_, i) =>
     cardNode(null, { w: 170, attrs: { style: { transform: `translate(${(i % 2 ? 1 : -1) * i * 2}px, ${-i * 4}px) rotate(${(i - stack / 2) * 3}deg)` } } })));
   const mid = el('div', { class: 'wt-mid' },
-    warOn && !v.finished ? el('div', { class: 'wt-wartext' }, 'WAR!') : el('div', { style: { fontFamily: 'var(--serif)', fontSize: '44px', color: 'var(--mint)' } }, 'VS'),
+    warOn && !v.finished ? el('div', { class: 'wt-wartext' }, 'WAR!') : el('div', { style: { fontFamily: 'var(--serif)', fontSize: '54px', color: 'var(--gold)', letterSpacing: '6px', textShadow: '0 4px 0 rgba(0,0,0,.5)' } }, 'VS'),
     pot, el('div', { class: 'wt-potn' }, potTotal ? `${potTotal} card${potTotal === 1 ? '' : 's'} in the pot` : ''));
 
   const col = id => P.get(id)?.color || '#888';

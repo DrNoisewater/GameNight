@@ -3,6 +3,20 @@ import { el } from '../net.js';
 import { ensureCss, svgNode, pawnG, DARK, COLORS, nameOf, tvLayout, tvButton, tvTag, cancelTimeline, at, movePawn, walkPawn, spinnerNode, playQueue, banner, narrate } from './kidsboard-common.js';
 import { SEGS } from './ladders-common.js';
 
+const CSS = `
+.ld svg text { font-family: var(--serif); }
+.ld .kb-title { align-self: flex-start; font-size: 32px; color: #fff; padding: 6px 26px; border-radius: 14px; border: 4px solid #6b3f17; background: repeating-linear-gradient(90deg, #c98e4e 0 22px, #b8793a 22px 25px); text-shadow: 0 3px 0 #6b3f17; box-shadow: 0 6px 0 rgba(0,0,0,.28); transform: rotate(-1.5deg); }
+.ld .kb-status { color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.22); }
+.ld .kb-sub { color: #e6f6ff; }
+.ld .kb-p { background: #fffbea; color: #5a3a1a; border: 3px solid #f0d58a; border-radius: 26px 26px 26px 8px; box-shadow: 0 4px 0 rgba(0,0,0,.22); }
+.ld .kb-p .sb { color: #8a6a3a; }
+.ld .kb-p.on { background: #ffd23f; border-color: #fff; color: #4a2c0e; box-shadow: 0 0 0 4px rgba(255,255,255,.55), 0 4px 0 rgba(0,0,0,.22); } .ld .kb-p.on .sb { color: #7a5a1f; }
+.ld .kb-p .big { min-width: 58px; text-align: center; font-size: 36px; color: #1f6fb5; background: #fff; border: 3px solid #2a9df4; border-radius: 14px; padding: 0 8px; line-height: 1.25; }
+.ld .kb-banner { border-color: #c98e4e; border-width: 5px; }
+.ld .kb-act .btn { background: linear-gradient(#ffb43a, #ff8a00); color: #fff; border: 4px solid #fff; border-radius: 999px; text-shadow: 0 2px 0 rgba(0,0,0,.25); box-shadow: 0 6px 0 #b35c00; }
+.ld .kb-tvvis { padding-left: 4px; }
+`;
+
 const CELL = 78, M = 50;
 export const centerOf = (n) => {
   if (n <= 0) return [M + 40, 872];
@@ -29,11 +43,14 @@ function slideMarkup(a, b, k) {
   return `<path d="${d}" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="34" stroke-linecap="round" transform="translate(3 5)"/><path d="${d}" fill="none" stroke="${c1}" stroke-width="32" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c2}" stroke-width="18" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="15" fill="${c1}" stroke="#fff" stroke-width="4"/><ellipse cx="${x2}" cy="${y2}" rx="21" ry="12" fill="${c2}" stroke="${c1}" stroke-width="4"/>`;
 }
 function boardMarkup(v) {
-  let s = `<svg viewBox="0 0 880 880"><defs><linearGradient id="ldbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#d9f5c8"/></linearGradient></defs>
-<rect x="4" y="4" width="872" height="872" rx="46" fill="url(#ldbg)" stroke="#fff" stroke-width="8"/>`;
+  let s = `<svg viewBox="0 0 880 880"><defs><linearGradient id="ldbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#d6f1ff"/></linearGradient></defs>
+<rect x="4" y="4" width="872" height="872" rx="46" fill="url(#ldbg)"/>
+<g fill="#fff" opacity=".9"><ellipse cx="300" cy="26" rx="60" ry="15"/><ellipse cx="560" cy="30" rx="46" ry="12"/><ellipse cx="700" cy="24" rx="52" ry="13"/></g><circle cx="838" cy="38" r="20" fill="#ffd23f" stroke="#ff9f1c" stroke-width="4"/>
+<rect x="4" y="790" width="872" height="86" rx="46" fill="#7fd653"/><path d="M20 850q20-14 40 0t40 0t40 0" fill="none" stroke="#5fb83a" stroke-width="5" stroke-linecap="round"/>
+<rect x="4" y="4" width="872" height="872" rx="46" fill="none" stroke="#b8793a" stroke-width="14"/><rect x="11" y="11" width="858" height="858" rx="40" fill="none" stroke="#e0a964" stroke-width="3"/>`;
   for (let n = 1; n <= 100; n++) {
     const [cx, cy] = centerOf(n), i = n - 1, r = Math.floor(i / 10), c = i % 10;
-    s += `<rect x="${cx - CELL / 2 + 2}" y="${cy - CELL / 2 + 2}" width="${CELL - 4}" height="${CELL - 4}" rx="12" fill="${TILE[(r + c) % 2 + (r % 2 ? 2 : 0) - (r % 2 ? 0 : 0)] || TILE[0]}" stroke="#fff" stroke-width="2"/><text x="${cx - CELL / 2 + 9}" y="${cy - CELL / 2 + 25}" font-size="21" font-weight="800" fill="#5f7280">${n}</text>`;
+    s += `<rect x="${cx - CELL / 2 + 2}" y="${cy - CELL / 2 + 2}" width="${CELL - 4}" height="${CELL - 4}" rx="12" fill="${TILE[(r + c) % 2 + (r % 2 ? 2 : 0) - (r % 2 ? 0 : 0)] || TILE[0]}" stroke="#fff" stroke-width="2"/><text x="${cx - CELL / 2 + 9}" y="${cy - CELL / 2 + 25}" font-size="25" font-weight="800" fill="#4d6a80">${n}</text>`;
   }
   const [fx, fy] = centerOf(100);
   s += `<rect x="${fx - 37}" y="${fy - 37}" width="74" height="74" rx="14" fill="#ffd23f" stroke="#ff9f1c" stroke-width="5"/><path transform="translate(${fx} ${fy + 4}) scale(1.5)" d="M0-14 4-5 14-4 6 3 9 13 0 8-9 13-6 3-14-4-4-5Z" fill="#fff" stroke="#ff9f1c" stroke-width="2"/><text x="${fx}" y="${fy + 32}" text-anchor="middle" font-size="20" font-weight="800" fill="#8a5a00">100</text>`;
@@ -61,7 +78,7 @@ function lastText(v, ctx) {
 export function render(root, v, ctx) { playQueue('ld-tv', v, ctx, (view, before, animate) => draw(root, view, ctx, animate)); }
 
 function draw(root, v, ctx, animate) {
-  ensureCss('kb-css-ld-tv', '');
+  ensureCss('kb-css-ld-tv', CSS);
   cancelTimeline();
   const l = v.last, fresh = !!(animate && l);
   let s = boardMarkup(v);
@@ -100,7 +117,7 @@ function draw(root, v, ctx, animate) {
     : !v.finished ? el('span', { class: 'kb-hint' }, fresh ? '' : v.thinking ? 'Thinking…' : 'Waiting for their phone') : null;
   const sq = (id) => (fresh && l.by === id ? l.from : v.pos[id]);
   tvLayout(root, fresh ? { ...v, current: l.by } : v, ctx, {
-    title: 'Ladders & Slides', status: v.finished && !fresh ? `${nameOf(ctx, v.winner)} wins!` : fresh ? `${nameOf(ctx, l.by)} spins...` : `${nameOf(ctx, v.current)}, spin!`,
+    cls: 'ld', title: 'Ladders & Slides', status: v.finished && !fresh ? `${nameOf(ctx, v.winner)} wins!` : fresh ? `${nameOf(ctx, l.by)} spins...` : `${nameOf(ctx, v.current)}, spin!`,
     sub: fresh ? 'Round and round...' : lastText(v, ctx), action, board, visual: sp.node, noHelp: true,
     cards: v.order.map(id => ({ id, sub: `${sq(id) === 0 ? 'Waiting to start' : 'Square ' + sq(id)}${tvTag(ctx, id)}`, big: sq(id) || '-' })),
   });

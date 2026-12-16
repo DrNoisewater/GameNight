@@ -20,7 +20,7 @@ const css = CSS + `
 .mjp-ht { position: relative; display: block; border: none; background: none; padding: 0; margin: 0; padding-top: 130%; width: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .1s; }
 .mjp-ht svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
 .mjp-ht.sel { transform: translateY(-9px); }
-.mjp-ht.sel::after { content: ''; position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: 9px; border: 3px solid var(--gold); box-shadow: 0 0 14px rgba(244,185,66,.8); pointer-events: none; }
+.mjp-ht.sel::after { content: ''; position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: 9px; border: 3px solid var(--gold); box-shadow: 0 0 14px rgba(var(--gold-rgb), .8); pointer-events: none; }
 .mjp-ht.hl::before { content: ''; position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: 9px; border: 3px solid #7be0b0; box-shadow: 0 0 12px #7be0b0; pointer-events: none; z-index: 1; }
 .mjp-ht.drawn::after { content: ''; position: absolute; right: 3px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
 .mjp-ht.sel.drawn::after { right: 3px; top: -6px; left: auto; bottom: auto; border: none; box-shadow: none; width: 10px; height: 10px; }
@@ -42,6 +42,10 @@ const css = CSS + `
 .mjp-res .tl { display: flex; flex-wrap: wrap; gap: 1px; margin-top: 6px; }
 .mjp-items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .mjp-items span { background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px 11px; font-size: 14px; }
+.mjp-o { background: linear-gradient(180deg, #4a0d08, #2e0705); border-color: #b8913d; color: #f6e2b0; }
+.mjp-o.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); } .mjp-o.dec { border-color: #7be0b0; }
+.mjp-o .hd span { color: #e6c46a; }
+.mjp-mid { background: radial-gradient(120% 140% at 50% 30%, #8a1c12, #4a0d08); border: 2px solid #d9ae4a; }
 `;
 function ensureCss() { if (!document.getElementById('mj-play-css')) document.head.append(el('style', { id: 'mj-play-css' }, css)); }
 const S = { sel: null, hint: false, gid: null, seq: -1 };

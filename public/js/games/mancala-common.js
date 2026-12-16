@@ -6,20 +6,23 @@ export const SEED_COLORS = ['#e2573f', '#f4b942', '#3fb59c', '#5e9be6', '#c37be0
 
 export const CSS = `
 .mc-board { position: relative; display: grid; grid-template-columns: var(--mc-st, 14%) repeat(6, minmax(0, 1fr)) var(--mc-st, 14%); grid-template-rows: auto auto; gap: var(--mc-gap, 10px); padding: var(--mc-pad, 16px);
-  border-radius: var(--mc-r, 30px); background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(0,0,0,.12)), repeating-linear-gradient(92deg, #8b5a2c 0 14px, #7f5127 14px 19px, #94632f 19px 33px, #86562a 33px 38px); box-shadow: 0 14px 34px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.22), inset 0 -6px 0 rgba(0,0,0,.28); }
-.mc-pit, .mc-store { position: relative; border: none; padding: 0; margin: 0; font: inherit; color: inherit; background: radial-gradient(circle at 50% 38%, #3a2312 0%, #2a190c 62%, #4a2f18 100%); box-shadow: inset 0 6px 12px rgba(0,0,0,.65), inset 0 -2px 0 rgba(255,255,255,.12), 0 1px 0 rgba(255,255,255,.18); }
+  border-radius: var(--mc-r, 30px); background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(0,0,0,.12)), repeating-linear-gradient(92deg, #8b5a2c 0 14px, #7f5127 14px 19px, #94632f 19px 33px, #86562a 33px 38px); box-shadow: 0 14px 34px rgba(0,0,0,.5), 0 0 0 5px #4a2a10, 0 0 0 8px #2c1808, inset 0 2px 0 rgba(255,255,255,.22), inset 0 0 0 3px rgba(40,20,5,.45), inset 0 -6px 0 rgba(0,0,0,.28); }
+.mc-board::after { content: ''; position: absolute; left: 14px; right: 14px; top: 14px; bottom: 14px; border-radius: calc(var(--mc-r, 30px) - 10px); border: 2px solid rgba(40,20,5,.35); box-shadow: 0 1px 0 rgba(255,220,160,.2); pointer-events: none; }
+.mc-pit, .mc-store { position: relative; border: none; padding: 0; margin: 0; font: inherit; color: inherit; background: radial-gradient(circle at 50% 38%, #2b180a 0%, #1f1106 62%, #4a2f18 100%); box-shadow: inset 0 8px 14px rgba(0,0,0,.75), inset 0 -3px 0 rgba(255,220,160,.18), 0 2px 0 rgba(255,220,160,.28), 0 -2px 0 rgba(0,0,0,.4); }
+.mc-store { background: radial-gradient(ellipse at 50% 30%, #2b180a 0%, #1f1106 70%, #3c2412 100%); }
 .mc-pit { height: 0; padding-top: 100%; border-radius: 50%; }
 .mc-store { border-radius: var(--mc-sr, 999px); grid-row: 1 / span 2; min-height: 40px; }
 .mc-store.left { grid-column: 1; } .mc-store.right { grid-column: 8; }
 .mc-in { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.mc-seed { position: absolute; width: var(--sd, 17%); padding-top: var(--sd, 17%); border-radius: 50%; transform: translate(-50%, -50%); box-shadow: inset -2px -3px 0 rgba(0,0,0,.28), inset 2px 2px 0 rgba(255,255,255,.5), 0 2px 3px rgba(0,0,0,.5); }
-.mc-n { position: absolute; right: 4%; bottom: 3%; min-width: 26%; text-align: center; font-weight: 800; font-size: var(--mc-nf, 22px); line-height: 1.15; color: #fff; background: rgba(15,8,2,.78); border-radius: 999px; padding: 1px 4px; z-index: 2; }
+.mc-seed { position: absolute; width: var(--sd, 17%); padding-top: var(--sd, 17%); border-radius: 50%; transform: translate(-50%, -50%); box-shadow: inset -2px -3px 0 rgba(0,0,0,.3), inset 2px 2px 0 rgba(255,255,255,.55), 0 2px 3px rgba(0,0,0,.55); }
+.mc-seed::after { content: ''; position: absolute; left: 22%; top: 16%; width: 30%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.75); transform: rotate(-30deg); }
+.mc-n { position: absolute; right: 4%; bottom: 3%; min-width: 26%; text-align: center; font-weight: 800; font-size: var(--mc-nf, 22px); line-height: 1.15; color: #ffe9bf; background: rgba(25,12,3,.82); box-shadow: 0 0 0 1px rgba(255,210,140,.35); font-family: var(--serif); border-radius: 999px; padding: 1px 4px; z-index: 2; }
 .mc-store .mc-n { right: auto; left: 50%; bottom: 6%; transform: translateX(-50%); min-width: 0; padding: 2px 12px; font-size: var(--mc-sf, 34px); }
 button.mc-pit { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button.mc-pit:hover, .mc-pit.hot { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 4px rgba(244,185,66,.7); }
-.mc-pit.mine.live { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 3px rgba(244,185,66,.45); }
+button.mc-pit:hover, .mc-pit.hot { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 4px rgba(var(--gold-rgb), .7); }
+.mc-pit.mine.live { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 3px rgba(var(--gold-rgb), .45); }
 .mc-pit.sel { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 5px var(--gold); }
-.mc-pit.path { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 3px rgba(166,196,182,.75); }
+.mc-pit.path { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 3px rgba(var(--mint-rgb), .75); }
 .mc-pit.land, .mc-store.land { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 5px #7be0b0, 0 0 22px #7be0b0; }
 .mc-pit.victim { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 5px #ff7a5c, 0 0 22px #ff7a5c; }
 .mc-pit.hi, .mc-store.hi { box-shadow: inset 0 6px 12px rgba(0,0,0,.65), 0 0 0 4px rgba(255,255,255,.85); }

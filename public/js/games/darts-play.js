@@ -46,7 +46,7 @@ export function render(app, v, ctx) {
   const K = keepScreen(app, 'darts', bar, (box) => {
     const K = { aim: [0, 0], rem: null, anim: null, seen: -1, v: null, drag: null };
     const st = el('div', { class: 'dp-st' }), scores = el('div', { class: 'dp-scores' }), how = el('div', { class: 'dp-how' }, HOW);
-    const sendLive = throttle((d) => ctx.live?.(d), 50);
+    const sendLive = throttle((d) => ctx.live?.(d, { echo: true }), 50);
     const live = (on) => sendLive({ k: 'dtaim', who: me, on, x: K.aim[0], y: K.aim[1] });
     K.mc = miniCanvas({ aspect: 1, maxHeight: '41vh', draw: (g, w, h) => K.draw(g, w, h) });
     const dartList = () => { const v = K.v; return v.turnDarts.length ? v.turnDarts : (v.lastTurn && ctx.now() < v.busyUntil ? v.lastTurn.darts : []); };
@@ -112,7 +112,7 @@ export function render(app, v, ctx) {
       if (m > 200) { x *= 200 / m; y *= 200 / m; }
       K.aim = [Math.round(x), Math.round(y)]; live(true);
     };
-    const up = () => { K.drag = null; sendLive.cancel(); ctx.live?.({ k: 'dtaim', who: me, on: K.mine, x: K.aim[0], y: K.aim[1] }); };
+    const up = () => { K.drag = null; sendLive.cancel(); ctx.live?.({ k: 'dtaim', who: me, on: K.mine, x: K.aim[0], y: K.aim[1] }, { echo: true }); };
     K.mc.el.addEventListener('pointerdown', down); K.mc.el.addEventListener('pointermove', move);
     K.mc.el.addEventListener('pointerup', up); K.mc.el.addEventListener('pointercancel', up);
     ctx.onLive?.('darts', (d, m) => { if (m?.tv && d?.k === 'dtaim' && d.who !== me) K.rem = { ...d, at: performance.now() }; });
@@ -121,7 +121,7 @@ export function render(app, v, ctx) {
     const pad = flickPad({ height: '15vh', enabled: () => K.mine, children: [hint, dart],
       onDrag: (dx, dy) => { dart.firstChild.style.transform = `translate(${dx * 0.4}px, ${Math.min(0, dy) * 0.5}px)`; },
       onFlick: ({ vx, vy }) => {
-        sfx.flip(); K.mine = false; pad.classList.add('dp-off'); ctx.live?.({ k: 'dtaim', who: me, on: false });
+        sfx.flip(); K.mine = false; pad.classList.add('dp-off'); ctx.live?.({ k: 'dtaim', who: me, on: false }, { echo: true });
         ctx.act({ type: 'throw', x: K.aim[0], y: K.aim[1], vx, vy }).catch(() => { K.mine = true; pad.classList.remove('dp-off'); });
       } });
     Object.assign(K, { st, scores, pad, how });

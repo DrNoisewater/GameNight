@@ -30,6 +30,19 @@ button.sb-cell:hover { background: #2b6a84; }
 .sb-cell.last::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--gold); pointer-events: none; animation: sblast 1.4s ease-in-out infinite; }
 @keyframes sbping { 0% { transform: scale(2.2); opacity: 0 } 50% { opacity: 1 } 100% { transform: scale(1) } }
 @keyframes sblast { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+.sb-board { background: radial-gradient(circle at 50% 50%, #0c3a2c 0%, #062119 75%); box-shadow: 0 0 0 3px #1c6b52, 0 0 0 7px #08140f, inset 0 0 40px rgba(0,0,0,.6); border-radius: 14px; }
+.sb-cell { background: #0a3226; box-shadow: inset 0 0 0 1px rgba(90,255,200,.16); }
+button.sb-cell:hover { background: #12503c; }
+.sb-cell.sel { background: #7dffd0 !important; }
+.sb-cell.ship { background: linear-gradient(180deg, #8b9ba0, #5c6a70); box-shadow: inset 0 0 0 1px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.25); }
+.sb-cell.ship.sunk { background: #2a211c; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
+.sb-cell.picked { background: #b3c8cd; }
+.sb-cell.ghost { background: rgba(110,240,160,.55); } .sb-cell.ghost.bad { background: rgba(240,80,50,.6); }
+.sb-peg.m { inset: 18%; background: radial-gradient(circle, transparent 38%, rgba(220,245,255,.85) 42%, rgba(220,245,255,.85) 52%, transparent 56%, transparent 70%, rgba(220,245,255,.4) 74%, transparent 80%); opacity: 1; }
+.sb-peg.h { inset: 6%; border-radius: 50%; background: radial-gradient(circle, #fff6b0 0%, #ffd040 28%, #ff7a1a 55%, rgba(226,60,20,.9) 72%, rgba(226,60,20,0) 74%); box-shadow: none; }
+.sb-cell.sunkx .sb-peg.h { background: radial-gradient(circle, #ff9a40 0%, #b4331c 45%, rgba(60,20,10,.9) 72%, rgba(0,0,0,0) 74%); }
+.sb-cols, .sb-rows { color: #5affc8; font-family: var(--serif); text-shadow: 0 0 6px rgba(90,255,200,.5); }
+.sb-ship i b { background: #8b9ba0; } .sb-ship i b.h { background: #ff7a1a; }
 .sb-fleet { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .sb-ship { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: var(--sb-ffs, 14px); font-weight: 600; color: var(--cream); white-space: nowrap; min-width: 0; }
 .sb-ship i { display: flex; gap: 2px; }

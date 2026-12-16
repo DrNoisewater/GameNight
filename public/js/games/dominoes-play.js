@@ -9,12 +9,15 @@ const css = CSS + `
 .dmp-vs i { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
 .dmp-vs u { text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dmp-vs em { font-style: normal; margin-left: auto; font-weight: 800; }
-.dmp-table { background: radial-gradient(120% 100% at 50% 0%, #1b4a39 0%, #10291f 70%); border-radius: 18px; padding: 10px; display: flex; justify-content: center; min-height: 80px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.07); }
+.dmp-table { background: radial-gradient(120% 100% at 50% 0%, #3a332c 0%, #171310 70%); border-radius: 18px; padding: 10px; display: flex; justify-content: center; min-height: 80px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.07); }
 .dmp-status { font-family: var(--serif); font-size: 26px; font-weight: 700; text-align: center; line-height: 1.2; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dmp-slot { min-height: 52px; display: flex; flex-direction: column; gap: 8px; }
 .dmp-sub { font-size: 15px; color: var(--mint); text-align: center; margin-top: 3px; height: 20px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dmp-hand { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 8px 4px 4px; }
 .dmp-act { display: flex; gap: 10px; }
+.dmp-table { background: radial-gradient(120% 100% at 50% 0%, #3d423f 0%, #1a1d1c 75%); border: 6px solid #4a2c16; box-shadow: 0 0 0 2px #c9a24a, inset 0 0 0 2px rgba(0,0,0,.5); }
+.dmp-vs span { background: linear-gradient(180deg, #4a2c16, #33200f); border-color: #c9a24a; color: #f3e6c8; }
+.dmp-vs span.on { background: linear-gradient(180deg, #fffdf4, #eadfc2); color: #2a1608; border-color: #fff; }
 .dmp-act .btn { flex: 1; min-height: 52px; }
 .dmp-res { display: flex; flex-direction: column; gap: 8px; }
 .dmp-res .row { background: var(--panel); border-radius: 14px; padding: 8px 12px; }

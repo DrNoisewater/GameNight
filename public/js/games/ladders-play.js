@@ -3,10 +3,17 @@ import { el } from '../net.js';
 import { ensureCss, phoneLayout, nameOf, turnText, act, spinnerNode, sfx, playQueue, cancelTimeline, narrate, banner } from './kidsboard-common.js';
 import { SEGS } from './ladders-common.js';
 
+const CSS = `
+[data-kbg=ld] .kb-pstatus { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.22); }
+[data-kbg=ld] .kb-bigbtn { background: linear-gradient(#ffb43a, #ff8a00); border: 4px solid #fff; border-radius: 999px; box-shadow: 0 8px 0 #b35c00; }
+[data-kbg=ld] .kb-bigbtn:disabled { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.4); box-shadow: 0 8px 0 rgba(0,0,0,.2); color: rgba(255,255,255,.7); }
+[data-kbg=ld] .kb-mini span { background: #fffbea; color: #5a3a1a; border-radius: 16px; } [data-kbg=ld] .kb-mini span.on { background: #ffd23f; border-color: #fff; } [data-kbg=ld] .kb-mini em { color: #7a5a1f; }
+[data-kbg=ld] .kb-pban { border-radius: 14px; border: 4px solid #c98e4e; }
+`;
 export function render(app, v, ctx) { playQueue('ld-play', v, ctx, (view, before, animate) => draw(app, view, ctx, animate)); }
 
 function draw(app, v, ctx, animate) {
-  ensureCss('kb-css-ld-play', '');
+  ensureCss('kb-css-ld-play', CSS);
   cancelTimeline();
   const me = ctx.pid, l = v.last, fresh = !!(animate && l);
   const mine = v.current === me && !v.finished && !fresh;
@@ -31,7 +38,7 @@ function draw(app, v, ctx, animate) {
     total = Math.max(l.anim || 0, t + 1200);
   }
   phoneLayout(app, fresh ? { ...v, finished: false, current: l.by } : v, ctx, {
-    title: 'Ladders & Slides', status, sub, visual: sp.node,
+    cls: 'ld', title: 'Ladders & Slides', status, sub, visual: sp.node,
     button: v.finished && !fresh ? null : { label: mine ? 'Spin!' : 'Wait…', enabled: mine, onTap: () => act(ctx, { type: 'spin' }) },
     mini: v.order.map(id => ({ id, text: (fresh && l.by === id ? l.from : v.pos[id]) ? `sq ${fresh && l.by === id ? l.from : v.pos[id]}` : 'start' })),
   });

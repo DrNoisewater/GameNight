@@ -16,7 +16,7 @@ const css = CSS + `
 .wct-band span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #1b140e; border: 2px solid var(--gold); color: var(--cream); font-weight: 800; font-size: 20px; letter-spacing: 2px; padding: 4px 22px; border-radius: 999px; white-space: nowrap; }
 .wct-pile { position: relative; width: 210px; height: 315px; }
 .wct-pile .wc-card { position: absolute; left: 0; top: 0; }
-.wct-glow { position: absolute; inset: -26px; border-radius: 40px; opacity: .55; filter: blur(22px); transition: background .4s; }
+.wct-glow { position: absolute; inset: -34px; border-radius: 44px; border: 14px solid #fff; box-shadow: 0 0 0 4px rgba(0,0,0,.5), inset 0 0 0 4px rgba(0,0,0,.35); transition: border-color .4s; }
 .wct-top-card { animation: wcland .45s cubic-bezier(.2,1.3,.4,1); }
 @keyframes wcland { from { transform: translateY(-140px) rotate(-30deg) scale(1.2); opacity: 0; } }
 .wct-deck { position: relative; width: 150px; height: 225px; }
@@ -27,7 +27,7 @@ const css = CSS + `
 .wct-players { display: grid; gap: 12px; }
 .wct-p { position: relative; background: var(--panel); border: 2px solid transparent; border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .wct-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
-.wct-p.next::after { content: 'NEXT'; position: absolute; top: -10px; right: 12px; background: var(--felt); color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold); }
+.wct-p.next::after { content: 'NEXT'; position: absolute; top: -10px; right: 12px; background: var(--deep); color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold); }
 .wct-p .hd { display: flex; align-items: center; gap: 10px; }
 .wct-p .nm { font-weight: 700; font-size: 19px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wct-p .ct { font-family: var(--serif); font-weight: 700; font-size: 26px; }
@@ -40,6 +40,20 @@ const css = CSS + `
 @keyframes wcflash { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0 } 15% { transform: translate(-50%, -50%) scale(1.1); opacity: 1 } 75% { opacity: 1 } 100% { opacity: 0 } }
 .wct-banner { text-align: center; font-size: 22px; color: var(--mint); min-height: 30px; }
 .wct-banner b { color: var(--cream); }
+
+.wct::before { content: ''; position: absolute; inset: -40px; z-index: 0; pointer-events: none; background: radial-gradient(circle at 0 0, rgba(214,47,58,.35), transparent 38%), radial-gradient(circle at 100% 0, rgba(36,103,214,.35), transparent 38%), radial-gradient(circle at 0 100%, rgba(31,157,85,.3), transparent 38%), radial-gradient(circle at 100% 100%, rgba(242,184,28,.3), transparent 38%); }
+.wct > * { position: relative; z-index: 1; }
+.wct > .wct-flash { position: absolute; }
+.wct-title { letter-spacing: 1px; background: linear-gradient(90deg, #ff5a63, #ffd23c, #3fd27f, #4a8dff); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+.wct-band { background: #000; border: 3px solid #fff; height: 52px; }
+.wct-band span { background: #fff; color: #111; border: 0; font-family: var(--serif); }
+.wct-p { background: #15121c; border: 3px solid #3a3446; border-radius: 22px; }
+.wct-p.on { background: #fff; color: #111; border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255,220,60,.4); }
+.wct-p.next::after { background: #111; color: #fff; border-color: #fff; }
+.wct-color { background: #000; border: 2px solid #fff; font-family: var(--serif); letter-spacing: 1px; font-size: 22px; }
+.wct-color i { border: 2px solid #fff; width: 22px; height: 22px; }
+.wct-flash { background: #000; border: 6px solid currentColor; border-radius: 40px; transform-origin: center; }
+.wct-banner { font-size: 24px; color: #fff; }
 `;
 function ensureCss() { if (!document.getElementById('wc-tv-css')) document.head.append(el('style', { id: 'wc-tv-css' }, css)); }
 
@@ -104,7 +118,7 @@ export function render(root, v, ctx) {
       el('div', { class: 'wct-deck' }, cardNode(null, { w: 150, attrs: { style: { '--wc-w': '150px', transform: 'translate(-6px, -6px)' } } }), cardNode(null, { w: 150, attrs: { style: { '--wc-w': '150px', transform: 'translate(-3px, -3px)' } } }), cardNode(null, { w: 150 }),
         el('div', { class: 'n' }, `${v.deck} to draw`)),
       el('div', { class: 'wct-pile' },
-        el('div', { class: 'wct-glow', style: { background: HEX[v.color] || '#fff' } }),
+        el('div', { class: 'wct-glow', style: { borderColor: HEX[v.color] || '#fff' } }),
         under, topNode,
         el('div', { class: 'wct-color' }, el('i', { style: { background: HEX[v.color] } }), `${NAME[v.color] || ''}`))),
     band,

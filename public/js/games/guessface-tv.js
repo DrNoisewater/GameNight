@@ -27,6 +27,11 @@ const css = CSS + `
 .gft-row.pend .q { color: var(--gold); }
 .gft-gal { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
 .gft-gal .gf-card { font-size: 11px; } .gft-gal .gf-card.hit .fc { box-shadow: 0 0 0 3px var(--gold); }
+.gft-side { background: linear-gradient(#17707a, #0f3a40); border: 4px solid #ff8a2a; border-radius: 16px; box-shadow: 0 6px 0 #8a3a06, 0 14px 24px rgba(0,0,0,.4); }
+.gft-side.on { background: linear-gradient(#fff3d8, #ffd49a); border-color: #ff8a2a; }
+.gft-log { background: rgba(8,40,46,.8); border-radius: 14px; border: 3px solid #ff8a2a; }
+.gft-gal { background: linear-gradient(#17707a, #0f4a52); padding: 14px 12px 10px; border-radius: 12px; border: 4px solid #ff8a2a; box-shadow: inset 0 6px 14px rgba(0,0,0,.4); }
+.gft-row .a { border-radius: 4px; }
 `;
 
 export function render(root, v, ctx) {

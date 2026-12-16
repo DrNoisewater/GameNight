@@ -9,6 +9,10 @@ const css = CSS + `
 .mmp-board { display: flex; justify-content: center; }
 .mmp-sc .prow { font-size: 16px; } .mmp-sc .prow .c { margin-left: auto; font-weight: 800; color: var(--gold); font-size: 20px; }
 .mmp-sc .prow.now { color: var(--gold); }
+
+.mmp-status { border-radius: 26px; background: #f4eeff; color: #3a1d7a; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+.mmp-status.mine { background: #ffe27a; }
+.mmp-board { background: rgba(255,255,255,.1); border: 3px dashed rgba(255,255,255,.35); border-radius: 24px; padding: 8px; }
 `;
 function ensureCss() { if (!document.getElementById('mm-play-css')) document.head.append(el('style', { id: 'mm-play-css' }, css)); }
 const S = { seen: null, turnKey: '' };

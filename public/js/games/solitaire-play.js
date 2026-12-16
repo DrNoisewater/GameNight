@@ -19,7 +19,7 @@ const css = CSS + `
 .sp-tab { flex: 1; min-height: 0; position: relative; }
 .sp-col { position: relative; height: 100%; border-radius: 8px; }
 .sp-col .sc { position: absolute; left: 0; }
-.sp-col.ok::before, .sp-top .ok::before { content: ''; position: absolute; left: -2px; right: -2px; top: -2px; bottom: 0; border-radius: 9px; box-shadow: 0 0 0 2px var(--gold); background: rgba(244,185,66,.12); pointer-events: none; z-index: 0; }
+.sp-col.ok::before, .sp-top .ok::before { content: ''; position: absolute; left: -2px; right: -2px; top: -2px; bottom: 0; border-radius: 9px; box-shadow: 0 0 0 2px var(--gold); background: rgba(var(--gold-rgb), .12); pointer-events: none; z-index: 0; }
 .sp-top .ok::before { bottom: -2px; }
 .sp-col .sc.empty { top: 0; }
 .sp-stock .cnt { position: absolute; right: 3px; bottom: 3px; z-index: 2; min-width: 20px; height: 20px; border-radius: 10px; background: rgba(0,0,0,.7); color: var(--cream); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box; }
@@ -28,7 +28,7 @@ const css = CSS + `
 .sp-bar .btn { flex: 1; min-height: 46px; padding: 0 6px; font-size: 15px; }
 .sp-bar .btn.warn { background: #a24a35; color: #fff; box-shadow: none; }
 .sp-bar .btn.go { animation: spglow 1.2s ease-in-out infinite alternate; }
-@keyframes spglow { from { box-shadow: 0 0 0 0 rgba(244,185,66,.0) } to { box-shadow: 0 0 0 5px rgba(244,185,66,.45) } }
+@keyframes spglow { from { box-shadow: 0 0 0 0 rgba(var(--gold-rgb), .0) } to { box-shadow: 0 0 0 5px rgba(var(--gold-rgb), .45) } }
 .sc.shake { animation: spshake .35s ease; }
 @keyframes spshake { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-5px) } 60% { transform: translateX(5px) } }
 .sp-float { position: fixed; z-index: 60; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
@@ -55,8 +55,16 @@ const css = CSS + `
 .sp-bar .btn.deal { flex: 2; min-height: 52px; font-size: 16px; font-weight: 800; }
 .sp-bar .btn.deal:disabled { opacity: .45; }
 .sp-bar .btn { min-height: 52px; }
+
+.sp-head { border-bottom: 2px solid rgba(255,216,130,.3); }
+.sp-head .st b { color: var(--gold); }
+.sp-head .pl { border-radius: 3px; }
+.sp-row { background: linear-gradient(90deg, rgba(8,18,60,.75), rgba(20,40,110,.55)); border-radius: 10px; box-shadow: inset 0 0 0 1.5px rgba(255,216,130,.22); }
+.sp-row.me { background: linear-gradient(90deg, rgba(120,90,20,.55), rgba(255,216,130,.2)); }
+.sp-pips i { border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(255,216,130,.25); }
+.sp-bar .btn.warn { background: #7a2a2a; }
 `;
-function ensureCss() { if (!document.getElementById('sp-play-css')) document.head.append(el('style', { id: 'sp-play-css' }, css)); }
+function ensureCss() { if (!document.getElementById('sol-play-css')) document.head.append(el('style', { id: 'sol-play-css' }, css)); }
 
 const S = { app: null, v: null, ctx: null, gest: null, drag: null, pending: false, busy: false, busyT: null, give: false, giveT: null, round: null, reveal: null, moves: -1, home: 0, won: false, timer: null, sel: null };
 const GAP = 4;

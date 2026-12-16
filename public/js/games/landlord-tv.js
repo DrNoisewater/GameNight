@@ -54,6 +54,14 @@ const css = CSS + `
 .llt-log div { font-size: 16.5px; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .75; }
 .llt-log div:last-child { opacity: 1; font-weight: 700; }
 .llt-log .tr { color: var(--gold); opacity: 1; }
+.llt-ttl { align-self: flex-start; color: #2a1a00; background: linear-gradient(#f6dc86, #c99a2a); padding: 4px 18px; border-radius: 6px; border: 2px solid #7a5a10; box-shadow: 0 3px 0 rgba(0,0,0,.35); letter-spacing: 1px; }
+.llt-head { align-items: center; }
+.llt-p { background: #e4eccb; color: #1d3a22; border: 3px double #3a6b3a; border-radius: 8px; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.llt-p .sub { color: #4a6a4a; } .llt-p .cash { color: #1f5a2a; text-shadow: 1px 1px 0 rgba(255,255,255,.6); }
+.llt-p.on { background: #fff4c4; border: 3px solid #c08f1a; box-shadow: 0 0 0 3px rgba(var(--gold-rgb), .55), 0 3px 0 rgba(0,0,0,.3); } .llt-p.on .sub { color: #6b5a2a; } .llt-p.on .cash { color: #17501f; }
+.llt-log { background: #f6efd8 repeating-linear-gradient(0deg, transparent 0 25px, rgba(60,90,140,.18) 25px 26px); border: 0; border-left: 8px solid #c0463a; border-radius: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.llt-log div { color: #3a2f1a; opacity: .8; } .llt-log .tr { color: #8a2a1a; }
+.llt-status { text-shadow: 0 3px 0 rgba(0,0,0,.3); }
 `;
 function ensureCss() { if (!document.getElementById('ll-tv-css')) document.head.append(el('style', { id: 'll-tv-css' }, css)); }
 

@@ -16,6 +16,8 @@ const css = CSS + `
 .wp-boardbox .wt-cell { cursor: pointer; }
 .wt-tile.mine { box-shadow: 0 0 0 2px var(--gold), 0 2px 4px rgba(0,0,0,.3); touch-action: none; cursor: grab; }
 .wt-tile.mine.bad { box-shadow: 0 0 0 2px #d2563c; }
+.wp-rack { background: linear-gradient(#8a6234, #5a3a1c) !important; box-shadow: inset 0 3px 0 rgba(0,0,0,.45), inset 0 -2px 0 rgba(255,255,255,.18), 0 3px 8px rgba(0,0,0,.4); border-radius: 8px !important; }
+.wp-slot { background: rgba(0,0,0,.28) !important; box-shadow: inset 0 2px 3px rgba(0,0,0,.5); }
 .wp-rack { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; background: #4a3019; padding: 8px; border-radius: 14px; min-height: 64px; }
 .wp-slot { position: relative; aspect-ratio: 1; border-radius: 8px; background: var(--panel); }
 .wp-slot .wt-tile { --wt-fs: 24px; --wt-vfs: 10px; border-radius: 8px; touch-action: none; cursor: grab; transition: transform .12s; }
@@ -31,6 +33,7 @@ const css = CSS + `
 .wp-picker .card { background: var(--paper); color: var(--ink); border-radius: 22px; padding: 18px; width: 100%; max-width: 380px; }
 .wp-picker .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
 .wp-picker button.l { aspect-ratio: 1; border: none; border-radius: 10px; background: #fffaf0; font-weight: 800; font-size: 20px; color: var(--ink); }
+.wp-bar { background: linear-gradient(rgba(58,36,20,0), #3d2616 14px); }
 `;
 function ensureCss() { if (!document.getElementById('wt-play-css')) document.head.append(el('style', { id: 'wt-play-css' }, css)); }
 

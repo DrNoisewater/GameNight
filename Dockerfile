@@ -8,9 +8,11 @@ RUN sh tools/build-legacy.sh
 FROM node:22-alpine
 ARG APP_VERSION=dev
 LABEL org.opencontainers.image.source=https://github.com/DrNoisewater/GameNight
+# Auto-updates wait until nobody is playing (see tools/pre-update.sh).
+LABEL com.centurylinklabs.watchtower.lifecycle.pre-update="/bin/sh /app/pre-update.sh"
 WORKDIR /app
 # No npm install needed: Game Night has zero dependencies.
-COPY server.js ./
+COPY server.js tools/pre-update.sh ./
 COPY games ./games
 COPY vendor ./vendor
 COPY lib ./lib

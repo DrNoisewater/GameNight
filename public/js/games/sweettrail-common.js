@@ -40,7 +40,7 @@ export function cardSvg(card, w = 130) {
   } else {
     const n = card.t === 'two' ? 2 : 1;
     const sh = n === 1 ? `<g transform="translate(60 85)">${shape(card.c, '#fff', 3.4)}</g>` : `<g transform="translate(60 52)">${shape(card.c, '#fff', 2.6)}</g><g transform="translate(60 118)">${shape(card.c, '#fff', 2.6)}</g>`;
-    inner = `<rect x="6" y="6" width="108" height="158" rx="14" fill="${HEX[card.c]}"/>${sh}`;
+    inner = `<rect x="6" y="6" width="108" height="158" rx="14" fill="${HEX[card.c]}"/><rect x="13" y="13" width="94" height="144" rx="10" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.500" stroke-dasharray="2 7" stroke-linecap="round"/><ellipse cx="38" cy="26" rx="26" ry="9" fill="#fff" opacity=".3" transform="rotate(-14 38 26)"/>${sh}`;
   }
   return svgNode(`<svg viewBox="0 0 120 170" width="${w}" height="${Math.round(w * 170 / 120)}"><rect x="2" y="2" width="116" height="166" rx="18" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width="3"/>${inner}</svg>`);
 }

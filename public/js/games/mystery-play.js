@@ -19,7 +19,7 @@ const css = CSS + `
 .mp-grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mp-grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mp-opt { display: flex; flex-direction: column; align-items: center; gap: 5px; border: 2px solid transparent; background: rgba(255,255,255,.07); color: var(--cream); border-radius: 14px; padding: 7px 4px; min-height: 76px; font-size: 12.5px; font-weight: 600; line-height: 1.15; text-align: center; }
-.mp-opt.on { border-color: var(--gold); background: rgba(244,185,66,.2); }
+.mp-opt.on { border-color: var(--gold); background: rgba(var(--gold-rgb), .2); }
 .mp-opt.wide { flex-direction: row; justify-content: flex-start; text-align: left; padding: 8px 12px; font-size: 15px; gap: 10px; min-height: 56px; }
 .mp-sec { font-size: 12px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: var(--gold); }
 .mp-big { height: 58px; font-size: 19px; }
@@ -44,7 +44,7 @@ const css = CSS + `
 .mp-c.auto { background: rgba(255,255,255,.04); cursor: default; }
 .mp-c.auto.y { background: rgba(127,224,164,.18); color: #7fe0a4; }
 .mp-c.auto.n { color: rgba(229,138,133,.55); font-weight: 600; }
-.mp-c.auto.g { background: rgba(244,185,66,.25); color: var(--gold); }
+.mp-c.auto.g { background: rgba(var(--gold-rgb), .25); color: var(--gold); }
 .mp-hist { font-size: 13px; line-height: 1.35; color: var(--mint); display: flex; flex-direction: column; gap: 7px; }
 .mp-hist b { color: var(--cream); }
 .mp-map { display: flex; justify-content: center; }
@@ -201,7 +201,7 @@ export function render(app, v, ctx) {
     const pos = v.pawns[v.mySuspect], inRoom = v.board.rooms.find(r => r.id === pos);
     if (v.phase === 'start') {
       main = [el('div', {}, el('h1', {}, 'Your turn'), el('div', { class: 'sub' }, inRoom ? `You are in the ${inRoom.name}.` : 'You are in the corridors.')),
-        v.pulled && inRoom ? el('div', { class: 'mp-warn', style: { background: 'rgba(244,185,66,.14)', borderColor: 'rgba(244,185,66,.5)', color: 'var(--cream)' } }, `You were called into the ${inRoom.name}. You can question everyone from right here, or roll and walk on.`) : null,
+        v.pulled && inRoom ? el('div', { class: 'mp-warn', style: { background: 'rgba(var(--gold-rgb), .14)', borderColor: 'rgba(var(--gold-rgb), .5)', color: 'var(--cream)' } }, `You were called into the ${inRoom.name}. You can question everyone from right here, or roll and walk on.`) : null,
         el('button', { class: 'btn wide mp-big', onclick: () => send({ type: 'roll' }) }, 'Roll the dice'),
         v.pulled && inRoom ? el('button', { class: 'btn ghost wide', style: { height: '54px' }, onclick: () => { S.tab = 'turn'; S.sug = true; redraw(); } }, 'Suggest from here') : null,
         v.pulled && inRoom && S.sug ? sugPanel(cast, inRoom, send, true) : null,

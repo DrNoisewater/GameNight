@@ -14,9 +14,9 @@ const css = CSS + `
 .srp .sr-c { background: rgba(255,255,255,.04); font-family: var(--sans); font-size: 6.6vw; line-height: 1; font-weight: 600; color: var(--gold); -webkit-text-size-adjust: none; text-rendering: optimizeLegibility; cursor: pointer; }
 @media (min-width: 450px) { .srp .sr-c { font-size: 29px; } }
 .srp .sr-c.given { background: rgba(255,255,255,.12); color: var(--cream); font-weight: 800; }
-.srp .sr-c.peer { background: rgba(244,185,66,.16); }
-.srp .sr-c.given.peer { background: rgba(244,185,66,.24); }
-.srp .sr-c.same { background: rgba(244,185,66,.38); }
+.srp .sr-c.peer { background: rgba(var(--gold-rgb), .16); }
+.srp .sr-c.given.peer { background: rgba(var(--gold-rgb), .24); }
+.srp .sr-c.same { background: rgba(var(--gold-rgb), .38); }
 .srp .sr-c.sel { background: var(--gold); color: var(--ink); }
 .srp .sr-c.clash { color: #ff7b66; }
 .srp .sr-c.sel.clash { color: #b3200c; }
@@ -41,6 +41,7 @@ const css = CSS + `
 .srp-ready { text-align: center; padding: 40px 0; }
 .srp-ready .n { font-family: var(--serif); font-size: 120px; font-weight: 700; line-height: 1; }
 .srp-done { background: var(--gold); color: var(--ink); border-radius: 14px; padding: 12px 14px; font-weight: 800; text-align: center; font-size: 18px; }
+@media (min-width: 0px) { .srp .sr-c { background: transparent; color: #2c4a86; font-family: 'Zilla Slab', var(--serif), serif; font-weight: 500; } .srp .sr-c.given { background: rgba(26,26,26,.09); color: #111; font-weight: 700; } .srp .sr-c.peer { background: rgba(var(--gold-rgb), .28); } .srp .sr-c.given.peer { background: rgba(var(--gold-rgb), .38); } .srp .sr-c.same { background: rgba(var(--gold-rgb), .6); } .srp .sr-c.sel { background: var(--gold); color: var(--ink); } .srp .sr-c.clash { color: #c4301c; } .srp .sr-c.wrong, .srp .sr-c.lock { background: rgba(214,69,46,.7); color: #fff; } .srp .sr-notes { color: #5a6580; } .srp .sr-c.sel .sr-notes { color: var(--ink); } }
 `;
 function ensureCss() { if (!document.getElementById('sr-play-css')) document.head.append(el('style', { id: 'sr-play-css' }, css)); }
 

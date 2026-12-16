@@ -4,7 +4,7 @@ import { CSS, tile, meldNode, logText, WIND, WIND_CH, CLAIM_LABEL, tileName } fr
 
 const css = CSS + `
 .mjt { display: flex; gap: 34px; height: 100%; }
-.mjt-table { width: 1130px; flex-shrink: 0; height: 100%; display: grid; grid-template-columns: 290px 550px 290px; grid-template-rows: 250px 1fr 250px; border-radius: 28px; background: radial-gradient(110% 100% at 50% 40%, #1b4a39 0%, #10291f 75%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.07), inset 0 10px 40px rgba(0,0,0,.45); padding: 10px; box-sizing: border-box; position: relative; }
+.mjt-table { width: 1130px; flex-shrink: 0; height: 100%; display: grid; grid-template-columns: 290px 550px 290px; grid-template-rows: 250px 1fr 250px; border-radius: 28px; background: radial-gradient(110% 100% at 50% 40%, #7a1d14 0%, #3a0b08 75%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.07), inset 0 10px 40px rgba(0,0,0,.45); padding: 10px; box-sizing: border-box; position: relative; }
 .mjt-seat { display: flex; flex-direction: column; gap: 6px; padding: 8px; min-width: 0; }
 .mjt-seat.s0 { grid-column: 2; grid-row: 3; flex-direction: column-reverse; justify-content: flex-start; } .mjt-seat.s2 { grid-column: 2; grid-row: 1; }
 .mjt-seat.s1 { grid-column: 3; grid-row: 2; } .mjt-seat.s3 { grid-column: 1; grid-row: 2; }
@@ -40,6 +40,15 @@ const css = CSS + `
 .mjt-rrow .nm { width: 130px; font-weight: 700; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mjt-rrow .tl { display: flex; flex-wrap: wrap; gap: 2px; flex: 1; align-items: center; }
 .mjt-rrow .pay { width: 80px; text-align: right; font-weight: 800; font-size: 24px; }
+.mjt-table { background: radial-gradient(110% 100% at 50% 40%, #9a1f14 0%, #5a0d08 55%, #2a0604 100%); box-shadow: 0 0 0 4px #d9ae4a, 0 0 0 8px #3a0b08, 0 14px 30px rgba(0,0,0,.5), inset 0 0 0 3px rgba(255,220,140,.35), inset 0 0 90px rgba(0,0,0,.5); }
+.mjt-table::before { content: ''; position: absolute; left: 22px; right: 22px; top: 22px; bottom: 22px; border: 2px solid rgba(230,196,106,.45); border-radius: 18px; pointer-events: none; }
+.mjt-plate { background: linear-gradient(180deg, #4a0d08, #2e0705); border: 2px solid #b8913d; color: #f6e2b0; font-family: var(--serif); }
+.mjt-plate.on { background: linear-gradient(180deg, #f8f3e5, #e6dcc0); color: #3a0b08; border-color: #fff; }
+.mjt-plate .w { background: #d9ae4a; color: #3a0b08; border-radius: 999px; padding: 0 10px; font-weight: 800; }
+.mjt-round { font-size: 30px; letter-spacing: 2px; padding: 0 28px; background: linear-gradient(180deg, #4a0d08, #2e0705); border: 2px solid #d9ae4a; border-radius: 6px; color: #f6e2b0; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.mjt-title { font-size: 40px; color: #e6c46a; text-shadow: 0 3px 0 #3a0b08; letter-spacing: 3px; }
+.mjt-sc { background: linear-gradient(180deg, #4a0d08, #2e0705); border: 2px solid #b8913d; color: #f6e2b0; }
+.mjt-sc b { color: #e6c46a; }
 `;
 function ensureCss() { if (!document.getElementById('mj-tv-css')) document.head.append(el('style', { id: 'mj-tv-css' }, css)); }
 

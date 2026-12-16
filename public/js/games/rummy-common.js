@@ -17,20 +17,20 @@ const BASE = CARD_CSS + `
 .rc-it.brk { margin-right: 10px; }
 .rc-it.dim .pc-card { opacity: .45; }
 .rc-it.hot .pc-card { box-shadow: 0 0 0 3px var(--mint), 0 6px 12px rgba(0,0,0,.35); }
-.rc-it.new .pc-card { box-shadow: 0 0 0 2px rgba(244,185,66,.9), 0 4px 10px rgba(0,0,0,.35); }
+.rc-it.new .pc-card { box-shadow: 0 0 0 2px rgba(var(--gold-rgb), .9), 0 4px 10px rgba(0,0,0,.35); }
 .rc-it .mk { position: absolute; left: 3px; right: 3px; bottom: -6px; height: 4px; border-radius: 3px; background: transparent; }
 .rc-it .mk.m { background: var(--mint); }
 .rc-it .mk.x { background: var(--gold); }
 .rc-it .tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--ink); font-size: 10px; font-weight: 800; border-radius: 999px; padding: 1px 6px; white-space: nowrap; z-index: 2; }
 .rc-melds { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
-.rc-grp { display: flex; padding: 5px; border-radius: 10px; background: rgba(166,196,182,.14); box-shadow: inset 0 0 0 1.5px rgba(166,196,182,.4); }
+.rc-grp { display: flex; padding: 5px; border-radius: 10px; background: rgba(var(--mint-rgb), .14); box-shadow: inset 0 0 0 1.5px rgba(var(--mint-rgb), .4); }
 .rc-grp .pc-card + .pc-card { margin-left: calc(var(--ov, 20px) * -1); }
 .rc-grp.dead { background: rgba(0,0,0,.2); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.14); }
 .rc-grp.laid-grp { }
 .rc-grp .lay .pc-card, .rc-grp .pc-card.lay { box-shadow: 0 0 0 3px var(--gold), 0 3px 8px rgba(0,0,0,.35); }
 .rc-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 11px; font-weight: 700; font-size: 13px; background: rgba(255,255,255,.1); color: var(--cream); }
 .rc-chip.good { background: var(--gold); color: var(--ink); }
-.rc-chip.mint { background: rgba(166,196,182,.22); color: var(--mint); }
+.rc-chip.mint { background: rgba(var(--mint-rgb), .22); color: var(--mint); }
 `;
 export function ensureCss(id, css) {
   if (!document.getElementById(id)) document.head.append(el('style', { id }, BASE + (css || '')));

@@ -28,7 +28,7 @@ const css = CSS + `
 .llp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .llp-chip { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid transparent; background: rgba(255,255,255,.07); color: var(--cream); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
 .llp-chip i { width: 14px; height: 14px; border-radius: 4px; display: block; }
-.llp-chip.on { border-color: var(--gold); background: rgba(244,185,66,.18); }
+.llp-chip.on { border-color: var(--gold); background: rgba(var(--gold-rgb), .18); }
 .llp-chip:disabled { opacity: .35; }
 .llp-step { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .llp-step button { width: 56px; min-height: 48px; border-radius: 12px; border: 0; background: rgba(255,255,255,.1); color: var(--cream); font-size: 22px; font-weight: 800; }
@@ -43,6 +43,11 @@ const css = CSS + `
 .llp-body > .llp-box { flex: 1; }
 .llp-log div:last-child { color: var(--cream); font-weight: 600; }
 .llp-pad { height: 24px; flex-shrink: 0; }
+.llp-cash { background: #e4eccb; color: #1f5a2a; border: 3px double #3a6b3a; border-radius: 8px; padding: 2px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.llp-prop { background: #f7f2e4; color: #171f1b; border-radius: 6px; border: 3px double #2a2a2a; border-left: 10px solid #888; } .llp-prop .nm small { color: #5d6b64; }
+.llp-prop button { background: #e9e1c8; color: #171f1b; }
+.llp-big { text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.llp-tabs button { border-radius: 6px 6px 0 0; }
 `;
 function ensureCss() { if (!document.getElementById('ll-play-css')) document.head.append(el('style', { id: 'll-play-css' }, css)); }
 

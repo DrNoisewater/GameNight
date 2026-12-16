@@ -34,12 +34,12 @@ export const CSS = `
 .kb-pawn-in.hop { animation: kbhop .32s ease-out; }
 @keyframes kbhop { 45% { transform: translateY(-20px) scale(1.08, .92); } 100% { transform: none; } }
 .kb-boardbox { filter: drop-shadow(0 16px 24px rgba(0,0,0,.45)); }
-.kb-banner { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 5; max-width: 90%; text-align: center; font-family: var(--serif); font-weight: 800; font-size: 40px; line-height: 1.1; color: #fff; padding: 12px 30px; border-radius: 999px; background: #10291f; border: 4px solid #fff6dc; box-shadow: 0 10px 0 rgba(0,0,0,.3); animation: kbban .5s cubic-bezier(.3,1.5,.5,1) both; pointer-events: none; }
+.kb-banner { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 5; max-width: 90%; text-align: center; font-family: var(--serif); font-weight: 800; font-size: 40px; line-height: 1.1; color: #fff; padding: 12px 30px; border-radius: 999px; background: var(--deep); border: 4px solid #fff6dc; box-shadow: 0 10px 0 rgba(0,0,0,.3); animation: kbban .5s cubic-bezier(.3,1.5,.5,1) both; pointer-events: none; }
 .kb-banner.good { background: #1f7a4b; } .kb-banner.bad { background: #b3361f; } .kb-banner.gold { background: #b87a0c; }
 .kb-banner.out { animation: kbbanout .4s ease-in both; }
 @keyframes kbban { from { opacity: 0; transform: translateX(-50%) translateY(-30px) scale(.6); } to { opacity: 1; transform: translateX(-50%); } }
 @keyframes kbbanout { to { opacity: 0; transform: translateX(-50%) translateY(-20px) scale(.8); } }
-.kb-pban { text-align: center; font-family: var(--serif); font-weight: 800; font-size: 26px; padding: 10px 16px; border-radius: 20px; color: #fff; background: #10291f; border: 3px solid rgba(255,255,255,.7); animation: kbpban .45s cubic-bezier(.3,1.5,.5,1) both; }
+.kb-pban { text-align: center; font-family: var(--serif); font-weight: 800; font-size: 26px; padding: 10px 16px; border-radius: 20px; color: #fff; background: var(--deep); border: 3px solid rgba(255,255,255,.7); animation: kbpban .45s cubic-bezier(.3,1.5,.5,1) both; }
 .kb-pban.good { background: #1f7a4b; } .kb-pban.bad { background: #b3361f; } .kb-pban.gold { background: #b87a0c; }
 @keyframes kbpban { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 .kb-pawn.me .kb-pawn-in { animation: kbbob .9s ease-in-out infinite alternate; }
@@ -169,7 +169,7 @@ export function tvLayout(root, v, ctx, o) {
     el('span', { class: 'dot', html: miniPawn(colorOf(v, c.id), DARK[Math.max(0, v.order.indexOf(c.id))]) }),
     el('div', {}, el('div', { class: 'nm' }, nameOf(ctx, c.id)), el('div', { class: 'sb' }, c.sub || '')),
     c.big != null ? el('span', { class: 'big' }, c.big) : null));
-  put(root, el('div', { class: 'kb-tv' },
+  put(root, el('div', { class: 'kb-tv' + (o.cls ? ' ' + o.cls : '') },
     el('div', { class: 'kb-boardbox' }, o.board),
     el('div', { class: 'kb-side' },
       el('div', { class: 'kb-title' }, o.title),
@@ -212,6 +212,7 @@ export function phoneLayout(app, v, ctx, o) {
   const ends = v.finished ? [
     el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: v.game, seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
     el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
+  app.setAttribute('data-kbg', o.cls || '');
   put(app,
     el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, o.title), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.order.includes(ctx.pid) ? '' : 'Watching')),
     el('div', {}, el('div', { class: 'kb-pstatus' }, o.status), el('div', { class: 'kb-psub' }, o.sub || '')),

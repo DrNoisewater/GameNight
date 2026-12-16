@@ -71,25 +71,86 @@ const ROOM_TONE = { lantern: '#4a3f26', observatory: '#2f3a5c', library: '#4a332
 export const initial = (cast, sus) => cast.suspects.find(s => s.id === sus).short.replace(/^(Dr\.|Capt\.|Prof\.|Mme|Lady|B\.)\s*/, '')[0];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
+// Where a corner room's secret passage opens: a portal in the room's outer corner (board units).
+function portal(b, r) {
+  const left = r.x + r.w / 2 < b.w / 2, top = r.y + r.h / 2 < b.h / 2;
+  return [left ? r.x + .9 : r.x + r.w - .9, r.y + r.h / 2 + (top ? .35 : .15)];
+}
+// The hidden tunnel between two corner rooms: a gentle curve (so the two tunnels don't lie on top of each other).
+export function tunnelPath(b, ra, rb) {
+  const [x1, y1] = portal(b, ra), [x2, y2] = portal(b, rb), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const bend = (x1 < x2) === (y1 < y2) ? 1.6 : -1.6;
+  return `M${x1} ${y1}Q${mx + bend} ${my - bend} ${x2} ${y2}`;
+}
 function boardSvg(b, cast) {
   const rooms = b.rooms, inR = (x, y) => rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-  let s = `<svg viewBox="0 0 ${b.w} ${b.h}" width="100%" height="100%" aria-hidden="true"><rect width="${b.w}" height="${b.h}" rx=".3" fill="#0b1a14"/>`;
-  for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (!inR(x, y)) s += `<rect x="${x + .04}" y="${y + .04}" width=".92" height=".92" rx=".12" fill="${(x + y) % 2 ? '#2a4b3c' : '#305340'}"/>`;
+  const F = "'Playfair Display',Georgia,serif";
+  let s = `<svg viewBox="0 0 ${b.w} ${b.h}" width="100%" height="100%" aria-hidden="true"><defs>
+    <linearGradient id="my-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+    <radialGradient id="my-portal"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".35" stop-color="#e2a83c"/><stop offset=".7" stop-color="#5a2a10" stop-opacity=".9"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <pattern id="my-paper" width=".5" height=".5" patternUnits="userSpaceOnUse"><path d="M.25 0l.25 .25-.25 .25L0 .25z" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width=".02"/></pattern></defs>
+    <rect width="${b.w}" height="${b.h}" rx=".3" fill="#1c130d"/>`;
+  // hallways: worn oak floorboards, every row a little different
+  for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (!inR(x, y)) {
+    const t = ['#4a3424', '#43301f', '#4f3826', '#3f2c1d'][(x * 7 + y * 3) % 4];
+    s += `<rect x="${x + .03}" y="${y + .03}" width=".94" height=".94" rx=".06" fill="${t}"/><path d="M${x + .08} ${y + .35}h.84M${x + .08} ${y + .68}h.84" stroke="#000" stroke-opacity=".18" stroke-width=".03"/>`;
+  }
+  // the secret tunnels run under the house: faint here, they light up when someone takes one
+  const seen = new Set();
+  for (const r of rooms) if (r.passage && !seen.has(r.passage)) {
+    seen.add(r.id); const o = rooms.find(q => q.id === r.passage);
+    s += `<path d="${tunnelPath(b, r, o)}" fill="none" stroke="#e2a83c" stroke-opacity=".28" stroke-width=".16" stroke-dasharray=".25 .25" stroke-linecap="round"/>`;
+  }
   for (const r of rooms) {
-    s += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx=".25" fill="${ROOM_TONE[r.id]}" stroke="#d8c58f" stroke-width=".09"/>`;
-    s += `<text x="${r.x + r.w / 2}" y="${r.y + .78}" text-anchor="middle" font-size=".5" font-weight="700" fill="#f1efe8" font-family="Inter,system-ui,sans-serif">${esc(r.name)}</text>`;
+    s += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx=".25" fill="${ROOM_TONE[r.id]}"/>`;
+    s += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx=".25" fill="url(#my-paper)"/><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx=".25" fill="url(#my-sheen)"/>`;
+    s += `<rect x="${r.x + .18}" y="${r.y + .18}" width="${r.w - .36}" height="${r.h - .36}" rx=".14" fill="none" stroke="#d8c58f" stroke-opacity=".35" stroke-width=".04"/>`;
+    s += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx=".25" fill="none" stroke="#d8c58f" stroke-width=".09"/>`;
+    s += `<text x="${r.x + r.w / 2}" y="${r.y + .8}" text-anchor="middle" font-size=".54" font-weight="700" fill="#f6ecd6" font-family="${F}">${esc(r.name)}</text>`;
     s += `<svg x="${r.x + r.w / 2 - .42}" y="${r.y + 1.0}" width=".84" height=".84" viewBox="0 0 24 24" fill="none" stroke="#d8c58f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".55">${ROOM_ICON[r.id]}</svg>`;
-    if (r.passage) s += `<text x="${r.x + r.w / 2}" y="${r.y + r.h - .2}" text-anchor="middle" font-size=".36" font-weight="700" fill="#f4b942" font-family="Inter,system-ui,sans-serif">⇄ ${esc(cast.rooms.find(q => q.id === r.passage).name)}</text>`;
+    if (r.passage) {
+      // a glowing keyhole portal in the corner, and where it leads
+      const [px, py] = portal(b, r);
+      s += `<g class="my-portal" data-room="${r.id}"><circle cx="${px}" cy="${py}" r=".62" fill="url(#my-portal)"/><circle cx="${px}" cy="${py}" r=".42" fill="#1a0e06" stroke="#e2a83c" stroke-width=".06"/>`
+        + `<circle cx="${px}" cy="${py - .09}" r=".1" fill="#ffd98a"/><path d="M${px - .06} ${py - .02}L${px - .1} ${py + .2}h.2L${px + .06} ${py - .02}z" fill="#ffd98a"/></g>`;
+      s += `<text x="${r.x + r.w / 2}" y="${r.y + r.h - .22}" text-anchor="middle" font-size=".34" font-style="italic" fill="#f0c766" font-family="${F}">tunnel to the ${esc(cast.rooms.find(q => q.id === r.passage).name)}</text>`;
+    }
     for (const d of r.doors) {
       const cx = d.x, cy = d.y;
-      s += `<rect x="${cx + .04}" y="${cy + .04}" width=".92" height=".92" rx=".12" fill="#4d7a63"/>`;
-      if (d.y < r.y) s += `<rect x="${cx + .1}" y="${cy + .86}" width=".8" height=".13" fill="#f4b942"/>`;
-      else if (d.y >= r.y + r.h) s += `<rect x="${cx + .1}" y="${cy + .01}" width=".8" height=".13" fill="#f4b942"/>`;
-      else if (d.x < r.x) s += `<rect x="${cx + .86}" y="${cy + .1}" width=".13" height=".8" fill="#f4b942"/>`;
-      else s += `<rect x="${cx + .01}" y="${cy + .1}" width=".13" height=".8" fill="#f4b942"/>`;
+      s += `<rect x="${cx + .03}" y="${cy + .03}" width=".94" height=".94" rx=".06" fill="#6a4a30"/>`;
+      if (d.y < r.y) s += `<rect x="${cx + .1}" y="${cy + .86}" width=".8" height=".13" fill="#e2b04a"/>`;
+      else if (d.y >= r.y + r.h) s += `<rect x="${cx + .1}" y="${cy + .01}" width=".8" height=".13" fill="#e2b04a"/>`;
+      else if (d.x < r.x) s += `<rect x="${cx + .86}" y="${cy + .1}" width=".13" height=".8" fill="#e2b04a"/>`;
+      else s += `<rect x="${cx + .01}" y="${cy + .1}" width=".13" height=".8" fill="#e2b04a"/>`;
     }
   }
   return s + '</svg>';
+}
+
+// Someone took a secret passage: the tunnel blazes, a lantern glow runs through it, the pawn swirls up at the far end.
+function passageFx(b, v, cell) {
+  const ev = v.last, to = b.rooms.find(q => q.id === ev.to), from = to && b.rooms.find(q => q.id === to.passage);
+  if (!to || !from) return;
+  const NS = 'http://www.w3.org/2000/svg', fx = document.createElementNS(NS, 'svg');
+  fx.setAttribute('viewBox', `0 0 ${b.w} ${b.h}`); fx.setAttribute('class', 'my-fx');
+  const d = tunnelPath(b, from, to);
+  fx.innerHTML = `<path d="${d}" fill="none" stroke="#ffcf6a" stroke-width=".5" stroke-linecap="round" opacity=".35" class="my-fx-glow"/>`
+    + `<path d="${d}" fill="none" stroke="#fff3cf" stroke-width=".14" stroke-linecap="round" class="my-fx-line"/>`
+    + `<circle r=".55" fill="url(#my-portal)" class="my-fx-orb"/><circle r=".18" fill="#fffbe8" class="my-fx-core"/>`;
+  B.node.append(fx);
+  const line = fx.querySelector('.my-fx-line'), len = line.getTotalLength();
+  line.style.strokeDasharray = `${len}`; line.style.strokeDashoffset = `${len}`;
+  B.node.querySelectorAll(`.my-portal[data-room="${from.id}"], .my-portal[data-room="${to.id}"]`).forEach(n => { n.classList.remove('lit'); void n.getBBox(); n.classList.add('lit'); });
+  const orb = fx.querySelector('.my-fx-orb'), core = fx.querySelector('.my-fx-core'), t0 = performance.now(), DUR = 1300;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / DUR), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, p = line.getPointAtLength(len * e);
+    for (const c of [orb, core]) { c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); }
+    line.style.strokeDashoffset = `${len * (1 - e)}`;
+    if (k < 1) requestAnimationFrame(step);
+    else { fx.classList.add('done'); setTimeout(() => fx.remove(), 900); }
+  };
+  requestAnimationFrame(step);
+  B.arrive = { id: v.suspectOf[ev.by], until: performance.now() + 1800 }; // the pawn loop in board() adds the class
 }
 
 // A persistent board: pawns keep their DOM nodes so they glide between squares.
@@ -113,6 +174,8 @@ export function board(v, cell, { colors, pick, reach, sel, scale = 1 }) {
       if (best) B.pick(best);
     });
   }
+  if (B.fxSeq === undefined) B.fxSeq = v.seq;
+  else if (v.seq !== B.fxSeq) { B.fxSeq = v.seq; if (v.last && v.last.kind === 'passage') try { passageFx(b, v, cell); } catch (_) {} }
   B.pick = pick || null; B.reach = reach || [];
   B.node.classList.toggle('pickable', !!pick);
   // highlights
@@ -137,7 +200,8 @@ export function board(v, cell, { colors, pick, reach, sel, scale = 1 }) {
     else { const [x, y] = pos.split(',').map(Number); cx = x + .5 + (list.length > 1 ? (i - (list.length - 1) / 2) * .26 : 0); cy = y + .5 + (list.length > 1 ? (i - (list.length - 1) / 2) * .2 : 0); }
     const owner = ctrl[s.id], col = owner ? colors.get(owner) : null;
     pw.style.cssText = `left:${cx * cell - D / 2}px;top:${cy * cell - D / 2}px;width:${D}px;height:${D}px;font-size:${Math.round(D * .52)}px;background:${col || s.color};border-color:${owner ? '#fff' : s.color};opacity:${owner ? 1 : .55}`;
-    pw.className = `my-pawn${owner ? '' : ' npc'}${owner && owner === v.current ? ' turn' : ''}${owner && v.elim[owner] ? ' out' : ''}`;
+    const arriving = B.arrive && B.arrive.id === s.id && performance.now() < B.arrive.until;
+    pw.className = `my-pawn${owner ? '' : ' npc'}${owner && owner === v.current ? ' turn' : ''}${owner && v.elim[owner] ? ' out' : ''}${arriving ? ' arrive' : ''}`;
     pw.textContent = initial(cast, s.id);
     pw.title = s.name;
   }
@@ -148,21 +212,31 @@ export const CSS = `
 .my-art { display: inline-flex; flex-shrink: 0; overflow: hidden; align-items: center; justify-content: center; }
 .my-art svg { width: 100%; height: 100%; display: block; }
 .my-art.suspect { border-radius: 22%; box-shadow: 0 0 0 1.5px rgba(0,0,0,.25); }
-.my-art.weapon, .my-art.room { border-radius: 50%; background: rgba(244,185,66,.14); color: var(--gold); box-shadow: inset 0 0 0 1.5px rgba(244,185,66,.35); }
+.my-art.weapon, .my-art.room { border-radius: 50%; background: rgba(var(--gold-rgb), .14); color: var(--gold); box-shadow: inset 0 0 0 1.5px rgba(var(--gold-rgb), .35); }
 .my-art.weapon svg, .my-art.room svg { width: 62%; height: 62%; }
-.my-art.room { color: var(--mint); background: rgba(166,196,182,.12); box-shadow: inset 0 0 0 1.5px rgba(166,196,182,.35); }
-.my-board { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 3px #d8c58f, 0 14px 30px rgba(0,0,0,.45); background: #0b1a14; }
+.my-art.room { color: var(--mint); background: rgba(var(--mint-rgb), .12); box-shadow: inset 0 0 0 1.5px rgba(var(--mint-rgb), .35); }
+.my-board { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 3px #d8c58f, 0 0 0 7px #2a1a10, 0 14px 30px rgba(0,0,0,.45); background: #1c130d; }
+.my-portal circle:first-child { animation: my-portal 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.my-portal.lit circle:first-child { animation: my-portal-lit 1.6s ease-out; }
+@keyframes my-portal { 50% { opacity: .55; transform: scale(.85); } }
+@keyframes my-portal-lit { 0% { transform: scale(1); } 30% { transform: scale(2.4); opacity: 1; } 100% { transform: scale(1); } }
+.my-fx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; transition: opacity .8s; }
+.my-fx.done { opacity: 0; }
+.my-fx-glow { animation: my-fx-glow 1.3s ease-in-out; }
+@keyframes my-fx-glow { 0% { opacity: 0; } 50% { opacity: .55; } 100% { opacity: .3; } }
+.my-pawn.arrive { transition: none !important; animation: my-arrive 1.7s ease-out; }
+@keyframes my-arrive { 0%, 68% { opacity: 0; transform: scale(0) rotate(-200deg); } 85% { opacity: 1; transform: scale(1.35) rotate(10deg); box-shadow: 0 0 24px 10px rgba(255,210,110,.9); } 100% { transform: scale(1) rotate(0); } }
 .my-board.pickable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .my-hls, .my-hl { position: absolute; pointer-events: none; }
 .my-hls { left: 0; top: 0; right: 0; bottom: 0; }
-.my-hl { box-sizing: border-box; background: rgba(244,185,66,.38); border: 2px solid rgba(244,185,66,.9); border-radius: 22%; animation: myglow 1.4s ease-in-out infinite; }
-.my-hl.room { background: rgba(244,185,66,.16); border-radius: 8px; border-width: 3px; }
+.my-hl { box-sizing: border-box; background: rgba(var(--gold-rgb), .38); border: 2px solid rgba(var(--gold-rgb), .9); border-radius: 22%; animation: myglow 1.4s ease-in-out infinite; }
+.my-hl.room { background: rgba(var(--gold-rgb), .16); border-radius: 8px; border-width: 3px; }
 .my-hl.sel { background: rgba(255,255,255,.55); border-color: #fff; animation: none; box-shadow: 0 0 0 3px var(--gold); }
 .my-hl.room.sel { background: rgba(255,255,255,.2); }
-@keyframes myglow { 50% { background: rgba(244,185,66,.62); } }
+@keyframes myglow { 50% { background: rgba(var(--gold-rgb), .62); } }
 .my-pawn { position: absolute; box-sizing: border-box; border: 2.5px solid #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #101a16; font-weight: 800; font-family: var(--serif); text-shadow: 0 0 3px rgba(255,255,255,.55); box-shadow: 0 3px 6px rgba(0,0,0,.5); transition: left .6s ease, top .6s ease; pointer-events: none; line-height: 1; }
 .my-pawn.npc { border-style: dashed; color: #fff; text-shadow: none; }
-.my-pawn.turn { box-shadow: 0 0 0 3px var(--gold), 0 0 16px 4px rgba(244,185,66,.8); z-index: 3; }
+.my-pawn.turn { box-shadow: 0 0 0 3px var(--gold), 0 0 16px 4px rgba(var(--gold-rgb), .8); z-index: 3; }
 .my-pawn.out { filter: grayscale(1); opacity: .45 !important; }
 .my-die { width: 64px; height: 64px; border-radius: 13px; box-shadow: 0 5px 0 #c9b893, 0 8px 14px rgba(0,0,0,.35); border-width: 3px; }
 `;

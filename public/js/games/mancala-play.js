@@ -13,6 +13,8 @@ const css = CSS + `
 .mcp-sub { font-size: 15px; color: var(--mint); text-align: center; margin-top: 3px; min-height: 20px; }
 .mcp-lab { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--mint); padding: 0 6px; margin: 0 0 4px; }
 .mcp-act { display: flex; gap: 10px; }
+.mcp-vs span { background: linear-gradient(180deg, #6e4521, #4f3016); color: #f6e3c0; border-color: #2c1808; box-shadow: inset 0 1px 0 rgba(255,220,160,.25); }
+.mcp-vs span.on { background: linear-gradient(180deg, #f6dfae, #e2bf80); color: #2e1709; border-color: var(--gold); }
 .mcp-act .btn { flex: 1; min-height: 52px; }
 `;
 function ensureCss() { if (!document.getElementById('mc-play-css')) document.head.append(el('style', { id: 'mc-play-css' }, css)); }

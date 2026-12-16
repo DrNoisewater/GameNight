@@ -25,6 +25,21 @@ const CSS = ECSS + `
 .et .eu-table { width: 780px; }
 .et .eu-seat .nm { padding: 4px 16px; }
 .et-up { display: flex; align-items: center; gap: 24px; }
+.et-title { color: var(--gold); text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+.et-team { position: relative; background: repeating-linear-gradient(transparent 0 33px, rgba(70,110,170,.28) 33px 34px), linear-gradient(#f8efd6, #ecdcb4); color: #3a1d0c; border: 3px solid #8a5a22; border-top: 12px solid #b3382a; border-radius: 8px; box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 12px 18px rgba(0,0,0,.35); padding-top: 10px; }
+.et-team .nm { color: #7a4a22; font-weight: 800; letter-spacing: .02em; }
+.et-team .big { color: #3a1d0c; font-weight: 400; font-size: 90px; }
+.et-team .sm { color: #7a4a22; font-weight: 700; }
+.et-team.mk { border-color: #b3382a; }
+.et-team.mk::after { content: 'MAKERS'; position: absolute; right: 12px; top: 8px; font-weight: 900; letter-spacing: 3px; font-size: 16px; color: #b3382a; border: 3px solid #b3382a; border-radius: 6px; padding: 0 8px; transform: rotate(6deg); opacity: .9; }
+.et-pips i { background: rgba(58,29,12,.12); box-shadow: inset 0 0 0 2px rgba(58,29,12,.3); }
+.et-pips i.w { background: radial-gradient(circle at 40% 35%, #f6d77a, #c9922c 70%); border: 3px dashed #7a5a14; box-sizing: border-box; box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.et-trump { background: linear-gradient(#fff4d8, #e8c88a); color: #3a1d0c; border: 4px solid #8a5a22; padding: 6px 30px 6px 8px; box-sizing: border-box; height: 100px; letter-spacing: 3px; text-transform: uppercase; font-weight: 800; box-shadow: 0 6px 0 rgba(0,0,0,.4); }
+.et-trump .eu-suit { width: 80px; height: 80px; border-radius: 50%; background: #fffaf0; display: flex; align-items: center; justify-content: center; font-size: 56px; box-shadow: inset 0 0 0 3px #8a5a22; text-shadow: none; }
+.et-trump .eu-suit.red { color: #c4442a; } .et-trump .eu-suit.blk { color: #1a120c; }
+.et-trump b { font-family: var(--serif); font-weight: 400; letter-spacing: 1px; color: #3a1d0c; }
+.et-say { background: #fbf2dc; border: 3px dashed #b3562c; outline: 4px solid #fbf2dc; outline-offset: -1px; }
+.et .eu-table { padding: 8px 36px; }
 `;
 const sum = (v, t) => v.order.reduce((a, id) => a + (v.teams[id] === t ? v.tricks[id] : 0), 0);
 

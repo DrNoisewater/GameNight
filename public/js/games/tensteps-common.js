@@ -13,8 +13,14 @@ export const CSS = `
 .ts-grp .ts-card + .ts-card { margin-left: calc(var(--ov, 20px) * -1); }
 .ts-grp.mine { box-shadow: inset 0 0 0 2px var(--gold); }
 .ts-grp.tap { cursor: pointer; }
-.ts-grp.hot { box-shadow: 0 0 0 3px var(--mint), inset 0 0 0 1.5px var(--mint); background: rgba(166,196,182,.25); }
+.ts-grp.hot { box-shadow: 0 0 0 3px var(--mint), inset 0 0 0 1.5px var(--mint); background: rgba(var(--mint-rgb), .25); }
 .ts-grp .tag { position: absolute; }
+.ts-grp { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 2px rgba(255,255,255,.22), 0 3px 0 rgba(0,0,0,.28); border-radius: 14px; }
+.ts-stairs { display: flex; align-items: flex-end; gap: 3px; height: var(--sh, 34px); }
+.ts-stairs i { position: relative; flex: 1; border-radius: 3px 3px 0 0; background: rgba(255,255,255,.14); box-shadow: inset 0 2px 0 rgba(255,255,255,.12); }
+.ts-stairs i.d { background: linear-gradient(#ffb36b, #ff8a3a); box-shadow: inset 0 2px 0 rgba(255,255,255,.4); }
+.ts-stairs i.n { background: linear-gradient(#fff0a8, #ffd04a); box-shadow: 0 0 0 2px #fff7d0, 0 0 10px rgba(255,208,74,.8); }
+.ts-stairs i.n::after { content: ''; position: absolute; left: 50%; top: -10px; width: 11px; height: 11px; margin-left: -6px; border-radius: 50%; background: var(--pc, #fff); border: 2px solid #fff; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
 `;
 const STAIR = (x, y, s, col) => `<path d="M${x} ${y + s * 3}h${s}v${-s}h${s}v${-s}h${s}v${-s}h${s}v${s * 3}z" fill="${col}"/>`;
 function shape(c, x, y, s, fill) {
@@ -58,3 +64,10 @@ export function groupNode(g, { w = 48, ov, extra = '', onTap } = {}) {
   return el('div', { class: `ts-grp ${extra}${onTap ? ' tap' : ''}`, style: { '--ov': `${ov ?? Math.round(w * .45)}px` }, onclick: onTap || null }, cards);
 }
 export function groupTitle(g) { return g.t === 'set' ? `Set of ${g.num}s` : g.t === 'color' ? `${NAME[g.col]}s` : `Run ${g.lo}-${g.lo + g.cards.length - 1}`; }
+
+// A ten-step ladder: steps done in orange, the current one lit with the player's token on it.
+export function stairs(stepNo, { h = 34, color = '', cls = '' } = {}) {
+  const n = Math.min(10, stepNo || 1);
+  return el('div', { class: `ts-stairs ${cls}`, style: { '--sh': `${h}px`, '--pc': color || '#fff' }, 'aria-label': `Step ${n} of 10` },
+    Array.from({ length: 10 }, (_, i) => el('i', { class: i + 1 < n ? 'd' : i + 1 === n ? 'n' : '', style: { height: `${Math.round(h * (.28 + .072 * i))}px` } })));
+}

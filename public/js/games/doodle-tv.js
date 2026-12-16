@@ -37,6 +37,21 @@ const css = CSS + CHIP_CSS + `
 .dt-tag { font-size: 14px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); }
 .dt-blanks { --dd-w: 46px; --dd-h: 60px; --dd-fs: 44px; height: 66px; flex-shrink: 0; }
 .dt-blanks.long { --dd-w: 34px; --dd-h: 50px; --dd-fs: 34px; }
+.dt-title { font-size: 34px; transform: rotate(-2deg); display: inline-block; text-shadow: 3px 3px 0 rgba(0,0,0,.35); }
+.dt-who { font-family: 'Permanent Marker', var(--serif), cursive; font-weight: 400; }
+.dt-timer { font-family: 'Permanent Marker', var(--serif), cursive; font-weight: 400; }
+.dt-stage::before { content: ''; position: absolute; top: -20px; left: 50%; width: 130px; height: 34px; margin-left: -65px; background: rgba(255,236,90,.75); transform: rotate(-3deg); z-index: 3; box-shadow: 0 2px 4px rgba(0,0,0,.25); }
+.dt-lvl { background: var(--gold); color: var(--on-accent); transform: rotate(2deg); }
+.dt-feed { background: transparent; box-shadow: none; padding: 6px 4px; }
+.dt-msg { background: #fff3a0; color: #2a2400; padding: 8px 14px; border-radius: 2px; box-shadow: 2px 3px 0 rgba(0,0,0,.3); transform: rotate(-.8deg); font-family: 'Permanent Marker', var(--serif), cursive; font-size: 22px; }
+.dt-msg:nth-child(even) { background: #b8f0c8; transform: rotate(.9deg); }
+.dt-msg:nth-child(3n) { background: #ffc8dc; }
+.dt-msg.ok { background: #7fe0a8; color: #06301a; }
+.dt-row { background: #f7f2e2; color: #1d1a00; border-radius: 3px; border: 2px solid #1d1a00; box-shadow: 3px 3px 0 rgba(0,0,0,.35); font-family: 'Permanent Marker', var(--serif), cursive; font-size: 22px; }
+.dt-row.draw { background: var(--gold); border-color: #1d1a00; }
+.dt-row.got { background: #b8f0c8; }
+.dt-row b { font-family: 'Permanent Marker', var(--serif), cursive; font-weight: 400; }
+.dt-tag { color: #6a5a00; }
 `;
 
 const holder = {};

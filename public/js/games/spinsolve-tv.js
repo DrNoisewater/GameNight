@@ -24,6 +24,13 @@ const css = CSS + `
 .sst-p .nm { font-weight: 700; font-size: 19px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sst-p .rb { font-family: var(--serif); font-size: 30px; font-weight: 800; }
 .sst-p .tt { font-size: 14px; color: var(--mint); } .sst-p.on .tt { color: var(--ink-soft); }
+.sst-title { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; color: #ffe9a0; text-shadow: 0 3px 0 #8a1c2a; }
+.sst-say { background: linear-gradient(#fff, #e3e9f8); color: #0b1f6e; border: 3px solid #e6b85c; border-radius: 14px; }
+.sst-say.big { background: linear-gradient(#ffe9a0, #e6b85c); }
+.sst-p { background: linear-gradient(#0d2a8c, #08195a); border: 2px solid #e6b85c; border-radius: 12px; }
+.sst-p .rb { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; color: #ffe9a0; letter-spacing: 1px; }
+.sst-p.on { background: linear-gradient(#ffe9a0, #e6b85c); border-color: #fff; color: #08195a; }
+.sst-p.on .rb { color: #08195a; }
 `;
 function ensureCss() { if (!document.getElementById('ss-tv-css')) document.head.append(el('style', { id: 'ss-tv-css' }, css)); }
 

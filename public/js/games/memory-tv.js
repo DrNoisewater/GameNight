@@ -12,11 +12,21 @@ const css = CSS + `
 .mmt-status { font-family: var(--serif); font-size: 36px; font-weight: 700; line-height: 1.15; min-height: 84px; }
 .mmt-status small { display: block; font-family: var(--sans); font-size: 20px; color: var(--mint); font-weight: 600; margin-top: 6px; }
 .mmt-p { display: flex; align-items: center; gap: 14px; background: var(--panel); border-radius: 18px; padding: 12px 18px; box-shadow: inset 0 0 0 3px transparent; }
-.mmt-p.on { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(244,185,66,.14); }
+.mmt-p.on { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(var(--gold-rgb), .14); }
 .mmt-p .nm { font-weight: 700; font-size: 26px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mmt-p .sc { font-family: var(--serif); font-size: 44px; font-weight: 800; color: var(--gold); line-height: 1; min-width: 44px; text-align: right; }
 .mmt-p .tr { font-size: 18px; color: var(--mint); text-align: right; }
 .mmt-p .sw { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; }
+
+.mmt-title { text-shadow: 0 3px 0 rgba(60,20,120,.6); }
+.mmt-board { background: rgba(255,255,255,.1); border: 5px dashed rgba(255,255,255,.35); border-radius: 36px; padding: 18px; flex: 0 0 auto; }
+.mmt-p { background: #f4eeff; color: #3a1d7a; border-radius: 30px; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+.mmt-p.on { background: #ffe27a; box-shadow: 0 0 0 5px #fff, 0 5px 0 5px rgba(0,0,0,.2); }
+.mmt-p .tr { color: #7a5ac8; }
+.mmt-p .sc { color: #c2467f; }
+.mmt-status { color: #fff; text-shadow: 0 3px 0 rgba(60,20,120,.5); }
+.mmt-status small { color: #e8dcff; text-shadow: none; }
+.mmt-p .sw { border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 `;
 function ensureCss() { if (!document.getElementById('mm-tv-css')) document.head.append(el('style', { id: 'mm-tv-css' }, css)); }
 
@@ -31,7 +41,7 @@ export function render(root, v, ctx) {
     else if (ev.kind === 'miss') ctx.sfx.tick();
   }
   const gap = 12;
-  const size = Math.floor(Math.min((770 - (v.rows - 1) * gap) / v.rows, (1040 - (v.cols - 1) * gap) / v.cols));
+  const size = Math.floor(Math.min((722 - (v.rows - 1) * gap) / v.rows, (1000 - (v.cols - 1) * gap) / v.cols));
   const grid = el('div', { class: 'mm-grid', style: { gridTemplateColumns: `repeat(${v.cols}, ${size}px)`, gridAutoRows: `${size}px`, gap: `${gap}px` } },
     v.cells.map((val, i) => {
       const isNew = prev && prev.cells[i] == null && val != null && !(prev.owner[i] != null);

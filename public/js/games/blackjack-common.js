@@ -18,6 +18,12 @@ export const CSS = CARD_CSS + `
 .bj-tot { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 28px; padding: 0 9px; border-radius: 999px; background: var(--cream); color: var(--ink); font-weight: 800; font-size: 16px; }
 .bj-tot.bust { background: #b8442f; color: #fff; }
 .bj-tot.good { background: var(--gold); }
+.bj-chip { font-family: var(--serif); font-weight: 400; letter-spacing: 0; }
+.bj-tot { font-family: var(--serif); font-weight: 400; font-size: 19px; box-shadow: 0 0 0 2px rgba(var(--gold-rgb), .55), 0 2px 0 rgba(0,0,0,.35); }
+.bj-res { font-family: var(--serif); font-weight: 400; letter-spacing: .04em; }
+.bjt .pc-card.back, .bjp-dealer .pc-card.back { background: #f6f0de; }
+.bjt .pc-card.back .bk, .bjp-dealer .pc-card.back .bk { background: repeating-linear-gradient(45deg, #1a2d86 0 5px, #233a9c 5px 10px); box-shadow: inset 0 0 0 2px #e9c46a; font-size: 0; }
+.bjt .pc-card.back .bk::after, .bjp-dealer .pc-card.back .bk::after { content: '♦'; font-size: calc(var(--pc-w) * .44); color: #e9c46a; }
 `;
 export function chipNode(amount, d = 44) {
   const tier = amount >= 500 ? 500 : amount >= 100 ? 100 : amount >= 50 ? 50 : amount >= 20 ? 20 : 10;

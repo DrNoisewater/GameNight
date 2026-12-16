@@ -30,6 +30,13 @@ const css = CSS + `
 .wcp-others > span { background: var(--panel); border-radius: 999px; padding: 5px 10px 5px 8px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
 .wcp-others > span.on { background: var(--cream); color: var(--ink); }
 .wcp-others span b { font-family: var(--serif); font-size: 15px; }
+
+.wcp-status { background: linear-gradient(90deg, #ff5a63, #ffd23c, #3fd27f, #4a8dff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+.wcp-pick { background: #000; border: 3px solid #fff; border-radius: 22px; }
+.wcp-colors button { border-radius: 50%; min-height: 64px; border-width: 3px; }
+.wcp-others > span { background: #15121c; border: 2px solid #3a3446; }
+.wcp-others > span.on { background: #fff; color: #111; border-color: var(--gold); }
+.wcp-hand .wc-card.sel { box-shadow: 0 0 0 3px #fff, 0 10px 18px rgba(0,0,0,.45); }
 `;
 function ensureCss() { if (!document.getElementById('wc-play-css')) document.head.append(el('style', { id: 'wc-play-css' }, css)); }
 

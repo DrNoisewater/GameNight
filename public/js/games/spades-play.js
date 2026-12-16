@@ -14,6 +14,14 @@ const CSS = TCSS + `
 .spp-bids .btn { height: 52px; font-size: 20px; padding: 0; }
 .spp-bids .btn.nil { grid-column: span 2; font-size: 17px; }
 .spp-row { display: flex; justify-content: space-between; font-size: 16px; padding: 3px 0; } .spp-row.me { font-weight: 800; color: var(--gold); }
+.spp-score > div { background: linear-gradient(160deg, #141826, #05060a); box-shadow: inset 0 0 0 2px #5f78a8, 0 0 12px rgba(110,150,230,.18); border-radius: 10px; }
+.spp-score > div.me { box-shadow: inset 0 0 0 2px #d6e2ff, 0 0 14px rgba(160,195,255,.3); }
+.spp-score b { font-family: var(--serif); font-weight: 400; font-size: 26px; color: #e6eeff; } .spp-score span { color: #8fc4ff; font-family: ui-monospace, 'Courier New', monospace; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; }
+.spp-box { background: linear-gradient(160deg, #141826, #05060a); border: 2px solid #5f78a8; border-radius: 14px; }
+.spp-bids .btn { font-family: var(--serif); font-weight: 400; background: linear-gradient(#e9eef8, #9eacc6); color: #0b1020; border-radius: 10px; }
+.spp-bids .btn.nil { background: transparent; border: 2px solid #d6e2ff; color: #d6e2ff; font-family: ui-monospace, 'Courier New', monospace; font-weight: 800; font-size: 13px; letter-spacing: 0; text-transform: uppercase; }
+.spp-big { font-family: var(--serif); font-weight: 400; font-size: 20px; border-radius: 12px; }
+.spp-row.me { color: #bfe0ff; }
 `;
 const S = { sel: null, seen: null, gkey: null };
 let last = null;
@@ -59,6 +67,7 @@ export function render(app, v, ctx) {
   if (!(mine && phase === 'play')) S.sel = null;
   const sel = S.sel ? hand.find(c => c.id === S.sel) : null;
   const grid = handGrid(hand, {
+    theme: 'tks',
     cls: (c) => (S.sel === c.id ? 'sel' : mine && phase === 'play' ? (legal.has(c.id) ? 'ok' : 'no') : ''),
     onTap: (c) => { if (!mine || phase !== 'play' || !legal.has(c.id)) return; S.sel = S.sel === c.id ? null : c.id; redraw(); },
   });
@@ -93,5 +102,5 @@ export function render(app, v, ctx) {
       v.nextAt ? el('div', { class: 'muted', style: { textAlign: 'center', fontSize: '13px' } }, 'Next hand in ', el('span', { 'data-ends': v.nextAt, 'data-fmt': 's' }, ''), 's') : null);
   }
   put(app, header, scores, el('div', {}, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
-    phase === 'scored' ? null : trickTable(v, me, P, { w: 36, fs: 12, tags }), box, phase === 'scored' ? null : grid);
+    phase === 'scored' ? null : trickTable(v, me, P, { w: 36, fs: 12, tags, theme: 'tk-s' }), box, phase === 'scored' ? null : grid);
 }

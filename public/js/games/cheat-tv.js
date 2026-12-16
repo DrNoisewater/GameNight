@@ -8,7 +8,7 @@ const css = CSS + `
 .cht-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
 .cht-ribbon { display: flex; gap: 6px; justify-content: center; }
 .cht-ribbon span { width: 44px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; background: rgba(255,255,255,.07); color: var(--mint); }
-.cht-ribbon span.now { background: var(--gold); color: var(--ink); transform: scale(1.18); box-shadow: 0 6px 16px rgba(244,185,66,.35); }
+.cht-ribbon span.now { background: var(--gold); color: var(--ink); transform: scale(1.18); box-shadow: 0 6px 16px rgba(var(--gold-rgb), .35); }
 .cht-mid { flex: 1; display: flex; align-items: center; justify-content: center; gap: 56px; min-height: 0; }
 .cht-pile { position: relative; width: 300px; height: 300px; flex-shrink: 0; }
 .cht-pile.empty { border: 4px dashed rgba(255,255,255,.14); border-radius: 50%; }
@@ -31,7 +31,7 @@ const css = CSS + `
 .cht-verdict.honest { background: #2f8f5b; color: #fff; }
 .cht-ps { display: flex; gap: 12px; justify-content: center; }
 .cht-p { flex: 1 1 0; max-width: 260px; min-width: 0; background: var(--panel); border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 0 0 0 2px transparent; }
-.cht-p.on { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(244,185,66,.14); }
+.cht-p.on { box-shadow: inset 0 0 0 3px var(--gold); background: rgba(var(--gold-rgb), .14); }
 .cht-p .hd { display: flex; align-items: center; gap: 10px; }
 .cht-p .nm { font-weight: 700; font-size: 22px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cht-p .fan { display: flex; align-items: center; height: 60px; }
@@ -39,6 +39,23 @@ const css = CSS + `
 .cht-p .ct { font-size: 20px; color: var(--mint); font-weight: 700; margin-left: 14px; }
 .cht-p .ct b { color: var(--cream); font-size: 28px; }
 .cht-p .tag { font-size: 16px; font-weight: 800; letter-spacing: .06em; border-radius: 999px; padding: 3px 10px; background: var(--gold); color: var(--ink); }
+
+.cht-title { letter-spacing: 4px; text-transform: uppercase; color: #ff465a; text-shadow: 0 0 0 #000, 3px 3px 0 rgba(0,0,0,.6); }
+.cht-ribbon span { border-radius: 2px; background: #1a1418; border: 2px solid #3a2a30; color: #c9b6d6; font-family: var(--serif); }
+.cht-ribbon span.now { background: #e0273f; color: #fff; border-color: #fff; }
+.cht-pile::before { content: ''; position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; background: radial-gradient(circle, rgba(255,240,210,.34), rgba(255,240,210,.12) 45%, transparent 70%); pointer-events: none; }
+.cht-pile.empty { border-color: rgba(255,240,210,.3); }
+.cht-pile .badge { background: #000; border-radius: 2px; border: 2px solid #e0273f; font-family: var(--serif); letter-spacing: 2px; text-transform: uppercase; }
+.cht-say { text-transform: uppercase; letter-spacing: 2px; }
+.cht-stage { border-left: 6px solid #e0273f; padding-left: 30px; width: 750px; background: linear-gradient(90deg, rgba(0,0,0,.45), transparent); }
+.cht-timer { border-radius: 2px; background: #000; border: 2px solid #e0273f; }
+.cht-verdict { border-radius: 6px; text-transform: uppercase; letter-spacing: 8px; background: transparent !important; border: 8px double currentColor; transform: rotate(-6deg); box-shadow: none; padding: 4px 34px 8px; }
+.cht-verdict.liar { color: #ff3b4f; } .cht-verdict.honest { color: #62d69b; }
+.cht-p { border-radius: 4px; background: #17111a; border: 2px solid #3a2a30; }
+.cht-p.on { background: #2a1219; border-color: #e0273f; box-shadow: 0 0 0 3px rgba(224,39,63,.3); }
+.cht-p .tag { border-radius: 2px; background: #e0273f; color: #fff; }
+.cht .pc-card.back { background: #2a2230; }
+.cht .pc-card.back .bk { background: repeating-linear-gradient(45deg, #1a1418 0 6px, #2a1219 6px 12px); box-shadow: inset 0 0 0 2px #e0273f; color: #e0273f; }
 `;
 function ensureCss() { if (!document.getElementById('ch-tv-css')) document.head.append(el('style', { id: 'ch-tv-css' }, css)); }
 

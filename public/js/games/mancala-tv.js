@@ -21,6 +21,11 @@ const css = CSS + `
 .mct-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
 .mct-status { font-family: var(--serif); font-size: 50px; font-weight: 700; line-height: 1.05; }
 .mct-sub { font-size: 22px; color: var(--mint); margin-top: 6px; min-height: 28px; }
+.mct-plate { background: linear-gradient(180deg, #6e4521, #4f3016); color: #f6e3c0; border: 2px solid #2c1808; box-shadow: inset 0 2px 0 rgba(255,220,160,.25), 0 4px 0 rgba(0,0,0,.35); font-family: var(--serif); }
+.mct-plate small { color: #e2c39e; font-family: inherit; }
+.mct-plate.on { background: linear-gradient(180deg, #f6dfae, #e2bf80); color: #2e1709; border-color: var(--gold); }
+.mct-plate.on small { color: #6b4a22; }
+.mct-title { font-size: 34px; letter-spacing: 3px; text-transform: uppercase; }
 `;
 function ensureCss() { if (!document.getElementById('mc-tv-css')) document.head.append(el('style', { id: 'mc-tv-css' }, css)); }
 const S = { key: null, gid: null, busy: false, timer: 0, latest: null };

@@ -7,14 +7,14 @@ const css = CSS + CHIP_CSS + `
 .oot { display: flex; flex-direction: column; gap: 18px; height: 100%; }
 .oot-top { display: flex; align-items: center; gap: 16px; height: 44px; flex-shrink: 0; }
 .oot-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
-.oot-cat { background: rgba(244,185,66,.16); color: var(--gold); border-radius: 999px; padding: 6px 20px; font-weight: 700; font-size: 22px; }
+.oot-cat { background: rgba(var(--gold-rgb), .16); color: var(--gold); border-radius: 999px; padding: 6px 20px; font-weight: 700; font-size: 22px; }
 .oot-who { font-family: var(--serif); font-size: 46px; font-weight: 800; line-height: 1.05; height: 2.1em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .oot-sub { font-size: 22px; line-height: 28px; color: var(--mint); margin-top: 4px; height: 56px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .oot-time { min-width: 150px; text-align: right; white-space: nowrap; font-family: var(--serif); font-size: 34px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; margin-left: auto; }
 .oot-time.low { color: #ff8a6a; }
 .oot-wall { flex: 1; min-height: 0; display: grid; gap: 16px; align-content: start; }
 .oot-card { position: relative; background: var(--panel); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; min-height: 130px; transition: transform .3s, box-shadow .3s; }
-.oot-card.turn { box-shadow: inset 0 0 0 3px var(--gold), 0 0 40px rgba(244,185,66,.25); }
+.oot-card.turn { box-shadow: inset 0 0 0 3px var(--gold), 0 0 40px rgba(var(--gold-rgb), .25); }
 .oot-card.acc { box-shadow: inset 0 0 0 4px #ff6a4a, 0 0 50px rgba(255,106,74,.35); animation: oo-in .5s both; }
 .oot-card.odd { background: linear-gradient(180deg, rgba(255,106,74,.28), rgba(255,106,74,.10)); box-shadow: inset 0 0 0 3px #ff6a4a; }
 .oot-card.win { box-shadow: inset 0 0 0 3px var(--mint); }
@@ -38,6 +38,25 @@ const css = CSS + CHIP_CSS + `
 .oot-word .it { font-family: var(--serif); font-size: 62px; font-weight: 800; line-height: 1; }
 .oot-word .res { margin-left: auto; font-size: 24px; font-weight: 700; color: var(--ink-soft); text-align: right; }
 .oot-foot { display: flex; justify-content: flex-end; }
+.oot { background: radial-gradient(ellipse 60% 55% at 50% 0%, rgba(255,240,200,.12), transparent 70%); }
+.oot-title { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; letter-spacing: 4px; text-transform: uppercase; }
+.oot-cat { border-radius: 2px; background: none; border: 3px solid var(--gold); transform: rotate(-2deg); letter-spacing: 3px; text-transform: uppercase; }
+.oot-who, .oot-time { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; letter-spacing: 1px; }
+.oot-card { background: linear-gradient(#d9b878, #c8a15a); color: #2a1a0c; border-radius: 3px 14px 3px 3px; box-shadow: 4px 5px 0 rgba(0,0,0,.5); margin-top: 14px; }
+.oot-card::before { content: ''; position: absolute; top: -14px; left: 0; width: 38%; height: 14px; background: #c8a15a; border-radius: 6px 6px 0 0; }
+.oot-card.turn { box-shadow: 0 0 0 4px var(--gold), 4px 5px 0 rgba(0,0,0,.5); }
+.oot-card.acc { box-shadow: 0 0 0 5px #e02a2a, 4px 5px 0 rgba(0,0,0,.5); }
+.oot-card.odd { background: linear-gradient(#e8a090, #d4705a); box-shadow: 0 0 0 4px #b8202a, 4px 5px 0 rgba(0,0,0,.5); }
+.oot-card.win { box-shadow: 0 0 0 4px #3a9a5a, 4px 5px 0 rgba(0,0,0,.5); }
+.oot-name b { color: #8a1c1c; font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; }
+.oot-name .d, .oot-voted { color: #5a3a20; }
+.oot-tag { border-radius: 2px; transform: rotate(4deg); border: 3px double #fff; background: #c8202a; font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; }
+.oot-tag.ok { background: #2a8a4a; color: #fff; }
+.oot-vs b { color: #2a1a0c; }
+.oot-opt { background: #d9b878; color: #2a1a0c; border-radius: 3px; box-shadow: 4px 5px 0 rgba(0,0,0,.5); font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; letter-spacing: 1px; }
+.oot-opt.pick { background: #c8202a; color: #fff; }
+.oot-word { background: #f1e9d2; border-radius: 3px; border-left: 12px solid #c8202a; box-shadow: 4px 5px 0 rgba(0,0,0,.5); }
+.oot-word .it { font-family: 'Anton', var(--serif), sans-serif; font-weight: 400; letter-spacing: 1px; }
 `;
 
 export function render(root, v, ctx) {

@@ -18,6 +18,9 @@ const css = CSS + `
 .sbp-rotate { height: 58px; font-size: 19px !important; }
 .sbp-place .sb-board { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .sbp-place .sub { min-height: 2.9em; }
+.sbp-shipbtn { background: #062119; border-color: rgba(90,255,200,.3); font-family: var(--serif); letter-spacing: 1px; }
+.sbp-shipbtn.on { border-color: #5affc8; background: rgba(90,255,200,.14); }
+.sbp-status { letter-spacing: 1.5px; text-transform: uppercase; font-size: 22px; }
 .sbp-hint { font-size: 13px; color: var(--mint); text-align: center; margin-top: -4px; }
 .sbp-res { position: fixed; left: 12px; right: 12px; top: 64px; z-index: 60; pointer-events: none; text-align: center; border-radius: 18px; padding: 16px 12px; font-family: var(--serif); font-weight: 700; font-size: 34px; line-height: 1.1; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.45); animation: sbres 2.2s ease forwards; }
 .sbp-res small { display: block; font-size: 16px; font-family: inherit; font-weight: 600; margin-top: 4px; opacity: .9; }

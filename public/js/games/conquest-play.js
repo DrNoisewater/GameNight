@@ -33,6 +33,10 @@ const css = `
 .cqp-hand button { min-height: 48px; padding: 0 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: inherit; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; }
 .cqp-hand button.on { border-color: var(--gold); background: rgba(255,211,107,.18); }
 .cqp-log { font-size: 13px; color: var(--mint); display: flex; flex-direction: column; gap: 2px; }
+.cqp-st, .cqp-ctl, .cqp-bat { background: linear-gradient(180deg, #4a2e1a, #33200f); border: 2px solid #b08a3c; box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,220,150,.2), 0 3px 0 rgba(0,0,0,.4); color: #f1e2bd; border-radius: 8px; }
+.cqp-pl span, .cqp-chips button, .cqp-step button, .cqp-dice button { background: #33200f; color: #f1e2bd; border-color: #b08a3c; }
+.cqp-ctl .hint, .cqp-st small { color: #d9bf84; }
+.cqp-ctl h4 { letter-spacing: 2px; text-transform: uppercase; color: #e2be78; }
 `;
 const S = { map: null, parts: null, v: null, ctx: null, sel: null, tgt: null, n: 1, dice: 3, cards: [], showCards: false, battleSeq: undefined, phaseKey: '', lastSeq: -1, inspect: null, fitted: false };
 const mySet = (v) => { const s = new Set(); v.owner.forEach((o, i) => { if (o === S.ctx.pid) s.add(i); }); return s; };

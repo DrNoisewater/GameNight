@@ -4,7 +4,7 @@ import { el } from '../net.js';
 export const CSS = `
 .dm-tile { position: absolute; box-sizing: border-box; padding: 2px; }
 .dm-tile svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); }
-.dm-tile.endl::after, .dm-tile.endr::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 9px; box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(244,185,66,.7); pointer-events: none; animation: dmglow 1.1s ease-in-out infinite alternate; }
+.dm-tile.endl::after, .dm-tile.endr::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 9px; box-shadow: 0 0 0 3px var(--gold), 0 0 16px rgba(var(--gold-rgb), .7); pointer-events: none; animation: dmglow 1.1s ease-in-out infinite alternate; }
 @keyframes dmglow { to { opacity: .45; } }
 .dm-tile.new svg { animation: dmpop .45s cubic-bezier(.2,.9,.3,1.3); }
 @keyframes dmpop { 0% { transform: scale(1.5); opacity: .2; } 100% { transform: scale(1); opacity: 1; } }
@@ -12,7 +12,7 @@ export const CSS = `
 .dm-hand-tile { position: relative; display: block; border: none; background: none; padding: 0; margin: 0; width: 100%; height: 0; padding-top: 200%; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s; }
 .dm-hand-tile svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); border-radius: 10px; }
 .dm-hand-tile.ok svg { box-shadow: 0 0 0 3px var(--gold); }
-.dm-hand-tile.ok::after { content: ''; position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: 12px; border: 3px solid var(--gold); box-shadow: 0 0 14px rgba(244,185,66,.6); pointer-events: none; }
+.dm-hand-tile.ok::after { content: ''; position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-radius: 12px; border: 3px solid var(--gold); box-shadow: 0 0 14px rgba(var(--gold-rgb), .6); pointer-events: none; }
 .dm-hand-tile.no { opacity: .42; cursor: default; }
 .dm-hand-tile.sel { transform: translateY(-10px); }
 .dm-hand-tile.sel::after { border-color: #7be0b0; box-shadow: 0 0 18px #7be0b0; }
@@ -27,17 +27,20 @@ function half(n, ox, oy, rot) {
   return F[n].map(k => {
     let [x, y] = P[k];
     if (rot) { const t = x; x = y; y = t; }
-    return `<circle cx="${ox + x}" cy="${oy + y}" r="5.6" fill="${COL[n]}"/>`;
+    return `<circle cx="${ox + x}" cy="${oy + y}" r="5.6" fill="url(#dmp)"/>`;
   }).join('');
 }
 // Crisp vector tile. vertical: first half on top. back: face-down tile.
 export function tileSvg(a, b, vertical, back) {
   const w = vertical ? 50 : 100, h = vertical ? 100 : 50;
-  const body = `<rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="8" fill="${back ? '#2f6f5a' : '#f7f2e4'}" stroke="${back ? '#1d4a3b' : '#b9ae92'}" stroke-width="2"/>`;
-  if (back) return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}<rect x="8" y="8" width="${w - 16}" height="${h - 16}" rx="5" fill="none" stroke="#7bbfa6" stroke-width="1.5" opacity=".6"/></svg>`;
-  const div = vertical ? `<line x1="8" y1="50" x2="42" y2="50" stroke="#8d8268" stroke-width="2.2" stroke-linecap="round"/>` : `<line x1="50" y1="8" x2="50" y2="42" stroke="#8d8268" stroke-width="2.2" stroke-linecap="round"/>`;
+  const defs = `<defs><linearGradient id="dmv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf4"/><stop offset=".7" stop-color="#f1e9d2"/><stop offset="1" stop-color="#ddd0b0"/></linearGradient><radialGradient id="dmp" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#555"/><stop offset=".5" stop-color="#16120e"/><stop offset="1" stop-color="#000"/></radialGradient></defs>`;
+  const body = `<rect x="1.5" y="3.5" width="${w - 3}" height="${h - 5}" rx="8" fill="${back ? '#17392e' : '#b7a98a'}"/><rect x="1.5" y="1.5" width="${w - 3}" height="${h - 4}" rx="8" fill="${back ? '#2f6f5a' : 'url(#dmv)'}" stroke="${back ? '#1d4a3b' : '#a89b7c'}" stroke-width="1.5"/>`;
+  if (back) return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}<rect x="8" y="8" width="${w - 16}" height="${h - 18}" rx="5" fill="none" stroke="#c9a85a" stroke-width="1.5" opacity=".7"/></svg>`;
+  const mid = vertical ? [25, 50] : [50, 25];
+  const div = vertical ? `<line x1="8" y1="50" x2="42" y2="50" stroke="#8d8268" stroke-width="2" stroke-linecap="round"/>` : `<line x1="50" y1="8" x2="50" y2="42" stroke="#8d8268" stroke-width="2" stroke-linecap="round"/>`;
+  const pin = `<circle cx="${mid[0]}" cy="${mid[1]}" r="3.2" fill="#c9a24a" stroke="#7a5c1c" stroke-width=".8"/>`;
   const pips = vertical ? half(a, 0, 0, false) + half(b, 0, 50, false) : half(a, 0, 0, false) + half(b, 50, 0, false);
-  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${a} and ${b}">${body}${div}${pips}</svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${a} and ${b}">${defs}${body}${div}${pips}${pin}</svg>`;
 }
 
 // Snake layout in cell units. Horizontal tiles are 2x1, turn tiles 1x2. Never wider than `cols`.

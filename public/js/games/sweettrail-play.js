@@ -3,7 +3,12 @@ import { el } from '../net.js';
 import { ensureCss, phoneLayout, nameOf, turnText, act, sfx, playQueue, cancelTimeline, narrate, banner } from './kidsboard-common.js';
 import { cardSvg, cardText, LAST } from './sweettrail-common.js';
 
-const CSS = `.stp-card { animation: stpflip .8s ease-out; } @keyframes stpflip { 0% { transform: rotateY(90deg) scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } }`;
+const CSS = `[data-kbg=st] .kb-pstatus { color: #fff; text-shadow: 0 3px 0 #b52a78; }
+[data-kbg=st] .kb-bigbtn { background: radial-gradient(circle at 30% 22%, #ffa6d4, #ec3d95 70%); border: 4px solid #fff; border-radius: 999px; box-shadow: 0 8px 0 #a3206a; }
+[data-kbg=st] .kb-bigbtn:disabled { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.4); box-shadow: 0 8px 0 rgba(0,0,0,.2); color: rgba(255,255,255,.7); }
+[data-kbg=st] .kb-mini span { background: #fff; color: #7a2c63; } [data-kbg=st] .kb-mini span.on { background: #ffd0e8; border-color: #f0449a; } [data-kbg=st] .kb-mini em { color: #b2488a; }
+[data-kbg=st] .kb-pban { border-radius: 30px; }
+.stp-card { animation: stpflip .8s ease-out; } @keyframes stpflip { 0% { transform: rotateY(90deg) scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } }`;
 
 export function render(app, v, ctx) { playQueue('st-play', v, ctx, (view, before, animate) => draw(app, view, ctx, animate)); }
 
@@ -34,7 +39,7 @@ function draw(app, v, ctx, animate) {
   }
   const visual = el('div', { class: fresh ? 'stp-card' : '', style: { width: '100%', textAlign: 'center' } }, cardSvg(l?.card, 130), el('div', { style: { textAlign: 'center', fontWeight: '800', marginTop: '6px', height: '22px', lineHeight: '22px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, l ? cardText(l.card) : ''));
   phoneLayout(app, fresh ? { ...v, finished: false, current: l.by } : v, ctx, {
-    title: 'Sweet Trail', status, sub, visual,
+    cls: 'st', title: 'Sweet Trail', status, sub, visual,
     button: v.finished && !fresh ? null : { label: mine ? 'Draw a card!' : 'Wait…', enabled: mine, onTap: () => act(ctx, { type: 'draw' }) },
     mini: v.order.map(id => ({ id, text: v.pos[id] >= LAST ? 'Palace!' : v.skip[id] ? 'stuck' : `sq ${v.pos[id]}` })),
   });
