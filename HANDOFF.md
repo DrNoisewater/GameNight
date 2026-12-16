@@ -29,7 +29,8 @@ From the user's notes of 2026-12-15 (Pool laggy on the TV and hard to aim, every
 - **TV smoothness (3D):** smart TVs (UA or old-TV build) always get the low tier, even if they report WebGL 2. Low tier: no MSAA, basic shadows, starts at 80% resolution. A governor in `arcade3d-common.js` lowers resolution / shadow refresh when frames run slow and raises them again. `tv.html?fps=1` shows fps, scale and tier. Phones' live aim can ask the server to echo to other phones (`ctx.live(d, {echo:true})`), so the TV no longer re-posts every aim message (Pool, Darts).
 - **Pool phone aim:** relative drag anywhere (grab behind the cue ball to swing the cue), tap a ball to aim at it, magnifier moves to the clearest corner.
 - Not verified on the real LG CX: frame rate after these changes, fonts on webOS, the Watchtower hook (needs the compose change).
-- Still to do: deeper per-game UI passes (boards, cards, pieces drawn in each theme); most games so far got backdrop, lettering, accent and sound, plus Manor and Pool in depth.
+- **Per-game UI pass (2026-12-16):** boards, cards, pieces and panels redrawn in each game's theme for all card, casino, party, word, board and family games (e.g. Poker burgundy felt and clay chips, Blackjack printed arc, Crazy Eights diner, War stencil, Spoons gingham, Chess walnut, Sea Battle radar). Buttons take a shape per font (`--btn-radius/--btn-font/--btn-track`). Fixes found on the way: Solitaire and Spoons shared the style id `sp-tv-css` (now `sol-tv-css`); Orchard's bird is now 'Raven'. Not seen: most mid-game moments (WAR flash, Black Lady chip, euchre bowers, poker flop, blackjack payout, Pawn Rush BUMP, Spoons loser), most phone views (Life Path, Landlord least checked).
+- Still to do: the 3D action games (pool, darts, air hockey, etc.) have only backdrop, lettering and sound; give them the same per-game pass.
 
 ## Screen jumps pass (2026-12-15)
 

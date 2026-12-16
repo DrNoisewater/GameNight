@@ -1,7 +1,7 @@
 // Ten Steps — TV: everyone's step, the laid groups, deck and discard.
 import { el, put } from '../net.js';
 import { ensureCss } from './rummy-common.js';
-import { CSS as TSCSS, tsCard, groupNode, groupTitle, NAME } from './tensteps-common.js';
+import { CSS as TSCSS, tsCard, groupNode, groupTitle, NAME, stairs } from './tensteps-common.js';
 
 const CSS = TSCSS + `
 .tt { display: flex; flex-direction: column; gap: 14px; height: 100%; }
@@ -33,6 +33,21 @@ const CSS = TSCSS + `
 .tt-rvr .pt { font-family: var(--serif); font-size: 30px; font-weight: 800; color: var(--gold); width: 110px; }
 .tt-rvr .cs { display: flex; flex: 1; }
 .tt-rvr .cs .ts-card + .ts-card { margin-left: -22px; }
+.tt-title { color: #ffb27a; text-shadow: 0 3px 0 #1a0b3a, 0 5px 0 rgba(0,0,0,.3); letter-spacing: .02em; }
+.tt-title::before { content: ''; display: inline-block; width: 38px; height: 32px; margin-right: 12px; background: #ff985c; clip-path: polygon(0 100%, 0 75%, 25% 75%, 25% 50%, 50% 50%, 50% 25%, 75% 25%, 75% 0, 100% 0, 100% 100%); }
+.tt-p { background: linear-gradient(#4a2a8a, #321a66); border: 3px solid #1a0b3a; border-radius: 18px; box-shadow: 0 5px 0 #130829, inset 0 0 0 2px rgba(255,255,255,.12); justify-content: space-between; padding: 8px 14px 6px; gap: 2px; }
+.tt-p.on { background: linear-gradient(#ffc080, #ff8f45); color: #2a0c00; border-color: #fff1d6; box-shadow: 0 0 0 4px rgba(255,152,92,.5), 0 5px 0 #130829; }
+.tt-p .hd { font-family: var(--serif); font-weight: 400; } .tt-p .hd .sc { font-size: 32px; }
+.tt-p.on .st { color: #5a2a08; } .tt-p.on .stairs i { background: rgba(60,20,0,.18); }
+.tt-p.on .ts-stairs i { background: rgba(60,20,0,.18); } .tt-p.on .ts-stairs i.d { background: linear-gradient(#6a2fb8, #4a1f90); box-shadow: inset 0 2px 0 rgba(255,255,255,.3); }
+.tt-p .lay { background: #ffd04a; } .tt-p .sk { background: #e0336a; }
+.tt-say { border: 4px solid #1a0b3a; border-radius: 26px; background: #fff3dc; box-shadow: 0 5px 0 #130829; font-family: var(--serif); font-weight: 400; }
+.tt-say b { color: #c4561c; }
+.tt-table { background: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 14px, transparent 14px 28px), #2a1658; border: 4px solid #1a0b3a; box-shadow: inset 0 0 0 3px rgba(255,152,92,.35), 0 5px 0 #130829; border-radius: 22px; }
+.tt-table .lbl { font-family: var(--serif); letter-spacing: .03em; color: #ffcfa8; font-size: 17px; }
+.tt-rvr { background: linear-gradient(#4a2a8a, #321a66); border: 3px solid #1a0b3a; box-shadow: 0 4px 0 #130829; }
+.tt-rvr .nm, .tt-rvr .pt { font-family: var(--serif); font-weight: 400; } .tt-rvr .pt { color: #ffb27a; font-size: 34px; }
+.tt-pile { font-family: var(--serif); font-weight: 400; color: #ffcfa8; letter-spacing: .03em; font-size: 20px; }
 `;
 
 export function render(root, v, ctx) {
@@ -49,6 +64,7 @@ export function render(root, v, ctx) {
     el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause'));
   const players = el('div', { class: 'tt-ps' }, v.order.map(id => el('div', { class: `tt-p${id === v.current ? ' on' : ''}` },
     el('div', { class: 'hd' }, el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '18px', height: '18px', flexShrink: 0 } }), el('span', { class: 'nm' }, name(id)), el('span', { class: 'sc' }, String(v.scores[id]))),
+    stairs(v.stepNo[id], { h: 34, color: P.get(id)?.color }),
     el('div', { class: 'st' }, el('b', {}, `Step ${Math.min(10, v.stepNo[id])}`), ` · ${v.phaseText[Math.min(9, v.stepNo[id] - 1)]}`),
     el("div", { class: "st" }, `${v.counts[id]} card${v.counts[id] === 1 ? "" : "s"} `, v.laid[id] ? el('span', { class: 'lay' }, 'laid down') : null, ' ', v.skipped[id] ? el('span', { class: 'sk' }, 'skipped') : null))));
 
