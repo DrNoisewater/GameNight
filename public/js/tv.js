@@ -208,7 +208,8 @@ function renderLobby() {
       el('div', { class: 'players' }, players),
       el('div', { class: 'side-actions' },
         el('button', { class: 'btn ghost', 'data-nav': 'add-kb', onclick: () => addLocal('keyboard') }, '+ Add keyboard & mouse player'),
-        el('div', { class: 'hint' }, 'Controller players: press A on your controller to take a seat.'))),
+        el('div', { class: 'hint' }, 'Controller players: press A on your controller to take a seat.')),
+      el('div', { class: 'lobby-ver' }, `Version ${joinInfo.version || 'dev'}`)),
   );
   const sc = root.querySelector('.game-scroll'); if (sc) sc.scrollTop = keepScroll;
 }
