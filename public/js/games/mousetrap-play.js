@@ -26,7 +26,7 @@ export function render(app, v, ctx) {
     const K = { anim: null, seen: null, rolling: 0, ctx, mice: {} };
     K.st = el('div', { class: 'sp-st' }); K.line = el('div', { class: 'mt-line' }); K.main = el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', width: '100%' } }); K.pills = el('div');
     K.mc = miniCanvas({ aspect: 1.45, maxHeight: '40vh', draw: (g, w, h, now) => draw(K, g, w, h, now) });
-    box.append(el('div', { class: 'sp' }, K.st, K.mc.el, K.line, K.main, K.pills)); return K;
+    box.append(el('div', { class: 'sp gt-cheese' }, K.st, K.mc.el, K.line, K.main, K.pills)); return K;
   });
   if (v.finished) { clearTimeout(K.tf); K.tf = setTimeout(() => ctx.rerender && ctx.rerender(), Math.max(50, v.busyUntil - ctx.now() + 60)); }
   K.ctx = ctx; K.v = v; K.me = me; K.mine = mine; K.busy = busy;
@@ -65,8 +65,13 @@ function draw(K, g, w, h, now) {
   const T = K.T || { roll: 1750, hop: 400, land: 1500 };
   const sc = Math.min(w / (2 * A + 1.9), h / (2 * B + 1.9)), cx = w / 2, cy = h / 2, P = (k) => { const [x, z] = slotXY(k); return [cx + x * sc, cy + z * sc]; }, ts = sc * 1.05;
   // board
-  g.fillStyle = '#b98b55'; g.beginPath(); g.ellipse(cx, cy, (A + 1.0) * sc, (B + 1.0) * sc, 0, 0, 7); g.fill();
-  g.fillStyle = '#4a8a63'; g.beginPath(); g.ellipse(cx, cy, (A - 0.9) * sc, (B - 0.9) * sc, 0, 0, 7); g.fill();
+  g.fillStyle = '#7a4a22'; g.beginPath(); g.ellipse(cx, cy, (A + 1.0) * sc, (B + 1.0) * sc, 0, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.ellipse(cx, cy, (A + 0.85) * sc, (B + 0.85) * sc, 0, 0, 7); g.clip(); // red and cream gingham cloth
+  const gs = sc * 0.5; g.fillStyle = '#fff4dc'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(214,64,58,.55)';
+  for (let yy = 0; yy < h; yy += gs * 2) g.fillRect(0, yy, w, gs); for (let xx = 0; xx < w; xx += gs * 2) g.fillRect(xx, 0, gs, h); g.restore();
+  g.fillStyle = '#244a78'; g.beginPath(); g.ellipse(cx, cy, (A - 0.9) * sc, (B - 0.9) * sc, 0, 0, 7); g.fill(); // blueprint
+  g.strokeStyle = 'rgba(190,225,255,.2)'; g.lineWidth = 1; g.save(); g.beginPath(); g.ellipse(cx, cy, (A - 0.9) * sc, (B - 0.9) * sc, 0, 0, 7); g.clip();
+  for (let xx = cx % gs; xx < w; xx += gs) { g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, h); g.stroke(); } for (let yy = cy % gs; yy < h; yy += gs) { g.beginPath(); g.moveTo(0, yy); g.lineTo(w, yy); g.stroke(); } g.restore();
   // spaces
   const an = K.anim, elapsed = an ? now - an.t0 : 1e9, d = an ? (an.to - an.from + N) % N : 0;
   const hopping = an && elapsed > T.roll && elapsed < T.roll + d * T.hop + T.land;

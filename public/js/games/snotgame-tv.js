@@ -23,12 +23,26 @@ function numTex(n) { return canvasTex(THREE, 64, 64, (g, w) => { g.fillStyle = '
 function build(S) {
   const T = THREE, sc = S.scene, D = S.data;
   S.camera.fov = 40; S.camera.updateProjectionMatrix();
+  S.wrap.classList.add('gt-goo');
   look(S, { bg: 0x241d4e, fog: [20, 48], exposure: 1.1, target: [CX, 0, 0], key: { from: [-4, 6, 9], size: 18, intensity: 2.6 }, rim: 1.3, fill: 1.2, warm: 0.55 });
   D.cam = director(S, { pos: [CX + 0.2, -0.1, 14.8], look: [CX, -0.3, 0], drift: 0.025 }); D.home = { pos: [CX + 0.2, -0.1, 14.8], look: [CX, -0.3, 0] };
-  const paper = canvasTex(T, 256, 256, (g, w, h) => { g.fillStyle = '#4a3f8c'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.07)'; for (let k = 0; k < 8; k += 2) g.fillRect(k * 32, 0, 32, h); g.fillStyle = 'rgba(255,214,102,.5)'; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { g.beginPath(); g.arc(a * 64 + 32 + (b % 2) * 32, b * 64 + 32, 5, 0, 7); g.fill(); } });
+  const paper = canvasTex(T, 256, 256, (g, w, h) => { g.fillStyle = '#4a3f8c'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.07)'; for (let k = 0; k < 8; k += 2) g.fillRect(k * 32, 0, 32, h); g.fillStyle = 'rgba(190,255,60,.5)'; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { g.beginPath(); g.arc(a * 64 + 32 + (b % 2) * 32, b * 64 + 32, 7, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(a * 64 + 30 + (b % 2) * 32, b * 64 + 29, 2, 0, 7); g.fill(); g.fillStyle = 'rgba(190,255,60,.5)'; } });
   paper.wrapS = paper.wrapT = T.RepeatWrapping; paper.repeat.set(7, 5);
   const wall = new T.Mesh(new T.PlaneGeometry(50, 30), mat(T, 'matte', 0xffffff, { map: paper })); wall.position.z = -3.2; wall.receiveShadow = true; sc.add(wall);
-  const ledge = new T.Mesh(roundedBox(T, 30, 0.6, 5, 0.2), mat(T, 'wood', 0xb9824e)); ledge.position.set(CX, -5.7, 1.2); ledge.receiveShadow = true; ledge.castShadow = true; sc.add(ledge);
+  const ledge = new T.Mesh(roundedBox(T, 30, 0.6, 5, 0.2), mat(T, 'gloss', 0x6a3aa8)); ledge.position.set(CX, -5.7, 1.2); ledge.receiveShadow = true; ledge.castShadow = true; sc.add(ledge);
+  { // slime dripping down the top of the wall, green puddles and toy blocks on the ledge, bubbles floating up
+    const drip = canvasTex(T, 1024, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#d6ff5e'); gr.addColorStop(1, '#8fd10a'); g.fillStyle = gr;
+      g.beginPath(); g.moveTo(0, 0); let x = 0, k = 0; while (x < w) { const dw = 50 + (k * 37) % 50, dl = 50 + (k * 71) % 150; g.lineTo(x, 36); g.quadraticCurveTo(x + dw * 0.5, 36 + dl * 0.1, x + dw * 0.5 - 14, 36 + dl * 0.6); g.arc(x + dw * 0.5, 36 + dl * 0.6, 14, Math.PI, 0, true); g.quadraticCurveTo(x + dw * 0.5 + 6, 36 + dl * 0.1, x + dw, 36); x += dw; k++; } g.lineTo(w, 0); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(0, 10, w, 6);
+    });
+    const dm = new T.Mesh(new T.PlaneGeometry(25, 6.25), new T.MeshBasicMaterial({ map: drip, transparent: true, depthWrite: false, fog: false })); dm.position.set(CX, 6.4 - 3.1, -3.1); sc.add(dm);
+    const slime = mat(T, 'gloss', 0x9fe22a, { emissive: 0x2a5a00, emissiveIntensity: 0.4 }), pg = new T.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    [[-7.5, 0.4, 2.0, 0.55], [-1.5, 0.9, 2.8, 0.7], [5.8, 0.3, 2.4, 0.6], [9.5, 0.7, 1.6, 0.5], [2.6, 0.45, 3.2, 0.45]].forEach(([x, , z, r]) => { const m = new T.Mesh(pg, slime); m.position.set(x, -5.38, z); m.scale.set(r * 2.6, r * 0.5, r * 1.6); sc.add(m); });
+    const blk = roundedBox(T, 0.9, 0.9, 0.9, 0.1); [[-9.5, 0xe5484d, 0.3], [-8.4, 0x3e7bfa, -0.4], [-9.0, 0xf5c542, 0.1]].forEach(([x, c, r], k) => { const b = new T.Mesh(blk, mat(T, 'plastic', c)); b.position.set(x, -4.9 + (k === 2 ? 0.9 : 0), 1.4); b.rotation.y = r; b.castShadow = true; sc.add(b); });
+    const bg = new T.SphereGeometry(1, 10, 8), bm = new T.MeshBasicMaterial({ color: 0xc8ff5a, transparent: true, opacity: 0.3, depthWrite: false });
+    D.bubbles = Array.from({ length: QUALITY.high ? 14 : 7 }, (_, k) => { const m = new T.Mesh(bg, bm), r = 0.12 + (k % 4) * 0.08; m.scale.setScalar(r); const b = { m, x: CX - 10 + (k * 7.3) % 20, y: -6 + (k * 3.7) % 12, sp: 0.35 + (k % 3) * 0.2, ph: k }; m.position.set(b.x, b.y, -2 - (k % 3) * 0.3); sc.add(m); return b; });
+  }
   const g = new T.Group(); g.position.set(CX, 0.6, 0); sc.add(g); D.giant = g;
   const skin = mat(T, 'plastic', 0xf3b48a), pinkM = mat(T, 'gloss', 0xee8f7a);
   const add = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1, par = g) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; par.add(o); return o; };
@@ -135,6 +149,7 @@ export function render(root, v, ctx) {
   put(D.hud.msg, v.finished ? `${nameOf(ctx, v.winner)} wins!` : v.ending ? 'Pop... or plop?' : `${nameOf(ctx, v.current)}'s turn`, el('small', {}, v.finished ? 'Last one in, or most goo' : `1 in ${n} strands pops his lid`));
   if (!S.queue.busy) idleCaption(D, ctx);
   S.frame = (dt, t) => {
+    for (const b of D.bubbles) { b.y += dt * b.sp; if (b.y > 7) b.y = -6.5; b.m.position.set(b.x + Math.sin(t / 900 + b.ph) * 0.25, b.y, b.m.position.z); }
     const vv = D.v, g = D.giant, act = D.pull && !S.queue.busy ? D.pull : null;
     // live pull from the phone: strand follows the finger (smoothed), tension builds on the giant's face
     D.strands.forEach((s, i) => { if (s.state === 'in') { const tgt = act && act.i === i ? act.p : 0; s.p = lerp(s.p, tgt, Math.min(1, dt * 9)); } });

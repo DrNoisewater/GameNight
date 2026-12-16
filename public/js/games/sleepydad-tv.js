@@ -73,9 +73,10 @@ function makeClock() {
 function build(S) {
   const T = THREE, sc = S.scene, D = S.data;
   S.camera.fov = 44; S.camera.updateProjectionMatrix();
-  look(S, { bg: 0x1d1730, fog: [16, 40], exposure: 1.1, target: [3.4, 0, 0.3], key: { from: [-3, 9, 5], size: 20, intensity: 2.4 }, rim: 1.1, fill: 1.2, warm: 0.6 });
-  const rm = room(S, { floorY: -0.02, size: 34, floor: 'wood', wall: 0x3f2f5c });
-  rm.floor.material.color.set(0xa07f68);
+  S.wrap.classList.add('gt-sleepy');
+  look(S, { bg: 0x120e2c, fog: [16, 40], exposure: 1.0, target: [3.4, 0, 0.3], key: { from: [-3, 9, 5], size: 20, intensity: 2.2, color: new T.Color(0xa9b8ff) }, rim: 1.0, fill: 1.0, warm: 0.2 });
+  const rm = room(S, { floorY: -0.02, size: 34, floor: 'wood', wall: 0x2a2150 });
+  rm.floor.material.color.set(0x8a6c60);
   D.cam = director(S, { pos: HOME.pos, look: HOME.look, drift: 0.02 });
   // rug + the path
   const rugBorder = new T.Mesh(new T.PlaneGeometry(10.6, 10.4), mat(T, 'cloth', 0xf0c871)); rugBorder.rotation.x = -Math.PI / 2; rugBorder.position.set(0.8, 0.005, 0.3); rugBorder.receiveShadow = true; sc.add(rugBorder);
@@ -97,7 +98,11 @@ function build(S) {
   const hb = new T.Mesh(roundedBox(T, 4.0, 1.6, 0.3, 0.12), woodM); hb.position.set(0, 0.9, -3.15); hb.castShadow = true; bed.add(hb);
   const mattress = new T.Mesh(roundedBox(T, 3.5, 0.45, 5.8, 0.18), mat(T, 'cloth', 0xfaf4e6)); mattress.position.y = 0.78; mattress.receiveShadow = true; bed.add(mattress);
   const pillow = new T.Mesh(roundedBox(T, 2.3, 0.4, 1.35, 0.18), mat(T, 'cloth', 0xffffff)); pillow.position.set(0, 1.18, -2.2); pillow.castShadow = true; bed.add(pillow);
-  const quilt = canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = '#4a7bd0'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 5; for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * 32, 0); g.lineTo(k * 32, h); g.moveTo(0, k * 32); g.lineTo(w, k * 32); g.stroke(); } g.fillStyle = 'rgba(255,255,255,.22)'; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { g.beginPath(); g.arc(a * 32 + 16, b * 32 + 16, 6, 0, 7); g.fill(); } });
+  const quilt = canvasTex(T, 128, 128, (g, w, h) => { // patchwork squares with stitching and little stars
+    const cols = ['#4a7bd0', '#e8a23a', '#7a5ac8', '#4aa88a']; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { g.fillStyle = cols[(a + b * 2) % 4]; g.fillRect(a * 32, b * 32, 32, 32); }
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.setLineDash([4, 4]); for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * 32, 0); g.lineTo(k * 32, h); g.moveTo(0, k * 32); g.lineTo(w, k * 32); g.stroke(); } g.setLineDash([]);
+    g.fillStyle = 'rgba(255,248,210,.85)'; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { if ((a + b) % 2) continue; g.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 4 : 9, an = k * Math.PI / 5 - Math.PI / 2; g.lineTo(a * 32 + 16 + Math.cos(an) * r, b * 32 + 16 + Math.sin(an) * r); } g.closePath(); g.fill(); }
+  });
   quilt.wrapS = quilt.wrapT = T.RepeatWrapping; quilt.repeat.set(3, 3);
   const blanket = new T.Mesh(roundedBox(T, 3.45, 0.7, 3.5, 0.3), mat(T, 'cloth', 0xffffff, { map: quilt })); blanket.position.set(0, 1.25, 0.95); blanket.castShadow = true; bed.add(blanket); D.blanket = blanket;
   const fold = new T.Mesh(roundedBox(T, 3.5, 0.2, 0.6, 0.09), mat(T, 'cloth', 0xfff6e0)); fold.position.set(0, 1.62, -0.75); bed.add(fold);
@@ -135,6 +140,17 @@ function build(S) {
   const lampBase = new T.Mesh(new T.CylinderGeometry(0.12, 0.2, 0.9, 12), mat(T, 'ceramic', 0xf5c542)); lampBase.position.set(CLOCK[0] + 3.0, 0.6, CLOCK[2] - 2.2); sc.add(lampBase);
   const shade = new T.Mesh(new T.CylinderGeometry(0.28, 0.5, 0.55, 20, 1, true), new T.MeshBasicMaterial({ color: 0xffdc9a, side: T.DoubleSide })); shade.position.set(CLOCK[0] + 3.0, 1.35, CLOCK[2] - 2.2); sc.add(shade);
   if (QUALITY.high) { const pl = new T.PointLight(0xffc27a, 6, 8, 2); pl.position.set(CLOCK[0] + 3.0, 1.3, CLOCK[2] - 2.2); sc.add(pl); D.lampLight = pl; }
+  { // night dressing: warm lamp pool, a cool patch of moonlight through the window, a teddy and slippers
+    const pool = canvasTex(T, 128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,200,120,.75)'); r.addColorStop(0.5, 'rgba(255,170,80,.28)'); r.addColorStop(1, 'rgba(255,160,60,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+    const lp = new T.Mesh(new T.PlaneGeometry(7, 7), new T.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })); lp.rotation.x = -Math.PI / 2; lp.position.set(CLOCK[0] + 3.0, 0.03, CLOCK[2] - 2.2); sc.add(lp);
+    const win = canvasTex(T, 128, 160, (g, w, h) => { g.fillStyle = 'rgba(170,195,255,.9)'; for (const [x, y] of [[6, 6], [68, 6], [6, 84], [68, 84]]) g.fillRect(x, y, 54, 70); const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,0,.4)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+    const wp = new T.Mesh(new T.PlaneGeometry(3.4, 4.2), new T.MeshBasicMaterial({ map: win, transparent: true, opacity: 0.34, depthWrite: false, blending: T.AdditiveBlending, fog: false })); wp.rotation.set(-Math.PI / 2, 0, 0.5); wp.position.set(-6.4, 0.03, -2.2); sc.add(wp);
+    const fur = mat(T, 'cloth', 0xb98152), cream = mat(T, 'cloth', 0xe8c9a0), tb = new T.Group(); tb.position.set(-6.2, 0, 3.0); tb.rotation.y = 0.6; sc.add(tb);
+    const ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new T.Mesh(new T.SphereGeometry(r, 12, 9), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; tb.add(o); return o; };
+    ball(0.5, fur, 0, 0.5, 0, 1, 1.1, 0.9); ball(0.34, cream, 0, 0.45, 0.35, 1, 1.1, 0.5); ball(0.38, fur, 0, 1.2, 0.05); ball(0.17, cream, 0, 1.12, 0.38, 1, 0.8, 0.8); ball(0.05, mat(T, 'gloss', 0x1a1210), 0, 1.16, 0.52);
+    for (const s of [-1, 1]) { ball(0.14, fur, s * 0.3, 1.5, 0, 1, 1, 0.6); ball(0.045, mat(T, 'gloss', 0x1a1210), s * 0.14, 1.28, 0.34); ball(0.17, fur, s * 0.5, 0.75, 0.1, 0.8, 1.2, 0.8); ball(0.19, fur, s * 0.3, 0.12, 0.25, 1, 0.7, 1.4); }
+    const slip = mat(T, 'cloth', 0x4a7bd0); for (const z of [-0.5, 0.5]) { const sl = new T.Mesh(new T.SphereGeometry(0.28, 12, 8), slip); sl.scale.set(0.75, 0.45, 1.5); sl.position.set(6.3, 0.14, z + 1.2); sl.castShadow = true; sc.add(sl); }
+  }
   // toys on the floor
   [[-4.6, 4.6, 0xe5484d, 0.5], [-3.9, 5.1, 0x3fb868, 0.4], [-4.2, 4.2, 0xf5c542, 0.45]].forEach(([x, z, c, s], k) => { const b = new T.Mesh(roundedBox(T, s, s, s, 0.06), mat(T, 'plastic', c)); b.position.set(x, s / 2, z); b.rotation.y = k * 0.7; b.castShadow = true; sc.add(b); });
   // current-player ring, Z's, particles

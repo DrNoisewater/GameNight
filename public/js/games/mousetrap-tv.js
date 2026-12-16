@@ -66,11 +66,17 @@ function makeCage(r, h) {
 function build(S) {
   const T = THREE, sc = S.scene, D = S.data, hi = QUALITY.high;
   S.camera.fov = 42; S.camera.updateProjectionMatrix();
-  look(S, { bg: 0x10201a, fog: [18, 44], exposure: 1.1, target: [CX, 0, 0], key: { from: [4, 10, 5], size: 16, intensity: 2.8 }, rim: 0.8, fill: 1.0, warm: 0.5 });
-  room(S, { floorY: -0.3, size: 34, floor: 'wood', wall: 0x16251e, lamp: null });
+  S.wrap.classList.add('gt-cheese');
+  look(S, { bg: 0x3a2a1a, fog: [20, 48], exposure: 1.1, target: [CX, 0, 0], key: { from: [4, 10, 5], size: 16, intensity: 2.8 }, rim: 0.6, fill: 1.2, warm: 0.7 });
+  const rm = room(S, { floorY: -0.3, size: 40, floor: 'wood', wall: 0x7a5530, lamp: null });
+  // kitchen floor: cream and cheese-yellow checker tiles
+  const chk = canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = '#f3e3b0'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0a93a'; g.fillRect(0, 0, w / 2, h / 2); g.fillRect(w / 2, h / 2, w / 2, h / 2); g.strokeStyle = 'rgba(90,50,10,.35)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); });
+  chk.wrapS = chk.wrapT = T.RepeatWrapping; chk.repeat.set(16, 16);
+  rm.floor.material = mat(T, 'ceramic', 0xffffff, { map: chk });
   const slab = new T.Mesh(new T.CylinderGeometry(1, 1, 0.4, hi ? 72 : 40), mat(T, 'wood', 0xffffff, { map: tex.wood(T, { a: '#9a6a3c', b: '#4e2d14', seed: 9, planks: 0, repeat: [3, 2] }) })); slab.scale.set(A + 1.55, 1, B + 1.55); slab.position.set(CX, -0.1, 0); slab.receiveShadow = true; slab.castShadow = true; sc.add(slab);
-  const felt = new T.Mesh(new T.CylinderGeometry(1, 1, 0.05, hi ? 72 : 40), mat(T, 'felt', 0xffffff, { map: tex.felt(T, { color: '#2f7a58', repeat: [6, 4] }) })); felt.scale.set(A + 1.1, 1, B + 1.1); felt.position.set(CX, 0.1, 0); felt.receiveShadow = true; sc.add(felt);
-  const island = new T.Mesh(new T.CylinderGeometry(1, 1, 0.06, hi ? 72 : 40), mat(T, 'felt', 0xffffff, { map: tex.felt(T, { color: '#3d9066', repeat: [5, 3] }) })); island.scale.set(A - 0.95, 1, B - 0.95); island.position.set(CX, 0.13, 0); island.receiveShadow = true; sc.add(island);
+  const gingham = canvasTex(T, 64, 64, (g, w, h) => { g.fillStyle = '#fff4dc'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(214,64,58,.55)'; g.fillRect(0, 0, w / 2, h); g.fillRect(0, 0, w, h / 2); g.fillStyle = 'rgba(214,64,58,.45)'; g.fillRect(0, 0, w / 2, h / 2); }); gingham.wrapS = gingham.wrapT = T.RepeatWrapping; gingham.repeat.set(26, 17);
+  const felt = new T.Mesh(new T.CylinderGeometry(1, 1, 0.05, hi ? 72 : 40), mat(T, 'cloth', 0xffffff, { map: gingham })); felt.scale.set(A + 1.1, 1, B + 1.1); felt.position.set(CX, 0.1, 0); felt.receiveShadow = true; sc.add(felt);
+  const island = new T.Mesh(new T.CylinderGeometry(1, 1, 0.06, hi ? 72 : 40), mat(T, 'matte', 0xffffff, { map: canvasTex(T, 256, 256, (g, w, h) => { g.fillStyle = '#244a78'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(190,225,255,.22)'; g.lineWidth = 1.5; for (let k = 0; k <= 16; k++) { g.beginPath(); g.moveTo(k * 16, 0); g.lineTo(k * 16, h); g.moveTo(0, k * 16); g.lineTo(w, k * 16); g.stroke(); } g.strokeStyle = 'rgba(210,235,255,.5)'; g.lineWidth = 3; for (const [cx, cy, r] of [[70, 80, 26], [190, 170, 34], [60, 200, 16]]) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, cy, r * 0.4, 0, 7); g.stroke(); for (let a = 0; a < 8; a++) { g.beginPath(); g.moveTo(cx + Math.cos(a * 0.785) * r, cy + Math.sin(a * 0.785) * r); g.lineTo(cx + Math.cos(a * 0.785) * (r + 7), cy + Math.sin(a * 0.785) * (r + 7)); g.stroke(); } } }) })); island.scale.set(A - 0.95, 1, B - 0.95); island.position.set(CX, 0.13, 0); island.receiveShadow = true; sc.add(island);
   D.tileGroup = new T.Group(); sc.add(D.tileGroup); D.tilesBuilt = false;
   D.tileMat = {}; for (const t of ['plain', 'cheese', 'build', 'trap']) D.tileMat[t] = mat(T, 'plastic', 0xffffff, { map: tileTex(t) });
   D.tileGeo = roundedBox(T, 1.12, 0.14, 1.12, 0.04);
@@ -112,6 +118,26 @@ function build(S) {
     const body = cast(new T.Mesh(new T.CylinderGeometry(0.95, 0.95, 0.3, 36), mat(T, 'plastic', 0xf2c23c))); body.position.y = 0.15; w.add(body);
     const hole = mat(T, 'matte', 0xb8860b);
     for (const [x, z, r] of [[0.4, 0.2, 0.14], [-0.3, 0.45, 0.1], [-0.1, -0.5, 0.15], [0.5, -0.4, 0.08], [-0.55, -0.1, 0.12]]) { const hh = new T.Mesh(new T.CylinderGeometry(r, r, 0.02, 16), hole); hh.position.set(x, 0.305, z); w.add(hh); } }
+  // workshop and kitchen props around the table (shared materials, few meshes)
+  { const FL = -0.3, cheeseTex = canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = '#ffd24a'; g.fillRect(0, 0, w, h); g.fillStyle = '#d99a14'; for (const [x, y, r] of [[28, 30, 14], [90, 40, 10], [60, 88, 16], [108, 104, 9], [20, 100, 8]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }), cheeseM = mat(T, 'plastic', 0xffffff, { map: cheeseTex });
+    // toolbox with a handle and a wrench
+    const tb = new T.Group(); tb.position.set(-6.4, FL, 4.6); tb.rotation.y = 0.5; sc.add(tb);
+    const body = new T.Mesh(roundedBox(T, 2.0, 0.9, 0.9, 0.08), mat(T, 'gloss', 0xd8372f)); body.position.y = 0.45; body.castShadow = true; tb.add(body);
+    const lid = new T.Mesh(roundedBox(T, 2.05, 0.18, 0.95, 0.06), mat(T, 'gloss', 0xb82a24)); lid.position.y = 0.98; tb.add(lid);
+    const hnd = new T.Mesh(new T.TorusGeometry(0.4, 0.05, 6, 14, Math.PI), mat(T, 'metal', 0xaab2bb)); hnd.position.y = 1.07; tb.add(hnd);
+    const latch = new T.Mesh(new T.BoxGeometry(0.2, 0.22, 0.06), mat(T, 'brass', 0xf4c542)); latch.position.set(0, 0.85, 0.48); tb.add(latch);
+    const wr = new T.Group(); wr.position.set(-4.7, FL + 0.06, 5.6); wr.rotation.y = 0.9; sc.add(wr);
+    const wrh = new T.Mesh(new T.BoxGeometry(1.3, 0.1, 0.18), mat(T, 'metal', 0xaab2bb)); wr.add(wrh);
+    for (const sx of [-1, 1]) { const jaw = new T.Mesh(new T.TorusGeometry(0.2, 0.07, 6, 12, Math.PI * 1.5), mat(T, 'metal', 0xaab2bb)); jaw.rotation.x = Math.PI / 2; jaw.position.x = sx * 0.7; wr.add(jaw); }
+    // cheese wedges (triangular prisms) and a stack of cheese blocks
+    const wedge = new T.CylinderGeometry(0.9, 0.9, 0.7, 3);
+    [[9.5, 4.8, 0.3], [11.1, 3.2, 1.2], [-8.4, -3.2, 2.2]].forEach(([x, z, r]) => { const w = new T.Mesh(wedge, cheeseM); w.position.set(x, FL + 0.35, z); w.rotation.y = r; w.castShadow = true; sc.add(w); });
+    const blk = roundedBox(T, 1.2, 0.7, 1.2, 0.08); [[10.2, -4.6, 0], [10.4, -4.5, 0.3], [-9.4, 4.4, 0.2]].forEach(([x, z, r], k) => { const b = new T.Mesh(blk, cheeseM); b.position.set(x, FL + 0.35 + (k === 1 ? 0.7 : 0), z); b.rotation.y = r; b.castShadow = true; sc.add(b); });
+    // oil can and a big gear lying on the floor
+    const oil = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 0.9, 14), mat(T, 'gloss', 0xe8b43a)); oil.position.set(-8.6, FL + 0.45, 1.2); oil.castShadow = true; sc.add(oil);
+    const spout = new T.Mesh(new T.CylinderGeometry(0.06, 0.1, 0.7, 8), mat(T, 'metal', 0xaab2bb)); spout.position.set(-8.3, FL + 1.1, 1.2); spout.rotation.z = -0.9; sc.add(spout);
+    const gear = new T.Mesh(new T.CylinderGeometry(0.8, 0.8, 0.12, 10), mat(T, 'plastic', 0xb4bcc6)); gear.position.set(10.6, FL + 0.06, 0.2); sc.add(gear); const ghub = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.16, 12), mat(T, 'matte', 0x3a2a1a)); ghub.position.copy(gear.position); sc.add(ghub);
+  }
   D.cages = {}; D.mice = {};
   const die = new T.Mesh(roundedBox(T, 0.9, 0.9, 0.9, 0.12), dieMats()); die.castShadow = true; die.visible = false; sc.add(die); D.die = die;
   D.say = banner(S); D.cap = caption(S); D.seen = -1; D.ready = false; D.cheese = {}; D.shown = new Set(); D.follow = null;

@@ -49,13 +49,23 @@ function makeHammer(headMat) {
 function build(S) {
   const T = THREE, sc = S.scene, D = S.data;
   S.camera.fov = 42; S.camera.updateProjectionMatrix();
-  look(S, { bg: 0x16253d, fog: [14, 34], exposure: 1.12, target: [0, 0, 0], key: { from: [2.5, 7, 4], size: 12, intensity: 2.8 }, rim: 1.3, fill: 1.1, warm: 0.35 });
-  const rm = room(S, { floorY: -0.62, size: 26, floor: 'wood', wall: 0x22345a, lamp: null });
-  rm.floor.material.color.set(0xb89c80);
+  S.wrap.classList.add('gt-ice');
+  look(S, { bg: 0xa9d3ee, fog: [16, 38], exposure: 0.98, target: [0, 0, 0], key: { from: [2.5, 7, 4], size: 12, intensity: 2.6 }, rim: 1.3, fill: 1.3, warm: 0.1 });
+  const rm = room(S, { floorY: -0.62, size: 34, floor: 'wood', wall: 0x8fb9dc, lamp: null });
+  // snowy ground instead of the wooden floor: soft drifts, sparkle and a few footprints
+  const snow = canvasTex(T, 256, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#f4fbff'); gr.addColorStop(1, '#d9ecf8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(150,200,235,.28)'; for (let k = 0; k < 14; k++) { g.beginPath(); g.ellipse((k * 83) % w, (k * 131) % h, 30 + (k % 4) * 14, 9 + (k % 3) * 5, 0.3 * k, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.95)'; for (let k = 0; k < 70; k++) g.fillRect((k * 53 + k * k) % w, (k * 97 + 7 * k) % h, 2, 2);
+  });
+  snow.wrapS = snow.wrapT = T.RepeatWrapping; snow.repeat.set(5, 5);
+  rm.floor.material = mat(T, 'matte', 0xffffff, { map: snow });
+  const sky = canvasTex(T, 8, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5ea8dc'); gr.addColorStop(1, '#d6edfb'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  rm.group.children.forEach(c => { if (c !== rm.floor) c.material = new T.MeshBasicMaterial({ map: sky, fog: false }); });
   D.cam = director(S, { pos: [0.5, 9.0, 7.6], look: [1.1, 0, 0.3], drift: 0.02 });
   D.home = { pos: [0.5, 9.0, 7.6], look: [1.1, 0, 0.3] };
   // wooden tray with a pool of water under the blocks
-  const W = N * SP + 0.12, rimM = mat(T, 'wood', 0xd09a5a, { map: tex.wood(T, { a: '#d09a5a', b: '#8a5528', seed: 3 }) });
+  const W = N * SP + 0.12, rimM = mat(T, 'cloth', 0xf2fbff, { map: snow });
   const bar = (w, d, x, z) => { const m = new T.Mesh(roundedBox(T, w, 0.8, d, 0.14), rimM); m.position.set(x, -0.1, z); m.castShadow = m.receiveShadow = true; sc.add(m); };
   const R = 0.55;
   bar(W + R * 2, R, 0, -(W / 2 + R / 2)); bar(W + R * 2, R, 0, W / 2 + R / 2); bar(R, W, -(W / 2 + R / 2), 0); bar(R, W, W / 2 + R / 2, 0);
@@ -66,8 +76,15 @@ function build(S) {
   water.rotation.x = -Math.PI / 2; water.position.y = WATER; water.receiveShadow = true; sc.add(water); D.water = water;
   // ice blocks: shared materials; one tinted material per player for the aimed block
   // low tier (Phong): a flat white specular over the dark water washed the far rows out to grey, so keep it faint and the tint stronger
+  const frost = canvasTex(T, 128, 128, (g, w, h) => {
+    g.fillStyle = '#eef9ff'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(120,190,235,.45)'; g.lineWidth = 1.5;
+    for (let k = 0; k < 9; k++) { const x = (k * 37) % w, y = (k * 59) % h; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) g.lineTo(x + (j + 1) * 14 * (k % 2 ? 1 : -1), y + (j % 2 ? 10 : -6) * (j + 1)); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.8)'; for (let k = 0; k < 40; k++) g.fillRect((k * 29) % w, (k * 71) % h, 2, 2);
+    const e = g.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.75); e.addColorStop(0, 'rgba(255,255,255,0)'); e.addColorStop(1, 'rgba(255,255,255,.65)'); g.fillStyle = e; g.fillRect(0, 0, w, h);
+  });
   const lowIce = QUALITY.high ? { envMapIntensity: 0.35, opacity: 0.95 } : { specular: 0x1c2c38, shininess: 50, emissive: 0x2a78b8, emissiveIntensity: 0.6, opacity: 1, transparent: false };
-  const iceM = mat(T, 'ice', 0x9fdcff, { emissive: 0x163e60, emissiveIntensity: 0.5, ...(QUALITY.high ? { roughnessMap: tex.noise(T, { repeat: [1, 1] }) } : {}), ...lowIce }), critM = mat(T, 'ice', 0x86d0f6, { emissive: 0x163e60, emissiveIntensity: 0.5, ...lowIce });
+  const iceM = mat(T, 'ice', 0x9fdcff, { map: frost, emissive: 0x163e60, emissiveIntensity: 0.5, ...(QUALITY.high ? { roughnessMap: tex.noise(T, { repeat: [1, 1] }) } : {}), ...lowIce }), critM = mat(T, 'ice', 0x86d0f6, { map: frost, emissive: 0x163e60, emissiveIntensity: 0.5, ...lowIce });
   D.iceM = iceM; D.critM = critM; D.selM = mat(T, 'ice', 0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.45 });
   const geo = roundedBox(T, SP - 0.07, BLOCK_H, SP - 0.07, 0.1), capGeo = roundedBox(T, SP - 0.3, 0.05, SP - 0.3, 0.02);
   const shine = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false });
@@ -87,6 +104,34 @@ function build(S) {
   const fishM = mat(T, 'gloss', 0xff8a3d);
   for (let k = 0; k < 3; k++) { const f = new T.Mesh(new T.CapsuleGeometry(0.16, 0.5, 6, 12), fishM); f.rotation.set(0, k * 0.8, Math.PI / 2 + k * 0.1); f.position.set(-5.2 + k * 0.1, -0.35 + (k === 2 ? 0.28 : 0), 3.6 + k * 0.24 - (k === 2 ? 0.12 : 0)); f.castShadow = true; sc.add(f); }
   const bucket = new T.Mesh(new T.CylinderGeometry(0.55, 0.42, 0.8, 24, 1, true), mat(T, 'metal', 0x6b7a8f, { side: T.DoubleSide })); bucket.position.set(-5.8, -0.2, 3.5); bucket.castShadow = true; sc.add(bucket);
+  // arctic set dressing (cheap: shared geometry/materials, no shadows on the small bits)
+  const snowM = mat(T, 'cloth', 0xf6fbff), mound = new T.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), FL = -0.62;
+  const heap = (x, z, r, h) => { const m = new T.Mesh(mound, snowM); m.position.set(x, FL, z); m.scale.set(r, h, r * 0.8); m.receiveShadow = true; sc.add(m); return m; };
+  [[-7.5, 1.0, 1.7, 0.8], [-8.4, -1.0, 1.9, 0.9], [-3.2, -6.4, 2.3, 1.0], [6.4, -5.8, 2.0, 0.8], [9.8, -1.5, 1.4, 0.6], [-9.2, -2.8, 1.5, 0.7]].slice(0, QUALITY.high ? 6 : 4).forEach(a => heap(...a));
+  { // igloo: snow-brick dome with a dark doorway
+    const brick = canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = '#f2f9ff'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,175,215,.7)'; g.lineWidth = 3; for (let r = 0; r < 4; r++) { const y = r * 32; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let c = 0; c < 4; c++) { const x = c * 32 + (r % 2) * 16; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); } } });
+    brick.wrapS = brick.wrapT = T.RepeatWrapping; brick.repeat.set(4, 2);
+    const ig = new T.Group(); ig.position.set(8.3, FL, 2.2); ig.rotation.y = -0.9; sc.add(ig);
+    const dome = new T.Mesh(new T.SphereGeometry(2.0, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat(T, 'cloth', 0xffffff, { map: brick })); dome.scale.y = 0.85; dome.castShadow = dome.receiveShadow = true; ig.add(dome);
+    const tun = new T.Mesh(new T.CylinderGeometry(0.8, 0.8, 1.6, 16, 1, false, 0, Math.PI), mat(T, 'cloth', 0xffffff, { map: brick })); tun.rotation.set(Math.PI / 2, 0, Math.PI / 2); tun.position.set(0, 0, 1.8); tun.scale.set(1, 1, 1); ig.add(tun);
+    const door = new T.Mesh(new T.CircleGeometry(0.62, 16, 0, Math.PI), new T.MeshBasicMaterial({ color: 0x0b2540 })); door.position.set(0, 0.02, 2.62); ig.add(door);
+  }
+  { // two little pine trees dusted with snow
+    const pine = mat(T, 'cloth', 0x2f7d5a), trunk = mat(T, 'matte', 0x6b4a2c), cone = new T.ConeGeometry(1, 1, 12), cap = new T.ConeGeometry(0.62, 0.5, 12);
+    [[7.0, -5.6, 1.1], [9.0, -4.4, 0.8]].forEach(([x, z, k]) => {
+      const t = new T.Group(); t.position.set(x, FL, z); t.scale.setScalar(k); sc.add(t);
+      const tr = new T.Mesh(new T.CylinderGeometry(0.16, 0.2, 0.6, 8), trunk); tr.position.y = 0.3; t.add(tr);
+      for (let j = 0; j < 3; j++) { const c = new T.Mesh(cone, pine); c.scale.set(1.5 - j * 0.35, 1.1, 1.5 - j * 0.35); c.position.y = 0.95 + j * 0.7; c.castShadow = !!j; t.add(c); const sn = new T.Mesh(cap, snowM); sn.scale.set(1.55 - j * 0.38, 0.9, 1.55 - j * 0.38); sn.position.y = 1.18 + j * 0.7; sn.scale.multiplyScalar(0.9); t.add(sn); }
+    });
+  }
+  { // falling snow: one Points draw call, moved in place every frame
+    const n = QUALITY.high ? 90 : 40, pos = new Float32Array(n * 3), geo = new T.BufferGeometry();
+    for (let k = 0; k < n; k++) { pos[k * 3] = (Math.random() - 0.5) * 22; pos[k * 3 + 1] = Math.random() * 9 - 0.5; pos[k * 3 + 2] = (Math.random() - 0.5) * 14; }
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    const dot = canvasTex(T, 32, 32, (g, w) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+    const pts = new T.Points(geo, new T.PointsMaterial({ map: dot, size: 0.22, transparent: true, depthWrite: false, opacity: 0.9, color: 0xffffff })); pts.frustumCulled = false; sc.add(pts);
+    D.snow = { pos, geo, n };
+  }
   // splash rings, droplets and ice shards (small pools, recycled)
   D.rings = Array.from({ length: 6 }, () => { const m = new T.Mesh(new T.RingGeometry(0.35, 0.42, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; sc.add(m); return { m, t: 9, s: 1 }; });
   const nP = QUALITY.high ? 28 : 12, partM = mat(T, 'ice', 0xffffff, { opacity: 0.9 });
@@ -185,6 +230,7 @@ export function render(root, v, ctx) {
     const vv = D.v;
     // water shimmer
     D.ripTex.offset.set(t / 21000, t / 33000);
+    { const sn = D.snow, p = sn.pos; for (let k = 0; k < sn.n; k++) { const j = k * 3; p[j + 1] -= dt * (0.6 + (k % 5) * 0.12); p[j] += Math.sin(t / 900 + k) * dt * 0.25; if (p[j + 1] < -0.6) p[j + 1] = 8.5; } sn.geo.attributes.position.needsUpdate = true; }
     // aimed block: lifts and glows in the player's colour (live from their phone)
     const hov = D.mode === 'follow' && !S.queue.busy && !vv.finished && !vv.ending ? D.hover : -1;
     D.blocks.forEach((b, i) => {

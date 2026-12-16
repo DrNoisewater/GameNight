@@ -31,6 +31,8 @@ function drawScene(g, w, h, now, K) {
   const left = v.left.length, scared = left <= 4, lidY = K.lid > 0 ? Math.sin((1 - K.lid) * Math.PI) * 30 : 0;
   if (K.lid > 0) K.lid = Math.max(0, K.lid - 0.02);
   const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#3b3170'); bg.addColorStop(1, '#241d4e'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(190,255,60,.12)'; for (let a = 0; a < 7; a++) for (let b = 0; b < 8; b++) { g.beginPath(); g.arc((a + (b % 2) * 0.5) * w / 6, b * h / 7.5, 6, 0, 7); g.fill(); } // polka-dot wallpaper
+  for (let k = 0; k < 6; k++) { const ph = (now / (5200 + k * 700) + k * 0.31) % 1; g.strokeStyle = `rgba(200,255,90,${0.35 * (1 - ph)})`; g.lineWidth = 2; g.beginPath(); g.arc(((k * 61) % 100) / 100 * w, h * (1.02 - ph * 1.05), 5 + (k % 3) * 3, 0, 7); g.stroke(); } // slime bubbles
   // giant's face (top): eyes follow your finger, lid on his head
   g.fillStyle = '#f2b58a'; g.beginPath(); g.ellipse(w / 2, h * 0.02, w * 0.4, h * 0.2, 0, 0, 7); g.fill();
   for (const s of [-1, 1]) {
@@ -95,7 +97,7 @@ export function render(app, v, ctx) {
       const p = K.p, f = K.v;
       put(K.how, !K.mine && K.sel < 0 ? '' : K.sel < 0 ? 'Touch a strand and pull it down slowly' : p < 0.97 ? 'Slowly... keep pulling down' : (performance.now() - K.fullAt >= HOLD_MS ? 'Now let go!' : 'Hold it... steady...'));
     };
-    box.append(el('div', { class: 'sp' }, K.st, el('div', { class: 'gg-wrap' }, K.mini.el, K.how, K.odds), K.pills));
+    box.append(el('div', { class: 'sp gt-goo' }, K.st, el('div', { class: 'gg-wrap' }, K.mini.el, K.how, K.odds), K.pills));
     return K;
   });
   K.ctx = ctx;
