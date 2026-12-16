@@ -17,6 +17,13 @@ addCss('hp-play-css', `
 .hpp-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 13px; }
 .hpp-chips span { background: var(--panel); border-radius: 999px; padding: 4px 10px; border: 2px solid transparent; }
 .hpp-chips span.me { border-color: var(--gold); }
+/* bubbly toy button: gloss highlight, bubbles, thick rim */
+.hpp-btn { border: 6px solid rgba(255,255,255,.85) !important; box-shadow: 0 10px 0 rgba(6,74,82,.85), 0 18px 26px rgba(0,0,0,.35), inset 0 -10px 0 rgba(0,0,0,.14) !important; color: #fff !important; text-shadow: 0 4px 0 rgba(0,0,0,.28); }
+.hpp-btn::before { content: ''; position: absolute; left: 8%; right: 8%; top: 5%; height: 34%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,.05)); pointer-events: none; }
+.hpp-btn::after { content: ''; position: absolute; right: 9%; bottom: 14%; width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.6); box-shadow: -60px -26px 0 -9px rgba(255,255,255,.4), -150px 10px 0 -5px rgba(255,255,255,.35); pointer-events: none; }
+.hpp-btn:active, .hpp-btn.hit { box-shadow: 0 2px 0 rgba(6,74,82,.85), inset 0 -10px 0 rgba(0,0,0,.14) !important; }
+.hpp-chips span { border-radius: 999px; background: rgba(8,100,112,.7); border-width: 2px; }
+.hpp-top b { text-shadow: 0 3px 0 rgba(6,74,82,.7); }
 `);
 
 export function render(app, v, ctx) {
@@ -80,8 +87,8 @@ function draw(K, g, w, h, now) {
   const R = Math.min(w * 0.3, h * 0.262), cx = w / 2, cy = h * 0.5;
   const P = (x, y) => [cx + (x * cs - y * sn) * R, cy + (x * sn + y * cs) * R];
   // board
-  const bg = g.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.05); bg.addColorStop(0, '#f8f1d8'); bg.addColorStop(1, '#d9c796');
-  g.fillStyle = '#2b4f7a'; g.beginPath(); g.arc(cx, cy, R * 1.1, 0, 7); g.fill();
+  const bg = g.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.05); bg.addColorStop(0, '#8ff4ea'); bg.addColorStop(1, '#2fb4c0');
+  g.fillStyle = '#ff8a1f'; g.beginPath(); g.arc(cx, cy, R * 1.1, 0, 7); g.fill();
   g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, R * 1.0, 0, 7); g.fill();
   g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; for (const r of [0.33, 0.66]) { g.beginPath(); g.arc(cx, cy, R * r, 0, 7); g.stroke(); }
   // creatures: neck + head, mine glows
