@@ -17,7 +17,7 @@ addCss('rx-tv-css', `
 .rx-round b { color: #ffe628 !important; }
 .rx-round { left: 24px; top: 24px; font-size: 22px; }
 .rx-round b { font-family: var(--serif); font-size: 44px; color: var(--gold); display: block; line-height: 1; }
-.rx-players { position: absolute; left: 24px; right: 24px; bottom: 96px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.rx-players { position: absolute; left: 24px; right: 55%; bottom: 96px; display: flex; gap: 14px; justify-content: flex-start; flex-wrap: wrap-reverse; }
 .rx-p { min-width: 170px; max-width: 250px; padding: 12px 16px; border-radius: 26px; background: rgba(var(--shade-rgb), .88); border: 5px solid var(--line); box-shadow: 0 6px 0 rgba(0,0,0,.45); text-align: center; }
 .rx-p .n { font-size: 24px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rx-p .s { font-family: var(--serif); font-size: 40px; font-weight: 800; color: var(--gold); line-height: 1.1; }

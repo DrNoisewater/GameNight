@@ -104,7 +104,7 @@ function build(S) {
     g.fillStyle = 'rgba(255,248,210,.85)'; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { if ((a + b) % 2) continue; g.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 4 : 9, an = k * Math.PI / 5 - Math.PI / 2; g.lineTo(a * 32 + 16 + Math.cos(an) * r, b * 32 + 16 + Math.sin(an) * r); } g.closePath(); g.fill(); }
   });
   quilt.wrapS = quilt.wrapT = T.RepeatWrapping; quilt.repeat.set(3, 3);
-  const blanket = new T.Mesh(roundedBox(T, 3.45, 0.7, 3.5, 0.3), mat(T, 'cloth', 0xffffff, { map: quilt })); blanket.position.set(0, 1.25, 0.95); blanket.castShadow = true; bed.add(blanket); D.blanket = blanket;
+  const blanket = new T.Mesh(roundedBox(T, 3.45, 0.7, 3.5, 0.3), (() => { const top = mat(T, 'cloth', 0xffffff, { map: quilt }), side = mat(T, 'cloth', 0x8a7fd0); return [side, side, top, side, side, side]; })()); blanket.position.set(0, 1.25, 0.95); blanket.castShadow = true; bed.add(blanket); D.blanket = blanket;
   const fold = new T.Mesh(roundedBox(T, 3.5, 0.2, 0.6, 0.09), mat(T, 'cloth', 0xfff6e0)); fold.position.set(0, 1.62, -0.75); bed.add(fold);
   // Grandpa: head faces the ceiling; features sit on the +y side of the head
   const head = new T.Group(); head.position.set(0, 1.55, -2.1); bed.add(head); D.head = head;

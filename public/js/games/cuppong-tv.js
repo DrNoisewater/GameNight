@@ -79,7 +79,7 @@ function partyWall(T) {
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 175); g.quadraticCurveTo(w / 2, 255, w, 175); g.stroke();
     for (let i = 1; i < 30; i++) { const u = i / 30, x = u * w, y = 175 + 4 * u * (1 - u) * 40 + 1; g.fillStyle = ['#e0342a', '#2a6bdc', '#f6f0e2'][i % 3]; g.beginPath(); g.moveTo(x - 14, y); g.lineTo(x + 14, y); g.lineTo(x, y + 34); g.closePath(); g.fill(); }
     // balloons
-    const balloon = (x, y, c) => { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + 30); g.quadraticCurveTo(x - 8, y + 80, x + 4, h); g.stroke(); const gr = g.createRadialGradient(x - 8, y - 10, 2, x, y, 36); gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, c); gr.addColorStop(1, c); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, 28, 35, 0, 0, 7); g.fill(); };
+    const balloon = (x, y, c) => { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + 30); g.quadraticCurveTo(x - 8, y + 80, x + 4, h); g.stroke(); const gr = g.createRadialGradient(x - 8, y - 10, 2, x, y, 36); gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, c); gr.addColorStop(1, c); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, 24, 33, 0, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(x - 5, y + 38); g.lineTo(x + 5, y + 38); g.lineTo(x, y + 31); g.fill(); };
     [[330, 300, '#e0342a'], [378, 322, '#2a6bdc'], [292, 330, '#f6c33a'], [700, 306, '#2a6bdc'], [748, 328, '#e0342a'], [660, 332, '#b04adc']].forEach(a => balloon(...a));
   });
   return t;

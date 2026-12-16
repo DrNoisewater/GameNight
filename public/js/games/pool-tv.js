@@ -101,12 +101,14 @@ function hallWall(S) {
     const rnd = rngFn(9);
     g.fillStyle = '#3a1219'; g.fillRect(0, 0, w, h);
     g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 3;
-    for (let x = 0; x < w; x += 64) for (let y = 0; y < h * 0.62; y += 64) { g.beginPath(); g.moveTo(x + 32, y + 10); g.lineTo(x + 52, y + 32); g.lineTo(x + 32, y + 54); g.lineTo(x + 12, y + 32); g.closePath(); g.stroke(); }
+    for (let x = 0; x < w; x += 64) for (let y = 0; y < h * 0.9; y += 64) { g.beginPath(); g.moveTo(x + 32, y + 10); g.lineTo(x + 52, y + 32); g.lineTo(x + 32, y + 54); g.lineTo(x + 12, y + 32); g.closePath(); g.stroke(); }
     // wainscot
-    const wy = h * 0.62; g.fillStyle = '#4a2814'; g.fillRect(0, wy, w, h - wy);
+    const wy = h * 0.9; g.fillStyle = '#4a2814'; g.fillRect(0, wy, w, h - wy);
     for (let i = 0; i < 400; i++) { g.strokeStyle = `rgba(0,0,0,${0.05 + rnd() * 0.12})`; g.lineWidth = 1 + rnd() * 2; const y = wy + rnd() * (h - wy); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + (rnd() - 0.5) * 8); g.stroke(); }
     for (let x = 40; x < w; x += 170) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 5; g.strokeRect(x, wy + 36, 130, h - wy - 70); g.strokeStyle = 'rgba(255,190,110,.12)'; g.lineWidth = 2; g.strokeRect(x + 5, wy + 41, 120, h - wy - 80); }
     g.fillStyle = '#6a3b1c'; g.fillRect(0, wy - 14, w, 22); g.fillStyle = 'rgba(255,210,150,.3)'; g.fillRect(0, wy - 14, w, 3); // chair rail
+    // props sit low on the wall: the camera only sees the band just above the table
+    g.save(); g.setTransform(0.75, 0, 0, 0.75, 256, 330);
     // cue rack (left)
     g.fillStyle = '#2a140a'; g.fillRect(150, 150, 170, 330); g.fillStyle = '#6a3b1c'; g.fillRect(150, 150, 170, 16); g.fillRect(150, 440, 170, 16);
     for (let i = 0; i < 4; i++) { const x = 176 + i * 36; const cg = g.createLinearGradient(x, 0, x + 14, 0); cg.addColorStop(0, '#d9b57a'); cg.addColorStop(1, '#8a5a2a'); g.fillStyle = cg; g.fillRect(x, 120, 12, 360); g.fillStyle = '#2a150c'; g.fillRect(x - 1, 360, 14, 120); g.fillStyle = '#c9a24a'; g.fillRect(x - 1, 356, 14, 4); }
@@ -120,7 +122,8 @@ function hallWall(S) {
     for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) { const x0 = 1330 + k * 100, y0 = 205 + r * 70; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x0 + i * 14, y0); g.lineTo(x0 + i * 14, y0 + 38); g.stroke(); } g.beginPath(); g.moveTo(x0 - 6, y0 + 30); g.lineTo(x0 + 54, y0 + 8); g.stroke(); }
     // sconces and warm light pools
     for (const x of [450, 1100, 1560]) { const gr = g.createRadialGradient(x, 240, 4, x, 240, 340); gr.addColorStop(0, 'rgba(255,196,110,.55)'); gr.addColorStop(1, 'rgba(255,196,110,0)'); g.fillStyle = gr; g.fillRect(x - 340, 0, 680, h); g.fillStyle = '#c9a24a'; g.fillRect(x - 6, 226, 12, 40); g.fillStyle = '#fff2c8'; g.beginPath(); g.arc(x, 220, 14, 0, 7); g.fill(); }
-    const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,.6)'); v.addColorStop(0.4, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+    g.restore();
+    const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,.6)'); v.addColorStop(0.45, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
   });
   const wall = new T.Mesh(new T.PlaneGeometry(6.6, 2.45), new T.MeshBasicMaterial({ map, fog: true }));
   wall.position.set(0, FLOOR + 1.225, -1.9);

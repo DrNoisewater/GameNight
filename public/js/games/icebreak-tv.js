@@ -50,7 +50,7 @@ function build(S) {
   const T = THREE, sc = S.scene, D = S.data;
   S.camera.fov = 42; S.camera.updateProjectionMatrix();
   S.wrap.classList.add('gt-ice');
-  look(S, { bg: 0xa9d3ee, fog: [16, 38], exposure: 0.98, target: [0, 0, 0], key: { from: [2.5, 7, 4], size: 12, intensity: 2.6 }, rim: 1.3, fill: 1.3, warm: 0.1 });
+  look(S, { bg: 0xa9d3ee, fog: [16, 38], exposure: 0.88, target: [0, 0, 0], key: { from: [2.5, 7, 4], size: 12, intensity: 2.6 }, rim: 1.3, fill: 1.1, warm: 0.2 });
   const rm = room(S, { floorY: -0.62, size: 34, floor: 'wood', wall: 0x8fb9dc, lamp: null });
   // snowy ground instead of the wooden floor: soft drifts, sparkle and a few footprints
   const snow = canvasTex(T, 256, 256, (g, w, h) => {
