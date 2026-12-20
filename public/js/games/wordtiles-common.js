@@ -21,6 +21,13 @@ export const CSS = `
 .wt-tile.fresh { animation: wtpop .45s cubic-bezier(.3,1.4,.5,1) both; }
 .wt-tile.draft { opacity: .92; box-shadow: 0 0 0 2px #fff7, 0 0 0 4px var(--gold); }
 .wt-tile.draft.bad { box-shadow: 0 0 0 2px #fff7, 0 0 0 4px #d2563c; }
+/* personality: wooden Scrabble-style tiles on a cream board */
+.wt-board { background: #7a5a33; box-shadow: inset 0 0 0 2px #4a3019, inset 0 0 0 4px #a8844f; }
+.wt-cell { background: #f1e4c0; box-shadow: inset 0 -1px 0 rgba(120,90,40,.25); font-family: 'Zilla Slab', var(--serif), serif; }
+.wt-cell.p-T { background: #c2402b; } .wt-cell.p-D { background: #f0a89a; } .wt-cell.p-t { background: #2f6fb0; } .wt-cell.p-d { background: #a9d3ec; }
+.wt-tile { background: linear-gradient(135deg, #f3d9a0 0%, #e6c07a 55%, #dcb066 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -3px 0 #b88a44, 0 2px 0 #8a6330, 0 4px 6px rgba(0,0,0,.35); color: #2b1a08; font-family: 'Zilla Slab', var(--serif), serif; font-weight: 700; }
+.wt-tile .v { font-weight: 700; }
+.wt-tile.blank { color: #9c3a22; }
 @keyframes wtpop { from { transform: scale(.3) rotate(-12deg); opacity: 0; } }
 `;
 

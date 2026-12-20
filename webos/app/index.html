@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Game Night</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f2a20; color: #f6eedc; font-family: sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; }
+  .box { width: 1100px; text-align: center; }
+  h1 { font-size: 84px; margin: 0 0 10px; color: #e6b85c; }
+  p { font-size: 34px; line-height: 1.4; margin: 14px 0; }
+  .muted { color: #9fb3a7; font-size: 28px; }
+  input { width: 820px; font-size: 40px; padding: 18px 22px; border-radius: 14px; border: 4px solid #e6b85c; background: #f6eedc; color: #2b2118; }
+  button { font-size: 36px; padding: 18px 40px; margin: 24px 12px 0; border-radius: 14px; border: 4px solid transparent; background: #e6b85c; color: #2b2118; font-weight: bold; }
+  button:focus, input:focus { outline: none; border-color: #fff; box-shadow: 0 0 0 6px rgba(255,255,255,.35); }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Game Night</h1>
+  <div id="connecting">
+    <p id="status">Connecting…</p>
+    <p class="muted" id="hint">Press OK now to change the server address.</p>
+  </div>
+  <div id="edit" class="hide">
+    <p id="err"></p>
+    <p class="muted">Game Night server address (the one in Portainer's PUBLIC_URL):</p>
+    <input id="url" type="text" autocomplete="off">
+    <div><button id="go">Connect</button><button id="retry">Try again</button></div>
+  </div>
+</div>
+<script>
+  // Plain ES5 so it runs on any webOS version.
+  var DEFAULT = 'http://192.168.1.50:8080';
+  var server = localStorage.getItem('gn.server') || DEFAULT;
+  var waiting = null, editing = false;
+  var $ = function (id) { return document.getElementById(id); };
+  function clean(u) { u = (u || '').replace(/\s+/g, '').replace(/\/+$/, ''); if (u && !/^https?:\/\//i.test(u)) u = 'http://' + u; return u; }
+
+  function showEdit(msg) {
+    editing = true; clearTimeout(waiting);
+    $('connecting').className = 'hide'; $('edit').className = '';
+    $('err').textContent = msg || '';
+    $('url').value = server; $('url').focus();
+  }
+  function connect() {
+    editing = false;
+    $('edit').className = 'hide'; $('connecting').className = '';
+    $('status').textContent = 'Connecting to ' + server + '…';
+    // Probe with an image: it loads across origins (the app runs from a local file, so a fetch would be blocked).
+    var img = new Image(), done = false;
+    var fail = function () { if (!done) { done = true; showEdit('Could not reach ' + server + '. Is the server on, and is this the right address?'); } };
+    var t = setTimeout(fail, 6000);
+    img.onload = function () { if (done) return; done = true; clearTimeout(t); location.replace(server + '/tv.html'); };
+    img.onerror = function () { clearTimeout(t); fail(); };
+    img.src = server + '/favicon.svg?t=' + Date.now();
+  }
+  function save() { var u = clean($('url').value); if (!u) return; server = u; localStorage.setItem('gn.server', u); connect(); }
+
+  $('go').onclick = save;
+  $('retry').onclick = connect;
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (!editing && k === 13) { e.preventDefault(); showEdit(''); return; }
+    if (!editing) return;
+    var items = [$('url'), $('go'), $('retry')], i = items.indexOf(document.activeElement);
+    if (k === 13 && document.activeElement === $('url')) { e.preventDefault(); save(); }
+    else if (k === 40 && i === 0) { e.preventDefault(); $('go').focus(); }          // down
+    else if (k === 38 && i > 0) { e.preventDefault(); $('url').focus(); }           // up
+    else if (k === 39 && i === 1) { e.preventDefault(); $('retry').focus(); }       // right
+    else if (k === 37 && i === 2) { e.preventDefault(); $('go').focus(); }          // left
+  });
+
+  // Give the viewer 3 seconds to press OK and change the address, then connect.
+  $('status').textContent = 'Connecting to ' + server + '…';
+  waiting = setTimeout(connect, 3000);
+</script>
+</body>
+</html>

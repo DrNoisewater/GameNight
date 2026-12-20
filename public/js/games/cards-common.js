@@ -11,7 +11,7 @@ export const RED = '#c4442a', BLACK = '#2b2118';
 export const isRed = (s) => s === 'h' || s === 'd';
 export const SUIT_NAME = { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' };
 
-const CSS = `
+export const CSS = `
 .pc-card { --pc-w: 80px; position: relative; width: var(--pc-w); height: calc(var(--pc-w) * 1.4); border-radius: calc(var(--pc-w) * .1); background: linear-gradient(#fffdf6, #f4ead5); box-shadow: 0 2px 0 rgba(0,0,0,.15), 0 5px 12px rgba(0,0,0,.28); flex-shrink: 0; font-family: var(--sans); user-select: none; overflow: hidden; }
 .pc-card .cr { position: absolute; top: calc(var(--pc-w) * .06); left: calc(var(--pc-w) * .08); display: flex; flex-direction: column; align-items: center; line-height: 1; font-weight: 800; font-size: calc(var(--pc-w) * .24); letter-spacing: -.04em; }
 .pc-card .cr svg { width: calc(var(--pc-w) * .18); height: calc(var(--pc-w) * .18); margin-top: calc(var(--pc-w) * .02); }
@@ -25,7 +25,6 @@ const CSS = `
 .pc-card.small .cr { font-size: calc(var(--pc-w) * .36); }
 .pc-card.small .cr svg { width: calc(var(--pc-w) * .3); height: calc(var(--pc-w) * .3); }
 `;
-export function ensureCardCss() { if (!document.getElementById('pc-card-css')) document.head.append(el('style', { id: 'pc-card-css' }, CSS)); }
 export function suitSvg(s, color) {
   return el('span', { style: { display: 'flex' }, html: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SUIT_PATH[s]}" fill="${color || (isRed(s) ? RED : BLACK)}"/></svg>` });
 }

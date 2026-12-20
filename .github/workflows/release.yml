@@ -22,8 +22,15 @@ jobs:
         run: |
           for f in server.js games/*.js lib/*.js; do node --check "$f"; done
           for f in public/js/*.js public/js/games/*.js; do node --check --input-type=module < "$f" || exit 1; done
+      - name: Build the old-TV version (LG webOS 5)
+        run: sh tools/build-legacy.sh
       - name: Rules tests
         run: node --test tests/
+      - name: Docker image builds (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
       - name: Server starts and answers
         run: |
           PORT=8080 node server.js & sleep 2
@@ -40,7 +47,8 @@ jobs:
       - name: Work out version
         id: v
         run: echo "version=$(tr -d '[:space:]' < VERSION).${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@v3
+      # No setup-buildx: its builder image comes from Docker Hub, which refused anonymous pulls (Dec 2026).
+      # The runner's own Docker builds and pushes fine, as in the check job.
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io

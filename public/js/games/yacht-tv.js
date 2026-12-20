@@ -8,37 +8,55 @@ const css = `
 .y-top .t1 { display: flex; align-items: baseline; gap: 16px; }
 .y-title { font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--cream); }
 .y-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-.y-turn { font-family: var(--serif); font-size: 60px; font-weight: 700; text-align: center; line-height: 1.05; }
-.y-status { font-size: 20px; color: var(--mint); text-align: center; margin-top: 6px; }
+.y-turn { font-family: var(--serif); font-size: 60px; font-weight: 700; text-align: center; line-height: 1.05; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.y-status { font-size: 20px; line-height: 26px; height: 52px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--mint); text-align: center; margin-top: 6px; }
 .y-dice { display: flex; gap: 24px; align-items: flex-end; height: 170px; }
 .y-dice .slot { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .y-dice .die { width: 124px; height: 124px; border-radius: 24px; }
 .y-dice button.die:hover { border-color: #f3d08a; }
-.y-actions { display: flex; gap: 14px; align-items: center; min-height: 62px; }
+.y-actions { display: flex; gap: 14px; align-items: center; height: 62px; }
 .y-actions .btn { font-size: 22px; padding: 16px 34px; }
 .y-players { display: grid; gap: 12px; }
-.y-player { background: rgba(0,0,0,.22); border: 2px solid transparent; border-radius: 16px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; min-width: 0; }
-.y-player .nm { font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.y-player { background: var(--panel); border: 2px solid transparent; border-radius: 16px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.y-player .nm { font-weight: 700; font-size: 18px; line-height: 1.1; word-break: break-all; }
 .y-player .dv { font-size: 13px; color: var(--mint); }
 .y-player .sc { margin-left: auto; font-family: var(--serif); font-size: 28px; font-weight: 700; }
 .y-player.active { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .y-player.active .dv { color: var(--ink-soft); }
-.y-card { flex-shrink: 0; background: var(--paper); color: var(--ink); border-radius: 18px; padding: 16px 18px; box-shadow: 0 12px 32px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 6px; }
+.y-card { flex-shrink: 0; background: var(--panel); color: var(--cream); border-radius: 18px; padding: 16px 18px; box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(8px); display: flex; flex-direction: column; gap: 6px; }
 .y-card h3 { font-family: var(--serif); font-size: 24px; margin: 0 0 2px; }
 .yt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 18px; table-layout: fixed; }
-.yt th, .yt td { padding: 0 6px; height: 38px; border-bottom: 1px solid #e2d3b3; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.yt thead th { font-size: 14px; font-weight: 700; border-bottom: 2px solid var(--ink); height: 36px; }
+.yt th, .yt td { padding: 0 3px; height: 38px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yt thead th { font-size: 13px; line-height: 1.1; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,.25); height: 50px; white-space: normal; word-break: break-all; text-overflow: clip; vertical-align: bottom; padding-bottom: 4px; }
+.yt thead th .hn { display: inline-block; max-width: 100%; border-bottom: 3px solid var(--sw, #999); padding-bottom: 1px; }
+.yt .best { color: var(--gold); font-weight: 700; opacity: 1; }
 .yt tbody th { text-align: left; font-weight: 500; }
-.yt tr.sub th, .yt tr.sub td { font-size: 14px; color: var(--ink-soft); height: 30px; }
-.yt tr.split th, .yt tr.split td { border-bottom: 2px solid var(--ink); }
+.yt tr.sub th, .yt tr.sub td { font-size: 14px; color: var(--mint); height: 30px; }
+.yt tr.split th, .yt tr.split td { border-bottom: 1px solid rgba(255,255,255,.25); }
 .yt tfoot th, .yt tfoot td { border-bottom: none; font-family: var(--serif); font-weight: 700; font-size: 24px; height: 46px; }
-.yt .cur { background: var(--paper-hi); }
-.yt .ghost { color: #8b7656; font-style: italic; }
-.yt .zero { color: #b2a58b; }
-.yt button.pick { width: 100%; height: 30px; border: 2px dashed var(--gold-deep); background: #fff7e6; color: var(--ink); border-radius: 9px; font-weight: 700; font-size: 17px; }
-.yt button.pick.z { color: #a89878; border-color: #cdbb94; background: transparent; }
-.yt button.pick:hover { background: var(--gold); border-style: solid; }
-.y-log { font-size: 14px; color: var(--ink-soft); min-height: 18px; }
+.yt .cur { background: rgba(var(--gold-rgb), .1); }
+.yt .ghost { color: var(--gold); opacity: .8; font-style: italic; }
+.yt .zero { color: rgba(var(--mint-rgb), .45); }
+.yt button.pick { width: 100%; height: 30px; border: 1.5px dashed rgba(var(--gold-rgb), .7); background: rgba(var(--gold-rgb), .1); color: var(--gold); border-radius: 9px; font-weight: 700; font-size: 17px; }
+.yt button.pick.z { color: var(--mint); border-color: rgba(var(--mint-rgb), .35); background: transparent; }
+.yt button.pick:hover { background: var(--gold); color: var(--on-accent); border-style: solid; }
+.y-card { background: linear-gradient(180deg, #fbf8ee, #f1ead6); color: #0f2342; --line: rgba(15,35,66,.2); --mint: #4a6288; --mint-rgb: 74,98,136; --gold: #b3261e; --gold-rgb: 179,38,30; box-shadow: 0 0 0 5px #c9a766, 0 0 0 8px #8a6a2c, 0 12px 26px rgba(0,0,0,.45); backdrop-filter: none; border-radius: 6px; outline: 3px dotted rgba(138,106,44,.8); outline-offset: -8px; }
+.y-card h3 { text-transform: uppercase; letter-spacing: 3px; text-align: center; color: #0f2342; border-bottom: 3px double #0f2342; padding-bottom: 4px; }
+.yt thead th { color: #0f2342 !important; }
+.yt thead th { border-bottom: 2px solid #0f2342; }
+.yt tr.split th, .yt tr.split td { border-bottom: 2px solid #0f2342; }
+.yt .cur { background: rgba(179,38,30,.1); }
+.yt button.pick:hover { color: #fff; }
+.yt tfoot th, .yt tfoot td { border-top: 2px solid #0f2342; }
+.y-dice { box-sizing: border-box; padding: 10px 34px 0; border-radius: 14px; background: repeating-linear-gradient(0deg, #9b7447 0 38px, #6b4a28 38px 41px), #9b7447; box-shadow: 0 0 0 4px #5a3b1c, inset 0 6px 14px rgba(0,0,0,.45); }
+.y-dice .die-label { color: #fff3d0; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.y-title { text-transform: uppercase; letter-spacing: 4px; color: #fff; text-shadow: 0 3px 0 #0f2342; }
+.y-turn { text-shadow: 0 4px 0 rgba(15,35,66,.6); }
+.y-player { background: #0f2342; color: #fff; border: 2px solid #c9d5e8; border-radius: 6px; box-shadow: 0 0 0 2px #0f2342, 0 4px 0 rgba(0,0,0,.3); }
+.y-player .dv { color: #a9c1e6; }
+.y-player.active { background: #fff; color: #0f2342; border-color: #b3261e; box-shadow: 0 0 0 2px #b3261e, 0 4px 0 rgba(0,0,0,.3); }
+.y-player.active .dv { color: #4a6288; }
+.y-log { font-size: 14px; color: var(--mint); height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 `;
 
 function ensureCss() {
@@ -112,19 +130,20 @@ export function render(root, v, ctx) {
     }));
 
   // Scorecard
-  const colW = n > 6 ? 58 : n > 4 ? 66 : 76;
-  const cardW = Math.max(460, 186 + colW * n + 36);
-  const head = el('tr', {}, el('th', { scope: 'col', style: { width: '150px', textAlign: 'left' } }, ''),
-    v.order.map(id => { const p = P.get(id); return el('th', { scope: 'col', class: id === v.current ? 'cur' : null, style: { color: 'var(--ink)' } },
-      el('span', { class: 'swatch', style: { background: p?.color, width: '10px', height: '10px', marginRight: '5px', verticalAlign: '1px' } }), (p?.name || '?').slice(0, n > 4 ? 5 : 8)); }));
+  const colW = n > 6 ? 66 : n > 4 ? 72 : 90;
+  const cardW = Math.max(460, 132 + colW * n + 36);
+  const head = el('tr', {}, el('th', { scope: 'col', style: { width: '132px', textAlign: 'left' } }, ''),
+    v.order.map(id => { const p = P.get(id); const nm = p?.name || '?'; return el('th', { scope: 'col', class: id === v.current ? 'cur' : null, title: nm, style: { color: 'var(--cream)' } },
+      el('span', { class: 'hn', style: { '--sw': p?.color || '#999' } }, nm)); }));
 
+  const bestPts = Math.max(0, ...Object.values(v.potentials));
   const cell = (id, cat) => {
     const val = v.cards[id][cat.id], isCur = id === v.current;
     if (val != null) return el('td', { class: `${isCur ? 'cur' : ''} ${val === 0 ? 'zero' : ''}` }, val);
     if (isCur && v.rolled && cat.id in v.potentials) {
       const p = v.potentials[cat.id];
-      if (local) return el('td', { class: 'cur' }, el('button', { class: `pick${p === 0 ? ' z' : ''}`, 'data-nav': `cat:${cat.id}`, 'aria-label': `Score ${p} in ${cat.name}`, onclick: () => ctx.act({ type: 'score', cat: cat.id }) }, p));
-      return el('td', { class: 'cur ghost' }, p);
+      if (local) return el('td', { class: 'cur' }, el('button', { class: `pick${p === 0 ? ' z' : ''}${p > 0 && p === bestPts ? ' best' : ''}`, 'data-nav': `cat:${cat.id}`, 'aria-label': `Score ${p} in ${cat.name}`, onclick: () => ctx.act({ type: 'score', cat: cat.id }) }, p));
+      return el('td', { class: `cur ghost${p > 0 && p === bestPts ? ' best' : ''}` }, p);
     }
     return el('td', { class: isCur ? 'cur' : null }, '');
   };
@@ -138,7 +157,7 @@ export function render(root, v, ctx) {
     v.order.map(id => el('td', { class: id === v.current ? 'cur' : null }, v.scores[id].yachtBonus ? `+${v.scores[id].yachtBonus}` : ''))));
 
   const card = el('div', { class: 'y-card', style: { width: `${cardW}px` } },
-    el('h3', {}, 'Scorecard'),
+    el('h3', {}, 'Scorecard', v.current && !v.finished ? el('span', { class: 'muted', style: { fontSize: '16px', marginLeft: '12px', fontFamily: 'inherit', fontWeight: 400 } }, `${cur?.name || ''}: ${v.cats.filter(c => v.cards[v.current][c.id] == null).length} boxes left`) : null),
     el('table', { class: 'yt' }, el('thead', {}, head), el('tbody', {}, rows),
       el('tfoot', {}, el('tr', {}, el('th', { scope: 'row', style: { textAlign: 'left' } }, 'Total'),
         v.order.map(id => el('td', { class: id === v.current ? 'cur' : null }, v.scores[id].total))))),
@@ -147,13 +166,13 @@ export function render(root, v, ctx) {
   put(root, el('div', { class: 'y-wrap' },
     el('div', { class: 'y-left' },
       el('div', { class: 'y-top' },
-        el('div', { class: 't1' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'y-title' }, 'Yacht'),
+        el('div', { class: 't1' }, el('span', { class: 'y-title' }, 'Yacht'),
           el('span', { class: 'muted', style: { fontSize: '18px' } }, `Round ${v.round} of ${v.rounds}`)),
-        el('span', { class: 'chip' }, 'Esc / Start to pause')),
+        el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')),
       el('div', { class: 'y-center' },
-        el('div', {}, el('div', { class: 'y-turn' }, cur ? `${cur.name}'s turn` : ''), el('div', { class: 'y-status' }, status)),
+        el('div', { style: { width: '100%' } }, el('div', { class: 'y-turn' }, cur ? `${cur.name}'s turn` : ''), el('div', { class: 'y-status' }, status)),
         el('div', { class: 'y-dice' }, dice),
-        el('div', { style: { display: 'flex', gap: '10px', minHeight: '38px' } }, chips),
+        el('div', { style: { display: 'flex', gap: '10px', height: '38px' } }, chips),
         el('div', { class: 'y-actions' }, actions)),
       strip),
     card));

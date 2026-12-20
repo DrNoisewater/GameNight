@@ -1,5 +1,9 @@
 // TV screen: lobby, game setup, game boards, and local seats (keyboard/mouse + gamepads on this machine).
-import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, playerMap, setupPanel } from './net.js';
+import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
+import { ICONS, tileHue } from './icons.js';
+import { tileArt, KIND } from './tile-art.js';
+import { applyGameTheme } from './game-themes.js';
+import { rulebook } from './rulebook.js';
 import * as yacht from './games/yacht-tv.js';
 import * as wordtiles from './games/wordtiles-tv.js';
 import * as wordhunt from './games/wordhunt-tv.js';
@@ -11,26 +15,58 @@ import * as connectfour from './games/connectfour-tv.js';
 import * as gofish from './games/gofish-tv.js';
 import * as poker from './games/poker-tv.js';
 import * as chinesecheckers from './games/chinesecheckers-tv.js';
+import * as quizboard from './games/quizboard-tv.js';
+import * as spinsolve from './games/spinsolve-tv.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers };
+import * as sudokurace from './games/sudokurace-tv.js';
+import * as pawnrush from './games/pawnrush-tv.js';
+import * as solitaire from './games/solitaire-tv.js';
+import * as lifepath from './games/lifepath-tv.js';
+import * as landlord from './games/landlord-tv.js';
+import * as poprace from './games/poprace-tv.js';
+import * as sweettrail from './games/sweettrail-tv.js';
+import * as ladders from './games/ladders-tv.js';
+import * as orchard from './games/orchard-tv.js';
+import * as blackjack from './games/blackjack-tv.js';
+import * as cheat from './games/cheat-tv.js';
+import * as memory from './games/memory-tv.js';
+import * as conquest from './games/conquest-tv.js';
+import * as hangman from './games/hangman-tv.js';
+import * as twentyq from './games/twentyq-tv.js';
+import * as guessface from './games/guessface-tv.js';
+import * as stackwords from './games/stackwords-tv.js';
+import * as ginrummy from './games/ginrummy-tv.js';
+import * as tensteps from './games/tensteps-tv.js';
+import * as euchre from './games/euchre-tv.js';
+import * as hearts from './games/hearts-tv.js';
+import * as spades from './games/spades-tv.js';
+import * as crazyeights from './games/crazyeights-tv.js';
+import * as spoons from './games/spoons-tv.js';
+import * as war from './games/war-tv.js';
+import * as doodle from './games/doodle-tv.js';
+import * as oddoneout from './games/oddoneout-tv.js';
+import * as fibfinder from './games/fibfinder-tv.js';
+import * as mystery from './games/mystery-tv.js';
+import * as pool from './games/pool-tv.js';
+import * as airhockey from './games/airhockey-tv.js';
+import * as darts from './games/darts-tv.js';
+import * as mancala from './games/mancala-tv.js';
+import * as dominoes from './games/dominoes-tv.js';
+import * as mahjong from './games/mahjong-tv.js';
+import * as icebreak from './games/icebreak-tv.js';
+import * as sleepydad from './games/sleepydad-tv.js';
+import * as snotgame from './games/snotgame-tv.js';
+import * as mousetrap from './games/mousetrap-tv.js';
+import * as cuppong from './games/cuppong-tv.js';
+import * as reflex from './games/reflex-tv.js';
+import * as stacktower from './games/stacktower-tv.js';
+import * as hippos from './games/hippos-tv.js';
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos, hearts, spades, crazyeights, spoons, war, doodle, oddoneout, fibfinder };
 
-const ICONS = {
-  yacht: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="8"/><circle cx="16" cy="16" r="2.5" fill="currentColor"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/><circle cx="32" cy="32" r="2.5" fill="currentColor"/></svg>',
-  wordtiles: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="14" width="18" height="18" rx="3"/><rect x="25" y="14" width="18" height="18" rx="3"/><path d="M11 28l3-10 3 10M12 25h4M31 18v10h6"/></svg>',
-  wordhunt: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="6"/><path d="M18 6v36M30 6v36M6 18h36M6 30h36"/></svg>',
-  seabattle: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 30h36l-5 8H11z"/><path d="M24 30V10l10 14H24"/><path d="M4 44c4-3 8 3 12 0s8 3 12 0 8 3 12 0"/></svg>',
-  checkers: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><ellipse cx="24" cy="20" rx="16" ry="7"/><path d="M8 20v8c0 4 7 7 16 7s16-3 16-7v-8"/></svg>',
-  chess: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M16 42h16M18 38h12l-2-14h-8zM19 24c-3-3-3-8 1-11l4-4 4 4c4 3 4 8 1 11"/></svg>',
-  connectfour: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="9" width="38" height="32" rx="5"/><circle cx="15" cy="19" r="3.5"/><circle cx="24" cy="19" r="3.5"/><circle cx="33" cy="19" r="3.5" fill="currentColor"/><circle cx="15" cy="30" r="3.5" fill="currentColor"/><circle cx="24" cy="30" r="3.5" fill="currentColor"/><circle cx="33" cy="30" r="3.5"/></svg>',
-  gofish: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 24c6-9 18-11 27-3l8-6v18l-8-6c-9 8-21 6-27-3z"/><circle cx="14" cy="22" r="1.6" fill="currentColor"/></svg>',
-  poker: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/><path d="M24 7v6M24 35v6M7 24h6M35 24h6M12 12l4 4M32 32l4 4M36 12l-4 4M16 32l-4 4"/></svg>',
-  chinesecheckers: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M24 4l6 10h12l-6 10 6 10H30l-6 10-6-10H6l6-10L6 14h12z"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/></svg>',
-  dealnight: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="8" y="8" width="24" height="32" rx="3"/><rect x="16" y="12" width="24" height="30" rx="3"/><path d="M28 20v14M24 24h6a3 3 0 010 6h-5"/></svg>',
-  wildcards: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="8" y="10" width="20" height="30" rx="4" transform="rotate(-10 18 25)"/><rect x="20" y="8" width="20" height="30" rx="4" transform="rotate(8 30 23)"/></svg>',
-};
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
+let catalog = { games: [], groups: [] };
 let room = null, view = null, prevView = null, session = null, joinInfo = null;
 let paused = false, overlay = null, setupFor = null;
 let focusKey = null;
@@ -71,39 +107,48 @@ async function openSession() {
   joinInfo = await (await fetch(`/api/rooms/${session.code}/join-info`)).json();
 }
 
-function newTable() { localStorage.removeItem('gn.tv'); location.reload(); }
-
 let checkTimer = null;
 function start() {
   connect(`/api/rooms/${session.code}/stream?role=tv&token=${encodeURIComponent(session.tvToken)}`, (msg) => {
-    if (msg.type === 'error') return newTable(); // our saved table belongs to someone else now
+    if (msg.type === 'games') { catalog = { games: msg.games, groups: msg.groups }; return; }
     if (msg.type === 'state') {
       syncClock(msg.now);
       const wasGame = room?.game?.id;
-      prevView = view; room = msg.room; view = msg.view;
+      prevView = view; room = { ...msg.room, games: catalog.games, groups: catalog.groups }; view = msg.view;
       if (!room.game || room.game.id !== wasGame) prevView = null;
       if (room.game) setupFor = null;
-      render();
-    } else if (msg.type === 'toast') toast(msg.message);
+      scheduleRender();
+    } else if (msg.type === 'live') { if (msg.game === room?.game?.id) emitLive(msg); }
+    else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => {
     $('#conn').hidden = ok;
-    if (ok) { clearTimeout(checkTimer); checkTimer = null; return; }
-    if (checkTimer) return;
-    checkTimer = setTimeout(async () => {
-      checkTimer = null;
-      // If the server restarted without our table, start a fresh one.
-      try { const r = await fetch(`/api/rooms/${session.code}/join-info`); if (r.status === 404) newTable(); } catch {}
+    clearTimeout(checkTimer);
+    if (!ok) checkTimer = setTimeout(async () => {
+      // If the server restarted, our room is gone: start a fresh table.
+      try { const r = await fetch(`/api/rooms/${session.code}/join-info`); if (r.status === 404) { localStorage.removeItem('gn.tv'); location.reload(); } } catch {}
     }, 4000);
   });
 }
+
+let liveSend = null;
+function live(data) { (liveSend ||= liveSender(`/api/rooms/${session.code}/live`, () => ({ tvToken: session.tvToken })))(data); }
 
 function act(action, pid) {
   return post(`/api/rooms/${session.code}/action`, { tvToken: session.tvToken, pid, action }).catch(e => { toast(e.message); throw e; });
 }
 
 // ---- Rendering --------------------------------------------------------------
+// Updates that arrive within one frame are drawn once, on the next frame.
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
 function render() {
   const inGame = !!(room.game && view);
+  // Each game dresses the whole screen in its own look (and sound); the setup card and rule book preview it.
+  applyGameTheme(inGame ? room.game.id : room.rules ? room.rules.game : setupFor ? setupFor.game.id : null);
   $('#lobby').hidden = inGame;
   $('#game').hidden = !inGame;
   if (!inGame) { paused = false; renderLobby(); }
@@ -113,7 +158,7 @@ function render() {
 }
 
 function deviceLabel(p) {
-  if (p.kind === 'phone') return p.connected ? 'Phone' : 'Phone · disconnected';
+  if (p.kind === 'phone') return `${p.host ? '★ Game master · ' : ''}${p.connected ? 'Phone' : 'Phone · disconnected'}`;
   return p.input === 'gamepad' ? 'Controller on this screen' : 'Keyboard & mouse on this screen';
 }
 function deviceIcon(p) {
@@ -126,19 +171,19 @@ function deviceIcon(p) {
 }
 function playersLabel(g) { return g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`; }
 
-// Built once: re-creating the image on every update made it decode (and flicker) again.
-let qrNode = null;
-function qrImg() {
-  return qrNode ||= el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to join this table' });
-}
-
 function renderLobby() {
   const root = $('#lobby');
-  const cards = room.games.map(g => el('button', {
-    class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g),
-  }, el('span', { html: ICONS[g.id] || ICONS.yacht, style: { display: 'flex', color: 'var(--gold-deep)' } }),
-     el('span', { class: 'gname' }, g.name), el('span', { class: 'gdesc' }, g.blurb || ''),
-     el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g))));
+  const card = (g) => el('button', {
+    class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g), style: { '--h': tileHue(room.games, g.id) },
+  }, el('span', { class: 'gart', html: tileArt(g.id) || `<span class="gart-icon">${ICONS[g.id] || ICONS.yacht}</span>` }),
+     el('span', { class: 'gtext' },
+       el('span', { class: 'gkind' }, KIND[g.id] || ''),
+       el('span', { class: 'gname' }, g.name),
+       el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g))));
+  const groups = (room.groups || []).map(gr => ({ ...gr, games: room.games.filter(g => g.category === gr.id) })).filter(gr => gr.games.length);
+  const cards = groups.length ? groups.map(gr => el('section', { class: 'ggroup' },
+    el('h2', { class: 'ghead' }, gr.name, el('span', { class: 'n' }, gr.games.length)),
+    el('div', { class: 'games' }, gr.games.map(card)))) : [el('div', { class: 'games' }, room.games.map(card))];
 
   const players = room.players.length ? room.players.map(p => el('div', { class: `player-row${p.connected ? '' : ' offline'}` },
     el('span', { class: 'swatch', style: { background: p.color, width: '22px', height: '22px' } }),
@@ -150,24 +195,27 @@ function renderLobby() {
     el('button', { class: 'x', 'aria-label': `Remove ${p.name}`, 'data-nav': `rm:${p.id}`, onclick: () => removePlayer(p) }, '×')))
     : [el('div', { class: 'empty' }, 'Nobody has joined yet. Scan the code with a phone camera, or add a seat for someone playing on this screen.')];
 
+  const keepScroll = root.querySelector('.game-scroll')?.scrollTop || 0;
   root.replaceChildren(
     el('div', { class: 'lobby-main' },
       el('div', {}, el('div', { class: 'eyebrow' }, 'Game Night'), el('h1', { class: 'lobby-title' }, 'What are we playing?')),
-      el('div', { class: 'games' }, cards)),
-    el('aside', { class: 'lobby-side' },
+      el('div', { class: 'game-scroll' }, cards)),
+    el('aside', { class: 'lobby-side' + (room.players.length > 4 ? ' dense' : '') },
       el('div', { class: 'join' },
-        qrImg(),
+        el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to join this table' }),
         el('div', {},
-          el('div', { style: { fontWeight: 700, fontSize: '17px' } }, 'Join on your phone'),
+          el('div', { style: { fontWeight: 700, fontSize: '18px' } }, 'Join on your phone'),
           el('div', { style: { fontSize: '14px', color: 'var(--ink-soft)', margin: '4px 0 10px', wordBreak: 'break-all' } }, `${joinInfo.host}/play`),
           el('div', { style: { fontSize: '13px', color: 'var(--ink-soft)', fontWeight: 600, letterSpacing: '2px' } }, 'TABLE CODE'),
           el('div', { class: 'code' }, room.code))),
-      el('div', { style: { fontWeight: 700, fontSize: '15px', letterSpacing: '2px', color: 'var(--ink-soft)' } }, `PLAYERS · ${room.players.length}`),
+      el('div', { class: 'side-h' }, 'Players', el('span', { class: 'n' }, room.players.length)),
       el('div', { class: 'players' }, players),
       el('div', { class: 'side-actions' },
         el('button', { class: 'btn ghost', 'data-nav': 'add-kb', onclick: () => addLocal('keyboard') }, '+ Add keyboard & mouse player'),
-        el('div', { class: 'hint' }, 'Controller players: press A on your controller to take a seat.'))),
+        el('div', { class: 'hint' }, 'Controller players: press A on your controller to take a seat.')),
+      el('div', { class: 'lobby-ver' }, `Version ${joinInfo.version || 'dev'}`)),
   );
+  const sc = root.querySelector('.game-scroll'); if (sc) sc.scrollTop = keepScroll;
 }
 
 function renameLocal(p) {
@@ -180,9 +228,7 @@ function removePlayer(p) {
 function chooseGame(g) {
   unlockAudio();
   if (!room.players.length) return toast('Join the table first — scan the code or add a seat.');
-  const kinds = g.setup?.seatKinds || ['phone', 'keyboard', 'gamepad'];
-  const allOk = room.players.every(p => kinds.includes(p.kind === 'phone' ? 'phone' : p.input));
-  if (!(g.setup?.options?.length) && allOk && room.players.length <= g.maxPlayers) return startGame(g.id);
+  // Always open the setup card (even with nothing to choose), so the rule book is one press away before starting.
   setupFor = { game: g, panel: setupPanel(g, room.players, { navPrefix: 'su' }) };
   focusKey = 'su:start';
   render();
@@ -192,16 +238,15 @@ function startGame(id, choice = {}) {
   act({ type: 'start', game: id, ...choice }).then(() => { setupFor = null; }).catch(() => {});
 }
 
-function gameKey() { return room?.game ? `${room.game.id}:${room.game.key}` : null; }
-
 function gameCtx() {
   const s = seats();
   return {
-    gameKey: gameKey(),
     players: playerMap(room, view),
+    help: room.games.find(g => g.id === view.game)?.help || null,
     seats: s,
     isLocal: (pid) => !!s[pid],
     act: (action) => act(action, view.current).catch(() => {}),
+    live, onLive,
     actAs: (pid, action) => act(action, pid),
     restart: () => act({ type: 'start', game: view.game, seats: room.game.seats, options: room.game.options }).catch(() => {}),
     toLobby: () => act({ type: 'lobby' }).catch(() => {}),
@@ -220,7 +265,15 @@ function renderGame() {
 function renderOverlay() {
   const host = $('#overlay-host');
   overlay = null;
-  if (!room.game && setupFor) {
+  if (!room.game && room.rules) {
+    const g = room.games.find(x => x.id === room.rules.game);
+    const choice = setupFor && setupFor.game.id === g?.id ? setupFor.panel.getChoice() : {};
+    if (g) overlay = el('div', { class: 'overlay rb-overlay' }, rulebook(g),
+      el('div', { class: 'rb-btns' },
+        el('button', { class: 'btn', 'data-nav': 'rb:start', onclick: () => startGame(g.id, choice) }, `Start ${g.name}`),
+        el('button', { class: 'btn ghost', 'data-nav': 'rb:close', onclick: () => act({ type: 'rules', game: null }).catch(() => {}) }, 'Close the rules')));
+  }
+  if (!overlay && !room.game && setupFor) {
     const g = setupFor.game;
     overlay = el('div', { class: 'overlay' }, el('div', { class: 'card setup-card' },
       el('div', { class: 'eyebrow', style: { color: 'var(--gold-deep)' } }, 'New game'),
@@ -228,8 +281,9 @@ function renderOverlay() {
       setupFor.panel.node,
       el('div', { class: 'row-btns' },
         el('button', { class: 'btn', 'data-nav': 'su:start', onclick: () => startGame(g.id, setupFor.panel.getChoice()) }, `Start ${g.name}`),
+        el('button', { class: 'btn ghost', 'data-nav': 'su:rules', onclick: () => act({ type: 'rules', game: g.id }).catch(() => {}) }, 'Show the rules'),
         el('button', { class: 'btn ghost', 'data-nav': 'su:cancel', onclick: () => { setupFor = null; render(); } }, 'Cancel'))));
-  } else if (room.game && view?.finished && view.results && !RENDERERS[view.game]?.ownResults) {
+  } else if (!overlay && room.game && view?.finished && view.results && !RENDERERS[view.game]?.ownResults && resultsReady()) {
     const P = playerMap(room, view);
     const ranks = view.results.map(r => ({ ...r, name: P.get(r.id)?.name || '?', color: P.get(r.id)?.color }));
     const winners = ranks.filter(x => x.win);
@@ -244,12 +298,18 @@ function renderOverlay() {
       el('div', { class: 'row-btns' },
         el('button', { class: 'btn', 'data-nav': 'again', onclick: () => act({ type: 'start', game: view.game, seats: room.game.seats, options: room.game.options }).catch(() => {}) }, 'Play again'),
         el('button', { class: 'btn ghost', 'data-nav': 'tolobby', onclick: () => act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'))));
-    if (!prevView?.finished) sfx.chime();
+    if (chimedFor !== resultsKey) { chimedFor = resultsKey; sfx.chime(); }
     if (RENDERERS[view.game]?.resultsBehind) overlay.classList.add('peek');
   } else if (room.game && paused) {
     overlay = el('div', { class: 'overlay' }, el('div', { class: 'card' },
       el('h2', {}, 'Paused'),
-      el('div', { style: { fontSize: '18px', color: 'var(--ink-soft)' } }, 'Late arrivals can join to watch: ', el('b', {}, `${joinInfo.host}/play`), ' · code ', el('b', {}, room.code)),
+      joinInfo ? el('div', { style: { display: 'flex', alignItems: 'center', gap: '20px', margin: '6px 0 18px', textAlign: 'left' } },
+        el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to rejoin', style: { width: '170px', height: '170px', background: '#fff', borderRadius: '12px', padding: '6px' } }),
+        el('div', { style: { fontSize: '17px', lineHeight: 1.45, color: 'var(--ink-soft)' } },
+          el('b', { style: { color: 'var(--ink)' } }, 'Lost your phone screen?'), el('br'),
+          'Scan this, or open ', el('b', {}, `${joinInfo.host}/play`), el('br'),
+          'and join with the same name to get your seat back.', el('br'),
+          'Table code ', el('b', { style: { fontSize: '22px', letterSpacing: '2px', color: 'var(--ink)' } }, room.code))) : null,
       el('div', { class: 'row-btns' },
         el('button', { class: 'btn', 'data-nav': 'resume', onclick: () => { paused = false; render(); } }, 'Keep playing'),
         el('button', { class: 'btn ghost', 'data-nav': 'end', onclick: () => { paused = false; act({ type: 'lobby' }).catch(() => {}); } }, 'End game'))));
@@ -258,6 +318,15 @@ function renderOverlay() {
 }
 
 // ---- Focus navigation (keyboard + gamepad) ---------------------------------
+// Games can let their final animation play before the game-over card: export resultsDelay (ms, or fn(view) -> ms).
+let resultsKey = null, resultsAt = 0, resultsTimer = null, chimedFor = null;
+function resultsReady() {
+  const r = RENDERERS[view.game], d = typeof r?.resultsDelay === 'function' ? r.resultsDelay(view) : (r?.resultsDelay || 0);
+  const key = `${view.game}:${room.game?.seats?.join(',')}:${JSON.stringify(view.results)}`;
+  if (key !== resultsKey) { resultsKey = key; resultsAt = Date.now() + d; clearTimeout(resultsTimer); if (d > 0) resultsTimer = setTimeout(() => render(), d + 20); }
+  return Date.now() >= resultsAt;
+}
+
 function scopeEl() { return overlay || (room?.game && view ? $('#game') : $('#lobby')); }
 function navItems() { return [...scopeEl().querySelectorAll('[data-nav]')].filter(e => !e.disabled && e.offsetParent !== null); }
 function current() { return navItems().find(e => e.dataset.nav === focusKey); }
@@ -267,6 +336,8 @@ function applyFocus() {
   let c = current();
   if (!c) { c = navItems()[0]; focusKey = c?.dataset.nav || null; }
   c?.classList.add('nav-focus');
+  // Keep the focused item on screen when the lobby list is longer than the TV.
+  if (c && c.closest('.game-scroll')) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function move(dir) {
   const items = navItems();
@@ -306,6 +377,8 @@ function intent(source, k) {
     if (room?.game && !view?.finished) { paused = !paused; render(); }
     return;
   }
+  // Games can claim a button press first (e.g. buzzing in from any controller).
+  if (room?.game && view && !overlay && RENDERERS[view.game]?.onIntent?.(source, k, view, gameCtx())) return;
   if (!canSteer(source)) return;
   if (['up', 'down', 'left', 'right'].includes(k)) return move(k);
   if (k === 'ok') return activate();
@@ -320,7 +393,8 @@ addEventListener('keydown', (e) => {
     if (r?.onKey && r.onKey(e, view, gameCtx())) { e.preventDefault(); return; }
   }
   const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'pause', Backspace: 'back', r: 'roll', R: 'roll', '1': 'k1', '2': 'k2', '3': 'k3', '4': 'k4', '5': 'k5' };
-  const k = map[e.key];
+  // LG webOS remote: Back is keyCode 461. In a game it pauses; elsewhere it closes what's open.
+  const k = e.keyCode === 461 ? (room?.game && !overlay ? 'pause' : 'back') : map[e.key];
   if (!k) return;
   e.preventDefault();
   if (k === 'ok' && !focusKey && !overlay && room?.game && view?.game === 'yacht' && view?.current && seats()[view.current]?.input === 'keyboard') return intent('kb', 'roll');
@@ -339,6 +413,7 @@ function pollPads() {
     for (const k of Object.keys(now)) {
       if (!now[k] || prev[k]) continue;
       if (k === 'ok' && room && !room.game && !setupFor && !padOwner(gp.index)) { addLocal('gamepad', gp.index); continue; }
+      if (k === 'ok' && room?.game && view && !overlay && RENDERERS[view.game]?.onIntent?.(gp.index, k, view, gameCtx())) continue;
       if (!focusKey && ['up', 'down', 'left', 'right', 'ok'].includes(k) && canSteer(gp.index)) { focusKey = navItems()[0]?.dataset.nav || null; applyFocus(); continue; }
       intent(gp.index, k);
     }
@@ -349,9 +424,44 @@ function pollPads() {
 addEventListener('gamepadconnected', () => toast('Controller connected — press A to join'));
 
 // Let game renderers move focus (e.g. after a selection) and re-render.
-window.gnTv = { focus(key) { focusKey = key; applyFocus(); }, rerender: () => { prevView = view; render(); }, get focusKey() { return focusKey; }, get gameKey() { return gameKey(); } };
+window.gnTv = { focus(key) { focusKey = key; applyFocus(); }, rerender: () => { prevView = view; render(); }, get focusKey() { return focusKey; } };
+
+// ---- Keep the TV awake ----------------------------------------------------------
+// Smart TVs start their screensaver after a few minutes without remote presses, even mid-game.
+function keepTvAwake() {
+  // 1) Screen Wake Lock, where the browser has it (newer TVs and browsers).
+  const lock = () => { try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {} };
+  lock();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lock(); });
+  // 2) LG webOS (inside the Game Night TV app): answer the TV's "may I start the screensaver?" requests with no.
+  try {
+    if (window.PalmServiceBridge) {
+      const sub = new window.PalmServiceBridge();
+      sub.onservicecallback = (msg) => {
+        try {
+          const m = JSON.parse(msg);
+          if (m.timestamp) new window.PalmServiceBridge().call('luna://com.webos.service.tvpower/power/responseScreenSaverRequest', JSON.stringify({ clientName: 'gamenight', ack: false, timestamp: m.timestamp }));
+        } catch {}
+      };
+      sub.call('luna://com.webos.service.tvpower/power/registerScreenSaverRequest', JSON.stringify({ subscribe: true, clientName: 'gamenight' }));
+      window.gnSaverSub = sub; // keep the subscription alive
+    }
+  } catch {}
+  // 3) Everywhere: a tiny silent looping video. TVs don't start the screensaver while media is playing.
+  const v = document.createElement('video');
+  v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  v.src = '/media/keepawake.mp4';
+  Object.assign(v.style, { position: 'fixed', right: '0', bottom: '0', width: '2px', height: '2px', opacity: '0.01', pointerEvents: 'none' });
+  document.body.append(v);
+  const play = () => v.play().catch(() => {});
+  play();
+  document.addEventListener('pointerdown', play, { once: true });
+  document.addEventListener('keydown', play, { once: true });
+  setInterval(() => { if (v.paused) play(); }, 30000);
+}
 
 // ---- Boot -------------------------------------------------------------------
+keepTvAwake();
 document.addEventListener('pointerdown', unlockAudio, { once: true });
 openSession().then(() => { start(); pollPads(); }).catch(e => {
   document.body.append(el('div', { style: { position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', fontSize: '24px' } }, 'Could not reach the Game Night server. ' + e.message));

@@ -19,8 +19,9 @@ button.bd-sq { cursor: pointer; }
 .pc.moved { animation: pcin .35s cubic-bezier(.2,1.2,.4,1); }
 @keyframes pcin { from { transform: scale(.6); opacity: .3; } }
 .ck { width: 78%; height: 78%; border-radius: 50%; position: relative; pointer-events: none; box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 6px 10px rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; }
-.ck.r { background: radial-gradient(circle at 35% 30%, #f07a5c, #c4442a 60%, #9b2f1b); }
-.ck.b { background: radial-gradient(circle at 35% 30%, #5a4a3c, #2b2118 60%, #1a130d); }
+/* Checkers take each player's lobby colour (see paintSides); the gradient on top gives the shine. */
+.ck.r { background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.38), rgba(255,255,255,0) 45%, rgba(0,0,0,.32)), var(--ck-side-r, #c4442a); }
+.ck.b { background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.28), rgba(255,255,255,0) 45%, rgba(0,0,0,.32)), var(--ck-side-b, #2b2118); }
 .ck::before { content: ''; position: absolute; inset: 14%; border-radius: 50%; border: 2px solid rgba(255,255,255,.22); }
 .ck svg { width: 58%; height: 58%; position: relative; }
 .ck.moved { animation: pcin .35s cubic-bezier(.2,1.2,.4,1); }

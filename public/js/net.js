@@ -1,33 +1,55 @@
 // Tiny client for the Game Night server: one SSE stream in, JSON POSTs out.
-// The browser re-opens a dropped stream by itself, but gives up for good when the server answers
-// with an error (e.g. while it restarts), so this keeps retrying, a little slower each time.
+// The browser retries a dropped stream by itself, but gives up for good after some errors (a proxy hiccup, a 5xx
+// while the server restarts), and a phone that slept or changed network can be left holding a dead connection
+// that never errors. So: reopen a closed stream with backoff, reopen when the page comes back into view or the
+// network returns, and treat 40 s without anything (the server pings every 15 s) as a dead line.
 export function connect(url, onMessage, onStatus) {
-  let es, dead = false, retry = null, wait = 1000;
+  let es, dead = false, heard = Date.now(), backoff = 1500, retryTimer = null;
   function open() {
-    clearTimeout(retry); retry = null;
-    es?.close();
+    clearTimeout(retryTimer); retryTimer = null;
+    try { es && es.close(); } catch (_) {}
+    heard = Date.now();
     es = new EventSource(url);
-    es.onopen = () => { wait = 1000; onStatus?.(true); };
+    es.onopen = () => { heard = Date.now(); backoff = 1500; onStatus && onStatus(true); };
     es.onerror = () => {
-      if (dead) return;
-      onStatus?.(false);
-      if (es.readyState === EventSource.CLOSED && !retry) { retry = setTimeout(open, wait); wait = Math.min(wait * 2, 10000); }
+      onStatus && onStatus(false);
+      if (!dead && es.readyState === 2 && !retryTimer) { retryTimer = setTimeout(open, backoff); backoff = Math.min(15000, backoff * 1.7); }
     };
+    es.addEventListener('ping', () => { heard = Date.now(); });
     es.onmessage = (e) => {
-      let msg;
-      try { msg = JSON.parse(e.data); } catch { return; }
-      if (msg.type === 'gone') { dead = true; es.close(); }
+      heard = Date.now();
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'gone') { es.close(); dead = true; }
       onMessage(msg);
     };
   }
+  const revive = () => { if (!dead && (es.readyState === 2 || Date.now() - heard > 40000)) open(); };
+  const watchdog = setInterval(() => { if (dead) return clearInterval(watchdog); revive(); }, 10000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revive(); });
+  window.addEventListener('online', () => { if (!dead) open(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) revive(); });
   open();
-  return {
-    close() { dead = true; clearTimeout(retry); es.close(); },
-    // Re-open now if the stream has stopped (e.g. a phone waking from sleep).
-    revive() { if (!dead && es.readyState === EventSource.CLOSED) open(); },
-    get dead() { return dead; },
-  };
+  return { close() { dead = true; clearInterval(watchdog); es.close(); }, get dead() { return dead; } };
 }
+
+// ---- Live lane (real-time games) ----
+// liveSender(url, extra) returns send(data): fire-and-forget, newest wins (one request in flight, the latest
+// message waits behind it), so a slow network never builds a queue of stale positions.
+export function liveSender(url, extra) {
+  let busy = false, next = null;
+  const go = (data) => {
+    busy = true;
+    const echo = !!(data && data.__echo), body = { ...extra(), data: echo ? data.d : data, echo };
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
+      .catch(() => {}).finally(() => { busy = false; if (next) { const d = next; next = null; go(d); } });
+  };
+  // opts.echo: the server also passes it straight to the other phones (so the TV never has to forward it).
+  return (data, opts) => { const d = opts && opts.echo ? { __echo: true, d: data } : data; if (busy) next = d; else go(d); };
+}
+// One listener per key (a renderer re-registers on every render without piling up listeners).
+const liveFns = new Map();
+export function onLive(key, fn) { if (fn) liveFns.set(key, fn); else liveFns.delete(key); }
+export function emitLive(msg) { for (const fn of liveFns.values()) { try { fn(msg.data, msg); } catch (e) { console.error(e); } } }
 
 export async function post(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -46,7 +68,7 @@ export function el(tag, attrs = {}, ...kids) {
     else if (k === 'html') n.innerHTML = v;
     else n.setAttribute(k, v === true ? '' : v);
   }
-  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
   return n;
 }
 
@@ -66,76 +88,30 @@ export function toast(message, ms = 2600) {
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms);
 }
 
-// Small synthesized sounds (no audio files needed).
-let ctx;
-function ac() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); return ctx; }
-export const sfx = {
-  rattle() {
-    try {
-      const a = ac(), now = a.currentTime;
-      for (let i = 0; i < 9; i++) {
-        const t = now + i * 0.045 + Math.random() * 0.02;
-        const len = 0.03, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-        for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 3);
-        const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-        src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 1600; g.gain.value = 0.5;
-        src.connect(f).connect(g).connect(a.destination); src.start(t);
-      }
-    } catch (_) {}
-  },
-  chime(up = true) {
-    try {
-      const a = ac(), now = a.currentTime;
-      [0, 0.09, 0.18].forEach((dt, i) => {
-        const o = a.createOscillator(), g = a.createGain();
-        o.type = 'triangle'; o.frequency.value = (up ? [523, 659, 784] : [392, 330, 262])[i];
-        g.gain.setValueAtTime(0.0001, now + dt); g.gain.exponentialRampToValueAtTime(0.18, now + dt + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + dt + 0.35);
-        o.connect(g).connect(a.destination); o.start(now + dt); o.stop(now + dt + 0.4);
-      });
-    } catch (_) {}
-  },
-  boom() {
-    try {
-      const a = ac(), now = a.currentTime, len = 0.9;
-      const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 2.2);
-      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-      src.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(900, now); f.frequency.exponentialRampToValueAtTime(80, now + len);
-      g.gain.value = 0.9; src.connect(f).connect(g).connect(a.destination); src.start(now);
-      const o = a.createOscillator(), og = a.createGain(); o.frequency.setValueAtTime(120, now); o.frequency.exponentialRampToValueAtTime(40, now + 0.5);
-      og.gain.setValueAtTime(0.5, now); og.gain.exponentialRampToValueAtTime(0.0001, now + 0.6); o.connect(og).connect(a.destination); o.start(now); o.stop(now + 0.6);
-    } catch (_) {}
-  },
-  splash() {
-    try {
-      const a = ac(), now = a.currentTime, len = 0.7;
-      const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.sin(Math.PI * j / d.length) * 0.6;
-      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-      src.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(2500, now); f.frequency.exponentialRampToValueAtTime(600, now + len); f.Q.value = 0.8;
-      g.gain.value = 0.35; src.connect(f).connect(g).connect(a.destination); src.start(now);
-    } catch (_) {}
-  },
-  flip() {
-    try {
-      const a = ac(), now = a.currentTime, len = 0.06;
-      const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 4);
-      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-      src.buffer = buf; f.type = 'highpass'; f.frequency.value = 1500; g.gain.value = 0.4;
-      src.connect(f).connect(g).connect(a.destination); src.start(now);
-    } catch (_) {}
-  },
-  tick() {
-    try {
-      const a = ac(), o = a.createOscillator(), g = a.createGain(), now = a.currentTime;
-      o.frequency.value = 880; g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-      o.connect(g).connect(a.destination); o.start(now); o.stop(now + 0.07);
-    } catch (_) {}
-  },
-};
-export function unlockAudio() { try { ac().resume(); } catch (_) {} }
+// Sounds live in sounds.js: every game has its own voice (setSoundTheme picks it).
+import { sfx, ac, audioCtx, setSoundTheme } from './sounds.js';
+export { sfx, setSoundTheme };
+// iPhones only start Web Audio from inside a tap, and only if something is played right then.
+// They also mute it with the ring/silent switch unless the page asks for "playback" audio.
+// So: on every tap until audio is running, resume the context and play one silent sample.
+export function unlockAudio() {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+  } catch (_) {}
+  try {
+    const a = ac();
+    const src = a.createBufferSource();
+    src.buffer = a.createBuffer(1, 1, 22050);
+    src.connect(a.destination);
+    src.start(0);
+    if (a.state !== 'running') a.resume();
+  } catch (_) {}
+}
+if (typeof document !== 'undefined') {
+  const wake = () => { const ctx = audioCtx(); if (!ctx || ctx.state !== 'running') unlockAudio(); };
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, wake, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { const ctx = audioCtx(); if (!document.hidden && ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (_) {} } });
+}
 
 // ---- Server clock + countdowns ---------------------------------------------
 let clockOffset = 0;
@@ -163,6 +139,7 @@ export function playerMap(room, view) {
 }
 
 // ---- Game setup panel (shared by TV and phones) ----------------------------
+// Returns { node, getChoice } for a game's seat picker + options.
 // "How to play" block: a toggle button plus the game's help lines (hidden when the game has none).
 export function helpBlock(help, { open, onToggle, navKey } = {}) {
   if (!Array.isArray(help) || !help.length) return null;
@@ -172,7 +149,6 @@ export function helpBlock(help, { open, onToggle, navKey } = {}) {
     open ? el('ol', { class: 'help-list' }, help.map(h => el('li', {}, h))) : null);
 }
 
-// Returns { node, getChoice, redraw } for a game's seat picker + options.
 export function setupPanel(game, players, { navPrefix = 'su', compact = false, helpOpen = !compact } = {}) {
   const setup = game.setup || {};
   const kinds = setup.seatKinds || ['phone', 'keyboard', 'gamepad'];
@@ -215,4 +191,21 @@ export function setupPanel(game, players, { navPrefix = 'su', compact = false, h
 }
 
 // replaceChildren that skips null/false entries (so conditionals can be inlined).
-export function put(node, ...kids) { node.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); }
+// Paint game pieces in each player's own colour: sets page-wide CSS variables such as --c4-side-r.
+export function paintSides(prefix, seats, players) {
+  const root = document.documentElement.style;
+  for (const [side, id] of Object.entries(seats || {})) {
+    const c = players.get(id)?.color;
+    if (c) root.setProperty(`--${prefix}-${side}`, c); else root.removeProperty(`--${prefix}-${side}`);
+  }
+}
+export function put(node, ...kids) { node.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false)); }
+
+// Sidebar helpers shared by TV renderers.
+export function helpBox(lines, title = 'How to play') {
+  if (!lines?.length) return null;
+  return el('div', { class: 'ibox' }, el('div', { class: 'h' }, title), el('ol', { class: 'ibox-list' }, lines.map(t => el('li', {}, t))));
+}
+export function statRow(items) {
+  return el('div', { class: 'stats' }, items.filter(Boolean).map(([value, label]) => el('div', { class: 'stat' }, el('b', {}, String(value)), el('span', {}, label))));
+}

@@ -1,0 +1,276 @@
+# Doodle Dash word bank. Sections [easy] [medium] [hard]; one word or short phrase per line (hyphens become spaces).
+# Lines starting with # are ignored.
+
+[easy]
+sun
+moon
+star
+cloud
+rain
+snow
+tree
+flower
+house
+door
+window
+chair
+table
+bed
+cup
+spoon
+fork
+hat
+shoe
+sock
+ball
+cat
+dog
+fish
+bird
+cow
+pig
+duck
+horse
+frog
+snake
+mouse
+apple
+banana
+pizza
+egg
+cake
+cookie
+bread
+car
+bus
+boat
+train
+plane
+bike
+clock
+key
+book
+pencil
+umbrella
+heart
+smile
+eye
+nose
+hand
+foot
+tooth
+mountain
+river
+fire
+bee
+spider
+rabbit
+turtle
+lemon
+carrot
+balloon
+kite
+candle
+ladder
+bridge
+fence
+cheese
+ice cream
+sandwich
+lamp
+phone
+television
+sword
+crown
+ring
+flag
+rocket
+robot
+ghost
+snowman
+rainbow
+tent
+bone
+fan
+leaf
+boot
+glasses
+scissors
+drum
+guitar
+
+[medium]
+elephant
+giraffe
+penguin
+octopus
+dolphin
+butterfly
+kangaroo
+crocodile
+owl
+bat
+camel
+monkey
+shark
+whale
+pumpkin
+watermelon
+pineapple
+strawberry
+broccoli
+popcorn
+hamburger
+spaghetti
+lighthouse
+windmill
+castle
+pyramid
+tractor
+helicopter
+submarine
+skateboard
+bicycle
+ambulance
+fire truck
+backpack
+suitcase
+toothbrush
+bathtub
+staircase
+chimney
+campfire
+sandcastle
+treasure chest
+pirate ship
+scarecrow
+snowflake
+volcano
+waterfall
+island
+desert
+jellyfish
+seahorse
+starfish
+hedgehog
+squirrel
+flamingo
+peacock
+parrot
+dinosaur
+dragon
+unicorn
+mermaid
+wizard
+witch
+vampire
+fairy
+angel
+clown
+astronaut
+firefighter
+cowboy
+ninja
+farmer
+chef
+doctor
+teacher
+mailbox
+traffic light
+bookshelf
+wheelbarrow
+lawnmower
+sunglasses
+trumpet
+piano
+violin
+microphone
+camera
+telescope
+magnet
+calculator
+
+[hard]
+skyscraper
+snorkel
+parachute
+hot air balloon
+roller coaster
+ferris wheel
+waterslide
+trampoline
+hammock
+igloo
+bagpipes
+accordion
+harmonica
+tambourine
+saxophone
+typewriter
+compass
+anchor
+sundial
+hourglass
+thermometer
+stethoscope
+microscope
+satellite
+spaceship
+moon rover
+scuba diver
+surfboard
+snowboard
+fishing rod
+bow and arrow
+chess board
+jigsaw puzzle
+bowling alley
+birthday party
+picnic basket
+wedding cake
+gingerbread man
+lemonade stand
+tea party
+pillow fight
+treehouse
+drawbridge
+dungeon
+blacksmith
+lumberjack
+beekeeper
+photographer
+magician
+juggler
+acrobat
+mountaineer
+detective
+burglar
+escalator
+elevator
+revolving door
+washing machine
+vacuum cleaner
+ironing board
+rocking chair
+weather vane
+fireworks
+bonfire
+thunderstorm
+tornado
+earthquake
+avalanche
+eclipse
+comet
+constellation
+kaleidoscope
+origami
+snow globe
+piggy bank
+wishing well
+treasure map
+hide and seek
+tug of war
+musical chairs
+sleepwalking
+daydream
+traffic jam

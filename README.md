@@ -16,17 +16,18 @@ A pack of tabletop games you play on your TV. The TV shows the board, and player
 | **Texas Hold'em** | 1–8 | No-limit poker with side pots and rising blinds | Fills empty seats | Phones only (hole cards are secret) |
 | **Chinese Checkers** | 1–6 | Race your marbles across the star | Fills the star | Keyboard, mouse, controller |
 | **Connect Four** | 1–2 | Drop discs and get four in a row | Easy / Normal / Hard | Keyboard, mouse, controller |
+| **Spin & Solve** | 1–6 | Spin a wheel, call letters, solve the hidden phrase | — | Phones only (everyone scans the QR code) |
 | **Chess** | 1–2 | Full rules, including castling, en passant and promotion | Easy / Normal / Hard | Keyboard, mouse, controller |
 
 For a game with secret hands, someone sitting at a separate PC can open `/play` in a browser there. That counts as their own screen.
+
+**Step-by-step setup for Portainer and the LG webOS TV app: see [TV-SETUP.md](TV-SETUP.md).**
 
 ## Run it on the home server (Docker / Portainer)
 
 1. Copy `docker-compose.yml` to the server (or point a Portainer stack at this repo).
 2. In it, set `PUBLIC_URL` to the address phones will use, for example `http://192.168.1.50:8080`. The QR code on the TV points there.
 3. Start it with `docker compose up -d`.
-
-The `gamenight-state` volume in `docker-compose.yml` lets tables and games in progress survive a restart or an automatic update: the TV and phones reconnect to the same table and carry on. If you set up the stack before this volume was added, redeploy it once so the volume gets created.
 
 ## Automatic releases and updates
 
@@ -52,11 +53,7 @@ Running without Docker works too: `node server.js` (Node 18+). Use `PORT=9000 no
 
 Pick a game from the TV or from any phone. Games with choices (difficulty, timer, who's playing) open a setup panel first.
 
-The TV remembers its table code, so refreshing keeps everyone in. Phones reconnect by themselves after a screen lock or a Wi-Fi drop. If the table is gone (for example after a restart without the state volume), phones say so and ask for the new code.
-
-Someone arriving mid-game can still join with a phone. They watch until the next game starts. The TV's pause screen (Esc / Start) shows the join address and code.
-
-To end a game early from a phone, tap **?** in the top bar, then **End this game** twice.
+The TV remembers its table code, so refreshing keeps everyone in. Phones reconnect by themselves after a screen lock or a Wi-Fi drop.
 
 ## How it's built
 
