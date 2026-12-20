@@ -24,9 +24,9 @@ export function render(app, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid;
   const mySide = Object.keys(v.seats).find(s => v.seats[s] === me);
-  const fresh = v.last && S.seen !== v.last.seq;
+  const fresh = v.last && S.seen !== null && S.seen !== v.last.seq;
   if (fresh && S.seen !== null && v.last.by !== me) { try { navigator.vibrate?.(25); } catch {} }
-  if (v.last) S.seen = v.last.seq;
+  if (v.last) S.seen = v.last.seq; else S.seen = -1; // empty board: the first disc should animate
   const mine = v.current === me;
   let status, sub = '';
   if (v.finished) { status = v.winner === me ? 'You won!' : v.winner ? `${name(v.winner)} wins` : 'Draw'; }

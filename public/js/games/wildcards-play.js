@@ -42,7 +42,7 @@ function ensureCss() { if (!document.getElementById('wc-play-css')) document.hea
 
 const S = { sel: null, wildFor: null, seen: new Set(), round: null };
 let last = null;
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => last?.ctx.rerender();
 
 function play(card, color) {
   const { ctx } = last;
@@ -57,7 +57,7 @@ export function render(app, v, ctx) {
   const P = ctx.players;
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid;
-  if (S.round !== ctx.room.game?.seats?.join() + v.order.join()) { S.round = ctx.room.game?.seats?.join() + v.order.join(); S.seen = new Set(); S.sel = null; S.wildFor = null; }
+  if (S.round !== ctx.gameKey) { S.round = ctx.gameKey; S.seen = new Set(); S.sel = null; S.wildFor = null; }
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Wild Cards'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deck} in deck`));
   const others = el('div', { class: 'wcp-others' }, v.order.filter(id => id !== me).map(id => el('span', { class: id === v.current ? 'on' : '' },
     el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '10px', height: '10px' } }), name(id).slice(0, 9), el('b', {}, v.counts[id]))));

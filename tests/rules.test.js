@@ -575,6 +575,13 @@ test('wild cards: matching, draw-two stacking, wilds, reverse/skip, calling', ()
   assert.throws(() => act(WC, called, 'p1', { type: 'catch' }), /late/);
   const caught = act(WC, n, 'p1', { type: 'catch' });
   assert.equal(caught.hands.p0.length, 3);
+  // no longer on one card (took a +2): nothing left to catch
+  st = base('off', 2); st.hands.p0 = [k(1, 'r', '9'), k(9, 'r', '3')]; st.hands.p1 = [k(5, 'r', 'd2'), k(6, 'g', '2'), k(7, 'g', '3')];
+  n = act(WC, st, 'p0', { type: 'play', id: 1 });
+  n = act(WC, n, 'p1', { type: 'play', id: 5 });
+  assert.equal(n.hands.p0.length, 3); assert.equal(n.lastCall, null);
+  const stale = { ...n, lastCall: { pid: 'p0', until: Date.now() + 5000, called: false, caught: false } };
+  assert.throws(() => act(WC, stale, 'p1', { type: 'catch' }), /late/);
   // winning: out of cards ends the game with one winner; points from the others' hands
   st = base('off', 3); st.hands.p0 = [k(1, 'r', '9')]; st.hands.p1 = [k(5, 'g', '7'), k(6, 'w', 'w4')]; st.hands.p2 = [k(7, 'y', 's')];
   n = act(WC, st, 'p0', { type: 'play', id: 1 });
@@ -773,6 +780,18 @@ test('poker: betting rules (blinds, min raise, all-in, turn order)', () => {
   assert.equal(st.hand.allin[st.order[0]], true);
   assert.equal(st.hand.contrib[st.order[0]], 100); assert.equal(st.hand.contrib[st.order[1]], 300);
   assert.equal(st.hand.stage, 'turn');
+  // a short all-in does not re-open raising for players who already acted
+  st = pokerState([1000, 70, 1000], [0, 0, 0], [false, false, false], ['2c 3d', '2h 3s', 'Ah Kd'], '4s 8d 9c', { stage: 'flop', toAct: 0 });
+  st.hand.deck = require('../lib/cards').deck().slice(0, 20);
+  const [pa, pb, pc] = st.order;
+  st = act(PK, st, pa, { type: 'raise', to: 50 });
+  st = act(PK, st, pb, { type: 'allin' });
+  assert.equal(st.hand.currentBet, 70);
+  assert.equal(PK.legal(st, pc).canRaise, true, 'a player who has not acted may still raise');
+  st = act(PK, st, pc, { type: 'call' });
+  assert.equal(st.order[st.toAct], pa); assert.equal(PK.legal(st, pa).canRaise, false);
+  assert.throws(() => act(PK, st, pa, { type: 'raise', to: 500 }), /re-opened/);
+  assert.equal(act(PK, st, pa, { type: 'call' }).hand.stage, 'turn');
   // a short all-in is not a full raise
   st = pokerState([1000, 1000, 1000], [0, 0, 0], [false, false, false], ['2c 3d', '2h 3s', 'Ah Kd'], '4s 8d 9c', { stage: 'flop', toAct: 0 });
   st.hand.deck = require('../lib/cards').deck().slice(0, 20); st.chips[st.order[1]] = 30;

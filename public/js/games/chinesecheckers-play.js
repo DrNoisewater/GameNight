@@ -16,7 +16,7 @@ const css = CSS + `
 function ensureCss() { if (!document.getElementById('cc-play-css')) document.head.append(el('style', { id: 'cc-play-css' }, css)); }
 const S = { sel: null, zoom: false, key: null, scroll: null, recenter: false };
 let last = null;
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => last?.ctx.rerender();
 
 export function render(app, v, ctx) {
   ensureCss();
@@ -26,7 +26,8 @@ export function render(app, v, ctx) {
   v = { ...v, colors: Object.fromEntries(Object.entries(v.colors).map(([id, c]) => [id, P.get(id)?.kind !== 'cpu' && P.get(id)?.color || c])) };
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid, mine = v.current === me;
-  if (S.key !== v.order.join()) { S.key = v.order.join(); S.sel = null; }
+  const gk = ctx.gameKey ?? v.order.join();
+  if (S.key !== gk) { S.key = gk; S.sel = null; S.zoom = false; S.scroll = null; }
   if (!mine) S.sel = null;
   const box = app.querySelector('.ccp-box');
   if (box && !S.recenter) S.scroll = [box.scrollLeft, box.scrollTop];

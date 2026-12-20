@@ -30,7 +30,7 @@ function drawCards(st, pid, n) {
   for (let i = 0; i < n; i++) {
     if (!st.deck.length) {
       const keep = st.discard.pop();
-      st.deck = shuffle(st.discard.map(c => c.c === 'w' ? { ...c } : c)); st.discard = [keep];
+      st.deck = shuffle(st.discard); st.discard = [keep];
       if (!st.deck.length) break;
     }
     const c = st.deck.pop(); st.hands[pid].push(c); got.push(c);
@@ -57,7 +57,7 @@ function applyPlay(st, pid, card, chosen) {
 
   if (card.c === 'w') {
     if (chosen && COLORS.includes(chosen)) st.color = chosen;
-    else { st.phase = 'color'; st.colorFor = card; event(st, { kind: 'play', pid, card, color: null }); return; }
+    else { st.phase = 'color'; st.colorFor = card; return; } // the play event is announced once the colour is chosen
   }
   finishPlay(st, pid, card);
 }
@@ -80,13 +80,13 @@ function resolvePending(st) {
     const pid = st.order[st.turn];
     if (st.hands[pid].some(c => canPlay(st, c))) return; // they may stack
   }
-  takePending(st);
+  takePending(st, true);
 }
-function takePending(st) {
+function takePending(st, played = false) {
   const pid = st.order[st.turn];
   const n = st.pending; st.pending = 0;
   drawCards(st, pid, n);
-  event(st, { kind: 'penalty', pid, n });
+  event(st, { kind: 'penalty', pid, n, played });
   advance(st, 1);
 }
 
@@ -115,6 +115,7 @@ function bestColor(hand) {
 }
 function schedule(st) {
   if (st.finished) { st.wakeAt = null; return; }
+  if (st.lastCall && st.hands[st.lastCall.pid].length !== 1) st.lastCall = null; // no longer on one card (penalty, caught): nothing to call or catch
   const times = [];
   const cur = st.order[st.turn];
   if (isBot(cur)) { if (!st.botAt) st.botAt = Date.now() + 900 + rand(700); times.push(st.botAt); } else st.botAt = null;
@@ -169,7 +170,8 @@ module.exports = {
     const st = clone(prev);
     const lc = st.lastCall;
     if (lc && !lc.called && !lc.caught) {
-      if (lc.botCallAt && now >= lc.botCallAt - 20) { lc.called = true; event(st, { kind: 'call', pid: lc.pid }); }
+      if (st.hands[lc.pid].length !== 1) st.lastCall = null;
+      else if (lc.botCallAt && now >= lc.botCallAt - 20) { lc.called = true; event(st, { kind: 'call', pid: lc.pid }); }
       else if (lc.botCatchAt && now >= lc.botCatchAt - 20 && now < lc.until) {
         lc.caught = true; drawCards(st, lc.pid, 2);
         const by = st.order.find(isBot);
@@ -207,7 +209,7 @@ module.exports = {
     }
     if (a.type === 'catch') {
       const lc = st.lastCall;
-      if (!lc || lc.pid === pid || lc.called || lc.caught || Date.now() > lc.until) throw new Error('Too late!');
+      if (!lc || lc.pid === pid || lc.called || lc.caught || Date.now() > lc.until || st.hands[lc.pid].length !== 1) throw new Error('Too late!');
       lc.caught = true; drawCards(st, lc.pid, 2); event(st, { kind: 'caught', pid: lc.pid, by: pid }); schedule(st); return st;
     }
 

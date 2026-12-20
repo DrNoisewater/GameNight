@@ -182,8 +182,8 @@ module.exports = {
     if (a.type === 'fire') {
       if (st.phase !== 'battle') throw new Error('Wait for everyone to place their fleet.');
       if (st.order[st.turn] !== pid) throw new Error("It's not your turn.");
-      const at = Number(a.at);
-      if (!(at >= 0 && at < N * N)) throw new Error('Pick a square.');
+      const at = typeof a.at === 'number' ? a.at : NaN;
+      if (!(Number.isInteger(at) && at >= 0 && at < N * N)) throw new Error('Pick a square.');
       fire(st, pid, at);
       return st;
     }

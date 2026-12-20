@@ -17,7 +17,7 @@ const css = CSS + `
 .pkp-raise { background: var(--panel); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .pkp-raise input[type=range] { width: 100%; accent-color: #e6b85c; height: 30px; }
 .pkp-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.pkp-quick button { border: 2px solid rgba(246,238,220,.25); background: transparent; color: var(--cream); border-radius: 10px; padding: 8px 4px; font-weight: 700; font-size: 13px; min-height: 40px; }
+.pkp-quick button { border: 2px solid rgba(246,238,220,.25); background: transparent; color: var(--cream); border-radius: 10px; padding: 8px 4px; font-weight: 700; font-size: 13px; min-height: 44px; }
 .pkp-others { display: flex; flex-wrap: wrap; gap: 6px; }
 .pkp-others > span { background: var(--panel); border-radius: 999px; padding: 5px 10px 5px 8px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
 .pkp-others > span.on { background: var(--cream); color: var(--ink); }
@@ -44,9 +44,9 @@ const css = CSS + `
 .pkp-raise input[type=range] { accent-color: #d9b255; }
 `;
 function ensureCss() { if (!document.getElementById('pk-play-css')) document.head.append(el('style', { id: 'pk-play-css' }, css)); }
-const S = { raise: null, open: false, hidden: false, seen: null, hand: null };
+const S = { raise: null, open: false, hidden: false, seen: null, hand: null, key: null, sig: null };
 let last = null;
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => last?.ctx.rerender();
 const fmt = (n) => Number(n || 0).toLocaleString();
 
 export function render(app, v, ctx) {
@@ -57,9 +57,11 @@ export function render(app, v, ctx) {
   const me = ctx.pid;
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, "Texas Hold'em"), el('span', { class: 'muted', style: { fontSize: '13px' } }, `Hand ${v.handNo} · ${v.blinds.sb}/${v.blinds.bb}`));
   if (!v.order.includes(me)) { put(app, header, el('div', { class: 'spect' }, "You're watching this table.")); return; }
-  if (S.hand !== v.handNo) { S.hand = v.handNo; S.raise = null; S.open = false; }
+  if (S.key !== ctx.gameKey) { S.key = ctx.gameKey; S.raise = null; S.open = false; S.hidden = false; S.seen = null; S.sig = null; }
+  const sig = `${v.handNo}|${v.stage}|${v.current}`; // new hand, street or turn: start the raise panel fresh
+  if (S.sig !== sig) { S.sig = sig; S.raise = null; S.open = false; }
   const mine = v.current === me;
-  if (mine && last && S.seen !== v.seq) { if (ctx.prev?.current !== me) { try { navigator.vibrate?.([40, 30, 40]); } catch {} } }
+  if (mine && S.seen !== v.seq) { if (ctx.prev?.current !== me) { try { navigator.vibrate?.([40, 30, 40]); } catch {} } }
   S.seen = v.seq;
 
   if (v.finished) {
@@ -84,7 +86,7 @@ export function render(app, v, ctx) {
   if (out) status = v.busted.includes(me) ? "You're out of chips — watch the rest on the TV." : 'Sitting out this hand.';
   else if (v.betweenHands) {
     const won = (v.winners || []).some(w => w.ids.includes(me));
-    status = won ? `You won ${fmt(v.winners.filter(w => w.ids.includes(me)).reduce((a, w) => a + w.amount / w.ids.length, 0))}!` : 'Next hand coming up…';
+    status = won ? `You won ${fmt(v.winners.filter(w => w.ids.includes(me)).reduce((a, w) => a + Math.floor(w.amount / w.ids.length), 0))}!` : 'Next hand coming up…';
   } else if (v.folded[me]) status = 'You folded this hand.';
   else if (mine) status = 'Your move';
   else status = v.current ? `${name(v.current)} is thinking…` : 'Dealing…';
@@ -102,7 +104,7 @@ export function render(app, v, ctx) {
       if (!S.open) actions.push(el('button', { class: 'btn ghost wide', onclick: () => { S.open = true; redraw(); } }, v.currentBet ? 'Raise…' : 'Bet…'));
       else {
         const set = (x) => { S.raise = Math.round(Math.min(Math.max(x, L.minRaiseTo), L.maxRaiseTo)); redraw(); };
-        const range = el('input', { type: 'range', min: String(L.minRaiseTo), max: String(L.maxRaiseTo), step: String(v.blinds.sb), value: String(S.raise), 'aria-label': 'Raise amount' });
+        const range = el('input', { type: 'range', min: String(L.minRaiseTo), max: String(L.maxRaiseTo), step: '1', value: String(S.raise), 'aria-label': 'Raise amount' });
         range.addEventListener('input', () => { S.raise = Number(range.value); const b = app.querySelector('.pkp-go'); if (b) b.textContent = goLabel(); });
         const goLabel = () => S.raise >= L.maxRaiseTo ? `All in · ${fmt(L.maxRaiseTo)}` : `${v.currentBet ? 'Raise to' : 'Bet'} ${fmt(S.raise)}`;
         actions.push(el('div', { class: 'pkp-raise' },

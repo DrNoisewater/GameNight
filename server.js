@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const QRCode = require('./vendor/qrcode');
 const QRErrorCorrectLevel = require('./vendor/qrcode/QRErrorCorrectLevel');
 
@@ -87,7 +88,7 @@ function roomSnapshot(room) {
     code: room.code,
     players: room.players.map(publicPlayer),
     hostId: hostOf(room),
-    game: room.game ? { id: room.game.id, name: GAMES[room.game.id].name, seats: room.game.seats, options: room.game.options } : null,
+    game: room.game ? { id: room.game.id, key: room.game.key, name: GAMES[room.game.id].name, seats: room.game.seats, options: room.game.options } : null,
     rules: !room.game && room.rules && GAMES[room.rules.game] ? room.rules : null, // the rule book open on the TV: { game, page }
   };
 }
@@ -136,8 +137,20 @@ function scheduleWake(room) {
     if (room.game !== game) return;
     const g = GAMES[game.id];
     try { game.state = g.tick(game.state, Date.now()); } catch (e) { console.error('tick failed', e); game.state.wakeAt = null; }
-    broadcast(room);
+    try { broadcast(room); } catch (e) { console.error('broadcast failed', e); }
   }, Math.max(0, at - Date.now()));
+}
+
+// Tell a removed player's screens they no longer have a seat, and hang up on them.
+function dropPlayer(room, pid) {
+  for (const res of room.playerClients.get(pid) || []) { send(res, { type: 'gone' }); res.end(); }
+  room.playerClients.delete(pid);
+}
+
+function closeRoom(room) {
+  clearTimeout(room.wakeTimer);
+  for (const set of room.playerClients.values()) for (const res of set) res.end();
+  rooms.delete(room.code);
 }
 
 function flash(room, message, to) {
@@ -180,30 +193,51 @@ function json(res, code, obj) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let b = '';
-    req.on('data', c => { b += c; if (b.length > 1e5) { reject(new Error('too big')); req.destroy(); } });
-    req.on('end', () => { try { resolve(b ? JSON.parse(b) : {}); } catch (e) { reject(e); } });
+    req.on('data', c => { b += c; if (b.length > 1e5) { reject(userError('Too big.')); req.destroy(); } });
+    req.on('end', () => { try { resolve(b ? JSON.parse(b) : {}); } catch { reject(userError('Bad request.')); } });
   });
 }
-function serveStatic(req, res, pathname) {
+// Static files are kept in memory (re-read when they change on disk), gzipped, and tagged, so a reload only
+// re-checks them: screens get a 304 instead of downloading every script (and three.js) again.
+const staticCache = new Map();
+async function loadStatic(file) {
+  const st = await fs.promises.stat(file);
+  if (!st.isFile()) throw new Error('not a file');
+  const hit = staticCache.get(file);
+  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit;
+  const data = await fs.promises.readFile(file);
+  const type = MIME[path.extname(file)] || 'application/octet-stream';
+  const entry = {
+    mtimeMs: st.mtimeMs, size: st.size, type, data,
+    etag: `W/"${crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20)}"`,
+    gz: /^(text\/|image\/svg|application\/json)/.test(type) && data.length > 1024 ? zlib.gzipSync(data) : null,
+  };
+  staticCache.set(file, entry);
+  return entry;
+}
+async function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/play' || pathname === '/tv') pathname += '.html'; // the short address shown on the TV
-  const file = path.normalize(path.join(PUBLIC_DIR, pathname));
-  if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-    const type = MIME[path.extname(file)] || 'application/octet-stream';
-    // TV media players ask for byte ranges (used by the keep-awake video).
-    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-    if (m) {
-      const start = m[1] ? Number(m[1]) : Math.max(0, data.length - Number(m[2]));
-      const end = m[1] && m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
-      if (start >= data.length || start > end) { res.writeHead(416, { 'Content-Range': `bytes */${data.length}` }); return res.end(); }
-      res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${data.length}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': 'no-cache' });
-      return res.end(data.subarray(start, end + 1));
-    }
-    res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' });
-    res.end(data);
-  });
+  const file = path.join(PUBLIC_DIR, pathname);
+  if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
+  let f;
+  try { f = await loadStatic(file); } catch { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+  const { data, type } = f;
+  // TV media players ask for byte ranges (used by the keep-awake video).
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (m) {
+    const start = m[1] ? Number(m[1]) : Math.max(0, data.length - Number(m[2]));
+    const end = m[1] && m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
+    if (start >= data.length || start > end) { res.writeHead(416, { 'Content-Range': `bytes */${data.length}` }); return res.end(); }
+    res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${data.length}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': 'no-cache' });
+    return res.end(data.subarray(start, end + 1));
+  }
+  const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache', ETag: f.etag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, headers); return res.end(); }
+  const gzip = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  if (gzip) headers['Content-Encoding'] = 'gzip';
+  res.writeHead(200, headers);
+  res.end(req.method === 'HEAD' ? undefined : gzip ? f.gz : data);
 }
 
 function cleanName(s, fallback) {
@@ -272,7 +306,8 @@ function handleAction(room, body) {
       }
       if (seats.length > g.maxPlayers) throw new Error(`${g.name} is for up to ${g.maxPlayers} players — pick who's playing.`);
       const state = g.create(seats, options); // games throw friendly errors for bad seat counts
-      room.game = { id: g.id, seats, options, state };
+      // key is new for every start (including "Play again"), so screens can reset their own per-game state.
+      room.game = { id: g.id, key: crypto.randomUUID().slice(0, 8), seats, options, state };
       room.rules = null;
       return;
     }
@@ -300,6 +335,7 @@ function handleAction(room, body) {
       if (room.game) throw new Error('Finish or end the game first.');
       const target = (isTv || isHost) && a.target ? a.target : actor?.id; // players may only remove themselves
       room.players = room.players.filter(p => p.id !== target);
+      dropPlayer(room, target);
       return;
     }
     case 'host': {
@@ -321,10 +357,12 @@ function handleAction(room, body) {
 
 // ---- Server --------------------------------------------------------------
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
-  const parts = url.pathname.split('/').filter(Boolean);
-
   try {
+    // A malformed path (e.g. "//[" or a broken %-escape) used to throw here, outside any try, and stop the server.
+    let url, pathname;
+    try { url = new URL(req.url, 'http://x'); pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); }
+    const parts = url.pathname.split('/').filter(Boolean);
+
     if (req.method === 'GET' && url.pathname === '/api/version') return json(res, 200, { version: APP_VERSION });
     // Asked by the auto-updater's pre-update hook (tools/pre-update.sh) from inside the container: "busy" makes it
     // put the update off until the next check, so a new release never restarts the server in the middle of a game.
@@ -334,7 +372,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
       return res.end(anyoneBusy() ? 'busy' : 'idle');
     }
-    if (parts[0] !== 'api') return serveStatic(req, res, decodeURIComponent(url.pathname));
+    if (parts[0] !== 'api') return await serveStatic(req, res, pathname);
 
     // POST /api/rooms  -> new room (called by a TV)
     if (req.method === 'POST' && parts[1] === 'rooms' && parts.length === 2) {
@@ -423,18 +461,16 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && sub === 'action') {
       const body = await readBody(req);
       try {
-        const before = room.game?.state;
         handleAction(room, body);
-        const g = room.game && GAMES[room.game.id];
-        const ev = g && room.game.state !== before && room.game.state.lastEvent;
-        // The TV acting for one of its local seats gets that seat's private view back.
-        let mine = null;
-        if (g && body.tvToken === room.tvToken && body.pid && room.game.state.order?.includes(body.pid)) mine = g.privateView(room.game.state, body.pid, room);
-        broadcast(room);
-        return json(res, 200, { ok: true, event: ev || null, view: mine });
       } catch (e) {
         return json(res, 400, { error: e.message });
       }
+      // The TV acting for one of its local seats gets that seat's private view back.
+      const g = room.game && GAMES[room.game.id];
+      let mine = null;
+      if (g && body.tvToken === room.tvToken && body.pid && room.game.state.order?.includes(body.pid)) mine = g.privateView(room.game.state, body.pid, room);
+      broadcast(room);
+      return json(res, 200, { ok: true, view: mine });
     }
 
     return json(res, 404, { error: 'Not found' });
@@ -447,13 +483,19 @@ const server = http.createServer(async (req, res) => {
 
 setInterval(() => {
   const now = Date.now();
-  for (const [code, room] of rooms) {
-    if (now - room.touched > ROOM_IDLE_MS && room.tvClients.size === 0) rooms.delete(code);
+  for (const room of rooms.values()) {
+    if (now - room.touched > ROOM_IDLE_MS && room.tvClients.size === 0) closeRoom(room);
   }
 }, 60 * 1000).unref();
 
+// Docker stops the container with SIGTERM. Node ignores it by default (as process 1), so every stop or
+// update used to wait the full 10 seconds before Docker killed it.
+process.on('SIGTERM', () => process.exit(0));
+
 server.listen(PORT, () => {
   console.log(`Game Night ${APP_VERSION} running on port ${PORT}`);
+  // Load the word list now (about 150 ms) rather than in the middle of the first word game.
+  setImmediate(() => { try { require('./lib/dict').size; } catch (e) { console.error('Word list failed to load:', e.message); } });
   console.log(`Open on the TV:  ${PUBLIC_URL || `http://${lanAddress()}:${PORT}`}/tv.html`);
   console.log(`Games loaded:    ${Object.values(GAMES).map(g => g.name).join(', ')}`);
 });

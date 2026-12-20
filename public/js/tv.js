@@ -107,9 +107,12 @@ async function openSession() {
   joinInfo = await (await fetch(`/api/rooms/${session.code}/join-info`)).json();
 }
 
+function newTable() { localStorage.removeItem('gn.tv'); location.reload(); }
+
 let checkTimer = null;
 function start() {
   connect(`/api/rooms/${session.code}/stream?role=tv&token=${encodeURIComponent(session.tvToken)}`, (msg) => {
+    if (msg.type === 'error') return newTable(); // the saved table code now belongs to another TV
     if (msg.type === 'games') { catalog = { games: msg.games, groups: msg.groups }; return; }
     if (msg.type === 'state') {
       syncClock(msg.now);
@@ -122,10 +125,13 @@ function start() {
     else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => {
     $('#conn').hidden = ok;
-    clearTimeout(checkTimer);
-    if (!ok) checkTimer = setTimeout(async () => {
+    if (ok) { clearTimeout(checkTimer); checkTimer = null; return; }
+    // Each retry reports another error; don't let those keep pushing the check back.
+    if (checkTimer) return;
+    checkTimer = setTimeout(async () => {
+      checkTimer = null;
       // If the server restarted, our room is gone: start a fresh table.
-      try { const r = await fetch(`/api/rooms/${session.code}/join-info`); if (r.status === 404) { localStorage.removeItem('gn.tv'); location.reload(); } } catch {}
+      try { const r = await fetch(`/api/rooms/${session.code}/join-info`); if (r.status === 404) newTable(); } catch {}
     }, 4000);
   });
 }
@@ -202,7 +208,7 @@ function renderLobby() {
       el('div', { class: 'game-scroll' }, cards)),
     el('aside', { class: 'lobby-side' + (room.players.length > 4 ? ' dense' : '') },
       el('div', { class: 'join' },
-        el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to join this table' }),
+        qrImg('lobby', 'QR code to join this table'),
         el('div', {},
           el('div', { style: { fontWeight: 700, fontSize: '18px' } }, 'Join on your phone'),
           el('div', { style: { fontSize: '14px', color: 'var(--ink-soft)', margin: '4px 0 10px', wordBreak: 'break-all' } }, `${joinInfo.host}/play`),
@@ -238,9 +244,19 @@ function startGame(id, choice = {}) {
   act({ type: 'start', game: id, ...choice }).then(() => { setupFor = null; }).catch(() => {});
 }
 
+// The QR images are built once: re-creating them on every update made the TV decode them again.
+const qrNodes = {};
+function qrImg(slot, alt, style) {
+  return qrNodes[slot] ||= el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt, style });
+}
+
+// New for every started game (including "Play again"): renderers reset their own per-game state on it.
+function gameKey() { return room?.game ? `${room.game.id}:${room.game.key}` : null; }
+
 function gameCtx() {
   const s = seats();
   return {
+    gameKey: gameKey(),
     players: playerMap(room, view),
     help: room.games.find(g => g.id === view.game)?.help || null,
     seats: s,
@@ -304,7 +320,7 @@ function renderOverlay() {
     overlay = el('div', { class: 'overlay' }, el('div', { class: 'card' },
       el('h2', {}, 'Paused'),
       joinInfo ? el('div', { style: { display: 'flex', alignItems: 'center', gap: '20px', margin: '6px 0 18px', textAlign: 'left' } },
-        el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to rejoin', style: { width: '170px', height: '170px', background: '#fff', borderRadius: '12px', padding: '6px' } }),
+        qrImg('pause', 'QR code to rejoin', { width: '170px', height: '170px', background: '#fff', borderRadius: '12px', padding: '6px' }),
         el('div', { style: { fontSize: '17px', lineHeight: 1.45, color: 'var(--ink-soft)' } },
           el('b', { style: { color: 'var(--ink)' } }, 'Lost your phone screen?'), el('br'),
           'Scan this, or open ', el('b', {}, `${joinInfo.host}/play`), el('br'),
@@ -424,7 +440,7 @@ function pollPads() {
 addEventListener('gamepadconnected', () => toast('Controller connected — press A to join'));
 
 // Let game renderers move focus (e.g. after a selection) and re-render.
-window.gnTv = { focus(key) { focusKey = key; applyFocus(); }, rerender: () => { prevView = view; render(); }, get focusKey() { return focusKey; } };
+window.gnTv = { focus(key) { focusKey = key; applyFocus(); }, rerender: () => { prevView = view; render(); }, get focusKey() { return focusKey; }, get gameKey() { return gameKey(); } };
 
 // ---- Keep the TV awake ----------------------------------------------------------
 // Smart TVs start their screensaver after a few minutes without remote presses, even mid-game.

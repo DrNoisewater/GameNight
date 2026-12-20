@@ -18,6 +18,16 @@ There are 13 working games. Each one has been played end to end in a headless br
 - Quiz Board (added Dec 2026: category grid on the TV, buzz on phones, four-choice answers, daily doubles, final wager round. Questions live in `data/quiz-bank.txt` (30 categories, 2+ clues per level, 25 finals; one clue per level is picked at random each game; format notes at the top of the file; the server refuses to start if the file is malformed). TV renderers can export `onIntent(source, k, view, ctx)` to claim a button press before focus handling; Quiz Board uses it for controller buzzing. Keyboard and controller seats on the TV have not been tried in a browser yet.)
 - Spin & Solve (wheel + word puzzle; original name, puzzle bank in `lib/spinsolve-puzzles.js`)
 
+## Robustness pass (2026-12-20)
+
+- Server: a malformed request path (e.g. `//[`) used to throw outside the handler's try and stop the whole server; bad JSON bodies are now a 400; a removed player's phone gets `gone` at once; idle rooms clear their wake timer and streams; SIGTERM exits at once (Docker stops no longer wait 10 s); the word list loads at start.
+- Static files: kept in memory with ETag (reloads are 304s) and gzip for text (three.js 678 KB → 169 KB to the TV). Byte ranges still work for the keep-awake video.
+- `room.game.key` is new on every start, including "Play again". Renderers get `ctx.gameKey` (TV and phone), and the TV also has `window.gnTv.gameKey`. Reset module-level UI state on it, not on seats or order.
+- Phone renderers redraw through `ctx.rerender()`, never `render(last.app, last.v, last.ctx)`, so a late timer can't paint an old game over the current screen.
+- Phones that can't reconnect check whether the table or seat is gone and say so, instead of "Reconnecting…" forever. The TV's 404 check is no longer pushed back by each retry.
+- Rules: poker short all-in no longer re-opens raising (`hand.capped`, `legal().canRaise`), bot raise sizing in the big-blind option; Wild Cards can't catch a player who is no longer on one card, `penalty.played` marks a +2/+4 taken at once; Sea Battle shots must be integers.
+- Still open: Hard computer opponents block the server while thinking (chess about 2.2 s, checkers and Connect Four about 1.5 s per move); a `worker_threads` search would fix it. No turn timers, so a player who walks away stalls poker, Wild Cards or Go Fish. The 44 games added since the first polish pass were not part of this review.
+
 ## Personality, smoothness and rule books (2026-12-16)
 
 From the user's notes of 2026-12-15 (Pool laggy on the TV and hard to aim, every game looks the same green, same sounds everywhere, Manor passages dull, a game dropped after 30 minutes, rules on the TV).

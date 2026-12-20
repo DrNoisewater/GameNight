@@ -2,6 +2,7 @@
 // Server-authoritative. Every function returns a NEW state object.
 'use strict';
 const crypto = require('crypto');
+const { clone } = require('../lib/util');
 
 const CATS = [
   { id: 'ones', name: 'Ones', upper: 1 },
@@ -96,7 +97,7 @@ module.exports = {
   },
 
   action(prev, pid, a) {
-    const st = JSON.parse(JSON.stringify(prev));
+    const st = clone(prev);
     if (st.finished) throw new Error('The game is over.');
     if (st.order[st.turn] !== pid) throw new Error("It's not your turn.");
     st.lastEvent = null;

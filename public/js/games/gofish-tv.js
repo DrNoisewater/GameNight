@@ -64,6 +64,7 @@ export function render(root, v, ctx) {
     say.push(el('div', { class: 'gft-bubble' }, el('b', {}, name(ev.by)), `: “${name(ev.target)}, got any `, el('b', {}, rn(ev.rank)), '?”'));
     if (ev.got) say.push(el('div', { class: 'gft-bubble reply good' }, `Here’s ${ev.got}!`));
     else if (ev.lucky) say.push(el('div', { class: 'gft-bubble reply good' }, 'Go fish… caught one!'));
+    else if (ev.drew === false) say.push(el('div', { class: 'gft-bubble reply' }, 'The pond is empty!'));
     else say.push(el('div', { class: 'gft-bubble reply' }, 'Go fish!'));
     if (ev.books?.length) say.push(el('div', { class: 'gft-book' }, `${name(ev.by)} made a book of ${ev.books.map(rn).join(' & ')}!`));
   } else say.push(el('div', { class: 'gft-bubble' }, el('b', {}, name(v.current)), ' goes first. Ask for a rank you hold!'));

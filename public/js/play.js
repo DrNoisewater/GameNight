@@ -193,7 +193,7 @@ function render() {
   applyGameTheme(room.game && view ? room.game.id : sheet ? sheet.game.id : room.rules ? room.rules.game : null);
   if (room.game && view) {
     const r = RENDERERS[view.game];
-    r.render(app, view, { room, pid, act, live, onLive, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
+    r.render(app, view, { room, pid, act, live, onLive, prev: prevView, toast, now: serverNow, players: playerMap(room, view), gameKey: gameKey(), rerender: () => { prevView = view; render(); } });
     addHelpButton();
     // Only the game master (or anyone, if there isn't one) gets "Play again" / "Back to games".
     if (room.hostId && room.hostId !== pid) {
@@ -270,13 +270,41 @@ function begin() {
       if (view && view.current === pid && !wasMine && !view.finished) pendingBuzz = true;
       render();
     } else if (msg.type === 'live') { if (msg.game === room?.game?.id) emitLive(msg); }
-    else if (msg.type === 'gone') {
-      localStorage.removeItem(pidKey()); pid = null; joinScreen('You were removed from the table.');
-    } else if (msg.type === 'toast') toast(msg.message);
-  }, (ok) => { document.getElementById('conn').hidden = ok; });
+    else if (msg.type === 'gone') seatLost('You were removed from the table.');
+    else if (msg.type === 'toast') toast(msg.message);
+  }, (ok) => {
+    document.getElementById('conn').hidden = ok;
+    if (ok) { clearTimeout(checkTimer); checkTimer = null; } else if (!checkTimer) checkTimer = setTimeout(checkSeat, 4000);
+  });
   keepAwake();
   guardBack();
 }
+
+// New for every started game (including "Play again"): renderers reset their own per-game state on it.
+function gameKey() { return room?.game ? `${room.game.id}:${room.game.key}` : null; }
+
+// Still not connected after a few seconds: find out whether the table (or our seat) is gone, e.g. after the
+// server restarted, instead of showing "Reconnecting…" forever.
+let checkTimer = null;
+async function checkSeat() {
+  checkTimer = null;
+  if (!pid) return;
+  try {
+    const r = await fetch(`/api/rooms/${code}/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid }) });
+    if (r.status === 404) seatLost('That table has closed. Enter the code shown on the TV now.', true);
+    else if (r.status === 410) seatLost('Your seat was cleared. Join again.');
+  } catch { /* server unreachable: the stream keeps retrying */ }
+}
+function seatLost(message, tableClosed = false) {
+  stream?.close(); clearTimeout(checkTimer); checkTimer = null;
+  localStorage.removeItem(pidKey()); pid = null; room = null; view = null;
+  if (tableClosed) forgetTable();
+  sheet = null; closeHelp(); document.body.classList.remove('my-turn', 'in-game');
+  document.getElementById('conn').hidden = true;
+  joinScreen(message);
+}
+// The old code is no use once its table is gone: don't pre-fill it.
+function forgetTable() { localStorage.removeItem('gn.lastRoom'); code = ''; history.replaceState(null, '', location.pathname); }
 
 // A stray swipe or Back press shouldn't drop you off the table: stay on the page and say how to leave.
 let guarded = false;
@@ -294,7 +322,7 @@ function guardBack() {
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || !view || !room?.game) return;
   const r = RENDERERS[view.game];
-  if (r?.hotkey && r.hotkey(e.key, view, { pid, act, rerender: render, event: e })) e.preventDefault();
+  if (r?.hotkey && r.hotkey(e.key, view, { pid, act, rerender: () => { prevView = view; render(); }, event: e, gameKey: gameKey() })) e.preventDefault();
 });
 
 let wake = null;
@@ -313,6 +341,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     begin();
   } catch (e) {
     localStorage.removeItem(pidKey()); pid = null;
-    joinScreen(/code was not found/i.test(e.message) ? 'That table has closed. Enter the code shown on the TV.' : null);
+    const closed = /code was not found/i.test(e.message);
+    if (closed) forgetTable();
+    joinScreen(closed ? 'That table has closed. Enter the code shown on the TV now.' : null);
   }
 })();

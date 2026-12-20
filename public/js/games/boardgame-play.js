@@ -46,7 +46,8 @@ const css = CSS + `
 export function make(kind) {
   const S = { sel: null, promo: null, key: null, resignArmed: false, seen: null };
   let last = null;
-  const redraw = () => last && render(last.app, last.v, last.ctx);
+  const redraw = () => last?.ctx.rerender();
+  let resignTimer = null;
   const sides = kind === 'chess' ? ['w', 'b'] : ['r', 'b'];
   const sideName = kind === 'chess' ? { w: 'White', b: 'Black' } : { r: 'Red', b: 'Black' };
   function ensureCss() { if (!document.getElementById('bg-play-css')) document.head.append(el('style', { id: 'bg-play-css' }, css)); }
@@ -59,7 +60,8 @@ export function make(kind) {
     const name = id => P.get(id)?.name || '?';
     const me = ctx.pid;
     const mySide = sides.find(s => v.seats[s] === me);
-    if (S.key !== v.order.join()) { S.key = v.order.join(); S.sel = null; S.promo = null; S.seen = null; }
+    const gk = ctx.gameKey ?? v.order.join();
+    if (S.key !== gk) { S.key = gk; S.sel = null; S.promo = null; S.seen = null; S.resignArmed = false; S.noAuto = null; clearTimeout(resignTimer); }
     const lm = v.lastMove;
     if (lm && S.seen !== lm.seq) {
       if (S.seen !== null && lm.by !== me) { sfx.flip(); try { navigator.vibrate?.(30); } catch {} }
@@ -70,7 +72,7 @@ export function make(kind) {
 
     const mine = v.current === me;
     const mov = mine ? movable(kind, v.moves) : new Set();
-    if (mine && kind === 'checkers' && mov.size === 1 && S.sel == null) S.sel = [...mov][0];
+    if (mine && kind === 'checkers' && mov.size === 1 && S.sel == null && S.noAuto !== v.seq) S.sel = [...mov][0];
     const targets = mine ? targetsFor(kind, v.moves, S.sel) : new Set();
     const onSquare = mine ? (i) => {
       if (S.sel != null && targets.has(i)) {
@@ -85,7 +87,7 @@ export function make(kind) {
         sfx.flip(); S.sel = null; return;
       }
       if (mov.has(i) && S.sel !== i) { S.sel = i; try { navigator.vibrate?.(6); } catch {} }
-      else S.sel = null;
+      else { S.sel = null; S.noAuto = v.seq; }
       redraw();
     } : null;
 
@@ -121,8 +123,8 @@ export function make(kind) {
         el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     } else if (mySide) {
       extras.push(el('button', { class: 'btn ghost wide', onclick: () => {
-        if (!S.resignArmed) { S.resignArmed = true; redraw(); setTimeout(() => { S.resignArmed = false; redraw(); }, 3000); return; }
-        S.resignArmed = false; ctx.act({ type: 'resign' }).catch(() => {});
+        if (!S.resignArmed) { S.resignArmed = true; redraw(); clearTimeout(resignTimer); resignTimer = setTimeout(() => { S.resignArmed = false; redraw(); }, 3000); return; }
+        S.resignArmed = false; clearTimeout(resignTimer); ctx.act({ type: 'resign' }).catch(() => {});
       } }, S.resignArmed ? 'Tap again to resign' : 'Resign'));
     }
     put(app, el('div', { class: `bgp-w k-${kind}`, style: { display: 'contents' } }, header, bar(top), el('div', { class: 'bgp-board' }, board), bar(bottom),

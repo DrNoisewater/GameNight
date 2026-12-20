@@ -50,7 +50,7 @@ export function render(root, v, ctx) {
     return el('div', { class: `sbt-sea${aim ? ' aim' : ''}` },
       el('div', { class: 'hd' }, el('span', { class: 'swatch', style: { background: P.get(owner)?.color, width: '16px', height: '16px' } }), `${name(owner)}'s fleet`,
         el('small', {}, v.phase === 'battle' || v.finished ? `${v.stats[shooter].hits} hit${v.stats[shooter].hits === 1 ? "" : "s"} · ${v.stats[shooter].shots - v.stats[shooter].hits} miss${v.stats[shooter].shots - v.stats[shooter].hits === 1 ? "" : "es"}` : (v.ready[owner] ? 'Ready' : 'Placing ships…'))),
-      board({ shots: v.shots[shooter], ships: revealed, last: ls && ls.by === shooter ? ls.at : null }),
+      board({ shots: v.shots[shooter], ships: revealed, last: ls && ls.by === shooter ? ls.at : null, fresh: !!fresh }),
       fleetStatus(v.status[owner]));
   };
 
