@@ -3,10 +3,9 @@ import { el } from '../net.js';
 
 export const CSS = `
 .cc-star { position: relative; }
-.cc-star > svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cc-star > svg.trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 .cc-hole { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: none; padding: 0; background: radial-gradient(circle at 50% 60%, #02050f 0%, #07112a 65%, #12204a 100%); box-shadow: inset 0 2px 3px rgba(0,0,0,.8), 0 0 0 1.5px rgba(230,196,106,.55); }
 button.cc-hole { cursor: pointer; }
+button.cc-hole::before { content: ''; position: absolute; left: 50%; top: 50%; width: 136%; height: 136%; transform: translate(-50%, -50%); border-radius: 50%; }
 .cc-hole.tgt::after { content: ''; position: absolute; inset: 28%; border-radius: 50%; background: rgba(246,238,220,.85); box-shadow: 0 0 0 3px rgba(230,184,92,.6); }
 .cc-hole.sel { box-shadow: 0 0 0 4px var(--gold), inset 0 2px 3px rgba(0,0,0,.8); }
 .cc-marble { position: absolute; inset: -6%; border-radius: 50%; box-shadow: inset -3px -4px 6px rgba(0,0,0,.35), inset 2px 2px 4px rgba(255,255,255,.35), 0 3px 4px rgba(0,0,0,.55); z-index: 1; }
@@ -33,7 +32,6 @@ export function starNode(o) {
   for (const id of v.order) { cornerTint[v.home[id]] = v.colors[id]; cornerTint[v.target[id]] = cornerTint[v.target[id]] || v.colors[id] + '55'; }
   // background star + tinted points
   const pts = (list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const R = 9.3 * u * 1.5 / 1.5;
   const star = [];
   for (let k = 0; k < 12; k++) { const a = -Math.PI / 2 + k * Math.PI / 6; const rr = k % 2 === 0 ? 13.1 * u : 7.3 * u; star.push([W / 2 + Math.cos(a) * rr, o.H / 2 + Math.sin(a) * rr]); }
   let tints = '';

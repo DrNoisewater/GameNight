@@ -59,7 +59,7 @@ export function render(app, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const now = ctx.now();
   if (S.round !== v.endsAt) {
-    S.round = v.endsAt; S.tap = false; S.path = []; S.fb = null; S.fbSeq = 0; S.typed = '';
+    S.round = v.endsAt; S.tap = false; S.path = []; S.fb = null; S.fbSeq = v.feedback?.seq || 0; S.typed = '';
   }
   clearTimeout(S.reveal);
   if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), Math.max(60, v.startsAt - now + 30));
@@ -144,7 +144,7 @@ function raceBody(app, v, ctx, header, wordRow, board, playing, name) {
 function sendPath(v) {
   const path = S.path; S.path = []; S.tap = false;
   if (letters(v, path).length >= v.minLen) submit({ path });
-  else S.fb = { text: `${v.minLen}+ letters`, kind: 'bad', until: Date.now() + 900 };
+  else { S.fb = { text: `${v.minLen}+ letters`, kind: 'bad', until: Date.now() + 900 }; setTimeout(() => last?.ctx.rerender(), 950); }
   render(last.app, last.v, last.ctx);
 }
 
@@ -203,7 +203,7 @@ function wireSwipe(board, v) {
     if (S.path.length === 1) { S.tap = true; S.swiping = false; render(last.app, last.v, last.ctx); return; } // a plain tap starts tap mode
     const path = S.path; S.path = [];
     if (letters(v, path).length >= v.minLen) submit({ path });
-    else if (path.length > 1) { S.fb = { text: `${v.minLen}+ letters`, kind: 'bad', until: Date.now() + 900 }; }
+    else if (path.length > 1) { S.fb = { text: `${v.minLen}+ letters`, kind: 'bad', until: Date.now() + 900 }; setTimeout(() => last?.ctx.rerender(), 950); }
     if (S.pending) { S.pending = false; }
     render(last.app, last.v, last.ctx);
   };

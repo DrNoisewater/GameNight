@@ -14,7 +14,9 @@ const files = [
 
 function exportsOf(src) {
   const names = new Set();
-  for (const m of src.matchAll(/export\s+(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/g)) names.add(m[1]);
+  for (const m of src.matchAll(/export\s+(?:async\s+)?(?:function\*?|class)\s+([A-Za-z_$][\w$]*)/g)) names.add(m[1]);
+  // export const A = 1, B = 2;  (every declarator on the line counts)
+  for (const m of src.matchAll(/export\s+(?:const|let|var)\s+([^;\n]+)/g)) for (const d of m[1].matchAll(/(?:^|,)\s*([A-Za-z_$][\w$]*)\s*=/g)) names.add(d[1]);
   for (const m of src.matchAll(/export\s*\{([^}]*)\}/g)) for (const part of m[1].split(',')) if (part.trim()) names.add(part.trim().split(/\s+as\s+/).pop());
   return names;
 }

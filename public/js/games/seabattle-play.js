@@ -56,7 +56,7 @@ function randomize() {
     if (ok) return;
   }
 }
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => last?.ctx.rerender();
 
 export function render(app, v, ctx) {
   ensureCss();
@@ -65,7 +65,7 @@ export function render(app, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid, playing = v.order.includes(me);
   const foe = v.order.find(id => id !== me);
-  if (S.game !== ctx.room.game?.seats?.join() + v.order.join()) { S.game = ctx.room.game?.seats?.join() + v.order.join(); S.ships.clear(); S.sel = 'carrier'; S.target = null; S.seenSeq = null; }
+  if (S.game !== ctx.gameKey) { S.game = ctx.gameKey; S.ships.clear(); S.sel = 'carrier'; S.horiz = true; S.target = null; S.seenSeq = null; S.phase = null; }
   if (v.phase === 'place' && S.phase && S.phase !== 'place') { S.ships.clear(); S.sel = 'carrier'; S.target = null; S.seenSeq = null; }
   S.phase = v.phase;
   if (playing && v.myFleet?.length && !S.ships.size && v.ready[me]) for (const s of v.myFleet) S.ships.set(s.id, s.cells);
@@ -74,8 +74,10 @@ export function render(app, v, ctx) {
 
   // Shot result: big short-lived banner on both phones (never blocks taps)
   const ls = v.lastShot;
+  let freshShot = false;
+  if (!ls && S.seenSeq === null) S.seenSeq = 0;
   if (ls && S.seenSeq !== ls.seq) {
-    const firstLook = S.seenSeq === null; S.seenSeq = ls.seq;
+    const firstLook = S.seenSeq === null; S.seenSeq = ls.seq; freshShot = !firstLook;
     if (!firstLook && playing && (ls.by === me || ls.by === foe)) {
       const mine = ls.by === me;
       const buzz = (p) => { try { navigator.vibrate?.(p); } catch {} };
@@ -130,14 +132,14 @@ export function render(app, v, ctx) {
   put(app, header,
     el('div', { class: 'sbp-status' }, status),
     el('label', { style: { marginBottom: '-8px' } }, `${name(foe)}'s waters`),
-    board({ shots: v.shots[me], ships: enemySunk, sel: S.target, last: ls && ls.by === me ? ls.at : null, onCell: myTurn ? (i) => { S.target = i; redraw(); } : null }),
+    board({ shots: v.shots[me], ships: enemySunk, sel: S.target, last: ls && ls.by === me ? ls.at : null, fresh: freshShot, onCell: myTurn ? (i) => { S.target = i; redraw(); } : null }),
     el('button', { class: 'btn wide', style: { height: '58px', fontSize: '19px' }, disabled: !myTurn || S.target == null, onclick: () => {
       const at = S.target; S.target = null;
       ctx.act({ type: 'fire', at }).catch(() => {});
     } }, myTurn ? (S.target != null ? `Fire at ${coord(S.target)}!` : 'Pick a square') : 'Waiting…'),
     fleetStatus(v.status[foe]),
     el('div', { class: 'panel sbp-mini' }, el('label', {}, 'Your fleet'),
-      board({ shots: v.shots[foe], ships: myShips, last: ls && ls.by === foe ? ls.at : null })));
+      board({ shots: v.shots[foe], ships: myShips, last: ls && ls.by === foe ? ls.at : null, fresh: freshShot })));
 }
 
 const cellOf = (boardEl, e) => {

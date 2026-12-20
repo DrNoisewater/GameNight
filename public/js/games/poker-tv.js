@@ -105,7 +105,7 @@ export function render(root, v, ctx) {
     else if (v.folded[id]) st = 'FOLDED';
     else if (v.allin[id]) st = 'ALL IN';
     else if (sd) st = sd.name.toUpperCase();
-    else if (ev && ev.id === id && fresh !== undefined) st = { check: 'CHECK', call: 'CALL', bet: 'BET', raise: 'RAISE', fold: 'FOLD' }[ev.kind] || '';
+    else if (ev && ev.id === id) st = { check: 'CHECK', call: 'CALL', bet: 'BET', raise: 'RAISE', fold: 'FOLD' }[ev.kind] || '';
     return el('div', { class: `pkt-seat${id === v.current ? ' on' : ''}${v.folded[id] ? ' fold' : ''}${out ? ' out' : ''}`, style: { left: `${p.x}%`, top: `${p.y}%` } },
       el('div', { class: 'pkt-holes' }, holes),
       el('div', { class: 'pkt-plate' },
@@ -135,8 +135,16 @@ export function render(root, v, ctx) {
   if (v.betweenHands && v.winners) {
     const ids = [...winnerIds];
     const total = v.winners.reduce((a, w) => a + w.amount, 0);
-    winBox = el('div', { class: 'pkt-win' }, el('h2', {}, `${ids.map(name).join(' & ')} win${ids.length > 1 ? '' : 's'} ${fmt(total)}`),
-      el('p', {}, v.winners[0].hand ? `with ${v.winners[0].hand}` : 'Everyone else folded', ' · next hand in ', el('span', { 'data-ends': String(v.nextAt), 'data-fmt': 's' }, ''), 's'));
+    const countdown = el('span', { 'data-ends': String(v.nextAt), 'data-fmt': 's' }, '');
+    if (v.winners.length > 1) {
+      // side pots: one line per pot
+      winBox = el('div', { class: 'pkt-win' }, el('h2', {}, `${ids.map(name).join(' & ')} — ${fmt(total)} in ${v.winners.length} pots`),
+        ...v.winners.map((w, i) => el('p', {}, `${i === 0 ? 'Main pot' : `Side pot ${i}`}: ${w.ids.map(name).join(' & ')} ${w.ids.length > 1 ? 'split' : 'win'} ${fmt(w.amount)}${w.hand ? ` with ${w.hand}` : ''}`)),
+        el('p', {}, 'Next hand in ', countdown, 's'));
+    } else {
+      winBox = el('div', { class: 'pkt-win' }, el('h2', {}, `${ids.map(name).join(' & ')} win${ids.length > 1 ? '' : 's'} ${fmt(total)}`),
+        el('p', {}, v.winners[0].hand ? `with ${v.winners[0].hand}` : 'Everyone else folded', ' · next hand in ', countdown, 's'));
+    }
   }
 
   put(root, el('div', { class: 'pkt' },

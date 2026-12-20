@@ -30,9 +30,9 @@ const css = CSS + `
 .gfp .pc-card.back .bk { background: repeating-radial-gradient(circle at 50% 50%, #1d78b0 0 6px, #2a8cc8 6px 12px); box-shadow: inset 0 0 0 2px #ffd27a; color: #ffd27a; }
 `;
 function ensureCss() { if (!document.getElementById('gf-play-css')) document.head.append(el('style', { id: 'gf-play-css' }, css)); }
-const S = { rank: null, target: null, seen: null };
+const S = { rank: null, target: null, seen: null, key: null };
 let last = null;
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => last?.ctx.rerender();
 
 export function render(app, v, ctx) {
   ensureCss();
@@ -44,6 +44,7 @@ export function render(app, v, ctx) {
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Go Fish'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deck} in the pond`));
   if (!v.order.includes(me)) { put(app, header, el('div', { class: 'spect' }, "You're watching. Follow along on the TV.")); return; }
 
+  if (S.key !== ctx.gameKey) { S.key = ctx.gameKey; S.rank = null; S.target = null; S.seen = null; }
   const ev = v.lastEvent;
   if (ev && S.seen !== ev.seq) {
     if (S.seen !== null) {
@@ -76,7 +77,7 @@ export function render(app, v, ctx) {
   if (ev) {
     const who = ev.by === me ? 'You' : name(ev.by), whom = ev.target === me ? 'you' : name(ev.target);
     lastNode = el('div', { class: 'gfp-last' }, el('b', {}, who), ` asked ${whom} for ${rn(ev.rank)} — `,
-      ev.got ? `got ${ev.got}!` : ev.lucky ? 'went fishing and caught one!' : 'go fish!',
+      ev.got ? `got ${ev.got}!` : ev.lucky ? 'went fishing and caught one!' : ev.drew === false ? 'the pond is empty!' : 'go fish!',
       ev.books?.length ? el('div', { style: { fontWeight: 700, marginTop: '4px' } }, `${who} made a book of ${ev.books.map(rn).join(' & ')}!`) : null);
   }
 

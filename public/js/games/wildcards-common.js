@@ -76,9 +76,10 @@ function faceSvg(card) {
 const BACK = '<svg viewBox="0 0 100 150" aria-hidden="true"><rect width="100" height="150" rx="10" fill="#fff"/><rect x="4.5" y="4.5" width="91" height="141" rx="7" fill="#2a2433"/><g transform="rotate(-20 50 75)"><ellipse cx="50" cy="75" rx="34" ry="48" fill="#3a3248" stroke="#6b5f80" stroke-width="2"/><path d="M50 45L72 75L50 105L28 75Z" fill="#e6b85c"/></g></svg>';
 
 export function cardNode(card, { w = 90, cls = '', attrs = {} } = {}) {
-  if (!card) return el('div', { class: `wc-card wc-back ${cls}`, style: { '--wc-w': `${w}px` }, html: BACK, ...attrs });
+  const { style: extra = {}, ...rest } = attrs;
+  if (!card) return el('div', { class: `wc-card wc-back ${cls}`, style: { '--wc-w': `${w}px`, ...extra }, html: BACK, ...rest });
   const wild = card.c === 'w';
-  return el('div', { class: `wc-card${wild ? ' wild' : ''} ${cls}`, style: { '--wc-w': `${w}px` }, 'aria-label': `${wild ? '' : NAME[card.c] + ' '}${label(card)}`, html: faceSvg(card), ...attrs });
+  return el('div', { class: `wc-card${wild ? ' wild' : ''} ${cls}`, style: { '--wc-w': `${w}px`, ...extra }, 'aria-label': `${wild ? '' : NAME[card.c] + ' '}${label(card)}`, html: faceSvg(card), ...rest });
 }
 
 // small colour dot with its shape cue, for pickers
