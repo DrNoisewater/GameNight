@@ -46,7 +46,7 @@ export function render(app, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const now = ctx.now();
   if (S.round !== v.endsAt) {
-    S.round = v.endsAt; S.path = []; S.fb = null; S.fbSeq = 0; S.typed = '';
+    S.round = v.endsAt; S.path = []; S.fb = null; S.fbSeq = v.feedback?.seq || 0; S.typed = '';
     clearTimeout(S.reveal);
     if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), v.startsAt - now + 30);
   }
@@ -148,7 +148,7 @@ function wireSwipe(board, v) {
     S.swiping = false;
     const path = S.path; S.path = [];
     if (letters(v, path).length >= v.minLen) submit({ path });
-    else if (path.length > 1) { S.fb = { text: `${v.minLen}+ letters`, kind: 'bad', until: Date.now() + 900 }; }
+    else if (path.length > 1) { S.fb = { text: `${v.minLen}+ letters`, kind: 'bad', until: Date.now() + 900 }; setTimeout(() => last?.ctx.rerender(), 950); }
     if (S.pending) { S.pending = false; }
     render(last.app, last.v, last.ctx);
   };

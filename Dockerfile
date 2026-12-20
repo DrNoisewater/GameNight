@@ -9,6 +9,8 @@ COPY vendor ./vendor
 COPY lib ./lib
 COPY data ./data
 COPY public ./public
+# Tables in progress are saved here when the container stops (see docker-compose.yml for the volume).
+RUN mkdir -p /app/state && chown node:node /app/state
 ENV PORT=8080 NODE_ENV=production APP_VERSION=$APP_VERSION
 EXPOSE 8080
 USER node

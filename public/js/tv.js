@@ -71,9 +71,12 @@ async function openSession() {
   joinInfo = await (await fetch(`/api/rooms/${session.code}/join-info`)).json();
 }
 
+function newTable() { localStorage.removeItem('gn.tv'); location.reload(); }
+
 let checkTimer = null;
 function start() {
   connect(`/api/rooms/${session.code}/stream?role=tv&token=${encodeURIComponent(session.tvToken)}`, (msg) => {
+    if (msg.type === 'error') return newTable(); // our saved table belongs to someone else now
     if (msg.type === 'state') {
       syncClock(msg.now);
       const wasGame = room?.game?.id;
@@ -84,10 +87,12 @@ function start() {
     } else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => {
     $('#conn').hidden = ok;
-    clearTimeout(checkTimer);
-    if (!ok) checkTimer = setTimeout(async () => {
-      // If the server restarted, our room is gone: start a fresh table.
-      try { const r = await fetch(`/api/rooms/${session.code}/join-info`); if (r.status === 404) { localStorage.removeItem('gn.tv'); location.reload(); } } catch {}
+    if (ok) { clearTimeout(checkTimer); checkTimer = null; return; }
+    if (checkTimer) return;
+    checkTimer = setTimeout(async () => {
+      checkTimer = null;
+      // If the server restarted without our table, start a fresh one.
+      try { const r = await fetch(`/api/rooms/${session.code}/join-info`); if (r.status === 404) newTable(); } catch {}
     }, 4000);
   });
 }
@@ -121,6 +126,12 @@ function deviceIcon(p) {
 }
 function playersLabel(g) { return g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`; }
 
+// Built once: re-creating the image on every update made it decode (and flicker) again.
+let qrNode = null;
+function qrImg() {
+  return qrNode ||= el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to join this table' });
+}
+
 function renderLobby() {
   const root = $('#lobby');
   const cards = room.games.map(g => el('button', {
@@ -145,7 +156,7 @@ function renderLobby() {
       el('div', { class: 'games' }, cards)),
     el('aside', { class: 'lobby-side' },
       el('div', { class: 'join' },
-        el('img', { src: 'data:image/svg+xml;utf8,' + encodeURIComponent(joinInfo.qr), alt: 'QR code to join this table' }),
+        qrImg(),
         el('div', {},
           el('div', { style: { fontWeight: 700, fontSize: '17px' } }, 'Join on your phone'),
           el('div', { style: { fontSize: '14px', color: 'var(--ink-soft)', margin: '4px 0 10px', wordBreak: 'break-all' } }, `${joinInfo.host}/play`),
@@ -181,9 +192,12 @@ function startGame(id, choice = {}) {
   act({ type: 'start', game: id, ...choice }).then(() => { setupFor = null; }).catch(() => {});
 }
 
+function gameKey() { return room?.game ? `${room.game.id}:${room.game.key}` : null; }
+
 function gameCtx() {
   const s = seats();
   return {
+    gameKey: gameKey(),
     players: playerMap(room, view),
     seats: s,
     isLocal: (pid) => !!s[pid],
@@ -235,6 +249,7 @@ function renderOverlay() {
   } else if (room.game && paused) {
     overlay = el('div', { class: 'overlay' }, el('div', { class: 'card' },
       el('h2', {}, 'Paused'),
+      el('div', { style: { fontSize: '18px', color: 'var(--ink-soft)' } }, 'Late arrivals can join to watch: ', el('b', {}, `${joinInfo.host}/play`), ' · code ', el('b', {}, room.code)),
       el('div', { class: 'row-btns' },
         el('button', { class: 'btn', 'data-nav': 'resume', onclick: () => { paused = false; render(); } }, 'Keep playing'),
         el('button', { class: 'btn ghost', 'data-nav': 'end', onclick: () => { paused = false; act({ type: 'lobby' }).catch(() => {}); } }, 'End game'))));
@@ -334,7 +349,7 @@ function pollPads() {
 addEventListener('gamepadconnected', () => toast('Controller connected — press A to join'));
 
 // Let game renderers move focus (e.g. after a selection) and re-render.
-window.gnTv = { focus(key) { focusKey = key; applyFocus(); }, rerender: () => { prevView = view; render(); }, get focusKey() { return focusKey; } };
+window.gnTv = { focus(key) { focusKey = key; applyFocus(); }, rerender: () => { prevView = view; render(); }, get focusKey() { return focusKey; }, get gameKey() { return gameKey(); } };
 
 // ---- Boot -------------------------------------------------------------------
 document.addEventListener('pointerdown', unlockAudio, { once: true });

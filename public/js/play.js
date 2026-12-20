@@ -71,39 +71,42 @@ function lobbyScreen() {
         el('span', { class: 'swatch', style: { background: p.color } }), el('span', {}, p.name),
         el('span', { class: 'you' }, p.id === pid ? 'YOU' : p.kind === 'local' ? 'ON TV' : ''))))),
     el('div', { class: 'glist' },
-      room.games.map(g => el('button', { class: 'gbtn', onclick: () => openSheet(g) }, g.name, el('span', {}, 'Start ›')))),
-    el('button', { class: 'link', onclick: leave }, 'Leave table'),
-    ...(sheet ? [sheetNode()] : []));
+      room.games.map(g => el('button', { class: 'gbtn', onclick: () => openSheet(g) }, g.name, el('span', {}, `${playersLabel(g)} ›`)))),
+    el('button', { class: 'link', onclick: leave }, 'Leave table'));
 }
+function playersLabel(g) { return g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`; }
 
+// The setup sheet sits outside #app, so lobby updates (someone joining) don't redraw or re-animate it.
 function openSheet(g) {
   const kinds = g.setup?.seatKinds || ['phone', 'keyboard', 'gamepad'];
   const allOk = room.players.every(p => kinds.includes(p.kind === 'phone' ? 'phone' : p.input));
   if (!(g.setup?.options?.length) && allOk && room.players.length <= g.maxPlayers) return act({ type: 'start', game: g.id }).catch(() => {});
-  sheet = { game: g, panel: setupPanel(g, room.players, { compact: true }) };
-  lobbyScreen();
-}
-function sheetNode() {
-  const g = sheet.game;
-  return el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target.classList.contains('sheet-bg')) { sheet = null; lobbyScreen(); } } },
-    el('div', { class: 'sheet' },
+  closeSheet();
+  const panel = setupPanel(g, room.players, { compact: true });
+  const node = el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target === node) closeSheet(); } },
+    el('div', { class: 'sheet', role: 'dialog', 'aria-label': g.name },
       el('h2', {}, g.name),
       el('div', { class: 'sub', style: { color: 'var(--ink-soft)', marginTop: 0 } }, g.blurb || ''),
-      sheet.panel.node,
-      el('button', { class: 'btn wide', onclick: () => act({ type: 'start', game: g.id, ...sheet.panel.getChoice() }).then(() => { sheet = null; }).catch(() => {}) }, `Start ${g.name}`),
-      el('button', { class: 'link', style: { color: 'var(--ink-soft)' }, onclick: () => { sheet = null; lobbyScreen(); } }, 'Cancel')));
+      panel.node,
+      el('button', { class: 'btn wide', onclick: () => act({ type: 'start', game: g.id, ...panel.getChoice() }).then(closeSheet).catch(() => {}) }, `Start ${g.name}`),
+      el('button', { class: 'link', style: { color: 'var(--ink-soft)' }, onclick: closeSheet }, 'Cancel')));
+  sheet = node;
+  document.body.append(node);
 }
+function closeSheet() { sheet?.remove(); sheet = null; }
 
 async function leave() {
   try { await act({ type: 'remove' }); } catch {}
-  localStorage.removeItem(pidKey()); pid = null; stream?.close(); joinScreen();
+  localStorage.removeItem(pidKey()); pid = null; stream?.close(); closeSheet(); joinScreen();
 }
+
+function gameKey() { return room?.game ? `${room.game.id}:${room.game.key}` : null; }
 
 function render() {
   if (!room) return;
   if (room.game && view) {
     const r = RENDERERS[view.game];
-    r.render(app, view, { room, pid, act, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
+    r.render(app, view, { room, pid, act, prev: prevView, toast, now: serverNow, players: playerMap(room, view), gameKey: gameKey(), rerender: () => { prevView = view; render(); } });
     addHelpButton();
     document.body.classList.toggle('my-turn', view.current === pid && !view.finished);
   } else { closeHelp(); document.body.classList.remove('my-turn'); lobbyScreen(); }
@@ -124,12 +127,19 @@ function addHelpButton() {
 }
 function openHelp(g) {
   closeHelp();
-  helpEl = el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target.classList.contains('sheet-bg')) closeHelp(); } },
+  // Ending the game sends everyone back to the lobby, so it takes two taps.
+  let armed = null;
+  const endBtn = el('button', { class: 'link', style: { color: 'var(--ink-soft)' }, onclick: () => {
+    if (!armed) { endBtn.textContent = 'Tap again to end the game for everyone'; armed = setTimeout(() => { armed = null; endBtn.textContent = 'End this game'; }, 3000); return; }
+    clearTimeout(armed); closeHelp(); act({ type: 'lobby' }).catch(() => {});
+  } }, 'End this game');
+  helpEl = el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target === helpEl) closeHelp(); } },
     el('div', { class: 'sheet', role: 'dialog', 'aria-label': 'How to play' },
       el('div', { class: 'eyebrow', style: { color: 'var(--gold-deep)' } }, 'How to play'),
       el('h2', {}, g.name),
       el('ol', { class: 'help-list' }, g.help.map(h => el('li', {}, h))),
-      el('button', { class: 'btn wide', onclick: closeHelp }, 'Got it')));
+      el('button', { class: 'btn wide', onclick: closeHelp }, 'Got it'),
+      view && !view.finished && room?.game?.seats?.includes(pid) ? endBtn : null));
   document.body.append(helpEl);
 }
 
@@ -142,28 +152,56 @@ function begin() {
       const wasGame = room?.game?.id;
       prevView = view; room = msg.room; view = msg.view;
       if (!room.game || room.game.id !== wasGame) prevView = null;
-      if (room.game) sheet = null;
+      if (room.game) closeSheet();
       const wasMine = prevView && prevView.current === pid;
       if (view && view.current === pid && !wasMine && !view.finished) { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
       render();
     } else if (msg.type === 'gone') {
-      localStorage.removeItem(pidKey()); pid = null; joinScreen('You were removed from the table.');
+      seatLost('You were removed from the table.');
     } else if (msg.type === 'toast') toast(msg.message);
-  }, (ok) => { document.getElementById('conn').hidden = ok; });
+  }, (ok) => {
+    document.getElementById('conn').hidden = ok;
+    if (ok) { clearTimeout(checkTimer); checkTimer = null; } else if (!checkTimer) checkTimer = setTimeout(checkSeat, 4000);
+  });
   keepAwake();
+}
+
+// Still not connected after a few seconds: find out whether the table (or our seat) is gone,
+// e.g. after the server restarted, instead of showing "Reconnecting…" forever.
+let checkTimer = null;
+async function checkSeat() {
+  checkTimer = null;
+  if (!pid) return;
+  try {
+    const r = await fetch(`/api/rooms/${code}/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid }) });
+    if (r.status === 404) seatLost('That table has closed. Enter the code shown on the TV now.', true);
+    else if (r.status === 410) seatLost('Your seat was cleared. Join again.');
+  } catch { /* server unreachable: keep retrying */ }
+}
+
+// The old code is no use once its table is gone: don't pre-fill it.
+function forgetTable() { localStorage.removeItem('gn.lastRoom'); code = ''; history.replaceState(null, '', location.pathname); }
+
+function seatLost(message, tableClosed = false) {
+  stream?.close(); clearTimeout(checkTimer); checkTimer = null;
+  localStorage.removeItem(pidKey()); pid = null; room = null; view = null;
+  if (tableClosed) forgetTable();
+  closeSheet(); closeHelp(); document.body.classList.remove('my-turn');
+  document.getElementById('conn').hidden = true;
+  joinScreen(message);
 }
 
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || !view || !room?.game) return;
   const r = RENDERERS[view.game];
-  if (r?.hotkey && r.hotkey(e.key, view, { pid, act, rerender: render, event: e })) e.preventDefault();
+  if (r?.hotkey && r.hotkey(e.key, view, { pid, act, rerender: () => { prevView = view; render(); }, event: e, gameKey: gameKey() })) e.preventDefault();
 });
 
 let wake = null;
 async function keepAwake() {
   try { if ('wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch {}
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && pid) keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && pid) { keepAwake(); stream?.revive(); } });
 
 // ---- Boot -----------------------------------------------------------------
 (async function boot() {
@@ -175,6 +213,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     begin();
   } catch (e) {
     localStorage.removeItem(pidKey()); pid = null;
-    joinScreen(/code was not found/i.test(e.message) ? 'That table has closed. Enter the code shown on the TV.' : null);
+    const closed = /code was not found/i.test(e.message);
+    if (closed) forgetTable();
+    joinScreen(closed ? 'That table has closed. Enter the code shown on the TV now.' : null);
   }
 })();

@@ -1,8 +1,8 @@
 // Go Fish — TV: who asked whom, the pond, everyone's books.
 import { el, put } from '../net.js';
-import { CSS, cardNode } from './cards-common.js';
+import { ensureCardCss, cardNode } from './cards-common.js';
 
-const css = CSS + `
+const css = `
 .gft { display: flex; flex-direction: column; gap: 18px; height: 100%; position: relative; }
 .gft-top { display: flex; align-items: baseline; gap: 14px; }
 .gft-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
@@ -26,7 +26,7 @@ const css = CSS + `
 .gft-books span { background: var(--gold); color: var(--ink); font-weight: 800; font-size: 14px; border-radius: 6px; padding: 4px 8px; }
 .gft-p.on .gft-books span { background: var(--ink); color: var(--cream); }
 `;
-function ensureCss() { if (!document.getElementById('gf-tv-css')) document.head.append(el('style', { id: 'gf-tv-css' }, css)); }
+function ensureCss() { ensureCardCss(); if (!document.getElementById('gf-tv-css')) document.head.append(el('style', { id: 'gf-tv-css' }, css)); }
 
 export function render(root, v, ctx) {
   ensureCss();
@@ -42,6 +42,7 @@ export function render(root, v, ctx) {
     say.push(el('div', { class: 'gft-bubble' }, el('b', {}, name(ev.by)), `: “${name(ev.target)}, got any `, el('b', {}, rn(ev.rank)), '?”'));
     if (ev.got) say.push(el('div', { class: 'gft-bubble reply good' }, `Here’s ${ev.got}!`));
     else if (ev.lucky) say.push(el('div', { class: 'gft-bubble reply good' }, 'Go fish… caught one!'));
+    else if (ev.drew === false) say.push(el('div', { class: 'gft-bubble reply' }, 'The pond is empty!'));
     else say.push(el('div', { class: 'gft-bubble reply' }, 'Go fish!'));
     if (ev.books?.length) say.push(el('div', { class: 'gft-book' }, `${name(ev.by)} made a book of ${ev.books.map(rn).join(' & ')}!`));
   } else say.push(el('div', { class: 'gft-bubble' }, el('b', {}, name(v.current)), ' goes first. Ask for a rank you hold!'));

@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const QRCode = require('./vendor/qrcode');
 const QRErrorCorrectLevel = require('./vendor/qrcode/QRErrorCorrectLevel');
 
@@ -18,6 +19,8 @@ const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const APP_VERSION = process.env.APP_VERSION || 'dev';
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 12; // forget rooms idle for 12h
+// Tables are saved here when the server stops (e.g. for an automatic update) and loaded again on start.
+const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'state', 'rooms.json');
 
 // ---- Game registry -------------------------------------------------------
 const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'dealnight'];
@@ -40,11 +43,11 @@ function makeCode() {
   return c;
 }
 
-function createRoom() {
+function createRoom(code = makeCode(), tvToken = crypto.randomUUID()) {
   const room = {
-    code: makeCode(),
-    tvToken: crypto.randomUUID(),
-    players: [],          // {id, name, color, kind: 'phone'|'local', input, connected}
+    code,
+    tvToken,
+    players: [],          // {id, name, color, kind: 'phone'|'local', input}
     game: null,           // {id, state}
     tvClients: new Set(),
     playerClients: new Map(), // pid -> Set(res)
@@ -54,22 +57,17 @@ function createRoom() {
   return room;
 }
 
-function publicPlayer(p) {
-  return { id: p.id, name: p.name, color: p.color, kind: p.kind, input: p.input, connected: isConnected(p) };
+function publicPlayer(room, p) {
+  const connected = p.kind === 'local' || !!room.playerClients.get(p.id)?.size;
+  return { id: p.id, name: p.name, color: p.color, kind: p.kind, input: p.input, connected };
 }
-function isConnected(p) {
-  if (p.kind === 'local') return true;
-  const set = currentRoomOf(p)?.playerClients.get(p.id);
-  return !!(set && set.size);
-}
-function currentRoomOf(p) { return p._room; }
 
 function roomSnapshot(room) {
   return {
     code: room.code,
-    players: room.players.map(publicPlayer),
+    players: room.players.map(p => publicPlayer(room, p)),
     games: gameList().map(g => ({ id: g.id, name: g.name, blurb: g.blurb, help: g.help || null, minPlayers: g.minPlayers, maxPlayers: g.maxPlayers, setup: g.setup || {} })),
-    game: room.game ? { id: room.game.id, name: GAMES[room.game.id].name, seats: room.game.seats } : null,
+    game: room.game ? { id: room.game.id, key: room.game.key, name: GAMES[room.game.id].name, seats: room.game.seats, options: room.game.options } : null,
   };
 }
 
@@ -101,8 +99,20 @@ function scheduleWake(room) {
     if (room.game !== game) return;
     const g = GAMES[game.id];
     try { game.state = g.tick(game.state, Date.now()); } catch (e) { console.error('tick failed', e); game.state.wakeAt = null; }
-    broadcast(room);
+    try { broadcast(room); } catch (e) { console.error('broadcast failed', e); }
   }, Math.max(0, at - Date.now()));
+}
+
+// Tell a removed player's screens they no longer have a seat, and hang up on them.
+function dropPlayer(room, pid) {
+  for (const res of room.playerClients.get(pid) || []) { send(res, { type: 'gone' }); res.end(); }
+  room.playerClients.delete(pid);
+}
+
+function closeRoom(room) {
+  clearTimeout(room.wakeTimer);
+  for (const set of room.playerClients.values()) for (const res of set) res.end();
+  rooms.delete(room.code);
 }
 
 function flash(room, message, to) {
@@ -149,15 +159,36 @@ function readBody(req) {
     req.on('end', () => { try { resolve(b ? JSON.parse(b) : {}); } catch (e) { reject(e); } });
   });
 }
-function serveStatic(req, res, pathname) {
+// Static files are kept in memory (re-read if they change on disk), gzipped, and tagged so a
+// reload only re-checks them: phones get a 304 instead of downloading every script again.
+const staticCache = new Map();
+async function loadStatic(file) {
+  const st = await fs.promises.stat(file);
+  if (!st.isFile()) throw new Error('not a file');
+  const hit = staticCache.get(file);
+  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit;
+  const body = await fs.promises.readFile(file);
+  const type = MIME[path.extname(file)] || 'application/octet-stream';
+  const entry = {
+    mtimeMs: st.mtimeMs, size: st.size, type, body,
+    etag: `W/"${crypto.createHash('sha1').update(body).digest('base64url').slice(0, 20)}"`,
+    gz: /^(text\/|image\/svg|application\/json)/.test(type) && body.length > 1024 ? zlib.gzipSync(body) : null,
+  };
+  staticCache.set(file, entry);
+  return entry;
+}
+async function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
-  const file = path.normalize(path.join(PUBLIC_DIR, pathname));
-  if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(data);
-  });
+  const file = path.join(PUBLIC_DIR, pathname);
+  if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
+  let f;
+  try { f = await loadStatic(file); } catch { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+  const headers = { 'Content-Type': f.type, 'Cache-Control': 'no-cache', ETag: f.etag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, headers); return res.end(); }
+  const gzip = f.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  if (gzip) headers['Content-Encoding'] = 'gzip';
+  res.writeHead(200, headers);
+  res.end(req.method === 'HEAD' ? undefined : gzip ? f.gz : f.body);
 }
 
 function cleanName(s, fallback) {
@@ -168,7 +199,8 @@ function cleanName(s, fallback) {
 // ---- Actions -------------------------------------------------------------
 function addPlayer(room, { name, kind, input, color }) {
   if (room.players.length >= 8) throw new Error('The table is full (8 players).');
-  if (room.game) throw new Error('A game is in progress. Join when it ends.');
+  // Phones may join mid-game: they watch until the next game starts.
+  if (room.game && kind === 'local') throw new Error('A game is in progress. Add seats when it ends.');
   const used = new Set(room.players.map(p => p.color));
   const p = {
     id: crypto.randomUUID(),
@@ -176,7 +208,6 @@ function addPlayer(room, { name, kind, input, color }) {
     color: COLORS.includes(color) && !used.has(color) ? color : (COLORS.find(c => !used.has(c)) || COLORS[0]),
     kind: kind === 'local' ? 'local' : 'phone',
     input: kind === 'local' ? (input === 'gamepad' ? 'gamepad' : 'keyboard') : 'phone',
-    _room: room,
   };
   room.players.push(p);
   return p;
@@ -215,7 +246,8 @@ function handleAction(room, body) {
       }
       if (seats.length > g.maxPlayers) throw new Error(`${g.name} is for up to ${g.maxPlayers} players — pick who's playing.`);
       const state = g.create(seats, options); // games throw friendly errors for bad seat counts
-      room.game = { id: g.id, seats, options, state };
+      // key is new for every start (including "Play again"), so screens can reset their own per-game state.
+      room.game = { id: g.id, key: crypto.randomUUID().slice(0, 8), seats, options, state };
       return;
     }
     case 'lobby':
@@ -232,6 +264,7 @@ function handleAction(room, body) {
       if (room.game) throw new Error('Finish or end the game first.');
       const target = isTv ? a.target : actor?.id; // players may only remove themselves
       room.players = room.players.filter(p => p.id !== target);
+      dropPlayer(room, target);
       return;
     }
     default: {
@@ -245,12 +278,12 @@ function handleAction(room, body) {
 
 // ---- Server --------------------------------------------------------------
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
-  const parts = url.pathname.split('/').filter(Boolean);
-
   try {
+    let url, pathname;
+    try { url = new URL(req.url, 'http://x'); pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); }
+    const parts = url.pathname.split('/').filter(Boolean);
     if (req.method === 'GET' && url.pathname === '/api/version') return json(res, 200, { version: APP_VERSION });
-    if (parts[0] !== 'api') return serveStatic(req, res, decodeURIComponent(url.pathname));
+    if (parts[0] !== 'api') return await serveStatic(req, res, pathname);
 
     // POST /api/rooms  -> new room (called by a TV)
     if (req.method === 'POST' && parts[1] === 'rooms' && parts.length === 2) {
@@ -261,6 +294,7 @@ const server = http.createServer(async (req, res) => {
     const room = rooms.get((parts[2] || '').toUpperCase());
     if (parts[1] !== 'rooms' || !room) return json(res, 404, { error: 'That table code was not found. Check the TV.' });
     const sub = parts[3];
+    room.touched = Date.now();
 
     if (req.method === 'GET' && sub === 'join-info') {
       const joinUrl = `${baseUrl(req)}/play.html?room=${room.code}`;
@@ -293,33 +327,34 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && sub === 'join') {
-      const body = await readBody(req);
+      let body;
+      try { body = await readBody(req); } catch { return json(res, 400, { error: 'Bad request.' }); }
       // Rejoin with an existing id (phone refreshed / reconnected)
       if (body.pid) {
         if (room.players.some(p => p.id === body.pid)) return json(res, 200, { pid: body.pid });
         return json(res, 410, { error: 'Your seat was cleared — join again.' });
       }
       if (body.kind === 'local' && body.tvToken !== room.tvToken) return json(res, 403, { error: 'Only the TV can add local seats.' });
-      const p = addPlayer(room, body);
+      let p;
+      try { p = addPlayer(room, body); } catch (e) { return json(res, 400, { error: e.message }); }
       broadcast(room);
       return json(res, 200, { pid: p.id });
     }
 
     if (req.method === 'POST' && sub === 'action') {
-      const body = await readBody(req);
+      let body;
+      try { body = await readBody(req); } catch { return json(res, 400, { error: 'Bad request.' }); }
       try {
-        const before = room.game?.state;
         handleAction(room, body);
-        const g = room.game && GAMES[room.game.id];
-        const ev = g && room.game.state !== before && room.game.state.lastEvent;
-        // The TV acting for one of its local seats gets that seat's private view back.
-        let mine = null;
-        if (g && body.tvToken === room.tvToken && body.pid && room.game.state.order?.includes(body.pid)) mine = g.privateView(room.game.state, body.pid, room);
-        broadcast(room);
-        return json(res, 200, { ok: true, event: ev || null, view: mine });
       } catch (e) {
         return json(res, 400, { error: e.message });
       }
+      // The TV acting for one of its local seats gets that seat's private view back.
+      const g = room.game && GAMES[room.game.id];
+      let mine = null;
+      if (g && body.tvToken === room.tvToken && body.pid && room.game.state.order?.includes(body.pid)) mine = g.privateView(room.game.state, body.pid, room);
+      broadcast(room);
+      return json(res, 200, { ok: true, view: mine });
     }
 
     return json(res, 404, { error: 'Not found' });
@@ -331,13 +366,67 @@ const server = http.createServer(async (req, res) => {
 
 setInterval(() => {
   const now = Date.now();
-  for (const [code, room] of rooms) {
-    if (now - room.touched > ROOM_IDLE_MS && room.tvClients.size === 0) rooms.delete(code);
+  for (const room of rooms.values()) {
+    if (now - room.touched > ROOM_IDLE_MS && room.tvClients.size === 0) closeRoom(room);
   }
 }, 60 * 1000).unref();
 
+// ---- Keep tables across restarts -------------------------------------------
+// Docker (and Watchtower's automatic updates) stop the server with SIGTERM. Save every table to
+// disk first, so the TV and phones reconnect to the same table and game when it comes back.
+function saveRooms() {
+  const list = [...rooms.values()].map(r => ({
+    code: r.code, tvToken: r.tvToken, touched: r.touched,
+    players: r.players.map(({ id, name, color, kind, input }) => ({ id, name, color, kind, input })),
+    game: r.game,
+  }));
+  try {
+    fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
+    fs.writeFileSync(STATE_FILE, JSON.stringify({ savedAt: Date.now(), version: APP_VERSION, rooms: list }));
+    console.log(`Saved ${list.length} table(s) to ${STATE_FILE}`);
+  } catch (e) { console.error('Could not save tables:', e.message); }
+}
+
+function restoreRooms() {
+  let data;
+  try { data = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { return; }
+  try { fs.unlinkSync(STATE_FILE); } catch {} // read once: a bad file can never cause a restart loop
+  if (!data || !Array.isArray(data.rooms) || Date.now() - data.savedAt > ROOM_IDLE_MS) return;
+  let tables = 0, games = 0;
+  for (const r of data.rooms) {
+    try {
+      if (!/^[A-Z0-9]{4}$/.test(r.code) || rooms.has(r.code)) continue;
+      const room = createRoom(r.code, r.tvToken);
+      room.touched = r.touched || Date.now();
+      room.players = r.players.slice(0, 8);
+      tables++;
+      const g = r.game && GAMES[r.game.id];
+      if (!g) continue;
+      try {
+        // Make sure this version of the game can still read the saved game before keeping it.
+        g.publicView(r.game.state, room);
+        for (const p of room.players) g.privateView(r.game.state, p.id, room);
+        room.game = r.game;
+        scheduleWake(room);
+        games++;
+      } catch (e) { console.error(`Could not resume ${g.name} at table ${room.code}:`, e.message); }
+    } catch (e) { console.error('Skipped a saved table:', e.message); }
+  }
+  if (tables) console.log(`Restored ${tables} table(s) and ${games} game(s) in progress.`);
+}
+
+function shutdown() {
+  saveRooms();
+  process.exit(0);
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+
+restoreRooms();
 server.listen(PORT, () => {
   console.log(`Game Night ${APP_VERSION} running on port ${PORT}`);
+  // Load the word list now (about 150 ms) rather than in the middle of the first word game.
+  setImmediate(() => { try { require('./lib/dict').size; } catch (e) { console.error('Word list failed to load:', e.message); } });
   console.log(`Open on the TV:  ${PUBLIC_URL || `http://${lanAddress()}:${PORT}`}/tv.html`);
   console.log(`Games loaded:    ${Object.values(GAMES).map(g => g.name).join(', ')}`);
 });

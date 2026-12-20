@@ -1,18 +1,32 @@
 // Tiny client for the Game Night server: one SSE stream in, JSON POSTs out.
+// The browser re-opens a dropped stream by itself, but gives up for good when the server answers
+// with an error (e.g. while it restarts), so this keeps retrying, a little slower each time.
 export function connect(url, onMessage, onStatus) {
-  let es, dead = false;
+  let es, dead = false, retry = null, wait = 1000;
   function open() {
+    clearTimeout(retry); retry = null;
+    es?.close();
     es = new EventSource(url);
-    es.onopen = () => onStatus && onStatus(true);
-    es.onerror = () => { onStatus && onStatus(false); };
+    es.onopen = () => { wait = 1000; onStatus?.(true); };
+    es.onerror = () => {
+      if (dead) return;
+      onStatus?.(false);
+      if (es.readyState === EventSource.CLOSED && !retry) { retry = setTimeout(open, wait); wait = Math.min(wait * 2, 10000); }
+    };
     es.onmessage = (e) => {
-      const msg = JSON.parse(e.data);
-      if (msg.type === 'gone') { es.close(); dead = true; }
+      let msg;
+      try { msg = JSON.parse(e.data); } catch { return; }
+      if (msg.type === 'gone') { dead = true; es.close(); }
       onMessage(msg);
     };
   }
   open();
-  return { close() { dead = true; es.close(); }, get dead() { return dead; } };
+  return {
+    close() { dead = true; clearTimeout(retry); es.close(); },
+    // Re-open now if the stream has stopped (e.g. a phone waking from sleep).
+    revive() { if (!dead && es.readyState === EventSource.CLOSED) open(); },
+    get dead() { return dead; },
+  };
 }
 
 export async function post(url, body) {
@@ -149,7 +163,6 @@ export function playerMap(room, view) {
 }
 
 // ---- Game setup panel (shared by TV and phones) ----------------------------
-// Returns { node, getChoice } for a game's seat picker + options.
 // "How to play" block: a toggle button plus the game's help lines (hidden when the game has none).
 export function helpBlock(help, { open, onToggle, navKey } = {}) {
   if (!Array.isArray(help) || !help.length) return null;
@@ -159,6 +172,7 @@ export function helpBlock(help, { open, onToggle, navKey } = {}) {
     open ? el('ol', { class: 'help-list' }, help.map(h => el('li', {}, h))) : null);
 }
 
+// Returns { node, getChoice, redraw } for a game's seat picker + options.
 export function setupPanel(game, players, { navPrefix = 'su', compact = false, helpOpen = !compact } = {}) {
   const setup = game.setup || {};
   const kinds = setup.seatKinds || ['phone', 'keyboard', 'gamepad'];

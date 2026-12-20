@@ -42,7 +42,6 @@ function ask(st, pid, target, rank) {
     event(st, { kind: 'ask', by: pid, target, rank, got: theirs.length, books });
     if (totalBooks(st) === 13) { st.finished = true; return; }
     if (!st.hands[pid].length) advanceTo(st, st.turn); // ran out: draw or move on
-    if (!st.hands[target].length && st.deck.length) { /* they'll draw on their turn */ }
   } else {
     const c = draw(st, pid);
     const lucky = !!c && c.r === rank;

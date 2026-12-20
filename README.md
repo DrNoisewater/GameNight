@@ -26,6 +26,8 @@ For a game with secret hands, someone sitting at a separate PC can open `/play` 
 2. In it, set `PUBLIC_URL` to the address phones will use, for example `http://192.168.1.50:8080`. The QR code on the TV points there.
 3. Start it with `docker compose up -d`.
 
+The `gamenight-state` volume in `docker-compose.yml` lets tables and games in progress survive a restart or an automatic update: the TV and phones reconnect to the same table and carry on. If you set up the stack before this volume was added, redeploy it once so the volume gets created.
+
 ## Automatic releases and updates
 
 - Every push to `main` is checked by GitHub (syntax check + the server must start). If it passes, GitHub builds a new Docker image, publishes it as `ghcr.io/drnoisewater/gamenight:latest`, and creates a release named `v1.0.N`.
@@ -50,7 +52,11 @@ Running without Docker works too: `node server.js` (Node 18+). Use `PORT=9000 no
 
 Pick a game from the TV or from any phone. Games with choices (difficulty, timer, who's playing) open a setup panel first.
 
-The TV remembers its table code, so refreshing keeps everyone in. Phones reconnect by themselves after a screen lock or a Wi-Fi drop.
+The TV remembers its table code, so refreshing keeps everyone in. Phones reconnect by themselves after a screen lock or a Wi-Fi drop. If the table is gone (for example after a restart without the state volume), phones say so and ask for the new code.
+
+Someone arriving mid-game can still join with a phone. They watch until the next game starts. The TV's pause screen (Esc / Start) shows the join address and code.
+
+To end a game early from a phone, tap **?** in the top bar, then **End this game** twice.
 
 ## How it's built
 

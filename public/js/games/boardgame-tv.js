@@ -33,7 +33,8 @@ const css = CSS + `
 `;
 
 export function make(kind) {
-  const S = { sel: null, promo: null, key: null };
+  const S = { sel: null, promo: null, key: null, noAuto: null, resign: false };
+  let resignTimer = null;
   function ensureCss() { if (!document.getElementById('bg-tv-css')) document.head.append(el('style', { id: 'bg-tv-css' }, css)); }
   const sides = kind === 'chess' ? ['w', 'b'] : ['r', 'b'];
   const sideName = kind === 'chess' ? { w: 'White', b: 'Black' } : { r: 'Red', b: 'Black' };
@@ -44,7 +45,8 @@ export function make(kind) {
     const name = id => P.get(id)?.name || '?';
     const lm = v.lastMove;
     const fresh = lm && ctx.prev && ctx.prev.lastMove?.seq !== lm.seq;
-    if (S.key !== v.order.join()) { S.key = v.order.join(); S.sel = null; S.promo = null; }
+    const gk = ctx.gameKey ?? v.order.join();
+    if (S.key !== gk) { S.key = gk; S.sel = null; S.promo = null; S.noAuto = null; S.resign = false; clearTimeout(resignTimer); }
     if (fresh) {
       S.sel = null; S.promo = null;
       if (kind === 'chess') {
@@ -59,11 +61,10 @@ export function make(kind) {
 
     const local = v.current && ctx.isLocal(v.current);
     const mov = local ? movable(kind, v.moves) : new Set();
-    if (local && kind === 'checkers' && mov.size === 1 && S.sel == null) S.sel = [...mov][0];
+    if (local && kind === 'checkers' && mov.size === 1 && S.sel == null && S.noAuto !== v.seq) S.sel = [...mov][0];
     const targets = local ? targetsFor(kind, v.moves, S.sel) : new Set();
     const lastSet = new Set(lm ? (kind === 'chess' ? [lm.from, lm.to] : lm.path) : []);
     const movedSet = fresh ? new Set([kind === 'chess' ? lm.to : lm.path[lm.path.length - 1]]) : new Set();
-    const mySide = local ? sides.find(s => v.seats[s] === v.current) : null;
 
     const onSquare = local ? (i) => {
       if (S.sel != null && targets.has(i)) {
@@ -78,6 +79,7 @@ export function make(kind) {
         S.sel = null; return;
       }
       S.sel = mov.has(i) && S.sel !== i ? i : null;
+      if (S.sel == null) S.noAuto = v.seq;
       window.gnTv?.rerender();
     } : null;
 
@@ -136,7 +138,7 @@ export function make(kind) {
         el('div', {}, el('div', { class: 'bgt-status' }, status), el('div', { class: 'bgt-sub' }, sub)),
         pcard(sides[1]), pcard(sides[0]), info,
         el('div', { style: { display: 'flex', gap: '10px' } }, el('span', { class: 'chip' }, 'Esc / Start to pause'),
-          local && !v.finished ? el('button', { class: 'btn ghost', style: { padding: '8px 16px', fontSize: '15px' }, 'data-nav': 'resign', onclick: () => { if (confirm(`Resign as ${name(v.current)}?`)) ctx.act({ type: 'resign' }); } }, 'Resign') : null))];
+          local && !v.finished ? el('button', { class: 'btn ghost', style: { padding: '8px 16px', fontSize: '15px' }, 'data-nav': 'resign', onclick: () => { if (!S.resign) { S.resign = true; clearTimeout(resignTimer); resignTimer = setTimeout(() => { S.resign = false; window.gnTv?.rerender(); }, 3000); window.gnTv?.rerender(); window.gnTv?.focus('resign'); return; } S.resign = false; clearTimeout(resignTimer); ctx.act({ type: 'resign' }); } }, S.resign ? 'Press again to resign' : 'Resign') : null))];
     if (S.promo) children.push(el('div', { class: 'bgt-promo' }, el('div', { class: 'card' },
       ['q', 'r', 'b', 'n'].map(p => el('button', { 'data-nav': `promo:${p}`, 'aria-label': PIECE_NAME[p], onclick: () => { const { from, to } = S.promo; S.promo = null; ctx.act({ type: 'move', from, to, promo: p }); } },
         chessPiece(v.turn === 'w' ? p.toUpperCase() : p))))));
@@ -144,7 +146,7 @@ export function make(kind) {
   }
 
   function hotkey(k, v, ctx) {
-    if (k === 'back' && (S.sel != null || S.promo)) { S.sel = null; S.promo = null; window.gnTv?.rerender(); }
+    if (k === 'back' && (S.sel != null || S.promo)) { S.sel = null; S.promo = null; S.noAuto = v.seq; window.gnTv?.rerender(); }
   }
   return { render, hotkey, resultsBehind: true };
 }

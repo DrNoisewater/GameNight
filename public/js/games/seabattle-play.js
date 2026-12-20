@@ -22,6 +22,7 @@ const css = CSS + `
 function ensureCss() { if (!document.getElementById('sb-play-css')) document.head.append(el('style', { id: 'sb-play-css' }, css)); }
 
 const S = { ships: new Map(), sel: 'carrier', horiz: true, target: null, game: null, seenSeq: null };
+function resetS() { S.ships.clear(); S.sel = 'carrier'; S.horiz = true; S.target = null; S.seenSeq = null; }
 let last = null;
 
 function cellsFor(anchor, len, horiz) {
@@ -44,7 +45,7 @@ function randomize() {
     if (ok) return;
   }
 }
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => last?.ctx.rerender();
 
 export function render(app, v, ctx) {
   ensureCss();
@@ -53,19 +54,20 @@ export function render(app, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid, playing = v.order.includes(me);
   const foe = v.order.find(id => id !== me);
-  if (S.game !== ctx.room.game?.seats?.join() + v.order.join()) { S.game = ctx.room.game?.seats?.join() + v.order.join(); S.ships.clear(); S.sel = 'carrier'; S.target = null; }
+  if (S.game !== ctx.gameKey) { S.game = ctx.gameKey; resetS(); }
   if (playing && v.myFleet?.length && !S.ships.size) for (const s of v.myFleet) S.ships.set(s.id, s.cells);
 
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Sea Battle'), el('span', { class: 'muted', style: { fontSize: '13px' } }, foe ? `vs ${name(foe)}` : ''));
 
   // Got shot? flash + buzz
   const ls = v.lastShot;
+  let freshShot = false;
   if (ls && S.seenSeq !== ls.seq) {
-    const firstLook = S.seenSeq === null; S.seenSeq = ls.seq;
+    const firstLook = S.seenSeq === null; S.seenSeq = ls.seq; freshShot = !firstLook;
     if (!firstLook && ls.by !== me && ls.result !== 'miss' && playing) { try { navigator.vibrate?.([80, 40, 120]); } catch {} document.body.append(Object.assign(el('div', { class: 'sbp-hitflash' }), {})); setTimeout(() => document.querySelector('.sbp-hitflash')?.remove(), 800); }
     if (!firstLook && ls.by === me) { ls.result === 'miss' ? sfx.splash() : sfx.boom(); }
     S.target = null;
-  }
+  } else if (!ls && S.seenSeq === null) S.seenSeq = 0;
 
   if (!playing) {
     put(app, header, el('div', { class: 'spect' }, `You're watching ${v.order.map(name).join(' vs ')}. Follow the battle on the TV.`));
@@ -74,7 +76,6 @@ export function render(app, v, ctx) {
 
   if (v.finished) {
     const won = v.winner === me;
-    const myShips = (v.fleets[me] || []).map(s => ({ cells: s.cells, sunk: (v.sunk[me] || []).some(x => x.id === s.id) }));
     put(app, header,
       el('div', {}, el('h1', {}, won ? 'Victory!' : 'Your fleet is sunk'), el('div', { class: 'sub' }, `${v.stats[me].hits} hits from ${v.stats[me].shots} shots.`)),
       el('label', {}, `${name(foe)}'s fleet`),
@@ -94,14 +95,14 @@ export function render(app, v, ctx) {
   put(app, header,
     el('div', { class: 'sbp-status' }, status),
     el('label', { style: { marginBottom: '-8px' } }, `${name(foe)}'s waters`),
-    board({ shots: v.shots[me], ships: enemySunk, sel: S.target, last: ls && ls.by === me ? ls.at : null, onCell: myTurn ? (i) => { S.target = i; redraw(); } : null }),
+    board({ shots: v.shots[me], ships: enemySunk, sel: S.target, last: ls && ls.by === me ? ls.at : null, fresh: freshShot, onCell: myTurn ? (i) => { S.target = i; redraw(); } : null }),
     el('button', { class: 'btn wide', style: { height: '58px', fontSize: '19px' }, disabled: !myTurn || S.target == null, onclick: () => {
       const at = S.target; S.target = null;
       ctx.act({ type: 'fire', at }).catch(() => {});
     } }, myTurn ? (S.target != null ? `Fire at ${coord(S.target)}!` : 'Pick a square') : 'Waiting…'),
     fleetStatus(v.status[foe]),
     el('div', { class: 'panel sbp-mini' }, el('label', {}, 'Your fleet'),
-      board({ shots: v.shots[foe], ships: myShips, last: ls && ls.by === foe ? ls.at : null })));
+      board({ shots: v.shots[foe], ships: myShips, last: ls && ls.by === foe ? ls.at : null, fresh: freshShot })));
 }
 
 function renderPlacement(app, v, ctx, header, name) {

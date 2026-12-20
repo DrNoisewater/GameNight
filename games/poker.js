@@ -28,7 +28,7 @@ function startHand(st) {
   st.handNo += 1;
   if (st.rising && st.handNo > 1 && (st.handNo - 1) % 8 === 0) { st.blinds = { sb: st.blinds.sb * 2, bb: st.blinds.bb * 2 }; event(st, { kind: 'blinds', ...st.blinds }); }
   const d = deck();
-  const hand = { deck: d, board: [], holes: {}, bets: {}, contrib: {}, folded: {}, allin: {}, inHand: {}, acted: {}, stage: 'preflop', currentBet: 0, minRaise: st.blinds.bb, showdown: null, winners: null };
+  const hand = { deck: d, board: [], holes: {}, bets: {}, contrib: {}, folded: {}, allin: {}, inHand: {}, acted: {}, capped: {}, stage: 'preflop', currentBet: 0, minRaise: st.blinds.bb, showdown: null, winners: null };
   for (const id of st.order) { hand.inHand[id] = st.chips[id] > 0; hand.bets[id] = 0; hand.contrib[id] = 0; }
   st.hand = hand;
   st.button = nextFrom(st, st.button, id => st.chips[id] > 0);
@@ -61,6 +61,7 @@ function advanceStreet(st) {
   const h = st.hand;
   if (live(st).length <= 1) return awardUncontested(st);
   for (const id of st.order) { h.bets[id] = 0; h.acted[id] = false; }
+  h.capped = {};
   h.currentBet = 0; h.minRaise = st.blinds.bb;
   const deal = (n) => { h.deck.pop(); for (let i = 0; i < n; i++) h.board.push(h.deck.pop()); };
   if (h.stage === 'preflop') { h.stage = 'flop'; deal(3); }
@@ -150,7 +151,7 @@ function legal(st, id) {
   return {
     toCall: Math.min(toCall, stack), canCheck: toCall === 0,
     minRaiseTo: Math.min(minTo, stack + h.bets[id]), maxRaiseTo: stack + h.bets[id],
-    canRaise: stack + h.bets[id] > h.currentBet,
+    canRaise: stack + h.bets[id] > h.currentBet && !(h.capped && h.capped[id]),
   };
 }
 
@@ -160,6 +161,7 @@ function doAction(st, id, a) {
   let name = a.type;
   // Can't raise past the current bet with what's left? Then it's an all-in call.
   if ((name === 'raise' || name === 'allin') && L.maxRaiseTo <= h.currentBet) name = 'call';
+  if ((name === 'raise' || name === 'allin') && !L.canRaise) throw new Error('Betting was not re-opened. Call or fold.');
   if (name === 'fold') { h.folded[id] = true; event(st, { kind: 'fold', id }); }
   else if (name === 'check') { if (!L.canCheck) throw new Error('You need to call or fold.'); event(st, { kind: 'check', id }); }
   else if (name === 'call') {
@@ -172,8 +174,8 @@ function doAction(st, id, a) {
     if (to < L.minRaiseTo && to < L.maxRaiseTo) throw new Error(`The minimum raise is to ${L.minRaiseTo}.`);
     const raiseBy = to - h.currentBet;
     putIn(st, id, to - h.bets[id]);
-    if (raiseBy >= h.minRaise) { h.minRaise = raiseBy; for (const o of st.order) if (o !== id) h.acted[o] = false; }
-    else { for (const o of st.order) if (o !== id && h.bets[o] < to) h.acted[o] = false; } // short all-in
+    if (raiseBy >= h.minRaise) { h.minRaise = raiseBy; h.capped = {}; for (const o of st.order) if (o !== id) h.acted[o] = false; }
+    else { for (const o of st.order) if (o !== id && h.bets[o] < to) { if (h.acted[o]) h.capped[o] = true; h.acted[o] = false; } } // short all-in: must call, but players who already acted may not raise
     const wasBet = h.currentBet === 0;
     h.currentBet = Math.max(h.currentBet, h.bets[id]);
     event(st, { kind: wasBet ? 'bet' : 'raise', id, to: h.bets[id], allin: !!h.allin[id] });
@@ -189,7 +191,7 @@ function doAction(st, id, a) {
 function equity(st, id, sims = 220) {
   const h = st.hand;
   const known = new Set([...h.holes[id], ...h.board].map(c => c.r + c.s));
-  const pool = require('../lib/cards').deck().filter(c => !known.has(c.r + c.s));
+  const pool = deck().filter(c => !known.has(c.r + c.s));
   const opps = live(st).filter(o => o !== id).length;
   let score = 0;
   for (let s = 0; s < sims; s++) {
@@ -210,13 +212,13 @@ function botDecide(st, id) {
   const bluff = rand(100) < 7;
   const strength = eq * (1 + (live(st).length - 2) * 0.12); // equity already accounts for opponents; small boost
   if (L.toCall === 0) {
-    if ((strength > 0.68 || bluff) && L.maxRaiseTo > h.currentBet) {
-      const size = Math.max(L.minRaiseTo, Math.round((pot * (0.5 + Math.random() * 0.5)) / st.blinds.bb) * st.blinds.bb);
-      return { type: 'raise', to: Math.min(size + h.bets[id], L.maxRaiseTo) };
+    if ((strength > 0.68 || bluff) && L.canRaise) {
+      const size = Math.round((pot * (0.5 + Math.random() * 0.5)) / st.blinds.bb) * st.blinds.bb;
+      return { type: 'raise', to: Math.min(Math.max(L.minRaiseTo, h.currentBet + size), L.maxRaiseTo) };
     }
     return { type: 'check' };
   }
-  if (strength > 0.82 && rand(3)) return { type: 'raise', to: Math.min(Math.max(L.minRaiseTo, h.currentBet * 2 + pot * 0.3 | 0), L.maxRaiseTo) };
+  if (strength > 0.82 && rand(3) && L.canRaise) return { type: 'raise', to: Math.min(Math.max(L.minRaiseTo, h.currentBet * 2 + pot * 0.3 | 0), L.maxRaiseTo) };
   if (eq > odds + 0.06 || (L.toCall <= st.blinds.bb && eq > 0.25) || bluff) return { type: 'call' };
   return { type: 'fold' };
 }

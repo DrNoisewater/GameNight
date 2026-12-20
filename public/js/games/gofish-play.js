@@ -1,8 +1,8 @@
 // Go Fish — phone: pick a rank, pick a player, ask.
 import { el, put, sfx } from '../net.js';
-import { CSS, cardNode } from './cards-common.js';
+import { ensureCardCss, cardNode } from './cards-common.js';
 
-const css = CSS + `
+const css = `
 .gfp-groups { display: flex; flex-wrap: wrap; gap: 14px 10px; padding-top: 6px; }
 .gfp-group { position: relative; display: flex; border: none; background: none; padding: 0 0 6px; border-radius: 10px; transition: transform .15s; }
 .gfp-group .pc-card + .pc-card { margin-left: -42px; }
@@ -19,10 +19,10 @@ const css = CSS + `
 .gfp-books { display: flex; flex-wrap: wrap; gap: 5px; }
 .gfp-books span { background: var(--gold); color: var(--ink); font-weight: 800; font-size: 13px; border-radius: 6px; padding: 3px 8px; }
 `;
-function ensureCss() { if (!document.getElementById('gf-play-css')) document.head.append(el('style', { id: 'gf-play-css' }, css)); }
-const S = { rank: null, target: null, seen: null };
+function ensureCss() { ensureCardCss(); if (!document.getElementById('gf-play-css')) document.head.append(el('style', { id: 'gf-play-css' }, css)); }
+const S = { rank: null, target: null, seen: null, key: null };
 let last = null;
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => last?.ctx.rerender();
 
 export function render(app, v, ctx) {
   ensureCss();
@@ -34,6 +34,7 @@ export function render(app, v, ctx) {
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Go Fish'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deck} in the pond`));
   if (!v.order.includes(me)) { put(app, header, el('div', { class: 'spect' }, "You're watching. Follow along on the TV.")); return; }
 
+  if (S.key !== ctx.gameKey) { S.key = ctx.gameKey; S.rank = null; S.target = null; S.seen = null; }
   const ev = v.lastEvent;
   if (ev && S.seen !== ev.seq) {
     if (S.seen !== null) {
@@ -66,7 +67,7 @@ export function render(app, v, ctx) {
   if (ev) {
     const who = ev.by === me ? 'You' : name(ev.by), whom = ev.target === me ? 'you' : name(ev.target);
     lastNode = el('div', { class: 'gfp-last' }, el('b', {}, who), ` asked ${whom} for ${rn(ev.rank)} — `,
-      ev.got ? `got ${ev.got}!` : ev.lucky ? 'went fishing and caught one!' : 'go fish!',
+      ev.got ? `got ${ev.got}!` : ev.lucky ? 'went fishing and caught one!' : ev.drew === false ? 'the pond is empty!' : 'go fish!',
       ev.books?.length ? el('div', { style: { fontWeight: 700, marginTop: '4px' } }, `${who} made a book of ${ev.books.map(rn).join(' & ')}!`) : null);
   }
 

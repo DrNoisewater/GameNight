@@ -1,8 +1,8 @@
 // Wild Cards — TV table: discard pile, colour, direction, every player's hand size.
 import { el, put } from '../net.js';
-import { CSS, cardNode, HEX, NAME, label } from './wildcards-common.js';
+import { ensureWcCss, cardNode, HEX, NAME, label } from './wildcards-common.js';
 
-const css = CSS + `
+const css = `
 .wct { display: flex; flex-direction: column; height: 100%; gap: 16px; position: relative; }
 .wct-top { display: flex; align-items: baseline; gap: 14px; }
 .wct-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
@@ -41,7 +41,7 @@ const css = CSS + `
 .wct-banner { text-align: center; font-size: 22px; color: var(--mint); min-height: 30px; }
 .wct-banner b { color: var(--cream); }
 `;
-function ensureCss() { if (!document.getElementById('wc-tv-css')) document.head.append(el('style', { id: 'wc-tv-css' }, css)); }
+function ensureCss() { ensureWcCss(); if (!document.getElementById('wc-tv-css')) document.head.append(el('style', { id: 'wc-tv-css' }, css)); }
 
 export function render(root, v, ctx) {
   ensureCss();
@@ -61,7 +61,7 @@ export function render(root, v, ctx) {
       else if (c.v === 'd2') flash = ['+2', HEX[c.c], null];
       else if (c.v === 'w4') flash = ['+4', col, ev.color ? `Colour is now ${NAME[ev.color]}` : 'Choosing a colour…'];
       else if (c.v === 'w') flash = ev.color ? ['WILD', col, `Colour is now ${NAME[ev.color]}`] : null;
-    } else if (ev.kind === 'penalty') { flash = [`+${ev.n}`, '#e2553a', `${name(ev.pid)} draws ${ev.n}`]; ctx.sfx.rattle(); }
+    } else if (ev.kind === 'penalty') { if (ev.played) ctx.sfx.flip(); flash = [`+${ev.n}`, '#e2553a', `${name(ev.pid)} draws ${ev.n}`]; ctx.sfx.rattle(); }
     else if (ev.kind === 'call') { flash = ['LAST CARD!', '#e6b85c', name(ev.pid)]; ctx.sfx.chime(); }
     else if (ev.kind === 'caught') { flash = ['CAUGHT!', '#e2553a', `${name(ev.by)} caught ${name(ev.pid)} · +2 cards`]; ctx.sfx.chime(false); }
     else if (ev.kind === 'draw') ctx.sfx.flip();
@@ -69,7 +69,7 @@ export function render(root, v, ctx) {
 
   const top = v.top;
   const under = (v.under || []).map((c, i) => cardNode(c, { w: 210, attrs: { style: { '--wc-w': '210px', transform: `rotate(${(i - 1.5) * 9 + (c.id % 7) - 3}deg) translate(${(c.id % 5) * 3 - 6}px, ${(c.id % 3) * 3}px)` } } }));
-  const topNode = cardNode(top, { w: 210, cls: fresh && ev.kind === 'play' ? 'wct-top-card' : '', attrs: { style: { '--wc-w': '210px', transform: `rotate(${(top.id % 9) - 4}deg)` } } });
+  const topNode = cardNode(top, { w: 210, cls: fresh && (ev.kind === 'play' || (ev.kind === 'penalty' && ev.played)) ? 'wct-top-card' : '', attrs: { style: { '--wc-w': '210px', transform: `rotate(${(top.id % 9) - 4}deg)` } } });
 
   const cur = v.current;
   const nextId = cur ? v.order[(v.order.indexOf(cur) + v.dir + v.order.length) % v.order.length] : null;

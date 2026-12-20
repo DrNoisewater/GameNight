@@ -1,8 +1,8 @@
 // Texas Hold'em — TV table.
 import { el, put } from '../net.js';
-import { CSS, cardNode } from './cards-common.js';
+import { ensureCardCss, cardNode } from './cards-common.js';
 
-const css = CSS + `
+const css = `
 .pkt { position: relative; height: 100%; display: flex; flex-direction: column; }
 .pkt-top { display: flex; align-items: baseline; gap: 14px; }
 .pkt-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
@@ -34,7 +34,7 @@ const css = CSS + `
 .pkt-win h2 { font-family: var(--serif); font-size: 34px; margin: 0; }
 .pkt-win p { margin: 2px 0 0; font-size: 18px; color: var(--ink-soft); }
 `;
-function ensureCss() { if (!document.getElementById('pk-tv-css')) document.head.append(el('style', { id: 'pk-tv-css' }, css)); }
+function ensureCss() { ensureCardCss(); if (!document.getElementById('pk-tv-css')) document.head.append(el('style', { id: 'pk-tv-css' }, css)); }
 
 function seatPos(i, n) {
   const a = Math.PI / 2 + (i / n) * Math.PI * 2;
@@ -68,7 +68,7 @@ export function render(root, v, ctx) {
     else if (v.folded[id]) st = 'FOLDED';
     else if (v.allin[id]) st = 'ALL IN';
     else if (sd) st = sd.name.toUpperCase();
-    else if (ev && ev.id === id && fresh !== undefined) st = { check: 'CHECK', call: 'CALL', bet: 'BET', raise: 'RAISE', fold: 'FOLD' }[ev.kind] || '';
+    else if (ev && ev.id === id) st = { check: 'CHECK', call: 'CALL', bet: 'BET', raise: 'RAISE', fold: 'FOLD' }[ev.kind] || '';
     return el('div', { class: `pkt-seat${id === v.current ? ' on' : ''}${v.folded[id] ? ' fold' : ''}${out ? ' out' : ''}`, style: { left: `${p.x}%`, top: `${p.y}%` } },
       el('div', { class: 'pkt-holes' }, holes),
       el('div', { class: 'pkt-plate' },
@@ -98,8 +98,16 @@ export function render(root, v, ctx) {
   if (v.betweenHands && v.winners) {
     const ids = [...winnerIds];
     const total = v.winners.reduce((a, w) => a + w.amount, 0);
-    winBox = el('div', { class: 'pkt-win' }, el('h2', {}, `${ids.map(name).join(' & ')} win${ids.length > 1 ? '' : 's'} ${fmt(total)}`),
-      el('p', {}, v.winners[0].hand ? `with ${v.winners[0].hand}` : 'Everyone else folded', ' · next hand in ', el('span', { 'data-ends': String(v.nextAt), 'data-fmt': 's' }, ''), 's'));
+    const countdown = [' · next hand in ', el('span', { 'data-ends': String(v.nextAt), 'data-fmt': 's' }, ''), 's'];
+    if (v.winners.length > 1) {
+      // side pots: one line per pot
+      winBox = el('div', { class: 'pkt-win' }, el('h2', {}, `${ids.map(name).join(' & ')} — ${fmt(total)} in ${v.winners.length} pots`),
+        ...v.winners.map((w, i) => el('p', {}, `${i === 0 ? 'Main pot' : `Side pot ${i}`}: ${w.ids.map(name).join(' & ')} ${w.ids.length > 1 ? 'split' : 'win'} ${fmt(w.amount)}${w.hand ? ` with ${w.hand}` : ''}`)),
+        el('p', {}, 'Next hand in ', countdown[1], 's'));
+    } else {
+      winBox = el('div', { class: 'pkt-win' }, el('h2', {}, `${ids.map(name).join(' & ')} win${ids.length > 1 ? '' : 's'} ${fmt(total)}`),
+        el('p', {}, v.winners[0].hand ? `with ${v.winners[0].hand}` : 'Everyone else folded', ...countdown));
+    }
   }
 
   put(root, el('div', { class: 'pkt' },

@@ -58,13 +58,15 @@ export function render(root, v, ctx) {
   if (lastRound !== v.endsAt) {
     lastRound = v.endsAt; typed = ''; fbText = ''; kbPid = null;
     clearTimeout(revealTimer); clearInterval(tickTimer);
+    const key = window.gnTv?.gameKey;
+    const gone = () => window.gnTv?.gameKey !== key;
     if (v.startsAt > now) {
-      revealTimer = setTimeout(() => { sfx.rattle(); window.gnTv?.rerender(); }, v.startsAt - now + 30);
+      revealTimer = setTimeout(() => { if (gone()) return; sfx.rattle(); window.gnTv?.rerender(); }, v.startsAt - now + 30);
     }
     tickTimer = setInterval(() => {
       const left = v.endsAt - ctx.now();
-      if (left <= 10500 && left > 0) sfx.tick();
-      if (left <= 0) clearInterval(tickTimer);
+      if (gone() || left <= 0) { clearInterval(tickTimer); return; }
+      if (left <= 10500) sfx.tick();
     }, 1000);
   }
   if (v.finished) { clearInterval(tickTimer); return renderResults(root, v, ctx, name, P); }

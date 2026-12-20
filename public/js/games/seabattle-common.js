@@ -23,8 +23,9 @@ button.sb-cell:hover { background: #2b6a84; }
 .sb-peg.m { background: #e9eef0; opacity: .85; box-shadow: 0 0 0 3px #ffffff22; }
 .sb-peg.h { background: #e2553a; box-shadow: 0 0 0 3px #f6a33a66, 0 0 12px #f08a3a; }
 .sb-cell.sunkx .sb-peg.h { background: #7a2a1c; box-shadow: none; }
-.sb-cell.last .sb-peg { animation: sbping 1s ease-out; }
-.sb-cell.last::after { content: ''; position: absolute; inset: -3px; border-radius: 6px; box-shadow: 0 0 0 3px var(--gold); animation: sbring 1.2s ease-out; }
+.sb-cell.last.fresh .sb-peg { animation: sbping 1s ease-out; }
+.sb-cell.last.fresh::after { animation: sbring 1.2s ease-out; }
+.sb-cell.last::after { content: ''; position: absolute; inset: -3px; border-radius: 6px; box-shadow: 0 0 0 3px var(--gold); }
 @keyframes sbping { 0% { transform: scale(2.6); opacity: 0 } 50% { opacity: 1 } 100% { transform: scale(1) } }
 @keyframes sbring { 0% { transform: scale(1.8); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
 .sb-fleet { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -38,7 +39,7 @@ button.sb-cell:hover { background: #2b6a84; }
 
 // Draw a 10x10 grid. opts: shots[], ships[{cells, sunk}], last, sel, ghost{cells,bad}, onCell(i), showShips
 export function board(opts) {
-  const { shots = [], ships = [], last = null, sel = null, ghost = null, onCell = null, navPrefix = null } = opts;
+  const { shots = [], ships = [], last = null, fresh = false, sel = null, ghost = null, onCell = null, navPrefix = null } = opts;
   const shipAt = new Map();
   for (const s of ships) {
     const cs = [...s.cells].sort((a, b) => a - b);
@@ -58,7 +59,7 @@ export function board(opts) {
     if (sh?.sunk) cls.push('sunkx');
     if (ghostSet.has(i)) cls.push('ghost', ghost.bad ? 'bad' : '');
     if (i === sel) cls.push('sel');
-    if (i === last) cls.push('last');
+    if (i === last) cls.push('last', fresh ? 'fresh' : '');
     const clickable = onCell && !shots[i];
     const n = el(clickable ? 'button' : 'div', { class: cls.join(' '), 'data-i': String(i), 'aria-label': clickable ? `Target ${coord(i)}` : null,
       'data-nav': clickable && navPrefix ? `${navPrefix}:${i}` : null, onclick: onCell ? () => onCell(i) : null });

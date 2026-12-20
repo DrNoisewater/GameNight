@@ -50,6 +50,12 @@ const S = {
   lastDraft: '',
 };
 let last = null; // { app, v, ctx }
+let passTimer = null, gameKey;
+function resetS() {
+  clearTimeout(S.draftTimer); clearTimeout(passTimer);
+  Object.assign(S, { placed: new Map(), order: [], sel: null, swap: null, zoom: false, passArmed: false, blankAsk: null, drag: null,
+    pending: null, scroll: [0, 0], lastSeq: null, draftTimer: null, lastDraft: '', recenter: false });
+}
 
 function syncLocal(v) {
   const rackIds = v.rack.map(t => t.id);
@@ -77,7 +83,7 @@ function sendDraft(force) {
 }
 
 function changed() { sendDraft(); redraw(); }
-function redraw() { if (last) render(last.app, last.v, last.ctx); }
+function redraw() { last?.ctx.rerender(); }
 
 function placeAt(k, id) {
   const t = last.v.rack.find(x => x.id === id);
@@ -142,6 +148,7 @@ function endDrag(e, cancel) {
 export function render(app, v, ctx) {
   ensureCss();
   last = { app, v, ctx };
+  if (gameKey !== ctx.gameKey) { gameKey = ctx.gameKey; S.drag?.ghost?.remove(); resetS(); }
   if (S.drag?.moved) return; // finish the drag first; we'll redraw on drop
   const P = ctx.players;
   const name = id => P.get(id)?.name || '?';
@@ -246,8 +253,8 @@ export function render(app, v, ctx) {
         el('button', { class: 'btn ghost', onclick: () => { S.order = shuffled(S.order); redraw(); } }, 'Shuffle'),
         el('button', { class: 'btn ghost', disabled: !mine, onclick: () => { S.placed.clear(); S.swap = new Set(); changed(); } }, 'Swap'),
         el('button', { class: 'btn ghost', disabled: !mine, onclick: () => {
-          if (!S.passArmed) { S.passArmed = true; redraw(); setTimeout(() => { S.passArmed = false; redraw(); }, 3000); return; }
-          S.passArmed = false; S.placed.clear(); ctx.act({ type: 'pass' }).catch(() => {});
+          if (!S.passArmed) { S.passArmed = true; redraw(); clearTimeout(passTimer); passTimer = setTimeout(() => { S.passArmed = false; redraw(); }, 3000); return; }
+          clearTimeout(passTimer); S.passArmed = false; S.placed.clear(); ctx.act({ type: 'pass' }).catch(() => {});
         } }, S.passArmed ? 'Sure?' : 'Pass'))];
 
   const zoomBtn = el('button', { class: 'link', style: { padding: '2px 4px', fontSize: '14px', alignSelf: 'flex-end', marginTop: '-8px' }, onclick: () => { S.zoom = !S.zoom; S.recenter = true; redraw(); } }, S.zoom ? 'Zoom out' : 'Zoom in');
