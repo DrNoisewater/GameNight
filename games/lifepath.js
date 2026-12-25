@@ -351,10 +351,11 @@ module.exports = {
   name: 'Life Path',
   blurb: 'Spin and roll through school or work, family or adventure, buy a house, and retire the richest.',
   help: [
-    'Spin the 1-10 wheel and drive your car along the path. At forks you choose the road.',
-    'Special spaces stop everyone: Career Day, the Wedding, House Hunting and Retirement.',
-    'Pass a payday to collect your salary. Take loans in $20,000 chunks any time; each costs $25,000 at the end.',
-    'Kids, memories, your house and an early retirement all add to your final fortune. Richest wins.',
+    'Spin and drive your car along the road. At a fork you pick the way.',
+    'Everyone stops at Career Day, the Wedding, House Hunting and Retirement.',
+    'Pass a payday to get your salary. Land right on it for a $10,000 bonus.',
+    'On your turn you can borrow $20,000 (up to 6 times). Each loan costs $25,000 at the end.',
+    'Richest wins: cash, house, kids, memories, partner and retiring early all count.',
   ],
   minPlayers: 1, maxPlayers: 6,
   setup: {
@@ -458,7 +459,7 @@ module.exports = {
         let x, y; do { x = rand(10) + 1; y = rand(10) + 1; } while (x === y);
         const w = x > y ? pid : t, l = w === pid ? t : pid;
         spend(st.pl[l], 20000); st.pl[w].cash += 20000;
-        setCard(st, pid, EV[st.pend.key], `Spins: you ${x}, rival ${y}. ${w === pid ? 'You win' : 'You lose'}: ${money(20000)} goes to the winner.`, { spin: x, spin2: y, target: t });
+        setCard(st, pid, EV[st.pend.key], `The player who sued spun ${x}, the rival spun ${y}. ${w === pid ? 'The player who sued' : 'The rival'} wins ${money(20000)}.`, { spin: x, spin2: y, target: t });
         endTurn(st); return st;
       }
     }

@@ -228,12 +228,11 @@ module.exports = {
   name: 'Manor Mystery',
   blurb: 'A whodunit at the lighthouse manor. Question your rivals and crack the case.',
   help: [
-    'A crime was committed at Gullwing Light: one suspect, one weapon, one room. Their three cards are sealed in the case file.',
-    'Every other card is dealt out to the detectives. Keep your cards secret.',
-    'On your turn roll and walk to a room (or take a secret passage between corner rooms). In a room, make a suggestion: name a suspect and a weapon. The suspect is pulled into the room.',
-    'Going round the table, the first detective holding any of the three named cards must secretly show you one of them. The TV only says who showed.',
-    'Your phone notebook ticks off your cards and the ones shown to you. Mark the rest yourself.',
-    'When you are sure, make an accusation. Right and you win. Wrong and you are out of the chase, though you still have to disprove others.',
+    'Find out who did it, with what, and where. Those three cards are hidden; the rest are dealt out. Keep yours secret.',
+    'On your turn, roll and walk (up to the total), or take a secret passage between corner rooms.',
+    'In a room, suggest a suspect and a weapon. The next player holding any of the three secretly shows you one card.',
+    'Called into a room by someone else? You may suggest there on your turn without moving.',
+    'Sure? Accuse. Right and you win. Wrong and you are out, but still show cards. The last detective left wins.',
   ],
   minPlayers: 1, maxPlayers: 6,
   setup: {

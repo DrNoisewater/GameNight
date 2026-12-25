@@ -229,11 +229,11 @@ export const CSS = `
 .my-board.pickable { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .my-hls, .my-hl { position: absolute; pointer-events: none; }
 .my-hls { left: 0; top: 0; right: 0; bottom: 0; }
-.my-hl { box-sizing: border-box; background: rgba(var(--gold-rgb), .38); border: 2px solid rgba(var(--gold-rgb), .9); border-radius: 22%; animation: myglow 1.4s ease-in-out infinite; }
+.my-hl { box-sizing: border-box; background: rgba(var(--gold-rgb), .38); border: 2px solid rgba(var(--gold-rgb), .9); border-radius: 22%; animation: myglow 1.4s ease-in-out infinite alternate; }
 .my-hl.room { background: rgba(var(--gold-rgb), .16); border-radius: 8px; border-width: 3px; }
 .my-hl.sel { background: rgba(255,255,255,.55); border-color: #fff; animation: none; box-shadow: 0 0 0 3px var(--gold); }
 .my-hl.room.sel { background: rgba(255,255,255,.2); }
-@keyframes myglow { 50% { background: rgba(var(--gold-rgb), .62); } }
+@keyframes myglow { to { opacity: .55; } }
 .my-pawn { position: absolute; box-sizing: border-box; border: 2.5px solid #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #101a16; font-weight: 800; font-family: var(--serif); text-shadow: 0 0 3px rgba(255,255,255,.55); box-shadow: 0 3px 6px rgba(0,0,0,.5); transition: left .6s ease, top .6s ease; pointer-events: none; line-height: 1; }
 .my-pawn.npc { border-style: dashed; color: #fff; text-shadow: none; }
 .my-pawn.turn { box-shadow: 0 0 0 3px var(--gold), 0 0 16px 4px rgba(var(--gold-rgb), .8); z-index: 3; }

@@ -429,11 +429,11 @@ const M = module.exports = {
   category: 'board',
   blurb: 'Buy up Marlow Bay, collect rent, build, trade and bankrupt your friends.',
   help: [
-    'Roll two dice and move around Marlow Bay. Land on a free property to buy it, or let the table bid for it in a quick auction.',
-    'Own a whole colour to double its rent, then build houses (evenly!) and a hotel to make rent really hurt.',
-    'Mortgage properties for cash, and trade with other players from your phone: properties plus cash, they accept or decline.',
-    'Doubles give you another roll (three in a row sends you to the Holding Cells). Run out of money and you are bankrupt.',
-    'Last landlord standing wins. With a round limit, the richest player when time is up wins.',
+    'Roll and move. Buy a free property you land on, or let everyone bid for it.',
+    "Land on someone's property and pay them rent. Pass Opening Day to collect $200.",
+    'Own a whole colour to double its rent, then build houses (evenly) and a hotel.',
+    'Doubles roll again, but three sends you to the Holding Cells. Mortgage or trade if short of cash.',
+    'Last one not bankrupt wins, or the richest when the rounds run out.',
   ],
   minPlayers: 1, maxPlayers: 6,
   setup: {

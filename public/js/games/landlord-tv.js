@@ -1,5 +1,5 @@
 // Landlords — TV: the board of Marlow Bay with animated tokens, owners, houses, cash panel and the current card.
-import { el, put, dieFace } from '../net.js';
+import { el, put, morph, dieFace } from '../net.js';
 import { CSS, GCOL, money, colorOf, SHAPES, svg, tokenIcon, sqPos, eventText, deed } from './landlord-common.js';
 
 const css = CSS + `
@@ -11,7 +11,6 @@ const css = CSS + `
 @keyframes llhop { 45% { transform: translateY(-14px) scale(1.12, .9); } 100% { transform: none; } }
 .llt-fly { animation: llfly 2s ease-out forwards; font-family: var(--serif); font-weight: 800; font-size: 30px; stroke: #10211b; stroke-width: 7px; paint-order: stroke; text-anchor: middle; }
 @keyframes llfly { from { transform: translateY(0); opacity: 1; } 75% { opacity: 1; } to { transform: translateY(-60px); opacity: 0; } }
-.llt-board > svg { filter: drop-shadow(0 18px 26px rgba(0,0,0,.55)); }
 .llt-c { position: absolute; left: 105px; top: 105px; width: 630px; height: 630px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px 18px 18px; pointer-events: none; }
 .llt-title { text-align: center; line-height: 1; }
 .llt-title b { display: block; font-family: var(--serif); font-size: 46px; font-weight: 800; letter-spacing: 5px; color: #f6e3a6; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
@@ -65,7 +64,7 @@ const css = CSS + `
 `;
 function ensureCss() { if (!document.getElementById('ll-tv-css')) document.head.append(el('style', { id: 'll-tv-css' }, css)); }
 
-const S = { caps: [], rolling: false, faces: null, diceBox: null, again: null, wrap: null, svg: null, cells: [], toks: {}, disp: {}, mseq: null, rseq: null, seq: null, queue: [], running: false, v: null, center: null, pot: null, ctx: null };
+const S = { caps: [], rolling: false, faces: null, again: null, wrap: null, svg: null, cells: [], toks: {}, disp: {}, mseq: null, rseq: null, seq: null, queue: [], running: false, v: null, center: null, pot: null, ctx: null };
 
 // ---- building the board (once) ------------------------------------------------------------------
 function lines(n) {
@@ -226,8 +225,9 @@ function runQueue(ctx) {
   setTimeout(() => { S.running = false; runQueue(ctx); }, step.wait);
 }
 function paintDice() {
-  if (!S.diceBox || !S.faces) return;
-  S.diceBox.replaceChildren(dieNode(S.faces[0], true), dieNode(S.faces[1], true));
+  const box = S.center && S.center.querySelector('.llt-dice');
+  if (!box || !S.faces) return;
+  box.replaceChildren(dieNode(S.faces[0], true), dieNode(S.faces[1], true));
 }
 // floating captions ("+$200", "-$60 rent") over the square they happened on, shown once the token has landed
 function flushCaps() {
@@ -282,7 +282,7 @@ function centerInfo(v, name, ctx) {
         el('div', { class: 'who' }, v.auction.bidder ? name(v.auction.bidder) : 'No bids yet'), el('div', { class: 'lab' }, 'Time left'),
         el('div', { class: 't', 'data-ends': String(v.auction.ends), 'data-fmt': 's' }, '')));
   }
-  if (cardFresh) return el('div', { class: `llt-card ${v.card.deck}` }, el('h4', {}, v.card.deck === 'luck' ? 'Lucky Break' : 'City Hall'), el('p', {}, v.card.text));
+  if (cardFresh) return el('div', { class: `llt-card ${v.card.deck}`, 'data-k': 'c' + v.card.seq }, el('h4', {}, v.card.deck === 'luck' ? 'Lucky Break' : 'City Hall'), el('p', {}, v.card.text));
   const sq = v.buy ? v.buy.sq : v.pos[v.current];
   const b = v.board[sq];
   if (b && (b.t === 'prop' || b.t === 'tram' || b.t === 'util')) return el('div', {}, deed(b, v, sq), el('div', { class: 'llt-note' }, v.own[sq] ? `Owned by ${name(v.own[sq])}${v.mort[sq] ? ' (mortgaged)' : ''}` : v.buy ? 'For sale' : ''));
@@ -315,7 +315,9 @@ function sounds(v, ctx, first) {
       else if (e.k === 'jail' || e.k === 'bankrupt') ctx.sfx.boom();
       else if (e.k === 'card' || e.k === 'auction') ctx.sfx.flip();
       else if (e.k === 'bid') ctx.sfx.tick();
-      else if (e.k === 'win') ctx.sfx.chime(true);
+      else if (e.k === 'win') ctx.sfx.play('fanfare');
+      else if (e.k === 'build') ctx.sfx.play('woodKnock');
+      else if (e.k === 'mortgage') ctx.sfx.play('paper');
     } catch (err) { /* sound is optional */ }
   }
   S.seq = v.seq;
@@ -354,10 +356,10 @@ export function render(root, v, ctx) {
   if (S.queue.length && !S.running) runQueue(ctx);
   else if (!S.queue.length && !S.running) flushCaps();
 
-  S.center.replaceChildren(
+  morph(S.center,
     el('div', { class: 'llt-title' }, el('b', {}, 'LANDLORDS'), el('span', {}, 'Marlow Bay')),
     el('div', { class: 'llt-slot' }, centerInfo(v, name, ctx)),
-    (S.diceBox = el('div', { class: 'llt-dice' }, S.rolling ? (S.faces || v.dice).map(n => dieNode(n, true)) : [dieNode(v.dice[0], rolling), dieNode(v.dice[1], rolling)])));
+    el('div', { class: 'llt-dice', 'data-k': `${v.rseq}:${S.rolling ? 1 : 0}` }, S.rolling ? (S.faces || v.dice).map(n => dieNode(n, true)) : [dieNode(v.dice[0], rolling), dieNode(v.dice[1], rolling)]));
 
   const [status, sub] = statusOf(v, name, ctx);
   const rows = v.order.map((pid, idx) => {
@@ -376,13 +378,14 @@ export function render(root, v, ctx) {
     return el('div', { class: 'tr' }, `${name(t.from)} offers ${name(t.to)}: ${part(t.give)} for ${part(t.get)}`);
   });
   const logLines = v.log.filter(e => e.k !== 'bid' || e === v.log[v.log.length - 1]).slice(-5).map(e => el('div', {}, eventText(e, name, v.board)));
-  put(root, el('div', { class: 'llt' }, S.wrap,
-    el('div', { class: 'llt-side' },
+  // the board stays put (re-inserting that big SVG is slow on the TV); only the side column is patched
+  if (!S.wrap.parentNode || S.wrap.parentNode.parentNode !== root) put(root, el('div', { class: 'llt' }, S.wrap, el('div', { class: 'llt-side' })));
+  morph(S.wrap.parentNode.lastChild,
       el('div', { class: 'llt-head' }, el('span', { class: 'llt-ttl' }, 'Landlords'),
         el('span', { class: 'llt-meta' }, `${v.rounds ? `Round ${v.round} of ${v.rounds}` : `Round ${v.round}`}${v.jackpot ? ` · Jackpot ${money(v.pot)}` : ''}`)),
       el('div', {}, el('div', { class: 'llt-status' }, status), el('div', { class: 'llt-sub' }, sub)),
       el('div', { class: 'llt-pl' }, rows),
       el('div', { class: 'llt-log' }, trades, logLines),
-      el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
+      el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')));
 }
 export const resultsBehind = true;

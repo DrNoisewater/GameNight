@@ -4,22 +4,25 @@ import { CSS, makeBoard, sectorColors, cardEl, describe, moveLabel, CARD_INFO } 
 import { playQueue } from './kidsboard-common.js';
 
 const css = CSS + `
-.prp-status { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.1; color: #fff6e0; text-shadow: 2px 2px 0 #5a0a10; }
-.prp-sub { font-size: 14px; color: var(--mint); margin-top: 4px; }
-.prp-top { display: flex; gap: 14px; align-items: center; }
-.prp-board { width: 100%; max-width: 400px; aspect-ratio: 1; margin: 0 auto; }
-.prp-ps { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.prp-ps > span { display: inline-flex; align-items: center; gap: 6px; background: #f6e7bf; color: #4a0a0d; border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; border: 2px solid transparent; }
-.prp-ps > span.on { border-color: #ffd45a; background: #fff; }
-.prp-ps i { width: 12px; height: 12px; border-radius: 50%; }
-.prp-draw { min-height: 76px; font-size: 28px; }
-.prp-list { display: flex; flex-direction: column; gap: 8px; }
-.prp-mv { min-height: 56px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 14px; border-radius: 10px; border: 3px solid #8a1a20; background: #f6e7bf; color: #4a0a0d; box-shadow: 3px 3px 0 rgba(0,0,0,.35); font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; }
-.prp-mv small { font-weight: 400; font-size: 13px; color: #8a5a50; }
+.prp-status { font-family: var(--serif); font-size: 22px; font-weight: 700; line-height: 25px; max-height: 50px; overflow: hidden; color: #fff6e0; text-shadow: 2px 2px 0 #5a0a10; }
+.prp-sub { font-size: 13px; line-height: 17px; max-height: 34px; overflow: hidden; color: var(--mint); margin-top: 2px; }
+.prp-top { display: flex; gap: 12px; align-items: center; flex-shrink: 0; height: 74px; }
+.prp-top > div:last-child { min-width: 0; flex: 1; }
+.prp-board { flex: 1 1 0; min-height: 0; width: 100%; max-width: 560px; margin: 0 auto; position: relative; }
+.prp-board > svg { position: absolute; left: 0; top: 0; }
+.prp-ps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; flex-shrink: 0; }
+.prp-ps > span { display: flex; flex-direction: column; align-items: center; min-width: 0; background: #f6e7bf; color: #4a0a0d; border-radius: 8px; padding: 2px 4px 3px; font-size: 13px; line-height: 16px; font-weight: 600; border: 2px solid transparent; border-top: 5px solid; }
+.prp-ps > span b { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prp-ps > span.on { background: #fff; box-shadow: 0 0 0 3px #ffd45a; }
+.prp-act { height: 152px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
+.prp-draw { min-height: 88px; font-size: 32px; letter-spacing: 3px; text-transform: uppercase; margin: 0; }
+.prp-list { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(44px, auto); align-content: start; gap: 7px; padding: 2px 4px 4px 2px; }
+.prp-list > .prp-note, .prp-list > .btn { grid-column: 1 / -1; margin: 0; }
+.prp-mv { display: flex; flex-direction: column; justify-content: center; text-align: left; padding: 3px 8px; border-radius: 10px; border: 3px solid #8a1a20; background: #f6e7bf; color: #4a0a0d; box-shadow: 2px 2px 0 rgba(0,0,0,.35); font: inherit; font-weight: 700; font-size: 14px; line-height: 17px; cursor: pointer; min-width: 0; }
+.prp-mv small { font-weight: 600; font-size: 13px; color: #8a1a20; }
 .prp-mv.sel { border-color: #ffd45a; background: #fff; box-shadow: 0 0 0 3px #ffd45a; }
-.prp-note { font-size: 13px; color: var(--mint); text-align: center; }
-.prp-log { font-size: 13px; text-align: center; color: var(--mint); min-height: 18px; }
-.prp-turn { text-align: center; font-weight: 800; letter-spacing: .5px; color: var(--gold); font-size: 13px; text-transform: uppercase; }
+.prp-ok { min-height: 42px; margin: 0; padding: 4px 10px; font-size: 16px; flex-shrink: 0; line-height: 1.2; }
+.prp-note { font-size: 14px; color: var(--mint); text-align: center; align-self: center; }
 `;
 function ensureCss() { if (!document.getElementById('pr-play-css')) document.head.append(el('style', { id: 'pr-play-css' }, css)); }
 const S = { seq: null, sel: null, pawn: null, split: null, turnKey: null };
@@ -73,6 +76,8 @@ function draw(app, v, ctx, animate) {
   else status = `${name(v.current)} drew ${v.card === 'B' ? 'Bump' : v.card}`;
   if (!mine && !v.finished && v.phase !== 'draw') sub = v.phase === 'pass' ? 'No move possible' : 'Choosing a move…';
 
+  if (!mine && !v.finished && v.phase === 'draw' && v.last) sub = describe(v.last, name);
+
   // actions
   const act = (a) => { ctx.act(a).catch(() => {}); };
   let actions = [];
@@ -103,20 +108,17 @@ function draw(app, v, ctx, animate) {
       if (S.pawn != null) list.push(el('button', { class: 'btn ghost wide', onclick: () => { S.pawn = null; S.sel = null; redraw(); } }, 'Show all moves'));
     }
     actions = [el('div', { class: 'prp-list' }, list)];
-    if (sel) actions.push(el('button', { class: 'btn wide', style: { minHeight: '60px', fontSize: '20px' }, onclick: () => { sfx.flip(); act({ type: 'move', i: S.sel }); } }, `Confirm: ${moveLabel(sel, name).title}`));
-    else actions.push(el('div', { class: 'prp-note' }, 'Tap a move, or a glowing pawn on the board.'));
+    if (sel) actions.push(el('button', { class: 'btn wide prp-ok', onclick: () => { sfx.play('pawnStep'); act({ type: 'move', i: S.sel }); } }, `Move it: ${moveLabel(sel, name).title}`));
+    else actions.push(el('div', { class: 'prp-note' }, 'Tap a move or a glowing pawn'));
   } else if (!v.finished) {
     actions = [el('div', { class: 'prp-note' }, v.phase === 'pass' ? 'No move possible. The turn passes.' : 'Waiting for your turn…')];
   }
 
-  put(app,
-    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Pawn Rush'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deckLeft} cards left`)),
-    el('div', { class: 'prp-top' }, cardEl(v.card, { fresh: !!animate && v.last && v.last.seq === v.seq && (v.last.drew || v.last.none), style: { '--pr-cw': '104px', flexShrink: '0' } }), el('div', {}, el('div', { class: 'prp-status' }, status), el('div', { class: 'prp-sub' }, sub))),
-    // on your own turn (or at game over) the buttons sit above the board, so you never have to scroll to find them
-    ...(mine || v.finished ? actions : []),
-    host,
-    el('div', { class: 'prp-log' }, v.last ? describe(v.last, name) : ''),
-    el('div', { class: 'prp-ps' }, v.order.map(id => el('span', { class: id === v.current ? 'on' : '' }, el('i', { style: { background: colorOf(id) } }), `${name(id)} ${v.home[id]}/4`))),
-    ...(mine || v.finished ? [] : actions));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Pawn Rush'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.deckLeft} cards left`));
+  const top = el('div', { class: 'prp-top' }, cardEl(v.card, { fresh: !!animate && v.last && v.last.seq === v.seq && (v.last.drew || v.last.none), style: { '--pr-cw': '52px', flexShrink: '0' } }), el('div', {}, el('div', { class: 'prp-status' }, status), el('div', { class: 'prp-sub' }, sub)));
+  const chips = el('div', { class: 'prp-ps' }, v.order.map(id => el('span', { class: id === v.current ? 'on' : '', style: { borderTopColor: colorOf(id) } }, el('b', {}, name(id)), `${v.home[id]}/4 home`)));
+  if (v.finished) { host.style.flex = 'none'; host.style.aspectRatio = '1'; put(app, header, top, actions, host, chips); }
+  else { host.style.flex = ''; host.style.aspectRatio = ''; put(app, el('div', { class: 'onescreen' }, header, top, host, el('div', { class: 'prp-act' }, mine && v.phase === 'move' ? actions : [chips, ...actions]))); }
+  ctx.shell?.(); // keeps the ? and menu buttons when we redraw on our own
   return animate && v.last && v.last.anim ? v.last.anim : 0;
 }

@@ -16,7 +16,7 @@ const CSS = `
 .st .kb-p .big { font-size: 28px; }
 .st .kb-banner { border-radius: 30px; border-color: #fff; }
 .st .kb-act .btn { background: radial-gradient(circle at 30% 22%, #ffa6d4, #ec3d95 70%); color: #fff; border: 4px solid #fff; border-radius: 999px; text-shadow: 0 2px 0 rgba(0,0,0,.2); box-shadow: 0 6px 0 #a3206a; }
-.stt-card svg { filter: drop-shadow(0 8px 6px rgba(0,0,0,.3)); }
+.stt-card svg { border-radius: 16px; box-shadow: 0 8px 8px rgba(0,0,0,.3); }
 .stt-card { animation: sttflip .8s ease-out; }
 @keyframes sttflip { 0% { transform: rotateY(90deg) scale(.7); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .stt-cap { font-size: 22px; font-weight: 800; line-height: 1.2; } .stt-cap small { display: block; font-size: 16px; font-weight: 600; color: var(--mint); }
@@ -107,16 +107,16 @@ function draw(root, v, ctx, animate) {
     else t = walkPawn(board, id, pts, t, 380);
     if (l.special?.kind === 'shortcut') {
       banner(root, `${l.special.name}! Zoom ahead`, 'good', t + 100, 1400);
-      at(t + 300, () => { const p = pawnPos(v, id, l.to); movePawn(board, id, p[0], p[1], { cls: 'zip' }); ctx.sfx.chime(true); });
+      at(t + 300, () => { const p = pawnPos(v, id, l.to); movePawn(board, id, p[0], p[1], { cls: 'zip' }); ctx.sfx.play('sparkle'); });
       t += 1700;
     } else if (l.special?.kind === 'sticky') {
-      at(t + 50, () => ctx.sfx.splash());
+      at(t + 50, () => ctx.sfx.play('squish'));
       banner(root, `Stuck in the ${l.special.name}!`, 'bad', t + 100, 1300);
       t += 1500;
     } else if (l.to >= LAST) { at(t + 200, () => ctx.sfx.chime(true)); banner(root, 'The Treat Palace!', 'good', t + 100, 1500); }
     total = Math.max(l.anim || 0, t + 1500);
   }
-  const card = el('div', { class: fresh ? 'stt-card' : '' }, cardSvg(l?.card, 140));
+  const card = el('div', { class: fresh ? 'stt-card' : '' }, cardSvg(l?.card, 118));
   const visual = [card, el('div', { class: 'stt-cap' }, l ? cardText(l.card) : 'Colour cards', el('small', {}, l ? (l.card.t === 'pic' ? 'Zip straight to the picture!' : l.card.t === 'two' ? 'Hop to the 2nd square of this colour' : 'Hop to the next square of this colour') : 'Hop to the next square of that colour'))];
   const local = v.current && ctx.isLocal(v.current);
   const action = !fresh && !v.finished && local ? tvButton('Draw a card', 'draw', () => ctx.act({ type: 'draw' }))

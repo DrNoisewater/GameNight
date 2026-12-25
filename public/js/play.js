@@ -251,7 +251,7 @@ function addHelpButton() {
   if (!bar) { app.append(el('div', { class: 'fab-float' }, ...btns)); return; }
   const right = bar.lastElementChild && bar.children.length > 1 ? bar.lastElementChild : null;
   if (right) { const wrap = el('span', { class: 'bar-end' }); bar.replaceChild(wrap, right); wrap.append(right, ...btns); }
-  else bar.append(...btns);
+  else bar.append(el('span', { class: 'bar-end' }, ...btns));
 }
 function openGmMenu(g) {
   closeHelp();

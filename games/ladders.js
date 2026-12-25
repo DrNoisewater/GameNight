@@ -29,8 +29,8 @@ module.exports = {
   blurb: 'Spin the wheel, climb ladders, slide down slides, and race to square 100.',
   help: [
     'Tap Spin! and move your pawn that many squares.',
-    'Land at the bottom of a ladder and climb up. Land at the top of a slide and whoosh down!',
-    'Reach square 100 to win. By default you need the exact number to land on it.',
+    'Stop at the bottom of a ladder to climb up. Stop at the top of a slide to whoosh down!',
+    'First to square 100 wins. Usually you need the exact number to land on it.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: {

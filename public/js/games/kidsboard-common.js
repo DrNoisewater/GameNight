@@ -1,6 +1,6 @@
 // Shared bits for the family race games (Pop Race, Sweet Trail, Ladders & Slides, Orchard Harvest).
 // SVG is built as markup strings (old-TV friendly); pawns are moved by a small timeline helper.
-import { el, put, helpBox, sfx } from '../net.js';
+import { el, put, morph, helpBox, sfx } from '../net.js';
 
 export const COLORS = ['#ef476f', '#2a9df4', '#2fbf71', '#ffb703'];
 export const DARK = ['#a3203f', '#14609f', '#16743f', '#b37a00'];
@@ -14,13 +14,15 @@ export const CSS = `
 .kb-boardbox > svg, .kb-boardbox > div > svg { width: 100%; height: 100%; display: block; }
 .kb-side { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
 .kb-title { font-family: var(--serif); font-size: 26px; font-weight: 800; color: var(--gold); }
-.kb-status { font-family: var(--serif); font-size: 44px; font-weight: 800; line-height: 1.05; }
-.kb-sub { font-size: 20px; color: var(--mint); min-height: 26px; }
+.kb-status { font-family: var(--serif); font-size: 42px; font-weight: 800; line-height: 46px; height: 92px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+.kb-sub { font-size: 20px; line-height: 25px; height: 50px; overflow: hidden; color: var(--mint); }
+.kb-top, .kb-rest { display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
 .kb-cards { display: flex; flex-direction: column; gap: 8px; }
 .kb-p { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 3px solid transparent; border-radius: 18px; padding: 8px 16px; }
 .kb-p.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .kb-p .dot { width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.kb-p .nm { font-weight: 800; font-size: 22px; }
+.kb-p > div { min-width: 0; }
+.kb-p .nm { font-weight: 800; font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kb-p .sb { font-size: 15px; color: var(--mint); } .kb-p.on .sb { color: var(--ink-soft); }
 .kb-p .big { margin-left: auto; font-family: var(--serif); font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .kb-tvvis { display: flex; align-items: center; gap: 18px; }
@@ -33,7 +35,7 @@ export const CSS = `
 .kb-pawn.fly { transition: transform .5s cubic-bezier(.3,0,.5,1); }
 .kb-pawn-in.hop { animation: kbhop .32s ease-out; }
 @keyframes kbhop { 45% { transform: translateY(-20px) scale(1.08, .92); } 100% { transform: none; } }
-.kb-boardbox { filter: drop-shadow(0 16px 24px rgba(0,0,0,.45)); }
+.kb-boardbox > svg, .kb-boardbox > div > svg { border-radius: 43px; box-shadow: 0 14px 24px rgba(0,0,0,.4); }
 .kb-banner { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 5; max-width: 90%; text-align: center; font-family: var(--serif); font-weight: 800; font-size: 40px; line-height: 1.1; color: #fff; padding: 12px 30px; border-radius: 999px; background: var(--deep); border: 4px solid #fff6dc; box-shadow: 0 10px 0 rgba(0,0,0,.3); animation: kbban .5s cubic-bezier(.3,1.5,.5,1) both; pointer-events: none; }
 .kb-banner.good { background: #1f7a4b; } .kb-banner.bad { background: #b3361f; } .kb-banner.gold { background: #b87a0c; }
 .kb-banner.out { animation: kbbanout .4s ease-in both; }
@@ -47,24 +49,30 @@ export const CSS = `
 .kb-late { animation: kbfade .35s ease-out both; animation-delay: var(--kb-d, 0s); }
 @keyframes kbfade { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
 .kb-pulse { animation: kbpulse 1.1s ease-in-out infinite; }
-@keyframes kbpulse { 50% { box-shadow: 0 0 0 10px rgba(255,255,255,.18), 0 8px 0 rgba(0,0,0,.25); } }
-/* phone */
-.kb-pstatus { font-family: var(--serif); font-size: 30px; font-weight: 800; text-align: center; line-height: 1.2; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kb-psub { font-size: 15px; color: var(--mint); text-align: center; height: 20px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kb-vis { display: flex; align-items: center; justify-content: center; min-height: 150px; }
-.kb-vis svg { max-width: 100%; }
-.kb-bigbtn { display: block; width: 100%; min-height: 104px; border: none; border-radius: 30px; font-family: var(--serif); font-size: 36px; font-weight: 800; letter-spacing: .5px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); background: var(--kb-c, #ef476f); box-shadow: 0 8px 0 rgba(0,0,0,.28); transition: transform .08s, box-shadow .08s; -webkit-tap-highlight-color: transparent; }
+@keyframes kbpulse { 50% { transform: scale(1.03); } }
+/* phone: one screen; the picture takes whatever height is left */
+.kb-pstatus { font-family: var(--serif); font-size: 25px; font-weight: 800; text-align: center; line-height: 29px; height: 58px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.kb-psub { font-size: 14px; color: var(--mint); text-align: center; height: 36px; line-height: 18px; overflow: hidden; }
+.kb-head, .kb-extra { flex-shrink: 0; }
+.kb-vis { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1 1 0; min-height: 0; max-height: 620px; }
+.kb-fit { flex: 1 1 0; min-height: 0; width: 100%; max-height: 440px; position: relative; }
+.kb-fit > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.kb-vis .kb-pban { position: absolute; left: 6px; right: 6px; top: 30%; z-index: 4; }
+.kb-bigbtn { display: block; flex-shrink: 0; width: 100%; max-width: 520px; margin: 0 auto 6px; min-height: 68px; border: none; border-radius: 30px; font-family: var(--serif); font-size: 32px; font-weight: 800; letter-spacing: .5px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); background: var(--kb-c, #ef476f); box-shadow: 0 8px 0 rgba(0,0,0,.28); transition: transform .08s; -webkit-tap-highlight-color: transparent; }
+@media (min-height: 640px) { .kb-bigbtn { min-height: 92px; font-size: 36px; } }
 .kb-bigbtn:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 2px 0 rgba(0,0,0,.28); }
 .kb-bigbtn:disabled { background: rgba(255,255,255,.08); color: rgba(241,239,232,.45); text-shadow: none; box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); }
-.kb-choices { display: flex; flex-direction: column; gap: 10px; }
-.kb-choice { display: flex; align-items: center; gap: 12px; min-height: 64px; width: 100%; border: none; border-radius: 20px; padding: 8px 16px; font-size: 19px; font-weight: 800; text-align: left; color: var(--ink); background: var(--cream); box-shadow: 0 5px 0 rgba(0,0,0,.28); }
+.kb-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex-shrink: 0; margin-bottom: 4px; }
+.kb-choice { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 60px; width: 100%; border: none; border-radius: 20px; padding: 4px 10px; font-size: 16px; font-weight: 800; text-align: left; color: var(--ink); background: var(--cream); box-shadow: 0 5px 0 rgba(0,0,0,.28); }
 .kb-choice:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.28); }
-.kb-choice small { display: block; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
-.kb-mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.kb-mini span { min-width: 0; overflow: hidden; white-space: nowrap; box-sizing: border-box; display: flex; align-items: center; gap: 8px; background: var(--panel); border-radius: 999px; padding: 6px 14px 6px 8px; font-weight: 700; font-size: 15px; border: 2px solid transparent; }
+.kb-choice > span { min-width: 0; }
+.kb-choice small { display: block; font-size: 13px; line-height: 16px; font-weight: 600; color: var(--ink-soft); }
+.kb-mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; flex-shrink: 0; }
+.kb-mini span { min-width: 0; overflow: hidden; white-space: nowrap; box-sizing: border-box; display: flex; align-items: center; background: var(--panel); border-radius: 999px; padding: 4px 10px 4px 6px; font-weight: 700; font-size: 14px; line-height: 20px; border: 2px solid transparent; }
 .kb-mini span.on { border-color: var(--gold); }
-.kb-mini i { width: 20px; height: 20px; border-radius: 50%; display: inline-block; }
-.kb-mini em { margin-left: auto; font-variant-numeric: tabular-nums; font-style: normal; color: var(--mint); font-weight: 600; }
+.kb-mini i { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; margin-right: 6px; }
+.kb-mini b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kb-mini em { margin-left: auto; padding-left: 6px; flex-shrink: 0; font-variant-numeric: tabular-nums; font-style: normal; color: var(--mint); font-weight: 600; font-size: 13px; }
 `;
 export function ensureCss(id, extra) {
   if (!document.getElementById(id)) document.head.append(el('style', { id }, CSS + (extra || '')));
@@ -169,15 +177,18 @@ export function tvLayout(root, v, ctx, o) {
     el('span', { class: 'dot', html: miniPawn(colorOf(v, c.id), DARK[Math.max(0, v.order.indexOf(c.id))]) }),
     el('div', {}, el('div', { class: 'nm' }, nameOf(ctx, c.id)), el('div', { class: 'sb' }, c.sub || '')),
     c.big != null ? el('span', { class: 'big' }, c.big) : null));
-  put(root, el('div', { class: 'kb-tv' + (o.cls ? ' ' + o.cls : '') },
-    el('div', { class: 'kb-boardbox' }, o.board),
-    el('div', { class: 'kb-side' },
-      el('div', { class: 'kb-title' }, o.title),
-      el('div', {}, el('div', { class: 'kb-status' }, o.status), el('div', { class: 'kb-sub' }, o.sub || '')),
-      o.visual ? el('div', { class: 'kb-tvvis' }, o.visual) : null,
-      el('div', { class: 'kb-cards' }, cards),
-      el('div', { class: 'kb-act' }, o.action),
-      o.noHelp ? null : helpBox(ctx.help))));
+  // The board and the little visual are swapped whole (renderers keep hold of their nodes); the rest is patched in place.
+  const cls = 'kb-tv' + (o.cls ? ' ' + o.cls : '');
+  let wrap = root.firstElementChild;
+  if (!wrap || wrap.className !== cls) put(root, wrap = el('div', { class: cls }, el('div', { class: 'kb-boardbox' }),
+    el('div', { class: 'kb-side' }, el('div', { class: 'kb-top' }), el('div', { class: 'kb-tvvis' }), el('div', { class: 'kb-rest' }))));
+  const box = wrap.firstChild, [top, vis, rest] = wrap.lastChild.children;
+  box.replaceChildren(o.board);
+  morph(top, el('div', { class: 'kb-title' }, o.title),
+    el('div', {}, el('div', { class: 'kb-status' }, o.status), el('div', { class: 'kb-sub' }, o.sub || '')));
+  vis.replaceChildren(...[].concat(o.visual || []));
+  vis.style.display = o.visual ? '' : 'none';
+  morph(rest, el('div', { class: 'kb-cards' }, cards), el('div', { class: 'kb-act' }, o.action), o.noHelp ? null : helpBox(ctx.help));
 }
 export function tvButton(label, nav, onClick) {
   return el('button', { class: 'btn', 'data-nav': nav, onclick: onClick }, label);
@@ -213,15 +224,19 @@ export function phoneLayout(app, v, ctx, o) {
     el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: v.game, seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
     el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')] : [];
   app.setAttribute('data-kbg', o.cls || '');
-  put(app,
+  const inner = [
     el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, o.title), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.order.includes(ctx.pid) ? '' : 'Watching')),
-    el('div', {}, el('div', { class: 'kb-pstatus' }, o.status), el('div', { class: 'kb-psub' }, o.sub || '')),
-    o.visual ? el('div', { class: 'kb-vis' }, o.visual) : null,
-    o.button ? bigButton(v, ctx, o.button.label, o.button.enabled, o.button.onTap) : null,
+    el('div', { class: 'kb-head' }, el('div', { class: 'kb-pstatus' }, o.status), el('div', { class: 'kb-psub' }, o.sub || '')),
+    v.finished ? null : el('div', { class: 'kb-vis' }, o.visual),
+    o.extra ? el('div', { class: 'kb-extra' }, o.extra) : null,
     o.choices && o.choices.length ? el('div', { class: 'kb-choices' }, o.choices) : null,
-    el('div', { class: 'kb-mini' }, (o.mini || []).map(m => el('span', { class: v.current === m.id ? 'on' : '' }, el('i', { style: { background: colorOf(v, m.id) } }), nameOf(ctx, m.id), m.text ? el('em', {}, m.text) : null))),
-    ends);
+    o.button && !(o.choices && o.choices.length) ? bigButton(v, ctx, o.button.label, o.button.enabled, o.button.onTap) : null,
+    el('div', { class: 'kb-mini' }, (o.mini || []).map(m => el('span', { class: v.current === m.id ? 'on' : '' }, el('i', { style: { background: colorOf(v, m.id) } }), el('b', {}, nameOf(ctx, m.id)), m.text ? el('em', {}, m.text) : null)))];
+  if (v.finished) put(app, inner, ends);
+  else put(app, el('div', { class: 'onescreen' }, inner));
+  ctx.shell?.(); // keeps the ? and menu buttons when we redraw on our own
 }
+export const fit = (node) => el('div', { class: 'kb-fit' }, node);
 export function act(ctx, move) { ctx.act(move).catch(() => {}); }
 export const turnText = (v, ctx) => v.current === ctx.pid ? 'Your turn!' : `${nameOf(ctx, v.current)}'s turn`;
 export { sfx };

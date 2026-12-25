@@ -1,16 +1,18 @@
 // Pawn Rush — TV.
-import { el, put } from '../net.js';
+import { el, put, morph } from '../net.js';
 import { CSS, makeBoard, sectorColors, cardEl, describe, moveLabel, CARD_INFO } from './pawnrush-common.js';
 import { playQueue } from './kidsboard-common.js';
 
 const css = CSS + `
 .prt { display: flex; gap: 36px; height: 100%; align-items: center; }
-.prt-board { width: 810px; height: 810px; flex-shrink: 0; filter: drop-shadow(0 14px 30px rgba(0,0,0,.45)); }
+.prt-board { width: 810px; height: 810px; flex-shrink: 0; box-shadow: 0 14px 30px rgba(0,0,0,.45); border-radius: 30px; }
 .prt-side { flex: 1; display: flex; flex-direction: column; gap: 14px; height: 100%; min-width: 0; justify-content: center; }
 .prt-title { align-self: flex-start; font-family: var(--serif); font-size: 32px; letter-spacing: 2px; text-transform: uppercase; color: #8a1a20; background: #f6e7bf; padding: 4px 24px; border-radius: 6px; border: 3px solid #8a1a20; box-shadow: 4px 4px 0 rgba(0,0,0,.35); transform: rotate(-1.5deg); }
 .prt-top { display: flex; gap: 26px; align-items: center; }
-.prt-status { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; color: #fff6e0; text-shadow: 3px 3px 0 #5a0a10; }
-.prt-sub { font-size: 20px; color: #ffd9d0; margin-top: 8px; min-height: 26px; }
+.prt-status { font-family: var(--serif); font-size: 40px; font-weight: 700; line-height: 44px; max-height: 132px; overflow: hidden; color: #fff6e0; text-shadow: 3px 3px 0 #5a0a10; }
+.prt-sub { font-size: 20px; line-height: 25px; height: 75px; overflow: hidden; color: #ffd9d0; margin-top: 8px; }
+.prt-top > div:last-child { min-width: 0; flex: 1; }
+.prt-top { height: 228px; flex-shrink: 0; }
 .prt-p { display: flex; align-items: center; gap: 14px; background: #f6e7bf; color: #4a0a0d; border: 3px solid #8a1a20; border-radius: 10px; padding: 10px 16px; box-shadow: 4px 4px 0 rgba(0,0,0,.35); }
 .prt-p.on { background: #fff; border-color: #ffd45a; box-shadow: 0 0 0 4px #ffd45a, 4px 4px 0 rgba(0,0,0,.35); }
 .prt-p .dot { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); flex-shrink: 0; }
@@ -33,6 +35,8 @@ let board = null, host = null;
 
 export function render(root, v, ctx) { playQueue('pr-tv', v, ctx, (view, before, animate) => draw(root, view, ctx, animate)); }
 
+const keyed = (n, k) => { n.setAttribute('data-k', 'c' + k); return n; };
+
 function popBig(t, cls) {
   const n = el('div', { class: 'prt-bump ' + cls }, t);
   setTimeout(() => host && host.append(n), 450); setTimeout(() => n.remove(), 2000);
@@ -51,10 +55,11 @@ function draw(root, v, ctx, animate) {
     else {
       ctx.sfx.tick();
       const fx = v.last.fx || { bump: [] };
-      if (fx.bump.length) { setTimeout(() => ctx.sfx.splash(), 500); popBig('BUMP!', ''); }
+      if (fx.bump.length) { setTimeout(() => { ctx.sfx.play('boing'); ctx.sfx.splash(); }, 500); popBig('BUMP!', ''); }
       else if (fx.slide) popBig('WHEEE!', 'slide');
       if (fx.slide) setTimeout(() => ctx.sfx.rattle(), 300);
       if (fx.home) setTimeout(() => ctx.sfx.chime(), 700);
+      if (v.finished) setTimeout(() => ctx.sfx.play('fanfare'), 1200);
     }
   }
   const local = v.current && ctx.isLocal(v.current);
@@ -83,15 +88,16 @@ function draw(root, v, ctx, animate) {
     }
   }
   const lines = (v.log || []).filter(l => !l.drew || l === v.log[v.log.length - 1]).slice(-4).map(l => el('div', {}, describe(l, name)));
-  put(root, el('div', { class: 'prt' }, host,
-    el('div', { class: 'prt-side' },
+  // the board stays put (re-inserting that big SVG is slow on the TV); only the side column is patched
+  if (!host.parentNode || host.parentNode.parentNode !== root) put(root, el('div', { class: 'prt' }, host, el('div', { class: 'prt-side' })));
+  morph(host.parentNode.lastChild,
       el('span', { class: 'prt-title' }, 'Pawn Rush'),
-      el('div', { class: 'prt-top' }, v.card ? cardEl(v.card, { fresh: fresh && (v.last.drew || v.last.none), style: { '--pr-cw': '160px', flexShrink: '0' } }) : cardEl(null, { style: { '--pr-cw': '160px', flexShrink: '0' } }),
+      el('div', { class: 'prt-top' }, v.card ? fresh && (v.last.drew || v.last.none) ? keyed(cardEl(v.card, { fresh: true, style: { '--pr-cw': '160px', flexShrink: '0' } }), v.seq) : keyed(cardEl(v.card, { style: { '--pr-cw': '160px', flexShrink: '0' } }), v.seq) : cardEl(null, { style: { '--pr-cw': '160px', flexShrink: '0' } }),
         el('div', {}, el('div', { class: 'prt-status' }, status), el('div', { class: 'prt-sub' }, sub))),
       ...extras,
       v.order.map(row),
       el('div', { class: 'prt-log' }, lines.length ? lines : el('div', {}, 'Draw the first card to begin')),
-      el('div', {}, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
+      el('div', {}, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')));
   return fresh && v.last.anim ? v.last.anim : 0;
 }
 export const resultsBehind = true;

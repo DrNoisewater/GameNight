@@ -1,7 +1,7 @@
 // Life Path — TV: the winding board, glossy cars, the big wheel and the event card.
 // Everything is played in order through lifepath-flow.js: spin the wheel, the car hops space by space
 // (the camera follows it), then the event card is held so people can read it. Late views queue up.
-import { el, helpBox, sfx } from '../net.js';
+import { el, helpBox, morph, sfx } from '../net.js';
 import { CSS, IC, icon, money, moneyK, makeWheel, pegs, careerCard, houseCard, tallyTable } from './lifepath-common.js';
 import { createFlow, STEP_MS } from './lifepath-flow.js';
 
@@ -36,11 +36,11 @@ const css = CSS + `
 .lpt-p .delta.up { background: #1f7a4b; color: #fff; } .lpt-p .delta.down { background: #b3361f; color: #fff; }
 .lpt-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; height: 100%; }
 .lpt-title { font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--gold); }
-.lpt-status { font-family: var(--serif); font-size: 36px; font-weight: 800; line-height: 1.05; }
-.lpt-sub { font-size: 18px; color: var(--mint); min-height: 24px; margin-top: 4px; }
+.lpt-status { font-family: var(--serif); font-size: 34px; font-weight: 800; line-height: 38px; height: 76px; overflow: hidden; }
+.lpt-sub { font-size: 18px; color: var(--mint); line-height: 24px; height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
 .lpt-wheelrow { display: flex; align-items: center; gap: 18px; padding: 8px 4px 0 14px; }
 .lpt-spun { font-family: var(--serif); font-weight: 800; font-size: 20px; color: var(--mint); line-height: 1.15; min-width: 150px; }
-.lpt-spun b { display: block; font-size: 88px; color: var(--cream); line-height: 1; min-height: 88px; animation: lppop .4s ease-out both; }
+.lpt-spun b { display: block; font-size: 80px; color: var(--cream); line-height: 1; min-height: 80px; animation: lppop .4s ease-out both; }
 .lpt-card { flex: 1; min-height: 0; background: var(--cream); color: var(--ink); border-radius: 22px; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 14px 30px rgba(0,0,0,.35); overflow: hidden; position: relative; }
 .lpt-card.fresh { animation: lppop .5s ease-out both; }
 .lpt-card.g { border-top: 10px solid #2f9e68; } .lpt-card.b { border-top: 10px solid #d9573f; } .lpt-card.n { border-top: 10px solid var(--gold); }
@@ -48,7 +48,7 @@ const css = CSS + `
 .lpt-card .who { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; color: var(--ink-soft); letter-spacing: .6px; text-transform: uppercase; }
 .lpt-card .ico { width: 52px; height: 52px; border-radius: 50%; background: #14304f; color: var(--gold); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .lpt-card h3 { font-family: var(--serif); font-size: 34px; line-height: 1.05; margin: 0; }
-.lpt-card p { font-size: 22px; line-height: 1.35; margin: 0; }
+.lpt-card p { font-size: 21px; line-height: 1.3; margin: 0; }
 .lpt-card.small h3 { font-size: 26px; } .lpt-card.small p { font-size: 18px; }
 .lpt-chips { display: flex; gap: 10px; flex-wrap: wrap; }
 .lpt-chip { font-family: var(--serif); font-weight: 800; font-size: 30px; padding: 4px 18px; border-radius: 999px; animation: lppop .5s .15s ease-out both; }
@@ -79,7 +79,7 @@ const STOP_LABEL = { start: ['START', 0, 52, 'middle'], careerday: ['CAREER DAY'
 const SANS = 'Plus Jakarta Sans, Inter, sans-serif';
 const ZOOM = 1.5;
 
-const ui = { key: null, svg: null, cam: null, fx: null, carLayer: null, cars: new Map(), shown: {}, wheel: makeWheel(270), spun: null, step: null, caption: null, reveal: true,
+const ui = { key: null, svg: null, cam: null, fx: null, carLayer: null, cars: new Map(), shown: {}, wheel: makeWheel(220), spun: null, step: null, caption: null, reveal: true,
   ctx: null, root: null, shell: null, flow: null, v: null };
 
 function iconG(name, x, y, size, color) {
@@ -286,7 +286,8 @@ const hooks = {
         const title = c.title.replace(/!$/, '');
         const money1 = d.find(x => /\$/.test(x.t));
         setCaption(v, pos, `${title}${money1 ? '  ' + money1.t : d[0] ? '  ' + d[0].t : ''}`, d.length ? (d[0].up ? 'up' : 'down') : null);
-        if (d.length) { if (d[0].up) sfx.chime(); else sfx.chime(false); }
+        if ({ storm: 1, ring: 1, kid: 1, house: 1 }[c.ic]) sfx.play({ storm: 'thunder', ring: 'bell', kid: 'sparkle', house: 'woodKnock' }[c.ic]);
+        else if (d.length) { if (d[0].up) sfx.chime(); else sfx.chime(false); }
         ui.reveal = c.spin == null;
         if (c.spin != null) {
           ui.wheel.spinTo(c.spin, 1700); sfx.rattle(); ui.cardSpin = c.spin;
@@ -295,7 +296,7 @@ const hooks = {
         }
       } else setCaption(v, pos, '');
       camTo(v.board[pos][0], v.board[pos][1], 1.45, false);
-    } else if (stage === 'end') { camTo(0, 0, 1); setCaption(v, 0, ''); }
+    } else if (stage === 'end') { sfx.play('fanfare'); camTo(0, 0, 1); setCaption(v, 0, ''); }
   },
   idle() { ui.step = null; setCaption(ui.v, 0, ''); camTo(0, 0, 1); },
   render() { paint(); },
@@ -345,7 +346,7 @@ function paint() {
     status = `${name(cur)}'s turn`;
     sub = dv.thinking ? 'Thinking...' : { spin: 'Spin the wheel on your phone', fork: 'Choose a road on your phone', career: 'Choosing a career', house: 'Choosing a house', offer: 'Deciding on an offer', invest: 'Picking a lucky number', target: 'Choosing who to take to court' }[dv.phase] || '';
   }
-  S.header.replaceChildren(el('div', { class: 'lpt-title' }, 'Life Path'), el('div', { class: 'lpt-status' }, status), el('div', { class: 'lpt-sub' }, sub));
+  morph(S.header, el('div', { class: 'lpt-title' }, 'Life Path'), el('div', { class: 'lpt-status' }, status), el('div', { class: 'lpt-sub' }, sub));
 
   // spun number
   const spun = ui.spun;
@@ -397,7 +398,7 @@ function paint() {
   // players
   const base = f.done || dv;
   S.strip.style.setProperty('--n', String(dv.order.length));
-  S.strip.replaceChildren(...dv.order.map(id => {
+  morph(S.strip, ...dv.order.map(id => {
     const p = dv.players[id];
     const on = id === focus && !showFinal;
     const d = stage === 'card' && item.newCard ? diffOf(f.done, item.v, id).filter(x => /^[+-]\$|^[+-][0-9.]+k/.test(x.t))[0] : null;
