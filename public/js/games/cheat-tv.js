@@ -1,5 +1,5 @@
 // Call Bluff — TV: the pile, the claim, the reveal.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, cardNode, rankLabel, plural, pileCards } from './cheat-common.js';
 
 const css = CSS + `
@@ -53,7 +53,7 @@ const css = CSS + `
 .cht-verdict.liar { color: #ff3b4f; } .cht-verdict.honest { color: #62d69b; }
 .cht-p { border-radius: 4px; background: #17111a; border: 2px solid #3a2a30; }
 .cht-p.on { background: #2a1219; border-color: #e0273f; box-shadow: 0 0 0 3px rgba(224,39,63,.3); }
-.cht-p .tag { border-radius: 2px; background: #e0273f; color: #fff; }
+.cht-p { position: relative; } .cht-p .tag { position: absolute; top: -13px; right: 8px; border-radius: 2px; background: #e0273f; color: #fff; }
 .cht .pc-card.back { background: #2a2230; }
 .cht .pc-card.back .bk { background: repeating-linear-gradient(45deg, #1a1418 0 6px, #2a1219 6px 12px); box-shadow: inset 0 0 0 2px #e0273f; color: #e0273f; }
 `;
@@ -75,22 +75,22 @@ export function render(root, v, ctx) {
   let stage;
   if (v.phase === 'reveal' && v.reveal) {
     const r = v.reveal;
-    stage = el('div', { class: 'cht-stage' },
+    stage = el('div', { class: 'cht-stage', 'data-k': `${v.phase}${v.phase === 'window' ? v.seq : ''}` },
       el('div', { class: 'cht-sub' }, el('b', {}, name(r.caller)), ' called Bluff on ', el('b', {}, name(r.claimer)), `\u2019s ${r.cards.length} \u00d7 ${rn(r.rank)}`),
       el('div', { class: 'cht-cards' }, r.cards.map((c, i) => cardNode(c, { w: 110, cls: `flip ${c.r === r.rank ? 'ok' : 'bad'}`, attrs: { style: { animationDelay: `${i * 0.25}s` } } }))),
       el('div', { class: `cht-verdict ${r.honest ? 'honest' : 'liar'}`, style: { animationDelay: `${r.cards.length * 0.25 + 0.2}s` } }, r.honest ? 'Honest!' : 'Bluff!'),
       el('div', { class: 'cht-sub' }, el('b', {}, name(r.loser)), ` takes the pile · ${plural(r.taken, 'card')}`));
   } else if (v.phase === 'window' && v.last) {
-    stage = el('div', { class: 'cht-stage' },
+    stage = el('div', { class: 'cht-stage', 'data-k': `${v.phase}${v.phase === 'window' ? v.seq : ''}` },
       el('div', { class: 'cht-say' }, el('em', {}, name(v.last.pid)), ` plays ${v.last.n} × ${rn(v.last.rank)}`),
       el('div', { class: 'cht-cards' }, Array.from({ length: v.last.n }, (_, i) => cardNode(null, { w: 110, cls: justPlayed ? '' : '', attrs: { style: { animationDelay: `${i * .08}s`, transform: `rotate(${(i - (v.last.n - 1) / 2) * 6}deg)` } } }))),
       el('div', { class: 'cht-timer' }, 'Think they’re fibbing? Call Cheat!', el('b', { 'data-ends': String(v.ends), 'data-fmt': 's' }, '')));
   } else if (v.phase === 'play' && v.current) {
-    stage = el('div', { class: 'cht-stage' },
+    stage = el('div', { class: 'cht-stage', 'data-k': `${v.phase}${v.phase === 'window' ? v.seq : ''}` },
       el('div', { class: 'cht-say' }, el('em', {}, name(v.current)), ' is up'),
       el('div', { class: 'cht-sub' }, 'Play 1 to 4 cards face down and claim they are ', el('b', {}, rn(v.required))),
       v.pile ? el('div', { class: 'cht-sub' }, `${plural(v.pile, 'card')} in the pile`) : el('div', { class: 'cht-sub' }, 'The pile is empty'));
-  } else stage = el('div', { class: 'cht-stage' }, el('div', { class: 'cht-say' }, v.winner ? `${name(v.winner)} is out of cards!` : 'Game over'));
+  } else stage = el('div', { class: 'cht-stage', 'data-k': `${v.phase}${v.phase === 'window' ? v.seq : ''}` }, el('div', { class: 'cht-say' }, v.winner ? `${name(v.winner)} is out of cards!` : 'Game over'));
 
   const pileNode = el('div', { class: `cht-pile${v.pile ? '' : ' empty'}` }, pileCards(v.pile, 110), v.pile ? el('div', { class: 'badge' }, plural(v.pile, 'card')) : el('div', { class: 'badge' }, 'Empty pile'));
   const ribbon = el('div', { class: 'cht-ribbon' }, v.claimOrder.map(r => el('span', { class: r === v.required ? 'now' : '' }, r)));
@@ -101,7 +101,7 @@ export function render(root, v, ctx) {
       el('div', { class: 'hd' }, el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '16px', height: '16px' } }), el('span', { class: 'nm' }, name(id)), tag ? el('span', { class: 'tag' }, tag) : null),
       el('div', { class: 'fan' }, Array.from({ length: Math.min(n, 5) }, () => cardNode(null, { w: 42 })), el('span', { class: 'ct' }, el('b', {}, n), n === 1 ? ' card' : ' cards')));
   }));
-  put(root, el('div', { class: 'cht' },
+  morph(root, el('div', { class: 'cht' },
     el('div', { class: 'cht-top' }, el('span', { class: 'cht-title' }, 'Cheat'),
       el('span', { class: 'chip' }, `Next rank: ${rn(v.required)}`),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),

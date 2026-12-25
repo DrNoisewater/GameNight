@@ -89,7 +89,8 @@ export function toast(message, ms = 2600) {
   let host = document.getElementById('toasts');
   if (!host) { host = el('div', { id: 'toasts' }); document.body.append(host); }
   const t = el('div', { class: 'toast' }, message);
-  while (host.children.length >= 3) host.firstElementChild.remove();
+  while (host.children.length >= (document.getElementById('stage') ? 1 : 2)) // the TV shows one at a time, so they never pile up over the game
+    host.firstElementChild.remove();
   host.append(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms);
 }

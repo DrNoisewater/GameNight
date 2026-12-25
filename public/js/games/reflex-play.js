@@ -33,7 +33,7 @@ export function render(app, v, ctx) {
     const mine = v.results.find(r => r.id === me);
     put(app, el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Twist & Tap')),
       el('div', { class: 'rxp-top', style: { margin: '30px 0', flexDirection: 'column', alignItems: 'center', gap: '6px' } },
-        el('b', {}, !playing ? 'Game over' : v.solo ? `${mine.score} in a row` : mine.win ? 'You win!' : 'You were out'), el('span', {}, v.resultNote || (mine ? `${mine.score} calls` : ''))),
+        el('b', {}, !playing ? 'Game over' : v.solo ? `${mine.score} in a row` : mine.win ? (v.results.filter(r => r.win).length > 1 ? 'It’s a tie!' : 'You win!') : 'You were out'), el('span', {}, v.resultNote || (mine ? `${mine.score} calls` : ''))),
       el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'reflex', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
       el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;

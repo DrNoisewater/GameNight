@@ -1,5 +1,5 @@
 // War — TV: two big cards flip face to face, war drama, card-count bars.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS as CARD_CSS, cardNode } from './cards-common.js';
 
 const css = CARD_CSS + `
@@ -133,13 +133,13 @@ export function render(root, v, ctx) {
     el('div', { class: 'nums' }, el('span', {}, v.counts[a], el('small', {}, name(a))), el('span', {}, el('small', { style: { margin: '0 10px 0 0' } }, name(b)), v.counts[b])),
     el('div', { class: 'wt-track' }, el('i', { style: { width: `${v.counts[a] / total * 100}%`, background: col(a) } }), el('i', { class: 'gap', style: { flex: 1, width: 'auto' } }), el('i', { style: { width: `${v.counts[b] / total * 100}%`, background: col(b) } })));
 
-  put(root, el('div', { class: 'wt' },
+  morph(root, el('div', { class: 'wt' },
     el('div', { class: 'wt-top' }, el('span', { class: 'wt-title' }, 'War'),
       v.quick && v.endsAt ? el('span', { class: 'chip' }, 'Time left ', el('b', { 'data-ends': v.endsAt, style: { marginLeft: '6px' } }, '5:00')) : el('span', { class: 'chip' }, 'Full game'),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     el('div', { class: 'wt-banner' }, banner),
     el('div', { class: 'wt-arena' }, side(a), mid, side(b)),
     bar,
-    fx ? el('div', { class: `wt-fx ${fx.cls}` }, fx.t, el('small', {}, fx.s)) : null));
+    fx ? el('div', { class: `wt-fx ${fx.cls}`, 'data-k': String(ev.seq) }, fx.t, el('small', {}, fx.s)) : null));
 }
 export const resultsDelay = 2600;

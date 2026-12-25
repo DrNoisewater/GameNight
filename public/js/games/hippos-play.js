@@ -112,7 +112,7 @@ function draw(K, g, w, h, now) {
     g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill();
     g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(p[0] - r * 0.3, p[1] - r * 0.3, r * 0.3, 0, 7); g.fill();
   }
-  if (!K.marbles.size) { g.fillStyle = 'rgba(0,0,0,.55)'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(v.phase === 'ready' ? 'Marbles coming…' : 'Watch the TV', cx, cy + 5); }
+  if (!K.marbles.size) { g.fillStyle = 'rgba(0,0,0,.55)'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(v.phase === 'ready' ? 'Marbles coming…' : '', cx, cy + 5); }
   if (K.idx >= 0) { g.fillStyle = '#ffd45a'; g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; g.fillText('▼ YOU', 40, h - 10); }
 }
 // extension of your own neck for a chomp that started `ms` ago (same shape as the TV animation)

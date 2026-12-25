@@ -1,27 +1,29 @@
 // Hearts — phone: sorted hand with legal cards lit, pass three cards, play a card.
-import { el, put, sfx } from '../net.js';
+import { el, morph, sfx } from '../net.js';
 import { ensureCss } from './rummy-common.js';
-import { CSS as TCSS, trickTable, handGrid, fmtCard } from './hearts-common.js';
+import { CSS as TCSS, trickTable, handGrid, fmtCard, isWide } from './hearts-common.js';
 
 const CSS = TCSS + `
-.hrp-score { display: flex; gap: 6px; }
-.hrp-score > div { flex: 1; background: var(--panel); border-radius: 12px; padding: 3px 4px; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.hrp-score { display: flex; gap: 6px; flex-shrink: 0; }
+.hrp-score > div { flex: 1; background: var(--panel); border-radius: 12px; padding: 2px 4px; display: flex; align-items: baseline; justify-content: center; gap: 5px; min-width: 0; }
 .hrp-score > div.me { box-shadow: inset 0 0 0 2px var(--gold); }
-.hrp-score b { font-size: 18px; line-height: 1.1; } .hrp-score span { font-size: 11px; color: var(--mint); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hrp-big { height: 54px; font-size: 17px; }
+.hrp-score b { font-size: 18px; line-height: 1.1; } .hrp-score span { font-size: 13px; color: var(--mint); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrp-big { height: 42px; font-size: 17px; flex-shrink: 0; padding-top: 0 !important; padding-bottom: 0 !important; }
+.hrp-head { flex-shrink: 0; } .hrp-head h1 { margin: 0; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hrp-head .sub { margin: 0; font-size: 14px; line-height: 18px; min-height: 36px; }
+.hrp-mid { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 .hrp-note { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
-.hrp-box { background: var(--panel); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.hrp-box { background: var(--panel); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
 .hrp-row { display: flex; justify-content: space-between; font-size: 16px; padding: 3px 0; } .hrp-row.me { font-weight: 800; color: var(--gold); }
 .hrp-score > div { background: linear-gradient(#fdf1f3, #efc6d1); color: #4a0a1e; box-shadow: inset 0 0 0 2px #c9708b; }
 .hrp-score > div.me { box-shadow: inset 0 0 0 3px #e0476b, 0 0 0 2px var(--gold); }
-.hrp-score b { font-family: var(--serif); font-weight: 400; color: #a01c40; font-size: 22px; } .hrp-score span { color: #8a3a52; font-weight: 700; }
+.hrp-score b { font-family: var(--serif); font-weight: 400; color: #a01c40; font-size: 20px; } .hrp-score span { color: #8a3a52; font-weight: 700; }
 .hrp-note, .hrp-box { background: linear-gradient(#fdf1f3, #f0c9d3); color: #4a0a1e; border: 3px double #c9708b; }
 .hrp-row.me { color: #a01c40; } .hrp-box .muted { color: #8a3a52; }
 .hrp-big { font-family: var(--serif); font-weight: 400; font-size: 20px; border-radius: 16px; }
 `;
 const S = { sel: [], seen: null, gkey: null };
 let last = null;
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => { if (last) { render(last.app, last.v, last.ctx); last.ctx.shell?.(); } };
 const DIR_TEXT = { left: 'to the player on your left', right: 'to the player on your right', across: 'to the player across from you', none: '' };
 
 export function render(app, v, ctx) {
@@ -30,7 +32,7 @@ export function render(app, v, ctx) {
   const P = ctx.players, me = ctx.pid;
   const name = (id) => id === me ? 'You' : (P.get(id)?.name || '?');
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Hearts'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `Hand ${v.handNo} · to ${v.target}`));
-  if (!v.order.includes(me)) { put(app, header, el('div', { class: 'spect' }, "You're watching. Follow along on the TV.")); return; }
+  if (!v.order.includes(me)) { morph(app, header, el('div', { class: 'spect' }, "You're watching. Follow along on the TV.")); return; }
   const gkey = `${v.order.join()}:${v.handNo}:${v.phase === 'pass' ? 'p' : 'x'}`;
   if (S.gkey !== gkey) { S.gkey = gkey; S.sel = []; }
   const act = (a) => ctx.act(a).catch(() => {});
@@ -48,7 +50,7 @@ export function render(app, v, ctx) {
 
   if (v.finished) {
     const r = v.results.find(x => x.id === me);
-    put(app, header, el('div', {}, el('h1', {}, r?.win ? 'You win!' : 'Game over'), el('div', { class: 'sub' }, v.resultTitle)), scores,
+    morph(app, header, el('div', {}, el('h1', {}, r?.win ? 'You win!' : 'Game over'), el('div', { class: 'sub' }, v.resultTitle)), scores,
       el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'hearts', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
       el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;
@@ -76,7 +78,7 @@ export function render(app, v, ctx) {
   let title = '', sub = '', box = null;
   if (phase === 'pass') {
     title = passing ? 'Pass three cards' : 'Waiting for the others…';
-    sub = passing ? `Pick three to send ${DIR_TEXT[v.passDir]}. Get rid of high hearts and the queen of spades.` : 'Your cards are on their way.';
+    sub = passing ? `Send them ${DIR_TEXT[v.passDir]}. Lose high hearts and the Q♠.` : 'Your cards are on their way.';
     if (passing) box = el('button', { class: 'btn wide hrp-big', disabled: S.sel.length !== 3, onclick: () => { const cards = S.sel; S.sel = []; act({ type: 'pass', cards }); } }, S.sel.length === 3 ? 'Pass these 3 cards' : `Pick ${3 - S.sel.length} more`);
   } else if (phase === 'play' || phase === 'trickEnd') {
     const sel = S.sel[0] ? hand.find(c => c.id === S.sel[0]) : null;
@@ -92,7 +94,9 @@ export function render(app, v, ctx) {
       el('button', { class: 'btn wide hrp-big', disabled: rdy, onclick: () => act({ type: 'next' }) }, rdy ? 'Waiting for the others…' : 'Next hand'),
       v.nextAt ? el('div', { class: 'muted', style: { textAlign: 'center', fontSize: '13px' } }, 'Next hand in ', el('span', { 'data-ends': v.nextAt, 'data-fmt': 's' }, ''), 's') : null);
   }
-  const tags = (pid) => [phase === 'pass' && v.passed[pid] ? { text: 'ready', ok: true } : null, v.pts[pid] > 0 && phase !== 'pass' ? `${v.pts[pid]} pts` : null].filter(Boolean);
-  put(app, header, scores, el('div', {}, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
-    phase === 'scored' || phase === 'pass' ? null : trickTable(v, me, P, { w: 36, fs: 12, tags, theme: 'tk-h' }), box, phase === 'scored' ? null : grid);
+  const tags = (pid) => [phase === 'pass' && v.passed[pid] ? { text: 'ready', ok: true } : null, v.pts[pid] > 0 && phase !== 'pass' ? String(v.pts[pid]) : null].filter(Boolean);
+  const mini = window.innerHeight < 800;
+  morph(app, el('div', { class: 'onescreen' }, header, scores, el('div', { class: 'hrp-head' }, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
+    el('div', { class: 'hrp-mid' }, phase === 'scored' || phase === 'pass' ? null : trickTable(v, me, P, { w: isWide() ? 60 : mini ? 30 : 36, fs: isWide() ? 16 : 13, tags, theme: 'tk-h', mini })),
+    box, phase === 'scored' ? null : grid));
 }

@@ -133,7 +133,13 @@ module.exports = {
   id: 'wildcards',
   name: 'Wild Cards',
   blurb: 'Match the colour or the symbol. Hands stay hidden on phones.',
-  help: ['Play a card that matches the top card’s colour or symbol, or play a wild.', 'No match? Draw a card — if it fits you may play it.', 'Skip, reverse and draw cards shake things up. A wild lets you pick the next colour.', 'When you’re down to one card, hit “Last card!” before someone catches you. First to empty their hand wins.'],
+  help: [
+    'Play a card that matches the top card’s colour or symbol, or play a wild and pick a colour.',
+    'No match? Draw a card. If it fits you may play it.',
+    'Skip misses a turn, Reverse turns the order, +2 and +4 make the next player draw.',
+    'Down to one card? Hit “Last card!” If someone catches you first, you draw 2.',
+    'First to empty their hand wins.',
+  ],
   minPlayers: 1,
   maxPlayers: 8,
   setup: {

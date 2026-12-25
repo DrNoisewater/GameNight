@@ -19,8 +19,8 @@ export const CSS = `
 .sw-tile.draft.bad { outline-color: #ff7a5c; }
 /* personality: purple lacquer tray, chunky layered slabs */
 .sw-board { background: linear-gradient(#4a1d68, #2c0f3d); box-shadow: inset 0 0 0 2px #7b3fa8, inset 0 0 0 4px #1d0829; }
-.sw-cell { background: #3b1656; box-shadow: inset 0 3px 4px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.1); color: rgba(255,220,255,.5); }
-.sw-cell.star { background: #5a2380; }
+.sw-cell { background: #5b2c80; box-shadow: inset 0 3px 4px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.1); color: rgba(255,220,255,.5); }
+.sw-cell.star { background: #8a45b8; }
 .sw-tile { font-family: 'Zilla Slab', var(--serif), serif; font-weight: 700; border: 1px solid rgba(60,20,0,.35); border-bottom-color: rgba(60,20,0,.55); }
 .sw-tile .h { background: #2c0f3d; border: 2px solid #ffc45a; box-shadow: none; }
 .sw-tile.h1 .h { background: #5b3a72; border-color: #c9a8e0; }

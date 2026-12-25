@@ -1,5 +1,5 @@
 // Euchre — TV: the trick in the middle, team scores, trump indicator.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { ensureCss, cardNode, fmtCard } from './rummy-common.js';
 import { CSS as ECSS, trickTable, suitNode, suitText } from './euchre-common.js';
 
@@ -31,6 +31,7 @@ const CSS = ECSS + `
 .et-team .big { color: #3a1d0c; font-weight: 400; font-size: 90px; }
 .et-team .sm { color: #7a4a22; font-weight: 700; }
 .et-team.mk { border-color: #b3382a; }
+.et-team.mk .nm { padding-right: 112px; }
 .et-team.mk::after { content: 'MAKERS'; position: absolute; right: 12px; top: 8px; font-weight: 900; letter-spacing: 3px; font-size: 16px; color: #b3382a; border: 3px solid #b3382a; border-radius: 6px; padding: 0 8px; transform: rotate(6deg); opacity: .9; }
 .et-pips i { background: rgba(58,29,12,.12); box-shadow: inset 0 0 0 2px rgba(58,29,12,.3); }
 .et-pips i.w { background: radial-gradient(circle at 40% 35%, #f6d77a, #c9922c 70%); border: 3px dashed #7a5a14; box-sizing: border-box; box-shadow: 0 2px 0 rgba(0,0,0,.35); }
@@ -82,6 +83,6 @@ export function render(root, v, ctx) {
     el('div', { class: 'et-slot' }, v.phase === 'bid1' && up ? el('div', { class: 'et-up' }, up, el('div', { class: 'et-say lbl', style: { fontSize: '26px' } }, 'Turned-up card')) : trump),
     v.phase === 'scored' ? null : trickTable(v, me0, P, { w: 100, fs: 22, you: false }),
     el('div', { class: 'et-say', style: say && say.length ? null : { visibility: 'hidden' } }, el('div', { class: 'sy' }, say && say.length ? say : ' ')));
-  put(root, el('div', { class: 'et' }, head, el('div', { class: 'et-row' }, teams, center)));
+  morph(root, el('div', { class: 'et' }, head, el('div', { class: 'et-row' }, teams, center)));
 }
 export const resultsBehind = true;

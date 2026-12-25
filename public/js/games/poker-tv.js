@@ -1,5 +1,5 @@
 // Texas Hold'em — TV table.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, cardNode } from './cards-common.js';
 
 const css = CSS + `
@@ -147,13 +147,13 @@ export function render(root, v, ctx) {
     }
   }
 
-  put(root, el('div', { class: 'pkt' },
+  morph(root, el('div', { class: 'pkt' },
     el('div', { class: 'pkt-top' }, el('span', { class: 'pkt-title' }, "Texas Hold'em"),
       el('span', { class: 'muted', style: { fontSize: '18px', marginLeft: '12px' } }, `Hand ${v.handNo}${v.maxHands ? ` of ${v.maxHands}` : ''} · Blinds ${v.blinds.sb} / ${v.blinds.bb}`),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     el('div', { class: 'pkt-tablewrap' },
       el('div', { class: 'pkt-rail' }), el('div', { class: 'pkt-table' }),
-      el('div', { class: 'pkt-center' }, el('div', { class: 'pkt-say' }, !winBox && say ? el('span', {}, say) : null), board, el('div', { class: 'pkt-pot' }, pile(v.pot, v.blinds.bb), el('span', { class: 'pt' }, el('small', {}, 'POT'), fmt(v.pot)))),
-      bets, button, seats, winBox)));
+      el('div', { class: 'pkt-center' }, el('div', { class: 'pkt-say' }, !winBox && say ? el('span', { 'data-k': String(v.seq) }, say) : null), board, el('div', { class: 'pkt-pot' }, pile(v.pot, v.blinds.bb), el('span', { class: 'pt' }, el('small', {}, 'POT'), fmt(v.pot)))),
+      el('div', {}, bets), el('div', {}, button), seats, winBox)));
 }
 export const resultsBehind = true;

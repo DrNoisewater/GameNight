@@ -32,6 +32,13 @@ export const CSS = `
 @keyframes eubw { from { transform: translateX(-50%) scale(.5); opacity: 0; } }
 .eu-trump { background: linear-gradient(#fff4d8, #e8c88a); color: #3a1d0c; box-shadow: 0 0 0 3px #8a5a22, 0 4px 0 rgba(0,0,0,.35); }
 .eu-trump b.red { color: #c4442a; }
+.eu-mini.eu-table { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 4px; margin: 4px; padding: 5px 6px; border-radius: 18px; box-shadow: 0 0 0 3px #2a1508, 0 0 0 4px #b98550; }
+.eu-mini::before { display: none; }
+.eu-mini .eu-top { grid-row: 1; } .eu-mini .eu-bot { grid-row: 2; } .eu-mini .eu-left, .eu-mini .eu-right { grid-row: 1 / span 2; }
+.eu-mini .eu-mid { display: none; }
+.eu-mini .eu-seat { gap: 2px; width: 100%; }
+.eu-mini .eu-seat .nm .t { min-width: 0; }
+.eu-mini .eu-seat .nm { max-width: 100%; padding: 0 6px; gap: 4px; line-height: 18px; box-sizing: border-box; }
 `;
 const SAME = { s: 'c', c: 's', h: 'd', d: 'h' };
 const bowerOf = (card, trump) => (trump && card.r === 'J' ? (card.s === trump ? 'RIGHT BOWER' : card.s === SAME[trump] ? 'LEFT BOWER' : '') : '');
@@ -40,7 +47,7 @@ export const suitNode = (s, extra = '') => el('span', { class: `eu-suit ${isRedS
 export const suitText = (s) => el('b', { class: isRedSuit(s) ? 'red' : '' }, `${SYM[s]} ${SUIT_WORD[s]}`);
 
 // me = the pid shown at the bottom (the TV passes order[0])
-export function trickTable(v, me, P, { w = 56, fs = 13, you = true } = {}) {
+export function trickTable(v, me, P, { w = 56, fs = 13, you = true, mini = false } = {}) {
   const idx = v.order.indexOf(me);
   const pos = ['eu-bot', 'eu-left', 'eu-top', 'eu-right'];
   const cards = v.lastTrick ? v.lastTrick.cards : v.trick;
@@ -55,9 +62,9 @@ export function trickTable(v, me, P, { w = 56, fs = 13, you = true } = {}) {
         : el('div', { class: 'eu-slot' }, '');
     return el('div', { class: `eu-seat ${pos[rel]}${pid === v.current ? ' on' : ''}` },
       rel === 0 || rel === 1 ? null : null,
-      el('div', { class: 'nm' }, el('span', { class: 't' }, nm), pid === v.dealer ? el('span', { class: 'tag' }, 'dealer') : null, pid === v.maker ? el('span', { class: 'tag' }, v.alone ? 'alone' : 'maker') : null),
+      el('div', { class: 'nm' }, el('span', { class: 't' }, nm), pid === v.dealer ? el('span', { class: 'tag' }, mini ? 'D' : 'dealer') : null, pid === v.maker ? el('span', { class: 'tag' }, mini ? '★' : v.alone ? 'alone' : 'maker') : null),
       slot);
   });
   const mid = el('div', { class: 'eu-mid' }, v.trump ? suitNode(v.trump) : el('span', { class: 'eu-suit blk', style: { opacity: .25 } }, '?'));
-  return el('div', { class: 'eu-table', style: { '--eu-w': `${w}px`, '--eu-fs': `${fs}px` } }, seats, mid);
+  return el('div', { class: mini ? 'eu-table eu-mini' : 'eu-table', style: { '--eu-w': `${w}px`, '--eu-fs': `${fs}px` } }, seats, mid);
 }

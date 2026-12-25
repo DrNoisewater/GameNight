@@ -1,46 +1,41 @@
 // Gin Rummy — phone: sorted hand with deadwood, draw / discard / knock, layoffs.
-import { el, put, sfx } from '../net.js';
-import { ensureCss, sortableRow, mergeOrder, cardNode, meldRow, fmtCard } from './rummy-common.js';
+import { el, morph, sfx } from '../net.js';
+import { ensureCss, sortableRow, mergeOrder, cardNode, meldRow, fmtCard, handW } from './rummy-common.js';
 
 const CSS = `
-.gp-score { display: flex; gap: 8px; }
-.gp-score > div { flex: 1; background: var(--panel); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; }
-.gp-score > div.me { box-shadow: inset 0 0 0 2px var(--gold); }
-.gp-score b { font-size: 26px; line-height: 1.1; }
-.gp-score span { font-size: 12px; color: var(--mint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gp-table { display: flex; gap: 16px; justify-content: center; align-items: flex-start; }
-.gp-pile { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 2px solid transparent; border-radius: 14px; background: none; padding: 6px 8px; color: var(--cream); font-size: 13px; font-weight: 700; min-height: 44px; }
-.gp-pile.go { border-color: var(--gold); background: rgba(var(--gold-rgb), .14); }
-.gp-pile:disabled { opacity: .7; }
-.gp-note { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
-.gp-btns { display: flex; flex-direction: column; gap: 8px; }
-.gp-btns .row { display: flex; gap: 8px; } .gp-btns .row .btn { flex: 1; }
-.gp-big { height: 56px; font-size: 18px; }
-.gp-sum { display: flex; flex-direction: column; gap: 6px; background: var(--panel); border-radius: 14px; padding: 10px 12px; }
-.gp-sum .nm { font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; }
-.gp-hand { padding-bottom: 14px; }
-.gp-score > div { background: radial-gradient(ellipse at 50% 0%, #1d5f5e, #0b2c2e 80%); border: 2px solid rgba(205,178,122,.6); border-radius: 22px; }
+.gp-score { display: flex; gap: 8px; flex-shrink: 0; }
+.gp-score > div { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 10px; background: radial-gradient(ellipse at 50% 0%, #1d5f5e, #0b2c2e 80%); border: 2px solid rgba(205,178,122,.6); border-radius: 18px; }
 .gp-score > div.me { border-color: #fff3c4; box-shadow: 0 0 0 2px rgba(var(--gold-rgb), .5); }
-.gp-score b { font-family: var(--serif); font-weight: 400; color: #fff3da; font-size: 30px; text-shadow: 0 0 8px rgba(127,242,230,.5); }
-.gp-table { background: radial-gradient(ellipse at 50% 30%, #1f6664, #0b2c2e 75%); border-radius: 60px; padding: 12px 26px; box-shadow: 0 0 0 3px #b9955a, 0 0 0 5px #1a1008, inset 0 0 26px rgba(0,0,0,.45); margin: 4px 8px; }
-.gp-pile { font-family: var(--serif); font-weight: 400; letter-spacing: .03em; color: #f3e9d2; }
+.gp-score b { font-family: var(--serif); font-weight: 400; color: #fff3da; font-size: 24px; line-height: 1.3; text-shadow: 0 0 8px rgba(127,242,230,.5); }
+.gp-score span { min-width: 0; font-size: 13px; color: var(--mint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gp-head { flex-shrink: 0; } .gp-head h1 { margin: 0; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gp-head .sub { margin: 0; font-size: 14px; line-height: 18px; min-height: 36px; }
+.gp-mid { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.gp-table { display: flex; gap: 16px; justify-content: center; align-items: flex-start; align-self: center; background: radial-gradient(ellipse at 50% 30%, #1f6664, #0b2c2e 75%); border-radius: 40px; padding: 6px 26px; box-shadow: 0 0 0 3px #b9955a, 0 0 0 5px #1a1008, inset 0 0 26px rgba(0,0,0,.45); }
+.gp-pile { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 2px solid transparent; border-radius: 14px; background: none; padding: 4px 8px 2px; font-family: var(--serif); letter-spacing: .03em; color: #f3e9d2; font-size: 13px; min-height: 44px; }
 .gp-pile.go { border-color: #7ff2e6; background: rgba(127,242,230,.12); box-shadow: 0 0 10px rgba(127,242,230,.4); }
+.gp-pile:disabled { opacity: .7; }
 .gp-table .pc-card.back { background: #f6edd6; }
 .gp-table .pc-card.back .bk { background: repeating-linear-gradient(45deg, #0f5f5c 0 5px, #137a76 5px 10px); box-shadow: inset 0 0 0 2px #f3e9d2; font-size: 0; }
 .gp-table .pc-card.back .bk::after { content: '♪'; font-size: calc(var(--pc-w) * .4); color: #f3e9d2; }
-.gp-note { background: #fbf4e2; border: 3px double #b9955a; }
-.gp-big { font-family: var(--serif); font-weight: 400; font-size: 20px; border-radius: 14px; }
-.gp-sum { background: radial-gradient(ellipse at 50% 0%, #1d5f5e, #0b2c2e 85%); border: 2px solid rgba(205,178,122,.5); border-radius: 22px; }
-.gp-sum .nm { font-family: var(--serif); font-weight: 400; font-size: 17px; }
-.gp-hand { background: linear-gradient(#0e3a3b, #071b1d); border-radius: 18px; box-shadow: inset 0 0 0 2px rgba(205,178,122,.4); padding: 18px 6px 14px; }
-.gp-neon { display: inline-flex; align-items: baseline; gap: 8px; font-family: var(--serif); font-size: 17px; letter-spacing: 3px; text-transform: uppercase; color: #cfeeea; padding: 3px 16px; border-radius: 14px; border: 2px solid rgba(127,242,230,.55); text-shadow: 0 0 4px rgba(127,242,230,.5); }
-.gp-neon b { font-weight: 400; font-size: 26px; color: #eafffb; }
-.gp-neon.lit { color: #eafffb; border-color: #7ff2e6; text-shadow: 0 0 5px #7ff2e6, 0 0 12px #2fd5c6; box-shadow: 0 0 10px rgba(127,242,230,.6), inset 0 0 8px rgba(127,242,230,.3); }
-.gp-neon.lit b { color: #ffd9a8; text-shadow: 0 0 5px #ff9a4a, 0 0 12px #ff7a2a; }
+.gp-note { background: #fbf4e2; color: var(--ink); border: 3px double #b9955a; border-radius: 14px; padding: 4px 12px; font-size: 14px; line-height: 1.35; text-align: center; }
+.gp-btns { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; min-height: 46px; justify-content: center; }
+.gp-btns .row { display: flex; gap: 8px; } .gp-btns .row .btn { flex: 1; min-width: 0; }
+.gp-big { height: 46px; flex-shrink: 0; padding-top: 0 !important; padding-bottom: 0 !important; font-family: var(--serif); font-weight: 400; font-size: 17px; line-height: 1.15; border-radius: 14px; }
+.gp-sum { display: flex; flex-direction: column; gap: 6px; background: radial-gradient(ellipse at 50% 0%, #1d5f5e, #0b2c2e 85%); border: 2px solid rgba(205,178,122,.5); border-radius: 18px; padding: 8px 10px; }
+.gp-sum .nm { font-family: var(--serif); font-size: 15px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.gp-sum .rc-melds { gap: 4px 8px; } .gp-sum .rc-grp { padding: 3px; }
+.gp-hand { padding: 12px 6px 9px; background: linear-gradient(#0e3a3b, #071b1d); border-radius: 16px; box-shadow: inset 0 0 0 2px rgba(205,178,122,.4); }
+.gp-hand .rc-it .tag { left: 2px; transform: none; }
+.gp-hand .rc-it.sel { transform: translateY(-10px); }
+.gp-bar { flex-shrink: 0; display: flex; gap: 8px; justify-content: center; align-items: center; min-height: 32px; }
+.gp-neon { display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--serif); font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #cfeeea; padding: 1px 12px; border-radius: 12px; border: 2px solid rgba(127,242,230,.55); }
+.gp-neon b { font-weight: 400; font-size: 22px; color: #eafffb; }
+.gp-neon.lit { color: #eafffb; border-color: #7ff2e6; box-shadow: 0 0 10px rgba(127,242,230,.6), inset 0 0 8px rgba(127,242,230,.3); }
+.gp-neon.lit b { color: #ffd9a8; }
 `;
 const S = { order: null, manual: false, sel: null, selKey: null, prev: null, fresh: new Set(), seen: null, pick: null };
 let last = null;
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => { if (last) { render(last.app, last.v, last.ctx); last.ctx.shell?.(); } };
 
 export function resultText(v, name) {
   const r = v.result; if (!r) return '';
@@ -57,7 +52,7 @@ export function render(app, v, ctx) {
   const P = ctx.players, me = ctx.pid;
   const name = (id) => id === me ? 'You' : (P.get(id)?.name || '?');
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Gin Rummy'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `Hand ${v.handNo} · first to ${v.target}`));
-  if (!v.order.includes(me)) { put(app, header, el('div', { class: 'spect' }, "You're watching. Follow along on the TV.")); return; }
+  if (!v.order.includes(me)) { morph(app, header, el('div', { class: 'spect' }, "You're watching. Follow along on the TV.")); return; }
   const opp = v.order.find(i => i !== me);
   const gkey = `${v.order.join()}:${v.handNo}`;
   if (S.gkey !== gkey) { S.gkey = gkey; S.order = null; S.manual = false; S.sel = null; S.prev = null; S.fresh = new Set(); }
@@ -77,7 +72,7 @@ export function render(app, v, ctx) {
 
   if (v.finished) {
     const r = v.results.find(x => x.id === me);
-    put(app, header, el('div', {}, el('h1', {}, r?.win ? 'You won!' : 'Game over'), el('div', { class: 'sub' }, v.resultNote)),
+    morph(app, header, el('div', {}, el('h1', {}, r?.win ? 'You won!' : 'Game over'), el('div', { class: 'sub' }, v.resultNote)),
       el('div', { class: 'panel' }, v.results.map((x, i) => el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1),
         el('span', { class: 'swatch', style: { background: P.get(x.id)?.color } }), el('span', {}, name(x.id)),
         el('span', { class: 'muted', style: { fontSize: '12px', marginLeft: '8px' } }, `${v.final[x.id].line} + ${v.final[x.id].box} + ${v.final[x.id].game}`), el('b', { style: { marginLeft: 'auto' } }, x.score)))),
@@ -111,12 +106,13 @@ export function render(app, v, ctx) {
   const lay = phase === 'layoff' && mine ? new Map(v.layoffs.map(l => [l.id, l.melds])) : null;
   const canKnockSel = phase === 'discard' && mine && S.sel && v.after[S.sel] <= 10 && S.sel !== v.takenId;
 
+  const hw = handW(54);
   const hand = sortableRow(ids, (id) => {
     const c = byId.get(id);
-    return el('div', {}, cardNode(c, { w: 52, small: true }), el('span', { class: `mk${meldOf.has(id) ? ' m' : ''}` }),
+    return el('div', {}, cardNode(c, { w: hw, small: true }), el('span', { class: `mk${meldOf.has(id) ? ' m' : ''}` }),
       phase === 'discard' && mine && id === v.suggest && S.sel !== id ? el('span', { class: 'tag' }, 'best') : null);
   }, {
-    cls: 'gp-hand',
+    cls: 'gp-hand', fit: { w: hw, one: 6, max: 11 },
     itemCls: (id) => [S.sel === id ? 'sel' : '', breaks.has(id) ? 'brk' : '', S.fresh.has(id) && phase !== 'scored' ? 'new' : '', lay ? (lay.has(id) ? 'hot' : 'dim') : ''].join(' '),
     onOrder: (list) => { S.order = list; S.manual = true; redraw(); },
     onTap: (id) => {
@@ -142,29 +138,29 @@ export function render(app, v, ctx) {
 
   // ---- table piles
   const piles = el('div', { class: 'gp-table' },
-    el('button', { class: `gp-pile${mine && phase === 'draw' ? ' go' : ''}`, disabled: !(mine && phase === 'draw'), 'aria-label': 'Draw from the stock', onclick: () => act({ type: 'drawStock' }) },
-      cardNode(null, { w: 62 }), mine && phase === 'draw' ? 'Draw stock' : `Stock · ${v.stock}`),
-    el('button', { class: `gp-pile${mine && phase === 'draw' && !v.stockOnly ? ' go' : ''}`, disabled: !(mine && phase === 'draw' && !v.stockOnly), 'aria-label': 'Take the top discard', onclick: () => act({ type: 'drawDiscard' }) },
-      topCard ? cardNode(topCard, { w: 62 }) : el('div', { style: { width: '62px', height: '87px' } }), mine && phase === 'draw' && !v.stockOnly ? 'Take this' : 'Discard'));
+    el('button', { class: `gp-pile${mine && phase === 'draw' ? ' go' : ''}`, disabled: !(mine && phase === 'draw'), 'aria-label': 'Draw from the stock', onclick: () => { sfx.flip(); act({ type: 'drawStock' }); } },
+      cardNode(null, { w: 46 }), mine && phase === 'draw' ? 'Draw stock' : `Stock · ${v.stock}`),
+    el('button', { class: `gp-pile${mine && phase === 'draw' && !v.stockOnly ? ' go' : ''}`, disabled: !(mine && phase === 'draw' && !v.stockOnly), 'aria-label': 'Take the top discard', onclick: () => { sfx.flip(); act({ type: 'drawDiscard' }); } },
+      topCard ? cardNode(topCard, { w: 46 }) : el('div', { style: { width: '46px', height: '64px' } }), mine && phase === 'draw' && !v.stockOnly ? 'Take this' : 'Discard'));
 
   // ---- reveal summary (layoff and scored)
   const sum = v.reveal ? el('div', { class: 'gp-sum' }, [v.reveal.by, v.order.find(i => i !== v.reveal.by)].filter(id => !(phase === 'layoff' && mine && id === me)).map(id => el('div', {},
     el('div', { class: 'nm' }, el('span', {}, name(id) + (id === v.reveal.by ? ' · knocked' : '')), el('span', { class: 'rc-chip' }, `${v.reveal.dw[id]} deadwood`)),
-    meldRow(v.reveal.hands[id], { w: 34, laid: v.reveal.laid })))) : null;
+    meldRow(v.reveal.hands[id], { w: 28, laid: v.reveal.laid })))) : null;
 
   // ---- buttons
   let btns = null;
   if (phase === 'upcard' && mine) btns = el('div', { class: 'row' }, el('button', { class: 'btn gp-big', onclick: () => act({ type: 'take' }) }, `Take ${fmtCard(topCard)}`), el('button', { class: 'btn ghost gp-big', onclick: () => act({ type: 'pass' }) }, 'Pass'));
   else if (phase === 'discard' && mine) {
     const sc = S.sel ? byId.get(S.sel) : null;
-    btns = el('div', {},
+    btns = el('div', { class: 'row' },
       el('button', { class: 'btn wide gp-big', disabled: !sc || S.sel === v.takenId, onclick: () => { const id = S.sel; S.sel = null; act({ type: 'discard', card: id }); } },
         !sc ? 'Pick a card to discard' : S.sel === v.takenId ? "Can't throw that one back" : `Discard ${fmtCard(sc)}`),
-      canKnockSel ? el('button', { class: 'btn wide gp-big', style: { marginTop: '8px', background: 'var(--mint)', color: 'var(--ink)' }, onclick: () => { const id = S.sel; S.sel = null; act({ type: 'knock', card: id }); } },
-        v.after[S.sel] === 0 ? `Go gin! (discard ${fmtCard(sc)})` : `Knock with ${v.after[S.sel]} (discard ${fmtCard(sc)})`) : null);
+      canKnockSel ? el('button', { class: 'btn wide gp-big', style: { background: 'var(--mint)', color: 'var(--ink)' }, onclick: () => { const id = S.sel; S.sel = null; act({ type: 'knock', card: id }); } },
+        v.after[S.sel] === 0 ? 'Go gin!' : `Knock with ${v.after[S.sel]}`) : null);
   } else if (phase === 'layoff' && mine) {
     const sel = S.sel && lay?.get(S.sel);
-    btns = el('div', { class: 'gp-btns' },
+    btns = el('div', {},
       sel && sel.length > 1 ? el('div', { class: 'gp-note' }, `Where should ${fmtCard(byId.get(S.sel))} go?`, el('div', { class: 'row', style: { marginTop: '8px', flexWrap: 'wrap' } },
         sel.map(mi => el('button', { class: 'btn gp-big', onclick: () => { const id = S.sel; S.sel = null; act({ type: 'layoff', card: id, meld: mi }); } },
           v.reveal.hands[v.reveal.by].melds[mi].cards.map(fmtCard).join(' '))))) : null,
@@ -175,16 +171,17 @@ export function render(app, v, ctx) {
       v.nextAt ? el('div', { class: 'muted', style: { textAlign: 'center', fontSize: '13px', marginTop: '6px' } }, 'Next hand starts in ', el('span', { 'data-ends': v.nextAt, 'data-fmt': 's' }, ''), 's') : null);
   }
 
-  const dwChip = phase === 'scored' || phase === 'layoff' ? null : el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' } },
+  const dwChip = phase === 'scored' || phase === 'layoff' ? null : el('div', { class: 'gp-bar' },
     el('span', { class: `gp-neon${v.dw <= 10 ? ' lit' : ''}` }, 'Deadwood', el('b', {}, String(v.dw))),
-    el('span', { class: 'rc-chip' }, `${opp ? name(opp) : ''}: ${v.counts[opp]} cards`),
-    el('button', { class: 'rc-chip', style: { border: 'none', minHeight: '32px' }, onclick: () => { S.manual = false; S.order = null; redraw(); } }, 'Auto-sort'));
+    el('span', { class: 'rc-chip' }, `Them: ${v.counts[opp]}`),
+    el('button', { class: 'rc-chip', style: { border: 'none', minHeight: '36px' }, onclick: () => { sfx.flip(); S.manual = false; S.order = null; redraw(); } }, 'Sort'));
 
-  const note = ev && phase !== 'scored' && ev.by && ev.by !== me && (ev.kind === 'discard' || ev.kind === 'draw' || ev.kind === 'pass')
-    ? el('div', { class: 'gp-note' }, el('b', {}, name(ev.by)), ev.kind === 'pass' ? ' passed.' : ev.kind === 'discard' ? ` discarded ${fmtCard(ev.card)}.` : ev.from === 'discard' ? ` took the ${fmtCard(ev.card)}.` : ' drew from the stock.') : null;
+  // the other player's last move takes the place of the hint
+  if (ev && phase !== 'scored' && phase !== 'layoff' && ev.by && ev.by !== me && ['discard', 'draw', 'pass'].includes(ev.kind))
+    sub = `${name(ev.by)} ${ev.kind === 'pass' ? 'passed' : ev.kind === 'discard' ? `discarded ${fmtCard(ev.card)}` : ev.from === 'discard' ? `took the ${fmtCard(ev.card)}` : 'drew from the stock'}. ${phase === 'draw' && mine ? 'Draw or take.' : ''}`;
 
-  put(app, header, scores,
-    el('div', {}, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
-    phase === 'scored' || phase === 'layoff' ? null : piles, phase === 'layoff' || phase === 'scored' ? null : note,
-    sum, hand, dwChip, btns);
+  morph(app, el('div', { class: 'onescreen' }, header, scores,
+    el('div', { class: 'gp-head' }, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
+    el('div', { class: 'gp-mid' }, phase === 'scored' || phase === 'layoff' ? sum : piles),
+    phase === 'scored' ? null : hand, dwChip, el('div', { class: 'gp-btns' }, btns)));
 }

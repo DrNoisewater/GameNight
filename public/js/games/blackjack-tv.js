@@ -1,5 +1,5 @@
 // Blackjack — TV: the dealer, the shoe and every seat at the table.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, cardNode, chipNode, totalText, resultText, signed } from './blackjack-common.js';
 
 const css = CSS + `
@@ -122,7 +122,7 @@ export function render(root, v, ctx) {
       body);
   }));
 
-  put(root, el('div', { class: 'bjt' },
+  morph(root, el('div', { class: 'bjt' },
     el('div', { class: 'bjt-top' }, el('span', { class: 'bjt-title' }, 'Blackjack'),
       el('span', { class: 'chip' }, `Round ${Math.min(v.round, v.rounds)} of ${v.rounds}`),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),

@@ -106,7 +106,7 @@ export function render(root, v, ctx) {
       el('div', { class: 'srv-head' },
         el('span', { class: 'srv-title' }, `Sudoku Race · ${v.difficulty[0].toUpperCase()}${v.difficulty.slice(1)}`),
         el('div', { class: 'srv-timer', 'data-ends': String(v.endsAt) }, '')),
-      el('div', { class: 'srv-sub' }, `Numbers stay on the phones. Each dot is a square a player has ${v.mode === 'now' ? 'solved' : 'filled in'}; gold diamonds are the clues. ${v.ending === 'first' ? 'First to finish wins.' : 'Race on until everyone finishes or time runs out.'}`),
+      el('div', { class: 'srv-sub' }, `Numbers stay on the phones. Each dot is a square a player has ${v.mode === 'now' ? 'solved' : 'filled in'}; diamonds are the clues. ${v.ending === 'first' ? 'First to finish wins.' : 'Race on until everyone finishes or time runs out.'}`),
       el('div', { class: 'srv-ps' }, rows))));
 }
 

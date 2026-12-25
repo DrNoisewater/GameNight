@@ -122,7 +122,8 @@ export function render(root, v, ctx) {
   if (outKey !== D.outKey) {
     const fresh = (v.outNow || []).length && D.outKey !== '';
     D.outKey = outKey;
-    if (fresh) { ctx.sfx.boom(); const P = ctx.players; const out = v.outNow || []; D.say(out.length > 2 ? `${out.length} players out!` : `${out.map(o => P.get(o.id)?.name || '?').join(' & ')} out!`, 1200); }
+    if (fresh) ctx.sfx.boom();
+    if (fresh && !v.finished) { const P = ctx.players; const out = v.outNow || []; D.say(out.length > 2 ? `${out.length} players out!` : `${out.map(o => P.get(o.id)?.name || '?').join(' & ')} out!`, 1200); }
   }
   if (v.phase !== 'call') D.cap(v.finished || v.phase === 'ready' ? '' : 'Steady… wait for the call');
   if (v.finished && !D.over) { D.over = true; ctx.sfx.chime(); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {} }

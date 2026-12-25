@@ -227,7 +227,7 @@ module.exports = {
   id: 'poker',
   name: "Texas Hold'em",
   blurb: 'No-limit poker. Your cards stay on your phone; the table plays on the TV.',
-  help: ['Everyone gets two secret cards. Five shared cards come out on the table: the flop (3), the turn and the river.', 'Bet, call, raise or fold each round. Make the best five-card hand — or make everyone else fold.', 'Lose all your chips and you’re out. Last player with chips wins.'],
+  help: ['Everyone gets two secret cards. Five shared cards come out: 3 (the flop), then 1, then 1.', 'Each round: check, call, raise or fold. Make the best five-card hand, or make everyone else fold.', 'Lose all your chips and you’re out. Last one with chips wins (or most chips after the set number of hands).'],
   minPlayers: 1, maxPlayers: 8,
   setup: {
     seatKinds: ['phone'], cpu: true,

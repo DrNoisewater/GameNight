@@ -1,5 +1,5 @@
 // Go Fish — TV: who asked whom, the pond, everyone's books.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, cardNode } from './cards-common.js';
 
 const css = CSS + `
@@ -75,7 +75,7 @@ export function render(root, v, ctx) {
     el('div', { class: 'ct' }, `${v.counts[id]} card${v.counts[id] === 1 ? '' : 's'} · ${v.books[id].length} book${v.books[id].length === 1 ? '' : 's'}`),
     el('div', { class: 'gft-books' }, v.books[id].map(r => el('span', { class: 'fish' }, el('span', { html: FISH }), el('b', {}, r))))))) ;
 
-  put(root, el('div', { class: 'gft' },
+  morph(root, el('div', { class: 'gft' },
     el('div', { class: 'gft-top' }, el('span', { class: 'gft-title' }, 'Go Fish'),
       el('span', { class: 'muted', style: { fontSize: '18px', marginLeft: '16px' } }, v.current ? `${name(v.current)}'s turn` : ''),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),

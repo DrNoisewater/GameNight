@@ -1,9 +1,9 @@
 // Shared client helpers for the rummy-family games (Gin Rummy, Ten Steps, Euchre): style injection,
 // drag-to-reorder card rows, and meld/hand reveal rows.
 import { el } from '../net.js';
-import { CSS as CARD_CSS, cardNode } from './cards-common.js';
+import { CSS as CARD_CSS, cardNode, fitHand, handW, isWide } from './cards-common.js';
 
-export { cardNode };
+export { cardNode, fitHand, handW, isWide };
 export const SYM = { s: '♠', h: '♥', d: '♦', c: '♣' };
 export const fmtCard = (c) => `${c.r}${SYM[c.s]}`;
 export const isRedSuit = (s) => s === 'h' || s === 'd';
@@ -44,15 +44,15 @@ export function mergeOrder(saved, ids) {
 }
 
 // A wrapping row of cards. Tap = onTap(id). Drag a card onto another to reorder = onOrder(newIds).
-export function sortableRow(ids, build, { onOrder, onTap, cls = '', itemCls } = {}) {
-  const row = el('div', { class: `rc-row ${cls}` });
+// fit = { w, one, max } lays the cards out as a phone hand that always fits (see fitHand).
+export function sortableRow(ids, build, { onOrder, onTap, cls = '', itemCls, fit } = {}) {
   const items = ids.map(id => {
     const c = itemCls ? itemCls(id) : '';
     const it = el('div', { class: `rc-it ${c}`, 'data-id': String(id) }, build(id));
     wire(it, id);
     return it;
   });
-  row.append(...items);
+  const row = fit ? fitHand(items, { ...fit, cls }) : el('div', { class: `rc-row ${cls}` }, items);
   function wire(it, id) {
     let sx = 0, sy = 0, pid = null, drag = false, rects = [];
     const reset = () => { pid = null; drag = false; it.classList.remove('drag'); it.style.transform = ''; };

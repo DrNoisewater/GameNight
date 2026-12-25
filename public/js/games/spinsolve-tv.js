@@ -51,7 +51,7 @@ export function render(root, v, ctx) {
     el('div', { class: 'tt' }, `Banked ${money(v.total[id])}`))));
 
   morph(root, el('div', { class: 'sst' },
-    el('div', { class: 'sst-top' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'sst-title' }, 'Spin & Solve'),
+    el('div', { class: 'sst-top' }, el('span', { class: 'sst-title' }, 'Spin & Solve'),
       el('span', { class: 'muted', style: { fontSize: '18px', marginLeft: '16px' } }, `Round ${v.round} of ${v.rounds}${v.wedge ? ` · playing for ${wedgeLabel(v.wedge)}` : ''}`),
       el('span', { class: 'chip', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     el('div', { class: 'sst-mid' },
