@@ -36,6 +36,7 @@ var NEED = {
   flexGap: true, // can't be feature-tested by CSS; Chromium < 84 lays out flex gap as 0
 };
 var arRules = [], gapRules = [], wRules = [], hRules = [], rulesVer = 0;
+var autoRules = { marginTop: [], marginRight: [], marginBottom: [], marginLeft: [] }, SIDES = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'];
 
 function unitPx(tok) {
   var m = /^(-?[\d.]+)(px|vw|vh|vmin|vmax|rem)?$/.exec(tok.trim());
@@ -124,7 +125,7 @@ function insetDecl(val) {
 }
 
 function fixDecls(body, sel) {
-  var info = { ar: null, gap: null, hasW: false, hasH: false };
+  var info = { ar: null, gap: null, hasW: false, hasH: false, auto: [] };
   var out = body.split(';').map(function (d) {
     var i = d.indexOf(':');
     if (i < 0) return d;
@@ -135,6 +136,10 @@ function fixDecls(body, sel) {
     val = val.replace(/(\d)dvh/g, '$1vh').replace(/(\d)svh/g, '$1vh');
     if (prop === 'width' && !/^\s*auto/.test(val)) info.hasW = true;
     if (prop === 'height' && !/^\s*auto/.test(val)) info.hasH = true;
+    if (prop === 'margin' && /auto/.test(val)) {
+      var mp = val.replace('!important', '').trim().split(/\s+/), four = [mp[0], mp[1] || mp[0], mp[2] || mp[0], mp[3] || mp[1] || mp[0]];
+      for (var q = 0; q < 4; q++) if (four[q] === 'auto') info.auto.push(SIDES[q]);
+    } else if (/^margin-(top|right|bottom|left)$/.test(prop) && /auto/.test(val)) info.auto.push('margin' + prop.charAt(7).toUpperCase() + prop.slice(8));
     if (prop === 'inset' && NEED.inset) return insetDecl(val);
     if (prop === 'aspect-ratio' && NEED.aspect) {
       var m = /([\d.]+)\s*(?:\/\s*([\d.]+))?/.exec(val);
@@ -144,7 +149,7 @@ function fixDecls(body, sel) {
     if (prop === 'gap' && NEED.flexGap) { info.gap = val.trim(); return 'gap:' + val + ';--lg-gap:' + val; }
     return prop + ':' + val;
   }).join(';');
-  if (sel && (info.ar || info.gap || info.hasW || info.hasH)) {
+  if (sel && (info.ar || info.gap || info.hasW || info.hasH || info.auto.length)) {
     var sels = sel.split(',').map(function (s) { return s.trim(); }).filter(function (s) {
       if (!s || s.indexOf('::') >= 0 || /^(from|to|[\d.]+%)$/.test(s)) return false;
       try { document.querySelector(s); return true; } catch (e) { return false; }
@@ -155,6 +160,7 @@ function fixDecls(body, sel) {
       if (info.gap) gapRules.push(joined);
       if (info.hasW) wRules.push(joined);
       if (info.hasH) hRules.push(joined);
+      info.auto.forEach(function (side) { autoRules[side].push(joined); });
       rulesVer++;
     }
   }
@@ -233,12 +239,13 @@ function lenPx(tok, el) {
 // How this stays fast on the TV: only the parts of the page that were just added are looked at, and every pass
 // reads all its measurements first and writes afterwards. (Reading and writing in turns made the TV lay the whole
 // page out again for every single element, which was most of the delay between a tap on a phone and the TV.)
-var joinedVer = -1, gapSel = '', arSel = '', wSel = '', hSel = '';
+var joinedVer = -1, gapSel = '', arSel = '', wSel = '', hSel = '', autoSel = {};
 function joinRules() {
   if (joinedVer === rulesVer) return;
   joinedVer = rulesVer;
   gapSel = gapRules.concat(['[style*="--lg-gap"]']).join(',');
   arSel = arRules.join(','); wSel = wRules.join(','); hSel = hRules.join(',');
+  SIDES.forEach(function (s) { autoSel[s] = autoRules[s].join(','); });
 }
 function is(el, sel) { return !!sel && el.matches(sel); }
 function collect(roots, sel, withParent) {
@@ -256,7 +263,8 @@ function collect(roots, sel, withParent) {
 }
 function setPx(el, prop, px) { var v = px === null ? '' : px + 'px'; if (el.style[prop] !== v) el.style[prop] = v; }
 
-// Flex gap: children get margins. el.__lg remembers what this file set, so the page's own margins are left alone.
+// Flex gap: children get margins, on top of any margin the page gave them, just like a real gap. el.__lg remembers the
+// page's own margin (base) and what was added. A side with an auto margin is left alone: it takes up the free space.
 function applyGaps(roots) {
   var els = collect(roots, gapSel, true), jobs = [];
   for (var i = 0; i < els.length; i++) {
@@ -266,25 +274,30 @@ function applyGaps(roots) {
     var rowGap = lenPx(raw[0] || '0', el), colGap = lenPx(raw[1] || raw[0] || '0', el);
     var dir = cs.flexDirection, wrap = cs.flexWrap !== 'nowrap', col = dir.indexOf('column') === 0, rev = /reverse/.test(dir);
     var side = col ? (rev ? 'marginBottom' : 'marginTop') : (rev ? 'marginRight' : 'marginLeft');
-    var cross = col ? 'marginLeft' : 'marginTop', first = true;
-    for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+    var after = col ? (rev ? 'marginTop' : 'marginBottom') : (rev ? 'marginLeft' : 'marginRight');
+    var cross = col ? 'marginLeft' : 'marginTop', first = true, last = null;
+    for (var c = el.firstChild; c; c = c.nextSibling) {
+      // Loose text counts as an item too, but can't have a margin: the element before it gets one on its other side.
+      if (c.nodeType === 3 && c.data.trim()) { if (last) jobs.push([last, after, col ? rowGap : colGap, getComputedStyle(last)[after]]); first = false; last = null; continue; }
+      if (c.nodeType !== 1) continue;
       var ccs = getComputedStyle(c);
       if (ccs.display === 'none' || ccs.position === 'absolute' || ccs.position === 'fixed') continue;
       jobs.push([c, side, first ? 0 : (col ? rowGap : colGap), ccs[side]]);
       if (wrap) jobs.push([c, cross, col ? colGap : rowGap, ccs[cross]]);
-      first = false;
+      first = false; last = c;
     }
     if (wrap) jobs.push([el, col ? 'marginLeft' : 'marginTop', -(col ? colGap : rowGap), cs[col ? 'marginLeft' : 'marginTop'], true]);
   }
   for (var k = 0; k < jobs.length; k++) {
     var j = jobs[k], n = j[0], prop = j[1], mem = n.__lg || (n.__lg = {}), m = mem[prop];
     if (!m) {
-      // First time here: a margin the page set itself (inline or in its CSS) wins, as before.
-      m = mem[prop] = { own: !!(n.style[prop] || parseFloat(j[3])), base: parseFloat(j[3]) || 0, gap: 0, neg: 0 };
+      var inline = n.style[prop];
+      m = mem[prop] = { auto: inline ? inline === 'auto' : is(n, autoSel[prop]), base: parseFloat(j[3]) || 0, gap: 0, neg: 0 };
     }
-    if (j[4]) m.neg = j[2]; else if (!m.own) m.gap = j[2];
-    if (m.own && !m.neg) continue;
-    setPx(n, prop, (m.own ? m.base : m.gap) + m.neg);
+    if (j[4]) m.neg = j[2]; else m.gap = j[2];
+    if (m.auto || (!m.gap && !m.neg && !m.set)) continue;
+    m.set = true;
+    setPx(n, prop, m.base + m.gap + m.neg);
   }
 }
 

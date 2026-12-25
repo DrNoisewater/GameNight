@@ -935,9 +935,12 @@ export const ART = {
 };
 
 // Full markup for a tile's art (or '' if the game has none yet).
+// Every copy gets its own ids: with the same drawing twice on a page (menu tile and rule book), colours are looked up in
+// the first one, and come out empty while that one is hidden.
+let copies = 0;
 export function tileArt(id) {
   const f = ART[id];
   if (!f) return '';
-  const u = (s) => `${id}-${s}`;
+  const n = ++copies, u = (s) => `${id}${n}-${s}`;
   try { return `<svg viewBox="0 0 320 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${f(u)}</svg>`; } catch (e) { console.error(e); return ''; }
 }
