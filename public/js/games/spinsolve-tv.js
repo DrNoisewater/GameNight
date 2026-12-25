@@ -1,5 +1,5 @@
 // Spin & Solve — TV: the wheel, the board, and everyone's cash.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, boardNode, usedNode, wheelNode, animateWheel, money, wedgeLabel, message } from './spinsolve-common.js';
 
 const css = CSS + `
@@ -11,7 +11,7 @@ const css = CSS + `
 .sst-right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .sst-right .ss-cat { font-size: 30px; color: var(--gold); }
 .sst-right { --ss-font: clamp(18px, 3.2vw, 46px); }
-.sst-say { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 16px 24px; font-size: 28px; font-weight: 600; text-align: center; min-height: 34px; box-shadow: 0 10px 26px rgba(0,0,0,.3); }
+.sst-say { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 8px 24px; font-size: 28px; line-height: 1.2; font-weight: 600; text-align: center; height: 112px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 10px 26px rgba(0,0,0,.3); }
 .sst-say b { font-family: var(--serif); }
 .sst-say.big { background: var(--gold); font-size: 34px; }
 .sst-say .then { display: block; font-size: 20px; font-weight: 500; margin-top: 4px; opacity: .8; }
@@ -50,7 +50,7 @@ export function render(root, v, ctx) {
     el('div', { class: 'rb' }, money(v.bank[id])),
     el('div', { class: 'tt' }, `Banked ${money(v.total[id])}`))));
 
-  put(root, el('div', { class: 'sst' },
+  morph(root, el('div', { class: 'sst' },
     el('div', { class: 'sst-top' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'sst-title' }, 'Spin & Solve'),
       el('span', { class: 'muted', style: { fontSize: '18px', marginLeft: '16px' } }, `Round ${v.round} of ${v.rounds}${v.wedge ? ` · playing for ${wedgeLabel(v.wedge)}` : ''}`),
       el('span', { class: 'chip', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
@@ -59,7 +59,7 @@ export function render(root, v, ctx) {
       el('div', { class: 'sst-right' },
         el('div', { class: 'ss-cat' }, v.category),
         boardNode(v),
-        el('div', { class: `sst-say${msg[0].c ? ' ' + msg[0].c : ''}` }, msg[0].t, msg[1] ? el('span', { class: 'then' }, msg[1].t) : null),
+        el('div', { class: `sst-say${msg[0].c ? ' ' + msg[0].c : ''}` }, el('div', {}, msg[0].t), msg[1] ? el('span', { class: 'then' }, msg[1].t) : null),
         usedNode(v))),
     ps));
   animateWheel('ss-tv-wheel', v.spin, ctx.now, () => ctx.sfx.tick());

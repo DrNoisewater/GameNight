@@ -117,7 +117,6 @@ export const CSS = `
 .mm-cell { position: relative; border: 0; padding: 0; background: none; border-radius: 14%; font-family: var(--sans); }
 .mm-face, .mm-back { position: absolute; inset: 0; border-radius: 14%; display: flex; align-items: center; justify-content: center; }
 .mm-back { background: radial-gradient(circle at 20% 25%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 75% 20%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 60% 78%, #fff 0 1.6px, transparent 2px), radial-gradient(circle at 18% 80%, #ffe9a8 0 1.2px, transparent 1.8px), radial-gradient(circle at 85% 65%, #ffe9a8 0 1.4px, transparent 2px), linear-gradient(160deg, #8a6ee0, #5b3fb8); box-shadow: inset 0 0 0 4px #e8dcff, 0 3px 0 rgba(0,0,0,.3), 0 6px 12px rgba(0,0,0,.28); color: #ffe27a; font-family: var(--serif); font-weight: 800; }
-.mm-back svg { filter: drop-shadow(0 0 3px rgba(255,226,122,.8)); }
 .mm-back svg { width: 38%; height: 38%; }
 .mm-face { background: linear-gradient(#fffdfa, #f3ecff); box-shadow: 0 3px 0 rgba(0,0,0,.18), 0 6px 12px rgba(0,0,0,.3); padding: 9%; }
 .mm-face svg { width: 100%; height: 100%; }

@@ -1,5 +1,5 @@
 // 20 Questions — TV: question counter, Q&A log, guesses waiting.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { ensureStyle, CHIP_CSS } from './wordparty-common.js';
 import { CSS, ansTag, dots } from './twentyq-common.js';
 
@@ -34,6 +34,7 @@ const css = CSS + CHIP_CSS + `
 .tqt-count .big { color: #ffe39a; text-shadow: 0 0 18px rgba(255,200,74,.5); }
 .tqt-log { background: rgba(12,13,46,.75); border: 2px solid rgba(160,170,255,.25); border-radius: 18px; }
 .tqt-row .q::before { content: '? '; color: #7ee8de; font-weight: 800; }
+.tqt-row.pend .q::before { content: none; }
 .tqt-row .n { color: #7ee8de; }
 .tqt-guess { background: rgba(194,122,194,.25); border: 2px dashed #c27ac2; }
 .tqt-reveal { background: radial-gradient(circle at 50% 0%, #fff6c0, #e8d68a); border-radius: 18px; box-shadow: 0 0 40px rgba(255,220,120,.4); }
@@ -64,7 +65,8 @@ export function render(root, v, ctx) {
   else if (v.phase === 'reveal') who = v.outcome === 'guessed' ? `${name(v.winner)} got it!` : `Stumped! ${name(v.answerer)} wins this round`;
   else { who = v.solo ? 'Work out what the computer picked' : `Ask ${name(v.answerer)} a yes/no question`; sub = v.solo ? (v.final ? 'All 20 used. One last guess!' : 'Choose questions and guess on your phone.') : v.final ? 'All 20 used. Everyone gets one last guess!' : 'Out loud, or typed on your phone. Guess any time.'; }
 
-  const rows = v.log.slice(v.cpuGuess ? -7 : -8).map(e => el('div', { class: 'tqt-row' },
+  const room = Math.max(1, (v.phase === 'reveal' ? 4 : v.players > 5 || v.order.length > 5 ? 7 : 8) - Math.min(3, v.pending.length) - v.guesses.length);
+  const rows = v.log.slice(-room).map(e => el('div', { class: 'tqt-row' },
     el('span', { class: 'n' }, e.n != null ? e.n : '·'),
     el('span', { class: 'q' }, e.text || 'Asked out loud', e.by ? el('small', {}, name(e.by)) : null),
     e.guess ? el('span', { class: 'tq-ans', style: { background: '#8a4a8a' } }, 'Wrong guess') : ansTag(e.ans)));
@@ -74,7 +76,7 @@ export function render(root, v, ctx) {
   const reveal = v.phase === 'reveal' ? el('div', { class: 'tqt-reveal' }, el('div', { class: 'lb' }, 'It was'), el('div', { class: 'it' }, v.thing || '?'),
     el('div', { style: { fontSize: '20px', color: 'var(--ink-soft)' } }, v.outcome === 'guessed' ? `Found with ${v.history[v.history.length - 1]?.used ?? v.used} questions` : v.cpuGuess ? (v.thing ? 'The computer never got there' : 'Tell the computer on your phone') : 'Nobody worked it out')) : null;
 
-  put(root, el('div', { class: 'tqt' },
+  morph(root, el('div', { class: 'tqt' },
     el('div', { class: 'tqt-left' },
       el('div', { class: 'tqt-count' }, el('div', { class: 'lbl' }, 'Questions used'), el('div', { class: 'big' }, v.used, el('small', {}, ` / ${v.max}`)), dots(v))),
     el('div', { class: 'tqt-main' },

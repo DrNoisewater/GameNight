@@ -1,8 +1,9 @@
 // Spin & Solve — phone: the board, plus spin / buy a vowel / solve on your turn.
-import { el, put, sfx } from '../net.js';
-import { CSS, boardNode, usedNode, wheelNode, animateWheel, money, wedgeLabel, message } from './spinsolve-common.js';
+import { el, morph, sfx } from '../net.js';
+import { fitKeyboard, KB_CSS } from './wordparty-common.js';
+import { CSS, boardNode, wheelNode, animateWheel, money, wedgeLabel, message } from './spinsolve-common.js';
 
-const css = CSS + `
+const css = CSS + KB_CSS + `
 .ssp-board { --ss-gap: 3px; --ss-pad: 7px; --ss-font: clamp(12px, 4.6vw, 22px); }
 .ssp-board .ss-board { border-radius: 12px; }
 .ssp-board .ss-cell { border-radius: 3px; }
@@ -28,17 +29,32 @@ const css = CSS + `
 .ssp-scores .prow { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .ssp-scores .prow.on { font-weight: 800; }
 .ssp-scores small { color: var(--mint); margin-left: 6px; }
-.ssp-ss .ss-used { --ss-uw: 22px; font-size: 12px; }
+.ssp-head, .ssp-board, .ssp-sayw { flex-shrink: 0; }
+.ssp-head h1 { font-size: 22px; line-height: 26px; }
+.ssp-head .sub { min-height: 0; margin: 0; font-size: 13px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ssp-cat { font-size: 14px; margin-bottom: 4px; padding: 2px 12px; }
+.ssp-ctl { flex: 1 1 0; min-height: 0; gap: 6px; justify-content: center; }
+.ssp-keys { gap: 7px; }
+.ssp-key { height: 44px; min-width: 0; padding: 0; margin: 0; }
+.ssp-key.vw { height: 58px; }
+.ssp-acts { gap: 8px; }
+.ssp-acts .btn { height: 52px; margin: 0; padding: 0 6px; font-size: 17px; }
+.ssp-ctl > .btn { min-height: 44px; margin: 0; }
+.ssp-solve { padding: 0 12px; height: 46px; flex-shrink: 0; }
+.ssp-sayw { min-height: 0; height: 44px; overflow: hidden; justify-content: flex-end; }
+.ssp-say { padding: 4px 10px; font-size: 14px; line-height: 18px; border-radius: 10px; }
+.ssp-wheel { width: auto; height: 100%; max-height: 200px; margin: 0 auto; }
+.kb .ssp-head, .kb .ssp-sayw { display: none; }
 `;
 function ensureCss() { if (!document.getElementById('ss-play-css')) document.head.append(el('style', { id: 'ss-play-css' }, css)); }
 
-const S = { mode: null, key: null, seen: null };
+const S = { mode: null, key: null, seen: null, focus: false };
 let last = null, solveInput = null;
-const redraw = () => last && render(last.app, last.v, last.ctx);
+const redraw = () => { if (last) { render(last.app, last.v, last.ctx); last.ctx.shell?.(); } };
 
 function keyboard(v, letters, onPick, cls = '') {
   return el('div', { class: 'ssp-keys' }, letters.map(row => el('div', { class: 'r' }, row.split('').map(ch =>
-    el('button', { class: `ssp-key ${cls}`, disabled: v.used.includes(ch), onclick: () => onPick(ch) }, ch)))));
+    el('button', { class: `ssp-key ${cls}`, disabled: v.used.includes(ch), onclick: () => { sfx.flip(); onPick(ch); } }, ch)))));
 }
 
 export function render(app, v, ctx) {
@@ -47,13 +63,9 @@ export function render(app, v, ctx) {
   const P = ctx.players;
   const name = id => P.get(id)?.name || '?';
   const me = ctx.pid;
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Spin & Solve'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `Round ${v.round} of ${v.rounds}`));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Spin & Solve'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `Round ${v.round} of ${v.rounds}`));
   const board = el('div', { class: 'ssp-board' }, el('div', { class: 'ss-cat ssp-cat' }, v.category), boardNode(v));
-  const scores = el('div', { class: 'panel ssp-scores' }, v.order.map(id => el('div', { class: `prow${id === v.turnOf ? ' on' : ''}` },
-    el('span', { class: 'swatch', style: { background: P.get(id)?.color } }), el('span', {}, id === me ? `${name(id)} (you)` : name(id)),
-    el('b', { style: { marginLeft: 'auto' } }, money(v.bank[id])), el('small', {}, `banked ${money(v.total[id])}`))));
-
-  if (!v.order.includes(me)) { put(app, header, board, el('div', { class: 'spect' }, "You're watching. Follow along on the TV."), scores); return; }
+  if (!v.order.includes(me)) { morph(app, header, board, el('div', { class: 'spect' }, "You're watching. Follow along on the TV.")); return; }
 
   const ev = v.lastEvent;
   if (ev && S.seen !== ev.seq) {
@@ -66,7 +78,7 @@ export function render(app, v, ctx) {
 
   if (v.finished) {
     const r = v.results.find(x => x.id === me);
-    put(app, header,
+    morph(app, header,
       el('div', {}, el('h1', {}, r?.win ? 'You won!' : 'Game over'), el('div', { class: 'sub' }, `You banked ${r?.label}.`)),
       el('div', { class: 'panel' }, v.results.map((x, i) => el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1),
         el('span', { class: 'swatch', style: { background: P.get(x.id)?.color } }), el('span', {}, name(x.id)), el('b', { style: { marginLeft: 'auto' } }, x.label)))),
@@ -100,26 +112,27 @@ export function render(app, v, ctx) {
       el('button', { class: 'btn ghost wide', onclick: () => { S.mode = null; redraw(); } }, 'Back')];
   } else if (S.mode === 'solve') {
     title = 'Solve the puzzle';
-    sub = 'Type the whole answer. Spelling counts; spaces and punctuation don\'t.';
+    sub = 'Type the whole answer. Spelling counts.';
     if (!solveInput) solveInput = el('input', { class: 'ssp-solve', type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', enterkeyhint: 'done', placeholder: 'Your answer' });
-    const go = () => { const g = solveInput.value.trim(); if (!g) return; ctx.act({ type: 'solve', guess: g }).catch(() => {}); };
+    const go = () => { const g = solveInput.value.trim(); if (!g) return; sfx.tick(); ctx.act({ type: 'solve', guess: g }).catch(() => {}); };
     solveInput.onkeydown = (e) => { if (e.key === 'Enter') go(); };
     controls = [solveInput, el('div', { class: 'ssp-acts' },
       el('button', { class: 'btn ghost', onclick: () => { S.mode = null; redraw(); } }, 'Back'),
       el('button', { class: 'btn', onclick: go }, 'Solve'))];
-    setTimeout(() => { if (document.activeElement !== solveInput) solveInput.focus(); }, 0);
+    if (S.focus) { S.focus = false; setTimeout(() => { solveInput.focus(); fitKeyboard(); }, 0); }
   } else {
     title = 'Your turn';
-    sub = `You have ${money(v.bank[me])} this round.`;
+    sub = `${money(v.bank[me])} this round · ${money(v.total[me])} banked`;
     const canVowel = v.vowelsLeft && v.bank[me] >= v.vowelCost;
     controls = el('div', { class: 'ssp-acts' },
-      el('button', { class: 'btn full', disabled: !v.canSpin, onclick: () => { ctx.act({ type: 'spin' }).catch(() => {}); } }, v.canSpin ? 'Spin the wheel' : 'No consonants left'),
-      el('button', { class: 'btn ghost', disabled: !canVowel, onclick: () => { S.mode = 'vowel'; redraw(); } }, v.vowelsLeft ? `Vowel · ${money(v.vowelCost)}` : 'No vowels left'),
-      el('button', { class: 'btn ghost', onclick: () => { S.mode = 'solve'; redraw(); } }, 'Solve'));
+      el('button', { class: 'btn full', disabled: !v.canSpin, onclick: () => { sfx.rattle(); ctx.act({ type: 'spin' }).catch(() => {}); } }, v.canSpin ? 'Spin the wheel' : 'No consonants left'),
+      el('button', { class: 'btn ghost', disabled: !canVowel, onclick: () => { sfx.tick(); S.mode = 'vowel'; redraw(); } }, v.vowelsLeft ? `Vowel · ${money(v.vowelCost)}` : 'No vowels left'),
+      el('button', { class: 'btn ghost', onclick: () => { sfx.tick(); S.mode = 'solve'; S.focus = true; redraw(); } }, 'Solve'));
   }
 
-  put(app, header,
+  morph(app, el('div', { class: 'onescreen typing' }, header,
     el('div', { class: 'ssp-head' }, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
-    board, el('div', { class: 'ssp-ctl' }, controls), el('div', { class: 'ssp-sayw' }, say), el('div', { class: 'ssp-ss' }, usedNode(v)), scores);
+    board, el('div', { class: 'ssp-ctl' }, controls), el('div', { class: 'ssp-sayw' }, say.slice(0, 1))));
+  fitKeyboard();
   if (v.phase === 'spinning') animateWheel('ss-phone-wheel', v.spin, ctx.now);
 }

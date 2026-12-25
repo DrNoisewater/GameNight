@@ -1,5 +1,5 @@
 // Memory Match — TV: the shared grid, scores and whose turn it is.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, cellNode, THEME_NAME } from './memory-common.js';
 
 const css = CSS + `
@@ -60,7 +60,7 @@ export function render(root, v, ctx) {
       el('span', { class: 'sw', style: { background: P.get(id)?.color } }), el('span', { class: 'nm' }, name(id)),
       el('div', {}, el('div', { class: 'sc' }, String(v.scores[id])), el('div', { class: 'tr' }, `${v.tries[id]} ${v.tries[id] === 1 ? "try" : "tries"}`)))),
     el('div', { class: 'muted', style: { fontSize: '18px' } }, `${v.pairsLeft} pair${v.pairsLeft === 1 ? '' : 's'} left`));
-  put(root, el('div', { class: 'mmt' },
+  morph(root, el('div', { class: 'mmt' },
     el('div', { class: 'mmt-top' }, el('span', { class: 'mmt-title' }, 'Memory Match'), el('span', { class: 'chip' }, `${v.cols} × ${v.rows} · ${THEME_NAME[v.theme]}`),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     el('div', { class: 'mmt-body' }, el('div', { class: 'mmt-board' }, grid), side)));

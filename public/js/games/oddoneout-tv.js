@@ -1,5 +1,5 @@
 // Odd One Out: TV. Category, whose turn, a clue wall per player, a dramatic vote reveal, then the roles.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { ensureStyle, CHIP_CSS } from './wordparty-common.js';
 import { CSS, pills } from './oddoneout-common.js';
 
@@ -112,7 +112,7 @@ export function render(root, v, ctx) {
         : pills(v, id, ph === 'clue' ? v.crounds : 0));
   });
 
-  put(root, el('div', { class: 'oot' },
+  morph(root, el('div', { class: 'oot' },
     el('div', { class: 'oot-top' }, el('span', { class: 'oot-title' }, 'Odd One Out'), el('span', { class: 'oot-cat' }, v.cat),
       v.nOdd > 1 ? el('span', { class: 'chip' }, `${v.nOdd} Odd Ones`) : null,
       timer || el('span', { class: 'muted oot-time', style: { fontSize: '20px', color: 'var(--mint)' } }, v.finished ? '' : `Round ${Math.min(v.round + 1, v.rounds)} of ${v.rounds}`)),

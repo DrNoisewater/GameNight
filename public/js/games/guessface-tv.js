@@ -1,5 +1,5 @@
 // Who's That? — TV: faces left for each player, the question log, the whole gallery.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { ensureStyle } from './wordparty-common.js';
 import { CSS, faceNode } from './guessface-common.js';
 
@@ -20,7 +20,7 @@ const css = CSS + `
 .gft-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); }
 .gft-who { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; }
 .gft-sub { font-size: 20px; color: var(--mint); min-height: 28px; margin-top: 4px; }
-.gft-log { flex: 1; min-height: 0; background: var(--panel); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line); padding: 14px 20px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; overflow: hidden; }
+.gft-log { flex: 1; min-height: 0; background: var(--panel); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line); padding: 14px 20px; display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; overflow: hidden; }
 .gft-row { display: flex; align-items: center; gap: 14px; font-size: 25px; line-height: 1.2; }
 .gft-row .q { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gft-row .a { border-radius: 10px; padding: 4px 16px; font-weight: 800; font-size: 20px; color: #fff; }
@@ -65,7 +65,7 @@ export function render(root, v, ctx) {
     el('span', { class: 'q' }, e.text), el('span', { class: 'a', style: { background: e.ans === 'yes' ? '#2f9d68' : '#d2563c' } }, e.ans === 'yes' ? 'YES' : 'NO')));
   if (v.phase === 'answer' && v.pending && !v.finished) rows.push(el('div', { class: 'gft-row pend' }, el('span', { class: 'swatch', style: { background: P.get(v.pending.by)?.color, width: '16px', height: '16px' } }), el('span', { class: 'q' }, v.pending.text), el('span', { class: 'chip' }, 'waiting')));
   const secrets = v.finished ? new Set(Object.values(v.secrets)) : new Set();
-  put(root, el('div', { class: 'gft' },
+  morph(root, el('div', { class: 'gft' },
     side(v.order[0]),
     el('div', { class: 'gft-mid' },
       el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'gft-title' }, "Who's That?"), el('span', { class: 'muted', style: { marginLeft: 'auto', fontSize: '20px' } }, `${v.qCount} question${v.qCount === 1 ? '' : 's'} asked`)),

@@ -1,103 +1,105 @@
 // Who's That? — phone: your secret face, your board of faces to flip, questions and guesses.
-import { el, put, sfx } from '../net.js';
-import { ensureStyle, withFocus, textInput, phoneResults } from './wordparty-common.js';
+import { el, morph, sfx } from '../net.js';
+import { ensureStyle, withFocus, textInput, phoneResults, fitKeyboard, KB_CSS } from './wordparty-common.js';
 import { CSS, faceNode } from './guessface-common.js';
 
-const css = CSS + `
-.gfp-status { font-family: var(--serif); font-size: 25px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gfp-me { display: flex; align-items: center; gap: 12px; background: var(--panel); border-radius: 16px; padding: 8px 14px 8px 8px; box-shadow: inset 0 0 0 1px var(--line); }
-.gfp-me .fw { width: 54px; flex-shrink: 0; }
-.gfp-me .t { font-size: 14px; color: var(--mint); line-height: 1.3; } .gfp-me .t b { color: var(--cream); font-size: 17px; }
-.gfp-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 6px; }
-.gfp-board .gf-card { min-height: 44px; -webkit-tap-highlight-color: transparent; }
-.gfp-board .gf-card .nm { font-size: 13px; }
-.gfp-ask { display: flex; gap: 8px; } .gfp-ask input { flex: 1; min-width: 0; }
-.gfp-ask .btn { padding: 0 18px; min-height: 52px; }
-.gfp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.gfp-chip { border: none; border-radius: 999px; min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.09); color: var(--cream); }
-.gfp-q { background: rgba(var(--gold-rgb), .14); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.gfp-q .t { font-size: 22px; font-weight: 700; line-height: 1.2; }
-.gfp-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.gfp-yn .btn { min-height: 62px; font-size: 22px; }
-.gfp-log { display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
-.gfp-log .r { display: flex; gap: 8px; align-items: center; } .gfp-log .q { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gfp-a { border-radius: 8px; padding: 2px 10px; font-weight: 800; font-size: 13px; color: #fff; }
-.gfp-guess { position: sticky; bottom: 8px; background: var(--cream); color: var(--ink); border-radius: 18px; padding: 12px; display: flex; align-items: center; gap: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 5; }
-.gfp-guess .fw { width: 56px; flex-shrink: 0; } .gfp-guess .t { flex: 1; font-weight: 700; font-size: 17px; }
+const css = CSS + KB_CSS + `
+.gfp-top { flex-shrink: 0; display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 12px; padding: 5px 10px 5px 5px; box-shadow: inset 0 0 0 1px var(--line); }
+.gfp-top .fw { width: 40px; flex-shrink: 0; }
+.gfp-top .tx { flex: 1; min-width: 0; }
+.gfp-status { font-family: var(--serif); font-size: 20px; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gfp-sub { font-size: 13px; line-height: 17px; color: var(--mint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gfp-sub b { color: var(--cream); }
+.gfp-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.gfp-board { flex: 1 1 0; min-height: 0; max-height: 640px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 6px 4px; }
+.gfp-board .gf-card { min-width: 0; min-height: 0; margin: 0; gap: 2px; -webkit-tap-highlight-color: transparent; }
+.gfp-board .gf-card .fc { flex: 1 1 0; min-height: 0; padding: 2px; border-top-width: 4px; }
+.gfp-board .gf-card .fc::before { display: none; }
+.gfp-board .gf-face { position: absolute; left: 2px; top: 2px; width: calc(100% - 4px); height: calc(100% - 4px); }
+.gfp-board .gf-card .nm { font-size: 13px; line-height: 14px; letter-spacing: 0; }
+.gfp-quick { flex: 1 1 0; min-height: 0; max-height: 480px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(9, minmax(0, 1fr)); gap: 4px 6px; }
+.gfp-chip { min-height: 0; margin: 0; border: none; border-radius: 8px; padding: 0 8px; font-size: 13px; line-height: 15px; font-weight: 700; background: #fff3d8; color: #3a1c05; }
+.gfp-ctl { flex-shrink: 0; height: 96px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.gfp-ctl .r { display: flex; gap: 8px; }
+.gfp-ctl .r input { flex: 1; min-width: 0; font-size: 16px; padding: 0 12px; height: 44px; box-sizing: border-box; }
+.gfp-ctl .r .btn { margin: 0; min-height: 44px; padding: 0 14px; font-size: 16px; }
+.gfp-ctl .r .grow { flex: 1; min-width: 0; }
+.gfp-ctl .qt { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16px; font-weight: 700; line-height: 20px; overflow: hidden; }
+.kb .gfp-main { display: none; }
+.kb .gfp-ctl { justify-content: flex-start; }
 `;
-const S = { q: '', down: null, lastSeq: -1, guessing: false, pick: null, seen: null };
+const S = { q: '', down: null, lastSeq: -1, guessing: false, quick: false, pick: null, seen: null };
 
-export function render(app, v, ctx) { ensureStyle('gf-play-css', css); withFocus(app, () => draw(app, v, ctx)); }
+export function render(app, v, ctx) { ensureStyle('gf-play-css', css); withFocus(app, () => draw(app, v, ctx)); fitKeyboard(); }
 
 function draw(app, v, ctx) {
   const P = ctx.players, name = id => P.get(id)?.name || '?';
   const me = ctx.pid, playing = v.order.includes(me);
-  const redraw = () => draw(app, v, ctx);
+  const redraw = () => { draw(app, v, ctx); ctx.shell?.(); };
   const opp = v.order.find(x => x !== me);
-  if (playing && (S.down == null || v.seq < S.lastSeq)) { S.down = v.down.slice(); S.guessing = false; S.pick = null; S.q = ''; }
+  if (playing && (S.down == null || v.seq < S.lastSeq)) { S.down = v.down.slice(); S.guessing = false; S.quick = false; S.pick = null; S.q = ''; }
   S.lastSeq = v.seq;
-  if (v.last && v.last.seq !== S.seen) { if (S.seen !== null) { if (v.last.kind === 'answer') sfx.tick(); try { navigator.vibrate?.(20); } catch (_) {} } S.seen = v.last.seq; }
+  if (v.last && v.last.seq !== S.seen) { if (S.seen !== null) { if (v.last.kind === 'answer') sfx.chime(v.last.ans === 'yes'); try { navigator.vibrate?.(20); } catch (_) {} } S.seen = v.last.seq; }
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, "Who's That?"), el('span', { class: 'muted', style: { fontSize: '13px' } }, playing ? `${v.remaining[me]} faces left` : 'Watching'));
 
   if (v.finished) {
     const right = v.last.kind === 'win';
     const title = !playing ? 'Game over' : v.winner === me ? 'You win!' : 'You lose';
     const note = `${name(v.last.pid)} guessed ${v.faces[v.guessed].name}, ${right ? 'and it was right!' : `but ${name(opp === v.last.pid ? me : opp)}’s face was ${v.faces[v.secrets[v.last.pid === me ? opp : me]].name}.`}`;
-    put(app, header,
+    morph(app, header,
       el('div', { style: { display: 'flex', gap: '12px', justifyContent: 'center' } }, v.order.map(id => el('div', { style: { width: '120px', textAlign: 'center' } }, faceNode(v.faces[v.secrets[id]]), el('div', { class: 'sub' }, `${name(id)}: ${v.faces[v.secrets[id]].name}`)))),
       ...phoneResults({ ...v, resultNote: note }, ctx, 'guessface', title));
     return;
   }
-  if (!playing) { put(app, header, el('div', { class: 'spect' }, "You're watching this game. Watch the TV!")); return; }
+  if (!playing) { morph(app, header, el('div', { class: 'spect' }, "You're watching this game. Watch the TV!")); return; }
 
   const mineTurn = v.turnPid === me;
   const answering = v.phase === 'answer' && v.pending.by !== me;
-  const blocks = [header];
-  const myFace = v.faces[v.secret];
-  blocks.push(el('div', { class: 'gfp-me' }, el('div', { class: 'fw' }, faceNode(myFace)), el('div', { class: 't' }, 'Your secret face is', el('br'), el('b', {}, myFace.name), ` · ${name(opp)} is trying to find it`)));
-
-  if (answering) {
-    blocks.push(el('div', { class: 'gfp-q' }, el('div', { class: 'sub', style: { marginTop: 0 } }, `${name(v.pending.by)} asks about your face:`), el('div', { class: 't' }, v.pending.text),
-      el('div', { class: 'gfp-yn' }, el('button', { class: 'btn', style: { background: '#2f9d68', color: '#fff' }, onclick: () => ctx.act({ type: 'answer', ans: 'yes' }).catch(() => {}) }, 'Yes'),
-        el('button', { class: 'btn', style: { background: '#d2563c', color: '#fff' }, onclick: () => ctx.act({ type: 'answer', ans: 'no' }).catch(() => {}) }, 'No'))));
-  } else if (v.phase === 'answer') {
-    blocks.push(el('div', { class: 'panel' }, el('div', { class: 'gfp-status' }, 'Waiting for the answer'), el('div', { class: 'sub' }, `“${v.pending.text}”`)));
-  } else if (mineTurn) {
-    const send = () => { const t = S.q.trim(); if (t.length < 3) return; S.q = ''; ctx.act({ type: 'ask', text: t }).catch(() => {}); };
-    blocks.push(el('div', {}, el('div', { class: 'gfp-status' }, 'Your turn'), el('div', { class: 'sub' }, v.solo ? 'Pick a quick question, then flip faces down.' : 'Ask one question, then keep flipping faces down.')),
-      v.solo ? null : el('div', { class: 'gfp-ask' }, textInput(S, 'q', { placeholder: 'Type a yes/no question', max: 100, keep: 'q', onEnter: send }), el('button', { class: 'btn', disabled: S.q.trim().length < 3, onclick: send }, 'Ask')),
-      el('div', { class: 'su-label', style: { color: 'var(--mint)' } }, 'Quick questions (answered for you)'),
-      el('div', { class: 'gfp-chips' }, v.traits.map(t => el('button', { class: 'gfp-chip', onclick: () => { sfx.flip(); ctx.act({ type: 'quick', trait: t.id }).catch(() => {}); } }, t.label + '?'))));
-  } else {
-    blocks.push(el('div', { class: 'panel' }, el('div', { class: 'gfp-status' }, `${name(v.turnPid)}${v.solo ? ' is thinking…' : "'s turn"}`), el('div', { class: 'sub' }, 'Flip down faces you can rule out while you wait.')));
-  }
-
-  if (v.log.length) {
-    blocks.push(el('div', { class: 'gfp-log' }, v.log.slice(-5).map(e => el('div', { class: 'r' },
-      el('span', { class: 'swatch', style: { background: P.get(e.by)?.color, width: '12px', height: '12px' } }),
-      el('span', { class: 'q' }, e.text), el('span', { class: 'gfp-a', style: { background: e.ans === 'yes' ? '#2f9d68' : '#d2563c' } }, e.ans === 'yes' ? 'YES' : 'NO')))));
-  }
-
-  // Board
   const canGuess = mineTurn && v.phase === 'ask';
-  blocks.push(el('div', { class: 'su-label', style: { color: 'var(--mint)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
-    el('span', {}, S.guessing ? 'Tap the face to guess' : 'Tap a face to flip it down'),
-    canGuess ? el('button', { class: 'link', style: { padding: '6px 4px', color: S.guessing ? '#f2a892' : 'var(--gold)' }, onclick: () => { S.guessing = !S.guessing; S.pick = null; redraw(); } }, S.guessing ? 'Cancel guess' : 'Make a guess') : null));
-  blocks.push(el('div', { class: 'gfp-board' }, v.faces.map((f, i) => {
-    const down = S.down[i];
-    return el('button', {
-      class: `gf-card${down ? ' down' : ''}${S.pick === i ? ' pick' : ''}`, 'aria-label': `${f.name}${down ? ' (flipped down)' : ''}`,
-      onclick: () => {
-        if (S.guessing) { S.pick = i; redraw(); return; }
-        S.down = S.down.slice(); S.down[i] = !S.down[i]; try { navigator.vibrate?.(8); } catch (_) {}
-        ctx.act({ type: 'flip', down: S.down }).catch(() => {}); redraw();
-      },
-    }, faceNode(f), el('span', { class: 'nm' }, f.name));
-  })));
-  if (S.guessing && S.pick != null) {
+  if (!canGuess) { S.guessing = false; S.quick = false; S.pick = null; }
+  const myFace = v.faces[v.secret];
+  const lastQ = v.log[v.log.length - 1];
+  const status = S.guessing ? 'Who is it? Tap a face' : answering ? `${name(v.pending.by)} asks…` : v.phase === 'answer' ? 'Waiting for the answer' : mineTurn ? 'Your turn' : `${name(v.turnPid)}${v.solo ? ' is thinking…' : "'s turn"}`;
+  const top = el('div', { class: 'gfp-top' }, el('div', { class: 'fw' }, faceNode(myFace)), el('div', { class: 'tx' },
+    el('div', { class: 'gfp-status' }, status),
+    el('div', { class: 'gfp-sub' }, 'Your face: ', el('b', {}, myFace.name), lastQ ? ` · ${lastQ.text} ${lastQ.ans.toUpperCase()}` : ' · keep it secret')));
+
+  const main = el('div', { class: 'gfp-main' }, S.quick
+    ? el('div', { class: 'gfp-quick', 'data-k': 'quick' }, v.traits.map(t => el('button', { class: 'gfp-chip', onclick: () => { S.quick = false; sfx.flip(); ctx.act({ type: 'quick', trait: t.id }).catch(() => {}); } }, t.label + '?')))
+    : el('div', { class: 'gfp-board', 'data-k': 'board' }, v.faces.map((f, i) => {
+      const down = S.down[i];
+      return el('button', {
+        class: `gf-card${down ? ' down' : ''}${S.pick === i ? ' pick' : ''}`, 'aria-label': `${f.name}${down ? ' (flipped down)' : ''}`,
+        onclick: () => {
+          if (S.guessing) { S.pick = i; sfx.tick(); redraw(); return; }
+          S.down = S.down.slice(); S.down[i] = !S.down[i]; sfx.flip(); try { navigator.vibrate?.(8); } catch (_) {}
+          ctx.act({ type: 'flip', down: S.down }).catch(() => {}); redraw();
+        },
+      }, faceNode(f), el('span', { class: 'nm' }, f.name));
+    })));
+
+  const send = () => {
+    const t = S.q.trim(); if (t.length < 3) return;
+    S.q = ''; const i = app.querySelector('[data-keep="q"]'); if (i) i.value = '';
+    sfx.tick(); ctx.act({ type: 'ask', text: t }).catch(() => {});
+  };
+  const yn = (ans, label, bg) => el('button', { class: 'btn grow', style: { background: bg, color: '#fff' }, onclick: () => { sfx.chime(ans === 'yes'); ctx.act({ type: 'answer', ans }).catch(() => {}); } }, label);
+  let ctl;
+  if (answering) ctl = [el('div', { class: 'qt', 'data-k': 'qt' }, `“${v.pending.text}”`), el('div', { class: 'r', 'data-k': 'yn' }, yn('yes', 'Yes', '#2f9d68'), yn('no', 'No', '#d2563c'))];
+  else if (S.guessing && S.pick != null) {
     const f = v.faces[S.pick];
-    blocks.push(el('div', { class: 'gfp-guess' }, el('div', { class: 'fw' }, faceNode(f)), el('div', { class: 't' }, `Is it ${f.name}? A wrong guess loses!`),
-      el('button', { class: 'btn', style: { minHeight: '52px' }, onclick: () => { const face = S.pick; S.guessing = false; S.pick = null; ctx.act({ type: 'guess', face }).catch(() => {}); } }, 'Guess')));
+    ctl = [el('div', { class: 'qt', 'data-k': 'qt' }, `Is it ${f.name}? A wrong guess loses!`), el('div', { class: 'r', 'data-k': 'sure' },
+      el('button', { class: 'btn ghost grow', onclick: () => { S.guessing = false; S.pick = null; redraw(); } }, 'Cancel'),
+      el('button', { class: 'btn grow', onclick: () => { const face = S.pick; S.guessing = false; S.pick = null; sfx.splash(); ctx.act({ type: 'guess', face }).catch(() => {}); } }, `Guess ${f.name}`))];
+  } else if (mineTurn && v.phase === 'ask') {
+    ctl = [
+      v.solo || S.guessing ? el('div', { class: 'qt', 'data-k': 'qt' }, S.guessing ? 'Wrong and you lose.' : 'Ask, then flip faces down.')
+        : el('div', { class: 'r', 'data-k': 'type' }, textInput(S, 'q', { placeholder: 'Type a yes/no question', max: 100, keep: 'q', onEnter: send }), el('button', { class: 'btn', onclick: send }, 'Ask')),
+      el('div', { class: 'r nokb', 'data-k': 'go' },
+        el('button', { class: 'btn grow', onclick: () => { S.quick = !S.quick; S.guessing = false; S.pick = null; sfx.tick(); redraw(); } }, S.quick ? 'Back to faces' : 'Quick questions'),
+        el('button', { class: 'btn ghost', onclick: () => { S.guessing = !S.guessing; S.quick = false; S.pick = null; sfx.tick(); redraw(); } }, S.guessing ? 'Cancel' : 'Guess'))];
+  } else {
+    ctl = [el('div', { class: 'qt', 'data-k': 'qt' }, v.phase === 'answer' ? `“${v.pending.text}”` : 'Tap faces to flip down the ones you can rule out.')];
   }
-  put(app, ...blocks);
+  morph(app, el('div', { class: 'onescreen typing' }, header, top, main, el('div', { class: 'gfp-ctl' }, ctl)));
 }

@@ -17,9 +17,9 @@ export const CSS = `
 `;
 
 // A player's clues as pills. `n` = how many clue rounds to leave room for (dashed placeholders).
-export function pills(v, id, n = 0) {
+export function pills(v, id, n = 0, short) {
   const mine = v.clues.filter(c => c.by === id);
-  const out = mine.map(c => el('span', { class: `oo-pill${c.pass ? ' pass' : c.said ? ' said' : ''}` }, c.pass ? 'no clue' : c.said ? 'said aloud' : c.text));
+  const out = mine.map(c => el('span', { class: `oo-pill${c.pass ? ' pass' : c.said ? ' said' : ''}` }, c.pass ? (short ? '—' : 'no clue') : c.said ? (short ? 'aloud' : 'said aloud') : c.text));
   for (let i = mine.length; i < n; i++) out.push(el('span', { class: 'oo-pill empty' }, '·'));
   return el('div', { class: 'oo-pills' }, out);
 }

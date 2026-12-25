@@ -1,6 +1,6 @@
 // Fib Finder — TV. The fact with its blank, the countdown, who is done, then the answers revealed one at a time:
 // who wrote each fib, who fell for it, points flying, and the truth last.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 
 const css = `
 .fft { display: flex; flex-direction: column; height: 100%; gap: 16px; }
@@ -62,6 +62,7 @@ const css = `
 .fft-p .sw { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
 .fft-p .nm { font-weight: 700; font-size: 18px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fft-p .sc { font-family: var(--serif); font-weight: 800; font-size: 28px; font-variant-numeric: tabular-nums; }
+.fft-scores.many { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 10px; }
 .fft-p .gain { position: absolute; right: 14px; top: -14px; font-family: var(--serif); font-weight: 800; font-size: 20px; color: var(--on-accent); background: #7fe0a6; border-radius: 999px; padding: 1px 10px; animation: ffpop .5s cubic-bezier(.2,.9,.3,1.3); }
 .fft-end { font-family: var(--serif); font-size: 36px; font-weight: 700; color: var(--gold); text-align: center; }
 /* personality: tabloid front page, black + yellow, newspaper clippings */
@@ -130,7 +131,7 @@ export function render(root, v, ctx) {
 
   const bar = () => {
     const ms = Math.max(0, (v.ends || 0) - ctx.now());
-    return el('div', { class: 'fft-bar' }, el('i', { style: { animationDuration: `${ms}ms` } }));
+    return el('div', { class: 'fft-bar' }, el('i', { 'data-k': String(ms), style: { animationDuration: `${ms}ms` } }));
   };
   const chips = (doneList, verb) => el('div', { class: 'fft-chips' }, v.order.map(id => {
     const done = doneList.includes(id);
@@ -146,11 +147,11 @@ export function render(root, v, ctx) {
     stage = [question, optionGrid(v, name, who, ctx)];
   }
 
-  const scores = el('div', { class: 'fft-scores' }, v.order.map(id => el('div', { class: 'fft-p' },
+  const scores = el('div', { class: `fft-scores${v.order.length > 5 ? ' many' : ''}` }, v.order.map(id => el('div', { class: 'fft-p' },
     el('i', { class: 'sw', style: { background: color(id) } }), el('span', { class: 'nm' }, name(id)), el('span', { class: 'sc' }, fmt(v.scores[id] || 0)),
     v.phase === 'reveal' && v.roundGain && v.roundGain[id] ? el('span', { class: 'gain' }, `+${fmt(v.roundGain[id])}`) : null)));
 
-  put(root, el('div', { class: 'fft' }, top, el('div', { class: `fft-stage${v.phase === 'write' ? ' mid' : ''}` }, stage), scores));
+  morph(root, el('div', { class: 'fft' }, top, el('div', { class: `fft-stage${v.phase === 'write' ? ' mid' : ''}`, 'data-k': `${v.phase}:${v.round}:${v.revealIdx}` }, stage), scores));
 }
 
 function optionGrid(v, name, who, ctx) {

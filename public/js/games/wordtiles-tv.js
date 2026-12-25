@@ -1,5 +1,5 @@
 // Word Tiles — TV board.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, tileNode, cellBase } from './wordtiles-common.js';
 
 const css = CSS + `
@@ -92,7 +92,7 @@ export function render(root, v, ctx) {
         el('div', { style: { fontSize: '24px', lineHeight: 1.45 } }, 'Drag tiles from your phone onto the board. The first word covers the star. Every new word must connect, and all words formed must be real.'),
         el('div', { style: { fontSize: '22px', lineHeight: 1.6, color: 'var(--mint)' } }, 'Light blue 2L and dark blue 3L multiply a letter. Pink 2W and red 3W multiply the whole word. Play all 7 tiles in one go for a 50 point bonus.'));
 
-  put(root, el('div', { class: 'wtv' },
+  morph(root, el('div', { class: 'wtv' },
     el('div', { class: 'wtv-board-wrap' }, el('div', { class: 'wt-board' }, cells)),
     el('div', { class: 'wtv-side' },
       el('div', { class: 'wtv-top' }, el('span', { class: 'wtv-title' }, 'Word Tiles'),

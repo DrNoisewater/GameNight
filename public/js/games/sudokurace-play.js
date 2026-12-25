@@ -1,5 +1,5 @@
 // Sudoku Race — phone: 9x9 grid, number pad, pencil notes, highlights and conflict marks.
-import { el, put, sfx, fmtTime } from '../net.js';
+import { el, morph, sfx, fmtTime } from '../net.js';
 import { CSS, PEERS, cellClass } from './sudokurace-common.js';
 
 const css = CSS + `
@@ -8,7 +8,7 @@ const css = CSS + `
 .srp-timer { flex: 0 0 96px; min-width: 96px; white-space: nowrap; font-family: var(--serif); font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .srp-timer.low { color: #ff8a70; }
 .srp-prog { flex: 1; min-width: 0; white-space: nowrap; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--mint); }
-.srp-prog .bar { height: 8px; border-radius: 4px; background: rgba(0,0,0,.35); overflow: hidden; }
+.srp-prog .bar { min-height: 0; height: 8px; border-radius: 4px; background: rgba(0,0,0,.35); overflow: hidden; }
 .srp-prog .bar i { display: block; height: 100%; background: var(--gold); border-radius: 4px; transition: width .3s; }
 .srp .sr-board { width: 100%; aspect-ratio: 1; touch-action: manipulation; }
 .srp .sr-c { background: rgba(255,255,255,.04); font-family: var(--sans); font-size: 6.6vw; line-height: 1; font-weight: 600; color: var(--gold); -webkit-text-size-adjust: none; text-rendering: optimizeLegibility; cursor: pointer; }
@@ -42,6 +42,20 @@ const css = CSS + `
 .srp-ready .n { font-family: var(--serif); font-size: 120px; font-weight: 700; line-height: 1; }
 .srp-done { background: var(--gold); color: var(--ink); border-radius: 14px; padding: 12px 14px; font-weight: 800; text-align: center; font-size: 18px; }
 @media (min-width: 0px) { .srp .sr-c { background: transparent; color: #2c4a86; font-family: 'Zilla Slab', var(--serif), serif; font-weight: 500; } .srp .sr-c.given { background: rgba(26,26,26,.09); color: #111; font-weight: 700; } .srp .sr-c.peer { background: rgba(var(--gold-rgb), .28); } .srp .sr-c.given.peer { background: rgba(var(--gold-rgb), .38); } .srp .sr-c.same { background: rgba(var(--gold-rgb), .6); } .srp .sr-c.sel { background: var(--gold); color: var(--ink); } .srp .sr-c.clash { color: #c4301c; } .srp .sr-c.wrong, .srp .sr-c.lock { background: rgba(214,69,46,.7); color: #fff; } .srp .sr-notes { color: #5a6580; } .srp .sr-c.sel .sr-notes { color: var(--ink); } }
+
+.srp { flex: 1 1 0; min-height: 0; gap: 6px; }
+.srp > * { flex-shrink: 0; }
+.srp-timer { flex-basis: 76px; min-width: 76px; font-size: 26px; }
+.srp-msg { height: 18px; line-height: 18px; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.srp-done { padding: 6px 10px; font-size: 16px; }
+.srp .sr-board { align-self: center; box-sizing: border-box; width: 100%; max-width: min(100%, calc(var(--vh, 100vh) - 244px)); }
+.srp .srp-pad { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; margin-top: 2px; }
+.srp-key { height: 46px; min-height: 0; margin: 0; min-width: 0; border-radius: 6px; font-size: 24px; font-family: 'Zilla Slab', var(--serif), serif; }
+.srp-key small { position: static; display: block; font-size: 13px; line-height: 13px; }
+.srp-key.fn { grid-column: span 3; height: 40px; font-family: var(--sans); font-size: 14px; }
+.srp-key.fn.half { grid-column: span 3; }
+@media (min-height: 800px) { .srp-key { height: 58px; font-size: 28px; } .srp-key.fn { height: 46px; } .srp .sr-board { max-width: min(100%, calc(var(--vh, 100vh) - 260px)); } }
+.srp.over { flex: none; }
 `;
 function ensureCss() { if (!document.getElementById('sr-play-css')) document.head.append(el('style', { id: 'sr-play-css' }, css)); }
 
@@ -64,6 +78,7 @@ function clashes(grid) {
 }
 
 function press(d) {
+  sfx.tick();
   const { v, ctx } = last;
   const i = S.sel;
   if (i < 0) { ctx.toast('Tap a square first'); return; }
@@ -93,13 +108,12 @@ export function render(app, v, ctx) {
 
   if (now < v.startsAt) {
     S.timer = setTimeout(() => ctx.rerender(), v.startsAt - now + 30);
-    put(app, header, el('div', { class: 'srp-ready' }, el('div', { class: 'n', 'data-ends': String(v.startsAt), 'data-fmt': 's' }, ''),
+    morph(app, header, el('div', { class: 'srp-ready' }, el('div', { class: 'n', 'data-ends': String(v.startsAt), 'data-fmt': 's' }, ''),
       el('div', { class: 'sub', style: { fontSize: '18px' } }, playing ? 'Same puzzle for everyone. First to fill it correctly wins!' : 'Race starting — you are watching.')));
     return;
   }
   if (!playing) {
-    put(app, header, el('div', { class: 'spect' }, "You're watching this race. Look at the TV!"));
-    if (v.finished) put(app, header, el('div', { class: 'spect' }, 'Race over.'), ...endButtons(ctx, v));
+    morph(app, header, el('div', { class: 'spect' }, v.finished ? 'Race over.' : "You're watching this race. Look at the TV!"), ...(v.finished ? endButtons(ctx, v) : []));
     return;
   }
 
@@ -112,7 +126,7 @@ export function render(app, v, ctx) {
       wrongs: [`${f.count} wrong square${f.count === 1 ? '' : 's'} marked in red`, 'bad'], allgood: ['Everything so far is right!', 'good'],
     }[f.result];
     if (f.result === 'wrong') { try { navigator.vibrate?.(70); } catch {} sfx.chime(false); }
-    else if (f.result === 'ok') sfx.tick();
+    else if (f.result === 'allgood') sfx.chime(true);
     S.msg = m && m[0] ? { text: m[0], kind: m[1], until: Date.now() + 2200 } : null;
     if (S.msg) S.timer = setTimeout(() => ctx.rerender(), 2300);
   }
@@ -139,7 +153,7 @@ export function render(app, v, ctx) {
     let inner = null;
     if (d) inner = String(d);
     else if (S.notes[i]) inner = el('span', { class: 'sr-notes' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => el('b', {}, S.notes[i] & (1 << n) ? String(n) : '')));
-    return el('div', { class: cls, 'data-i': String(i), onclick: () => { S.sel = i === S.sel ? -1 : i; ctx.rerender(); } },
+    return el('div', { class: cls, 'data-i': String(i), onclick: () => { sfx.tick(); S.sel = i === S.sel ? -1 : i; ctx.rerender(); } },
       inner, locked ? el('span', { class: 'secs' }, String(Math.ceil((until - nowS) / 1000))) : null);
   });
   if (nextUnlock) S.timer = setTimeout(() => ctx.rerender(), Math.min(1000, nextUnlock - nowS + 30));
@@ -148,29 +162,27 @@ export function render(app, v, ctx) {
   grid.forEach(d => { if (d) counts[d]++; });
   const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => el('button', { class: `srp-key${counts[d] >= 9 ? ' zero' : ''}`, 'aria-label': String(d), onclick: () => press(d) }, String(d), el('small', {}, String(Math.max(0, 9 - counts[d])))));
   const erase = el('button', { class: 'srp-key fn', onclick: () => {
+    sfx.flip();
     if (sel < 0 || v.puzzle[sel]) return;
     if (S.pencil || !grid[sel]) { delete S.notes[sel]; ctx.rerender(); } else send({ type: 'erase', cell: sel });
   } }, 'Erase');
-  const pencil = el('button', { class: `srp-key fn wide${S.pencil ? ' on' : ''}`, onclick: () => { S.pencil = !S.pencil; ctx.rerender(); } }, S.pencil ? 'Notes: ON' : 'Notes: off');
-  const check = v.mode === 'check' ? el('button', { class: 'srp-key fn wide', onclick: () => send({ type: 'check' }) }, 'Check my grid') : null;
+  const pencil = el('button', { class: `srp-key fn${S.pencil ? ' on' : ''}`, onclick: () => { sfx.tick(); S.pencil = !S.pencil; ctx.rerender(); } }, S.pencil ? 'Notes: ON' : 'Notes: off');
+  const check = v.mode === 'check' ? el('button', { class: 'srp-key fn', onclick: () => { sfx.tick(); send({ type: 'check' }); } }, 'Check grid') : null;
 
   const pr = grid.reduce((a, d, i) => a + (!v.puzzle[i] && d ? 1 : 0), 0);
   const msg = S.msg && Date.now() < S.msg.until ? S.msg : null;
 
-  const body = [header,
-    el('div', { class: 'srp' },
-      el('div', { class: 'srp-top' },
-        el('div', { class: 'srp-timer', 'data-ends': String(v.endsAt) }, ''),
-        el('div', { class: 'srp-prog' }, el('span', {}, `${pr} / ${v.goal} squares`), el('div', { class: 'bar' }, el('i', { style: { width: `${Math.round(pr / v.goal * 100)}%` } })))),
-      mine ? el('div', { class: 'srp-done' }, `You finished ${ORD[v.finishOrder.indexOf(ctx.pid)] || ''} in ${fmtTime(v.myFinish - v.startsAt)}!`) : el('div', { class: `srp-msg ${msg ? msg.kind : ''}` }, msg ? msg.text : v.mode === 'now' ? 'Wrong digits lock a square for 5 seconds' : 'Mistakes show only when you check'),
-      el('div', { class: 'sr-board' }, cells),
-      !mine && !v.finished ? el('div', { class: 'srp-pad' }, keys, erase, pencil, check || el('span', { class: 'wide' })) : null)];
-  if (v.finished) {
-    body.push(el('div', { class: 'panel' }, v.results.map((x, i) => el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1),
-      el('span', { class: 'swatch', style: { background: P.get(x.id)?.color } }), el('span', {}, name(x.id)),
-      el('b', { style: { marginLeft: 'auto' } }, x.label)))), ...endButtons(ctx, v));
-  }
-  put(app, ...body);
+  const play = el('div', { class: `srp${v.finished ? ' over' : ''}` },
+    el('div', { class: 'srp-top' },
+      el('div', { class: 'srp-timer', 'data-ends': String(v.endsAt) }, ''),
+      el('div', { class: 'srp-prog' }, el('span', {}, `${pr} / ${v.goal} squares`), el('div', { class: 'bar' }, el('i', { style: { width: `${Math.round(pr / v.goal * 100)}%` } })))),
+    mine ? el('div', { class: 'srp-done' }, `You finished ${ORD[v.finishOrder.indexOf(ctx.pid)] || ''} in ${fmtTime(v.myFinish - v.startsAt)}!`) : el('div', { class: `srp-msg ${msg ? msg.kind : ''}` }, msg ? msg.text : v.mode === 'now' ? 'Wrong digits lock a square for 5 seconds' : 'Mistakes show only when you check'),
+    el('div', { class: 'sr-board' }, cells),
+    !mine && !v.finished ? el('div', { class: 'srp-pad' }, keys, erase, pencil, check || el('span', {})) : null);
+  if (!v.finished) { morph(app, el('div', { class: 'onescreen' }, header, play)); return; }
+  morph(app, header, play, el('div', { class: 'panel' }, v.results.map((x, i) => el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1),
+    el('span', { class: 'swatch', style: { background: P.get(x.id)?.color } }), el('span', {}, name(x.id)),
+    el('b', { style: { marginLeft: 'auto' } }, x.label)))), ...endButtons(ctx, v));
 }
 
 function endButtons(ctx, v) {

@@ -1,5 +1,5 @@
 // Word Hunt — TV board, countdown, live word counts and the results reveal.
-import { el, sfx, put } from '../net.js';
+import { el, sfx, morph } from '../net.js';
 import { CSS, dieNode, isRace, colStats, lenLabel, inkFor, bucketOf } from './wordhunt-common.js';
 
 const css = CSS + `
@@ -136,7 +136,7 @@ export function render(root, v, ctx) {
     el('div', { class: 'typed' }, typed.toUpperCase() || ' '),
     el('div', { class: 'fb', style: { color: fbKind === 'ok' ? '#2f7a4b' : fbKind ? '#b0412b' : null } }, fbText || ' ')) : null;
 
-  put(root, el('div', { class: 'whv' },
+  morph(root, el('div', { class: 'whv' },
     el('div', { class: 'whv-gridwrap', style: { position: 'relative' } },
       el('div', { class: 'wh-grid', style: { gridTemplateColumns: `repeat(${v.n}, minmax(0, 1fr))`, '--wh-fs': v.n === 4 ? '104px' : '82px', '--wh-gap': v.n === 4 ? '22px' : '16px' } }, dice),
       before ? el('div', { class: 'whv-ready' }, el('div', { class: 'n', 'data-ends': String(v.startsAt), 'data-fmt': 's' }, ''), el('div', { class: 't' }, 'Get ready to hunt!')) : null),
@@ -185,7 +185,7 @@ function renderRace(root, v, ctx, dice, before, name, P) {
     el('span', { class: 'typed', style: { marginRight: '14px' } }, typed.toUpperCase() || ' '),
     el('span', { class: 'fb', style: { color: fbKind === 'ok' ? '#2f7a4b' : fbKind ? '#b0412b' : null } }, fbText || ' ')) : null;
 
-  put(root, el('div', { class: 'whc' },
+  morph(root, el('div', { class: 'whc' },
     el('div', { class: 'whc-left' },
       el('div', { class: 'whv-gridwrap' },
         el('div', { class: 'wh-grid', style: { gridTemplateColumns: `repeat(${v.n}, minmax(0, 1fr))`, '--wh-fs': v.n === 4 ? '76px' : '60px', '--wh-gap': v.n === 4 ? '16px' : '12px' } }, dice),
@@ -211,7 +211,7 @@ function renderResults(root, v, ctx, name, P) {
         words.length > show.length ? el('span', { class: 'whr-w', style: { background: 'transparent' } }, `+${words.length - show.length} more`) : null));
   });
   const winners = v.results.filter(r => r.win);
-  put(root, el('div', { class: 'whr' },
+  morph(root, el('div', { class: 'whr' },
     el('div', { class: 'whr-top' }, el('span', { class: 'eyebrow' }, 'Word Hunt · results'),
       el('span', { class: 'whv-title' }, winners.length === 1 ? `${name(winners[0].id)} wins!` : winners.length ? 'It’s a tie!' : 'Nobody scored!'),
       el('span', { class: 'muted', style: { marginLeft: 'auto', fontSize: '17px' } }, isRace(v) ? 'Every word went to the first player to claim it' : 'Crossed-out words were found by more than one player')),

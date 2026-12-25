@@ -16,12 +16,12 @@ export function withFocus(app, draw) {
 // A text input whose value lives in a state object (so it survives re-renders).
 export function textInput(state, key, { placeholder = '', max = 60, keep = key, onEnter, upper = false, attrs = {} } = {}) {
   const n = el('input', {
+    oninput: (e) => { state[key] = e.target.value; },
+    onkeydown: (e) => { if (e.key === 'Enter' && onEnter) { e.preventDefault(); onEnter(); } },
     type: 'text', value: state[key] || '', placeholder, maxlength: String(max), 'data-keep': keep,
     autocomplete: 'off', autocorrect: 'off', autocapitalize: upper ? 'characters' : 'sentences', spellcheck: 'false', enterkeyhint: 'send', ...attrs,
   });
   n.value = state[key] || '';
-  n.addEventListener('input', () => { state[key] = n.value; });
-  if (onEnter) n.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter(); } });
   return n;
 }
 
@@ -53,4 +53,27 @@ export const CHIP_CSS = `
 .wpc-chip b { font-family: var(--serif); font-size: 17px; }
 .wpc-chip.on { background: var(--cream); color: var(--ink); border-color: var(--gold); }
 .wpc-row { display: flex; gap: 6px; flex-wrap: wrap; }
+`;
+
+// Typing screens (an .onescreen with class "typing"): while the iPhone keyboard is open, pin the screen to the part that
+// can still be seen and add class "kb", so the question stays above the keyboard. Call after every draw.
+export function fitKeyboard() {
+  const root = document.querySelector('.onescreen.typing');
+  if (!root) return;
+  const vv = window.visualViewport, full = window.innerHeight;
+  const seen = vv && vv.scale < 1.05 ? vv.height : full;
+  const a = document.activeElement;
+  const kb = !!a && a.tagName === 'INPUT' && root.contains(a) && (full - seen > 120 || seen < 420);
+  root.classList.toggle('kb', kb);
+  root.style.top = kb ? (vv ? Math.round(vv.offsetTop) : 0) + 'px' : '';
+  root.style.height = kb ? Math.floor(seen) + 'px' : '';
+}
+if (typeof window !== 'undefined' && window.addEventListener) {
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', fitKeyboard); window.visualViewport.addEventListener('scroll', fitKeyboard); }
+  document.addEventListener('focusin', () => setTimeout(fitKeyboard, 50));
+  document.addEventListener('focusout', () => setTimeout(fitKeyboard, 50));
+}
+export const KB_CSS = `
+.onescreen.typing.kb { position: fixed; left: 0; right: 0; margin: 0 auto; max-width: 700px; box-sizing: border-box; padding: 6px 16px; z-index: 30; overflow: hidden; background: var(--theme-base, #0d241b); }
+.onescreen.kb .nokb { display: none !important; }
 `;

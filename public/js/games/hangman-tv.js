@@ -1,5 +1,5 @@
 // Hangman — TV: the rescue balloon, the word, letters used.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { ensureStyle, CHIP_CSS } from './wordparty-common.js';
 import { CSS, LETTERS, balloonSvg, wordNode } from './hangman-common.js';
 
@@ -64,7 +64,7 @@ export function render(root, v, ctx) {
   const letters = el('div', { class: 'hbt-letters' }, LETTERS.map(l => el('div', { class: `hbt-l${v.hits.includes(l) ? ' hit' : v.wrong.includes(l) ? ' miss' : ''}` }, l)));
   const wrongWords = v.wrongWords.length ? el('div', { class: 'muted', style: { fontSize: '18px', lineHeight: '24px' } }, `Wrong guesses: ${v.wrongWords.join(', ')}`) : null;
 
-  put(root, el('div', { class: 'hbt' },
+  morph(root, el('div', { class: 'hbt' },
     el('div', { class: 'hbt-sky' }, el('div', { html: balloonSvg(v.lives, v.maxLives), style: { height: '100%' } }),
       el('div', { class: 'hbt-ropes' }, v.phase === 'setup' ? '' : `${Math.max(0, v.lives)} ROPES LEFT`)),
     el('div', { class: 'hbt-main' },
