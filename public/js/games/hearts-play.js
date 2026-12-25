@@ -97,6 +97,6 @@ export function render(app, v, ctx) {
   const tags = (pid) => [phase === 'pass' && v.passed[pid] ? { text: 'ready', ok: true } : null, v.pts[pid] > 0 && phase !== 'pass' ? String(v.pts[pid]) : null].filter(Boolean);
   const mini = window.innerHeight < 800;
   morph(app, el('div', { class: 'onescreen' }, header, scores, el('div', { class: 'hrp-head' }, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
-    el('div', { class: 'hrp-mid' }, phase === 'scored' || phase === 'pass' ? null : trickTable(v, me, P, { w: isWide() ? 60 : mini ? 30 : 36, fs: isWide() ? 16 : 13, tags, theme: 'tk-h', mini })),
+    el('div', { class: 'hrp-mid' }, phase === 'scored' || phase === 'pass' ? null : trickTable(v, me, P, { w: isWide() ? (window.innerHeight < 900 ? 44 : 60) : mini ? 30 : 36, fs: isWide() ? 16 : 13, tags, theme: 'tk-h', mini })),
     box, phase === 'scored' ? null : grid));
 }

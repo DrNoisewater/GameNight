@@ -40,6 +40,7 @@ const css = CSS + `
 .swp-btns .btn { min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 14px; }
 @media (min-width: 700px) { .swp-board { --sw-fs: 30px; --sw-bs: 18px; --sw-bfs: 12px; } }
 @media (min-height: 800px) { .swp-board { max-width: min(100%, calc(var(--vh, 100vh) - 356px)); } }
+@media (min-width: 700px) { .swp-board { max-width: min(100%, calc(var(--vh, 100vh) - 380px)); } }
 `;
 
 const S = { placed: new Map(), order: [], sel: null, swap: null, passArmed: false, blankAsk: null, drag: null, lastSeq: null, draftTimer: null, lastDraft: '' };

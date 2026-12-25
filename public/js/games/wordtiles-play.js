@@ -51,6 +51,7 @@ const css = CSS + `
 .wp-btns .btn { min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 14px; }
 @media (min-width: 700px) { .wp-boardbox .wt-board { --wt-fs: 24px; --wt-vfs: 10px; --wt-pfs: 12px; } }
 @media (min-height: 800px) { .wp-boardbox { max-width: min(100%, calc(var(--vh, 100vh) - 356px)); } }
+@media (min-width: 700px) { .wp-boardbox { max-width: min(100%, calc(var(--vh, 100vh) - 380px)); } }
 `;
 function ensureCss() { if (!document.getElementById('wt-play-css')) document.head.append(el('style', { id: 'wt-play-css' }, css)); }
 

@@ -2,7 +2,7 @@
 // Plays games by itself on a TV page and phones, then reports what a person would complain about:
 // text that is cut off, phone screens that need scrolling, blocks that jump, and how long the TV takes to draw.
 //
-//   node tools/lab.cjs [game ...] [--tv old|new] [--device iphone|small|ipad|ipadland] [--players N] [--ms 12000]
+//   node tools/lab.cjs [game ...] [--tv old|new] [--device iphone|small|ipad|ipadland|ipadsafari] [--players N] [--ms 12000]
 //                      [--shots 3] [--out dir] [--opt key=value] [--tvsize 1920x1080] [--slow 4] [--conc 2] [--bots] [--audit-only]
 //
 // --tv old drives a real Chromium 68 (what the LG CX runs) over CDP and needs its path in $CHROME68:
@@ -29,7 +29,7 @@ const options = Object.fromEntries(multi.map(kv => { const [k, v] = kv.split('='
 const DEV = {
   iphone: devices['iPhone 13'],                                                              // 390x664 inside Safari
   small: { ...devices['iPhone SE'], viewport: { width: 375, height: 553 } },                 // iPhone SE 2/3 inside Safari
-  ipad: { ...devices['iPad (gen 7)'] }, ipadland: { ...devices['iPad (gen 7) landscape'] },
+  ipad: { ...devices['iPad (gen 7)'] }, ipadland: { ...devices['iPad (gen 7) landscape'] }, ipadsafari: { ...devices['iPad (gen 7) landscape'], viewport: { width: 1080, height: 706 } }, // minus Safari's toolbar
 }[DEVICE];
 // Whatever happens, never leave a server or browser running behind, and never run for longer than --limit seconds.
 const kids = new Set(), track = (proc) => { kids.add(proc); proc.on('exit', () => kids.delete(proc)); return proc; };

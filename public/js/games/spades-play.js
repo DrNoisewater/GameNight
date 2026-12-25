@@ -103,6 +103,6 @@ export function render(app, v, ctx) {
   }
   const mini = window.innerHeight < 800;
   morph(app, el('div', { class: 'onescreen' }, header, scores, el('div', { class: 'spp-head' }, el('h1', {}, title), el('div', { class: 'sub' }, sub)),
-    el('div', { class: 'spp-mid' }, phase === 'scored' || (mine && phase === 'bid') ? null : trickTable(v, me, P, { w: isWide() ? 60 : mini ? 30 : 36, fs: isWide() ? 16 : 13, tags, theme: 'tk-s', mini })),
+    el('div', { class: 'spp-mid' }, phase === 'scored' || (mine && phase === 'bid') ? null : trickTable(v, me, P, { w: isWide() ? (window.innerHeight < 900 ? 44 : 60) : mini ? 30 : 36, fs: isWide() ? 16 : 13, tags, theme: 'tk-s', mini })),
     box, phase === 'scored' ? null : grid));
 }

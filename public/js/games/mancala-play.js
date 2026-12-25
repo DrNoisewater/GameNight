@@ -16,6 +16,7 @@ const css = CSS + `
 .mcp-act .btn { margin: 0; }
 .mc-board.phone .mc-pit { padding-top: 160%; border-radius: 46% / 36%; }
 @media (min-height: 601px) { .mc-board.phone .mc-store { height: 80px; } }
+@media (min-width: 700px) and (max-height: 900px) { .mc-board.phone .mc-pit { padding-top: 100%; border-radius: 50%; } }
 @media (max-height: 600px) { .mc-board.phone { --mc-gap: 6px; --mc-pad: 9px; } .mc-board.phone .mc-store { height: 40px; } .mc-board.phone .mc-pit { padding-top: 118%; } }
 .mcp-vs span { background: linear-gradient(180deg, #6e4521, #4f3016); color: #f6e3c0; border-color: #2c1808; box-shadow: inset 0 1px 0 rgba(255,220,160,.25); }
 .mcp-vs span.on { background: linear-gradient(180deg, #f6dfae, #e2bf80); color: #2e1709; border-color: var(--gold); }

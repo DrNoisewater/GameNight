@@ -39,15 +39,24 @@ Every game can be played by 1 player except the party games that need 2 or 3. Ma
 
 ## Checking by machine
 
-- `tools/lab.cjs [games] --tv old|new --device iphone|small|ipad|ipadland`: plays games by itself and reports phone scrolling, cut-off
+- `tools/lab.cjs [games] --tv old|new --device iphone|small|ipad|ipadland|ipadsafari`: plays games by itself and reports phone scrolling, cut-off
   text, jumps, ms per TV draw and errors, with screenshots. How to get Chromium 68 is at the top of the file.
 - `tools/oldtv-diff.cjs [games]`: same table on the old and a modern browser, lists what sits in a different place.
 - `node --test tests/`: rules tests (GitHub runs them too).
 
 ## Decisions
 
+- `fitNames()` (net.js) runs after every draw on TV and phones: text set to end in "…" shrinks a little first (down to 70%).
+- Bright backdrops get a dark veil on phones only (`VEIL` in game-themes.js) so white text can be read; headings there are white.
+- Pop-up messages: one at a time; at the top on phones during a game, so they never cover the main button.
 - Phones: everything on one screen, no scrolling during play (user's rule). The end screen may scroll.
 - Sound: phones play the player's own taps, the TV plays what happens in the game. When a browser holds sound back, the TV says so.
 - Pages with a text box never take it out of the page during an update: that closes the iPad's keyboard.
 - Deal Night (card game): the user will supply the code. Don't build a Monopoly Deal-style game.
 - `/js/tile-art.js` gives every copy of a drawing its own ids; two copies with the same ids lose their colours when one is hidden.
+
+## Not checked yet
+
+- Nothing from the big pass of 24 December 2026 has been tried on the real LG, a real iPhone or a real iPad. Sounds were measured, not heard.
+- By eye not seen: most end screens, Mahjong claims, Chess promotion, Gin Rummy lay-offs, poker showdown, hands of 20+ cards.
+- Small targets on small phones: Sea Battle squares (about 25px), Chinese Checkers holes until you tap Zoom in, Stack Words board (about 220px, no zoom).
