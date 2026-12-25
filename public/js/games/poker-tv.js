@@ -31,7 +31,7 @@ const css = CSS + `
 .pkt-btn { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: #fffaf0; color: var(--ink); font-weight: 900; font-size: 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(0,0,0,.3); transform: translate(-50%, -50%); }
 .pkt-say { min-height: 44px; display: flex; align-items: center; }
 .pkt-say span { font-family: var(--serif); font-size: 24px; font-weight: 700; white-space: nowrap; background: rgba(0,0,0,.28); border-radius: 999px; padding: 6px 20px; box-shadow: inset 0 0 0 1px var(--line); animation: pop .25s ease; }
-.pkt-win { position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%); z-index: 5; background: var(--cream); color: var(--ink); border-radius: 22px; padding: 12px 30px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: pop .35s ease both; }
+.pkt-win { position: absolute; left: 50%; top: 70%; transform: translate(-50%, -50%); z-index: 5; background: var(--cream); color: var(--ink); border-radius: 22px; padding: 12px 30px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: pop .35s ease both; }
 .pkt-win h2 { font-family: var(--serif); font-size: 34px; margin: 0; }
 .pkt-win p { margin: 2px 0 0; font-size: 18px; color: var(--ink-soft); }
 

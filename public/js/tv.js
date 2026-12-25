@@ -1,5 +1,5 @@
 // TV screen: lobby, game setup, game boards, and local seats (keyboard/mouse + gamepads on this machine).
-import { connect, post, el, toast, sfx, unlockAudio, startAudio, audioCtx, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
+import { connect, post, el, toast, fitNames, sfx, unlockAudio, startAudio, audioCtx, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
 import { tileArt, KIND } from './tile-art.js';
 import { applyGameTheme } from './game-themes.js';
@@ -295,6 +295,7 @@ function renderGame() {
   const r = RENDERERS[view.game];
   if (!r) { $('#game').replaceChildren(el('div', {}, 'Unknown game')); return; }
   r.render($('#game'), view, gameCtx());
+  fitNames($('#game'), 14);
 }
 
 let overlayKey = '';

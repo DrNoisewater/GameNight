@@ -85,6 +85,32 @@ export function dieFace(value) {
   return FACES[value].map(k => el('span', { class: 'pip', style: { left: PIPS[k][0] + '%', top: PIPS[k][1] + '%' } }));
 }
 
+// Names that almost fit get slightly smaller letters instead of ending in "…". Runs after a screen is drawn and before it is
+// painted. Only looks at text already set to be cut off with an ellipsis; reads everything first, then writes, so it costs one layout.
+let fitQueued = false;
+export function fitNames(root, smallest = 10) {
+  if (fitQueued) return;
+  fitQueued = true;
+  Promise.resolve().then(() => {
+    fitQueued = false;
+    const jobs = [];
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let last = null;
+    while (walk.nextNode()) {
+      const n = walk.currentNode.parentElement;
+      if (!n || n === last || !(n instanceof HTMLElement)) continue;
+      last = n;
+      const have = n.clientWidth, need = have ? n.scrollWidth : 0;
+      if (need <= have) continue;
+      const cs = getComputedStyle(n);
+      if (cs.textOverflow !== 'ellipsis' || cs.whiteSpace !== 'nowrap') continue;
+      const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), size = parseFloat(cs.fontSize);
+      jobs.push([n, Math.max(smallest, size * .7, Math.floor(size * (have - pad) / (need - pad) * 9.8) / 10), size]);
+    }
+    for (const [n, to, from] of jobs) if (to < from) n.style.fontSize = `${to}px`;
+  });
+}
+
 export function toast(message, ms = 2600) {
   let host = document.getElementById('toasts');
   if (!host) { host = el('div', { id: 'toasts' }); document.body.append(host); }

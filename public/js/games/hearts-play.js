@@ -5,9 +5,9 @@ import { CSS as TCSS, trickTable, handGrid, fmtCard, isWide } from './hearts-com
 
 const CSS = TCSS + `
 .hrp-score { display: flex; gap: 6px; flex-shrink: 0; }
-.hrp-score > div { flex: 1; background: var(--panel); border-radius: 12px; padding: 2px 4px; display: flex; align-items: baseline; justify-content: center; gap: 5px; min-width: 0; }
+.hrp-score > div { flex: 1; background: var(--panel); border-radius: 12px; padding: 2px 4px; display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 0; min-width: 0; }
 .hrp-score > div.me { box-shadow: inset 0 0 0 2px var(--gold); }
-.hrp-score b { font-size: 18px; line-height: 1.1; } .hrp-score span { font-size: 13px; color: var(--mint); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrp-score b { font-size: 18px; line-height: 1.1; } .hrp-score span { max-width: 100%; font-size: 13px; color: var(--mint); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hrp-big { height: 42px; font-size: 17px; flex-shrink: 0; padding-top: 0 !important; padding-bottom: 0 !important; }
 .hrp-head { flex-shrink: 0; } .hrp-head h1 { margin: 0; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hrp-head .sub { margin: 0; font-size: 14px; line-height: 18px; min-height: 36px; }
 .hrp-mid { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; }

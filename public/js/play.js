@@ -1,5 +1,5 @@
 // Player controller: phones (touch) and PCs (keyboard + mouse) in a browser.
-import { connect, post, el, morph, toast, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
+import { fitNames, connect, post, el, morph, toast, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
 import { tileArt } from './tile-art.js';
 import { applyGameTheme } from './game-themes.js';
@@ -213,8 +213,8 @@ function render() {
   applyGameTheme(room.game && view ? room.game.id : sheet ? sheet.game.id : room.rules ? room.rules.game : null);
   if (room.game && view) {
     const r = RENDERERS[view.game];
-    r.render(app, view, { room, pid, act, live, onLive, prev: prevView, toast, now: serverNow, players: playerMap(room, view), gameKey: gameKey(), shell: addHelpButton, rerender: () => { prevView = view; render(); } });
-    addHelpButton();
+    r.render(app, view, { room, pid, act, live, onLive, prev: prevView, toast, now: serverNow, players: playerMap(room, view), gameKey: gameKey(), shell: () => { addHelpButton(); fitNames(app); }, rerender: () => { prevView = view; render(); } });
+    addHelpButton(); fitNames(app);
     document.body.classList.toggle('one-screen', !!app.querySelector('.onescreen'));
     // Only the game master (or anyone, if there isn't one) gets "Play again" / "Back to games".
     if (room.hostId && room.hostId !== pid) {
