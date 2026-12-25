@@ -2,7 +2,7 @@
 // The player pulls on their own phone and everyone watches the strand stretch live (the giant sweats and trembles
 // whichever strand it is: no clues). Then a held breath, and the reveal: a plop of goo, or POP goes the lid.
 import * as THREE from '../../vendor/three.module.min.js';
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { stage, look, mat, roundedBox, director, tween, wait, caption, banner, canvasTex, addCss, QUALITY, lerp, easeOut, easeIn } from './arcade3d-common.js';
 import { sidePanel, nameOf, colorOf, S as snd } from './suspense-common.js';
 
@@ -146,7 +146,7 @@ export function render(root, v, ctx) {
   D.seen = v.seq; D.ready = true;
   const n = v.left.length;
   sidePanel(D.hud.side, v, ctx, { title: 'Goo Grab', sub: `${n} strands left`, score: id => v.got[id], out: id => v.out[id] });
-  put(D.hud.msg, v.finished ? `${nameOf(ctx, v.winner)} wins!` : v.ending ? 'Pop... or plop?' : `${nameOf(ctx, v.current)}'s turn`, el('small', {}, v.finished ? 'Last one in, or most goo' : `1 in ${n} strands pops his lid`));
+  morph(D.hud.msg, v.finished ? `${nameOf(ctx, v.winner)} wins!` : v.ending ? 'Pop... or plop?' : `${nameOf(ctx, v.current)}'s turn`, el('small', {}, v.finished ? 'Last one in, or most goo' : `1 in ${n} strands pops his lid`));
   if (!S.queue.busy) idleCaption(D, ctx);
   S.frame = (dt, t) => {
     for (const b of D.bubbles) { b.y += dt * b.sp; if (b.y > 7) b.y = -6.5; b.m.position.set(b.x + Math.sin(t / 900 + b.ph) * 0.25, b.y, b.m.position.z); }

@@ -2,17 +2,19 @@
 // Aiming is entirely local (no lag): drag anywhere, or use the fine-tune buttons. The aim is streamed to the TV and
 // to the other phones with ctx.live; the shot itself is one ctx.act. Afterwards the server's recorded frames are
 // replayed here at real speed, so the shooter never has to look at the TV. Other phones watch the same table.
-import { el, put } from '../net.js';
+import { el, put, sfx } from '../net.js';
 import { addCss, keepScreen, powerBar, spinPicker, nudgeRow, miniCanvas, throttle } from './arcade3d-common.js';
 import { ballColor, isStripe, teamName, groupLabel, aimGuide, makeReplay, makeAimSmoother, ballSprite, placeSpot, strokePose, pullGap, shotText, clampN, wrapAngle, HIT_MS } from './pool-common.js';
 
 addCss('pool-play-css', `
 .plp { display: flex; flex-direction: column; gap: 8px; }
-.plp-st { text-align: center; min-height: 44px; } .plp-st b { display: block; font-family: var(--serif); font-size: 21px; line-height: 1.15; }
+.plp-st { text-align: center; height: 62px; overflow: hidden; flex-shrink: 0; } .plp-st b { display: block; font-family: var(--serif); font-size: 21px; line-height: 1.15; }
 .plp-st span { display: block; font-size: 13px; color: var(--mint); margin-top: 2px; } .plp-st span.foul { color: #ff9b7a; }
-.plp-main { display: flex; gap: 8px; align-items: stretch; }
-.plp-main { justify-content: center; }
-.plp-main .a3-mini { flex: none; background: #140b07; border-radius: 12px; box-shadow: inset 0 0 0 2px #7a5420, 0 0 0 3px #2a140a, 0 10px 26px rgba(0,0,0,.55); }
+.plp-main { display: flex; gap: 8px; align-items: stretch; flex: 1 1 0; min-height: 0; }
+.plp-main .a3-hold { align-self: auto; }
+.plp-foot { height: 78px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; }
+.plp-foot[hidden] { display: none; }
+.plp-main .a3-mini { background: #140b07; border-radius: 12px; box-shadow: inset 0 0 0 2px #7a5420, 0 0 0 3px #2a140a, 0 10px 26px rgba(0,0,0,.55); }
 .plp-st b { color: #f4d9a8; text-shadow: 0 2px 0 rgba(0,0,0,.55); }
 .plp .a3-power, .plp-meter { background: linear-gradient(90deg, #3a1d0d, #6a3a1c 45%, #3a1d0d); box-shadow: inset 0 0 0 2px #7a5420, inset 0 0 14px rgba(0,0,0,.6); border-radius: 14px; }
 .plp .a3-power .grip { background: linear-gradient(180deg, #e9cf8e, #b88a3a); border-radius: 6px; box-shadow: 0 3px 8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.5); color: #2a140a; }
@@ -20,23 +22,23 @@ addCss('pool-play-css', `
 .plp .a3-nudge button { border-radius: 10px; border: 2px solid #7a5420; background: linear-gradient(180deg, #5a2f16, #34190a); color: #f4d9a8; box-shadow: inset 0 1px 0 rgba(255,210,150,.2); }
 .plp .a3-nudge button:active { background: linear-gradient(180deg, #7a4420, #4a2410); }
 .plp .a3-spin { box-shadow: 0 0 0 3px #7a5420, 0 6px 14px rgba(0,0,0,.5); }
-.plp .a3-power .lbl { font-size: 10px; letter-spacing: 0; }
+.plp .a3-power .lbl { font-size: 13px; letter-spacing: 0; text-transform: none; }
 .plp .a3-power { width: 58px; }
 .plp-meter { position: relative; width: 58px; flex-shrink: 0; border-radius: 20px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 2px var(--line); overflow: hidden; }
 .plp-meter i { position: absolute; left: 0; right: 0; top: 0; height: 0; background: linear-gradient(180deg, #5bb07a, #e6b85c 60%, #d9573b); opacity: .85; }
-.plp-meter b { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 11px; font-weight: 700; color: var(--mint); letter-spacing: 1px; }
+.plp-meter b { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 13px; font-weight: 700; color: var(--mint); }
 .plp-ctrl { display: flex; gap: 8px; align-items: center; }
 .plp-ctrl[hidden], .plp-score[hidden], .plp-meter[hidden], .a3-power[hidden], .plp-end[hidden] { display: none; }
 .plp-ctrl .a3-nudge { flex: 1; gap: 6px; }
-.plp-ctrl .a3-nudge button { min-height: 50px; font-size: 14px; padding: 0 2px; letter-spacing: 0; }
+.plp-ctrl .a3-nudge button { min-height: 50px; font-size: 15px; padding: 0 2px; letter-spacing: 0; }
 .plp .a3-spin { width: 58px; height: 58px; }
-.plp-spinwrap { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--mint); text-transform: uppercase; letter-spacing: 1px; }
-.plp-score { display: flex; gap: 8px; min-height: 58px; }
-.plp-score > div { flex: 1; padding: 8px 10px; border-radius: 12px; border: 2px solid #5a3a1a; background: linear-gradient(180deg, #4a2812, #2a1409); font-size: 13px; min-width: 0; }
+.plp-spinwrap { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; color: var(--mint); text-transform: uppercase; letter-spacing: 1px; }
+.plp-score { display: flex; gap: 8px; height: 100%; }
+.plp-score > div { flex: 1; padding: 4px 8px; line-height: 1.3; overflow: hidden; border-radius: 12px; border: 2px solid #5a3a1a; background: linear-gradient(180deg, #4a2812, #2a1409); font-size: 13px; min-width: 0; }
 .plp-score > div.on { border-color: var(--gold); background: linear-gradient(180deg, #6a3a1a, #3a1c0c); box-shadow: 0 0 16px rgba(var(--gold-rgb), .3); }
 .plp-score b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plp-balls { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
-.plp-balls i { width: 15px; height: 15px; border-radius: 50%; font-style: normal; font-size: 8px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: #111; }
+.plp-balls { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 3px; }
+.plp-balls i { width: 18px; height: 18px; border-radius: 50%; font-style: normal; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: #111; }
 .plp-balls i.gone { opacity: .2; }
 .plp-end { display: flex; flex-direction: column; gap: 8px; }
 `);
@@ -144,10 +146,7 @@ function build(box, ctx0) {
   };
 
   const stEl = el('div', { class: 'plp-st' });
-  const th = (() => { const colW = (box.clientWidth || 354) - 58 - 8; return Math.round(clampN(Math.min(innerHeight - 236, colW / 0.545), 320, 640)); })();
-  const colW = (box.clientWidth || 354) - 58 - 8;
-  const asp = (1.12 + 2 * BED_M) / (2.24 + 2 * BED_M), mini = miniCanvas({ aspect: asp, maxHeight: th, draw: (g, w, h, now) => draw(K, g, w, h, now) });
-  mini.el.style.width = `${Math.round(th * asp)}px`;
+  const asp = (1.12 + 2 * BED_M) / (2.24 + 2 * BED_M), mini = miniCanvas({ aspect: asp, fit: true, draw: (g, w, h, now) => draw(K, g, w, h, now) });
   K.mini = mini;
   const cur = () => K.cueLocal || (K.remoteCue && K.remoteCue.seq === K.v.seq && !K.mine && K.remoteCue.by === K.v.current ? [K.remoteCue.x, K.remoteCue.y] : null) || K.v.balls[0];
 
@@ -210,14 +209,14 @@ function build(box, ctx0) {
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
   // ---- fine tune, power, spin
-  const step = (s, n) => { const deg = Math.abs(s) >= 1 ? 1 : n < 4 ? 0.1 : n < 12 ? 0.3 : 0.8; K.angle += Math.sign(s) * deg * Math.PI / 180; send(); };
+  const step = (s, n) => { if (!n) sfx.play('tap'); const deg = Math.abs(s) >= 1 ? 1 : n < 4 ? 0.1 : n < 12 ? 0.3 : 0.8; K.angle += Math.sign(s) * deg * Math.PI / 180; send(); };
   const nudge = nudgeRow([{ label: '◀ 1°', step: 1, aria: 'Aim left one degree' }, { label: '◀ .1°', step: 0.1, aria: 'Aim left a tenth of a degree' },
     { label: '.1° ▶', step: -0.1, aria: 'Aim right a tenth of a degree' }, { label: '1° ▶', step: -1, aria: 'Aim right one degree' }], step);
   const spin = spinPicker({ onChange: (sx, sy) => { K.sx = sx; K.sy = sy; send(); } });
-  const power = powerBar({ height: th, label: 'Pull', enabled: () => K.mine && !K.hold,
+  const power = powerBar({ label: 'Pull', enabled: () => K.mine && !K.hold,
     onChange: (p) => { K.power = p; send(); },
     onShoot: (p) => {
-      send.cancel(); K.hold = p; K.power = 0;
+      send.cancel(); K.hold = p; K.power = 0; sfx.play('cue');
       const go = () => K.ctx.act({ type: 'shoot', angle: r4(K.angle), power: Math.round(p * 1000) / 1000, sx: K.sx, sy: K.sy });
       Promise.resolve(K.placeP).catch(() => {}).then(go).catch(() => { K.hold = 0; K.update(K.v); });
       K.sx = K.sy = 0; spin.set(0, 0);
@@ -227,8 +226,9 @@ function build(box, ctx0) {
   const ctrl = el('div', { class: 'plp-ctrl' }, nudge, el('div', { class: 'plp-spinwrap' }, spin, 'Spin'));
   const score = el('div', { class: 'plp-score' });
   const end = el('div', { class: 'plp-end' });
-  box.append(el('div', { class: 'plp' }, stEl, el('div', { class: 'plp-main' }, mini.el, power, meter), ctrl, score, end));
-  Object.assign(K, { stEl, ctrl, score, end, spin });
+  const foot = el('div', { class: 'plp-foot' }, ctrl, score);
+  box.append(el('div', { class: 'plp' }, stEl, el('div', { class: 'plp-main' }, mini.node, power, meter), foot, end));
+  Object.assign(K, { stEl, ctrl, score, end, spin, foot });
 
   K.update = (v) => update(K, v, me);
   return K;
@@ -261,12 +261,13 @@ function update(K, v, me) {
   let line, sub = '', foul = false;
   if (v.finished) { const won = v.teams.findIndex(t => t.includes(me)) === v.winner; line = rolling ? 'Balls rolling…' : won ? 'You won!' : `${teamName(v, P, v.winner)} won`; sub = rolling ? '' : v.last?.text || ''; }
   else if (rolling) line = 'Balls rolling…';
-  else if (mine) { line = v.ballInHand === 'kitchen' ? 'Your break · place the cue ball' : v.ballInHand ? 'Ball in hand' : v.isBreak ? 'Your break!' : 'Your shot'; sub = v.ballInHand ? 'Drag the cue ball to move it, drag anywhere else to turn your aim, then pull POWER down and let go' : v.last?.foul ? v.last.text : 'Drag anywhere to turn your aim (or swing the cue), tap a ball to aim at it, then pull POWER down and let go'; foul = !!v.last?.foul && !v.ballInHand; }
+  else if (mine) { line = v.ballInHand === 'kitchen' ? 'Your break · place the cue ball' : v.ballInHand ? 'Ball in hand' : v.isBreak ? 'Your break!' : 'Your shot'; sub = v.ballInHand ? 'Drag the cue ball to move it. Drag elsewhere to aim, then pull POWER.' : v.last?.foul ? v.last.text : 'Drag to aim or tap a ball, then pull POWER down and let go'; foul = !!v.last?.foul && !v.ballInHand; }
   else { line = v.thinking ? `${shooter} is lining up…` : v.ballInHand ? `${shooter} has ball in hand` : `${shooter} to ${v.isBreak ? 'break' : 'shoot'}`; sub = v.last ? shotText(v, P) : ''; foul = !!v.last?.foul; }
   put(K.stEl, el('b', {}, line), sub ? el('span', { class: foul ? 'foul' : '' }, sub) : null);
 
   K.ctrl.hidden = !mine || v.finished;
   K.score.hidden = !!mine && !v.finished;
+  K.foot.hidden = v.finished && !rolling;
   K.power$.hidden = !mine; K.meter.hidden = mine;
   K.power$.setEnabled(mine);
   const ballsRow = (side) => { const g = v.groups?.[side]; const ids = g === 'solids' ? [1, 2, 3, 4, 5, 6, 7] : g === 'stripes' ? [9, 10, 11, 12, 13, 14, 15] : []; return ids.length ? el('div', { class: 'plp-balls' }, ids.map(i => el('i', { class: v.balls[i] ? '' : 'gone', style: { background: isStripe(i) ? `linear-gradient(180deg,#f4f1e6 26%,${ballColor(i)} 26% 74%,#f4f1e6 74%)` : ballColor(i), color: i === 8 || [2, 4, 7].includes(i) ? '#fff' : '#111' } }, String(i)))) : null; };
@@ -392,7 +393,7 @@ function draw(K, g, w, h, now) {
     g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.beginPath(); g.arc(lx, ly, lr + 1.5, 0, 7); g.stroke();
   }
   // replay events: a little haptic when the shooter's ball drops
-  if (replaying && el_ >= 0 && rp.mine) { const evs = rp.rp.events; while (rp.ev < evs.length && evs[rp.ev].t * 1000 <= el_) { const e = evs[rp.ev++]; if (e.k === 'pot') { buzz(25); } } }
+  if (replaying && el_ >= 0 && rp.mine) { const evs = rp.rp.events; while (rp.ev < evs.length && evs[rp.ev].t * 1000 <= el_) { const e = evs[rp.ev++]; if (e.k === 'pot') { buzz(25); sfx.play('pocket'); } else if (e.k === 'hit' && !rp.clacked) { rp.clacked = true; sfx.play('clack', e.v); } } }
   // power meter for watchers
   if (K.meterFill && !K.mine) { const p = aim ? aim.p : pose ? Math.min(1, (pose.gap - 0.012) / 0.26) : 0; K.meterFill.style.height = `${clampN(p, 0, 1) * 100}%`; }
 }

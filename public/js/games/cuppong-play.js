@@ -7,12 +7,12 @@ import { TEAM_COL, TEAM_NAME, CUP_H, BALL_R, PHONE_FROM, drawScene, drawBall, dr
 
 addCss('cp-play-css', `
 .cpp { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
-.cpp-st { text-align: center; min-height: 46px; } .cpp-st b { display: block; font-family: var(--serif); font-size: 22px; } .cpp-st span { font-size: 14px; color: var(--mint); }
+.cpp-st { text-align: center; height: 66px; flex-shrink: 0; overflow: hidden; } .cpp-st b { display: block; font-family: var(--serif); font-size: 20px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cpp-st span { display: block; font-size: 14px; line-height: 18px; color: var(--mint); }
 .cpp .a3-mini { touch-action: none; border-radius: 22px; box-shadow: inset 0 0 0 3px rgba(255,255,255,.7), 0 0 0 3px #d62a1f, 0 0 0 6px #1f5fd0, 0 12px 26px rgba(0,0,0,.5); }
 .cpp-st b { text-shadow: 0 3px 0 rgba(0,0,0,.4); }
-.cpp-how { text-align: center; font-size: 14px; font-weight: 700; color: var(--cream); min-height: 20px; }
+.cpp-how { text-align: center; font-size: 14px; font-weight: 700; color: var(--cream); line-height: 18px; height: 36px; flex-shrink: 0; }
 .cpp-how.off { color: var(--mint); font-weight: 400; }
-.cpp-teams { display: flex; gap: 6px; font-size: 13px; flex-wrap: wrap; justify-content: center; }
+.cpp-teams { display: flex; gap: 6px; font-size: 13px; flex-wrap: wrap; justify-content: center; flex-shrink: 0; }
 .cpp-teams span { background: rgba(14,12,40,.7); border-radius: 999px 999px 14px 14px; padding: 4px 12px; border: 2px solid transparent; font-weight: 700; }
 .cpp-teams span.on { border-color: var(--gold); }
 `);
@@ -57,7 +57,7 @@ export function render(app, v, ctx) {
     const st = el('div', { class: 'cpp-st' }), teams = el('div', { class: 'cpp-teams' }), how = el('div', { class: 'cpp-how' }, HOW);
     const sendLive = throttle((d) => ctx.live?.(d), 50);
     const geom = (w, h) => ({ ax: w / 2, ay: h * 0.78, maxPull: h * 0.2 });
-    K.mc = miniCanvas({ aspect: 0.64, maxHeight: '58vh', draw: (g, w, h, t) => K.draw(g, w, h, t) });
+    K.mc = miniCanvas({ aspect: 0.64, fit: true, draw: (g, w, h, t) => K.draw(g, w, h, t) });
     K.draw = (g, w, h) => {
       const v = K.v; if (!v) return;
       const now = performance.now(), an = K.anim && now - K.anim.t0 < FLIGHT + RESULT ? K.anim : null;
@@ -135,7 +135,7 @@ export function render(app, v, ctx) {
     K.mc.el.addEventListener('pointerup', up); K.mc.el.addEventListener('pointercancel', () => { K.pull = null; K.aim = null; ctx.live?.({ k: 'cpaim', who: me, on: false }); });
     ctx.onLive?.('cuppong', (d, m) => { if (m?.tv && d?.k === 'cpaim' && d.who !== me) K.rem = { ...d, at: performance.now() }; });
     Object.assign(K, { st, teams, how });
-    box.append(el('div', { class: 'cpp' }, st, K.mc.el, how, teams));
+    box.append(el('div', { class: 'cpp' }, st, K.mc.node, how, teams));
     return K;
   });
   const prev = K.v; K.v = v;
@@ -143,7 +143,7 @@ export function render(app, v, ctx) {
   if (K.fresh) K.seen = v.seq;
   else if (v.last && v.seq !== K.seen) {
     K.seen = v.seq;
-    if (prev) { K.anim = { t0: nowMs, last: v.last, before: prev.teams[1 - v.last.team].cups }; K.sent = null; K.mc.kick(); setTimeout(() => ctx.rerender?.(), FLIGHT + RESULT + 60); }
+    if (prev) { K.anim = { t0: nowMs, last: v.last, before: prev.teams[1 - v.last.team].cups }; K.sent = null; K.mc.kick(); setTimeout(() => ctx.rerender?.(), FLIGHT + RESULT + 60); const l = v.last; if (l.by === me) setTimeout(() => { if (l.result === 'sunk') sfx.splash(); else if (l.result === 'rim') sfx.tick(); else sfx.play('thunk'); }, FLIGHT); }
   }
   const animating = !!K.anim && nowMs - K.anim.t0 < FLIGHT + RESULT;
   if (v.finished && !animating) {

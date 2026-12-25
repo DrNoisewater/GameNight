@@ -49,7 +49,7 @@ addCss('a3-css', `
 .a3-wrap.low::after { display: none; } /* one less full-screen layer to blend every frame on the TV */
 .a3-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%); }
 .a3-hud { z-index: 1; }
-.a3-hud .a3-pill { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.a3-hud .a3-pill { box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .a3-caption { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(var(--shade-rgb), .78); border: 1px solid var(--line); border-radius: 999px; padding: 8px 24px; font-size: 24px; font-weight: 700; color: var(--cream); white-space: nowrap; opacity: 0; transition: opacity .35s, transform .35s; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .a3-caption.on { opacity: 1; transform: translateX(-50%) translateY(-6px); }
 .a3-banner { transform: translate(-50%, -50%) scale(.9); transition: opacity .3s, transform .45s cubic-bezier(.2,1.4,.4,1); letter-spacing: 1px; }
@@ -65,6 +65,12 @@ addCss('a3-css', `
 .a3-banner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-family: var(--serif); font-size: 84px; font-weight: 800; color: var(--gold); text-shadow: 0 6px 30px rgba(0,0,0,.7); white-space: nowrap; opacity: 0; transition: opacity .25s; }
 .a3-banner.on { opacity: 1; }
 .a3-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; color: var(--mint); text-align: center; padding: 80px; }
+.a3-mini.fill { flex: 1 1 0; min-height: 0; }
+.a3-hold { flex: 1 1 0; min-height: 0; min-width: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; }
+.a3-hold > .a3-mini { flex: none; }
+/* one-screen phone column (keepScreen): the game's root fills it, nothing scrolls, swipes never move the page */
+.a3-screen { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; touch-action: none; user-select: none; -webkit-user-select: none; }
+.a3-screen > * { flex: 1 1 0; min-height: 0; width: 100%; max-width: 560px; margin: 0 auto; }
 /* phone controls */
 .a3-pad { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 22px; background: radial-gradient(circle at 50% 100%, rgba(255,255,255,.06), rgba(255,255,255,.02)); box-shadow: inset 0 0 0 2px var(--line); overflow: hidden; }
 .a3-knob { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: var(--gold); box-shadow: 0 6px 16px rgba(0,0,0,.45), inset 0 -6px 0 rgba(0,0,0,.2); pointer-events: none; }
@@ -82,6 +88,7 @@ addCss('a3-css', `
 // Old TVs allow few WebGL contexts, so every game reuses one renderer; its canvas moves into each new stage.
 export const STAGE_W = 1580, STAGE_H = 880; // the #game screen inside the 1600x900 TV stage
 let shared = null, live = null, raf = 0, lastT = 0;
+let frameAt = 0, drawnAt = 0, drew = false;
 
 export const QUALITY = { high: false, tier: 'low' };
 function stageScale() { try { return Math.min(innerWidth / 1600, innerHeight / 900) * (devicePixelRatio || 1); } catch { return 1; } }
@@ -136,8 +143,11 @@ function loop(t) {
     S.cam?.update(dt, t);
     S.frame?.(dt, t);
   } catch (e) { console.error(e); }
-  govern(S.renderer, dt * 1000, t);
-  S.renderer.render(S.scene, S.camera);
+  if (drew) govern(S.renderer, t - frameAt, t); // only time a frame that followed a real draw
+  frameAt = t;
+  const idle = !S.quality.high && !S.smooth && !S.tweens.length && !S.queue.busy && !S.cam?.moving;
+  drew = !idle || t - drawnAt >= 30;
+  if (drew) { drawnAt = t; S.renderer.render(S.scene, S.camera); }
   raf = requestAnimationFrame(loop);
 }
 const SHOW_FPS = typeof location !== 'undefined' && /[?&]fps=1/.test(location.search);
@@ -186,7 +196,7 @@ export function stage(THREE, root, key, setup, { fov = 40, bg = 0x06110d } = {})
   live = S;
   document.documentElement.classList.add('a3-live'); // tv.html hides the theme backdrop under the opaque 3D canvas
   setup?.(S);
-  lastT = 0;
+  lastT = 0; drawnAt = 0; drew = false;
   if (!raf) raf = requestAnimationFrame(loop);
   return S;
 }
@@ -341,14 +351,14 @@ export function aimSurface(node, { origin, onAim, enabled = () => true, ms = SEN
 
 // Pull-back power bar: drag the grip down to load power, let go to shoot. Sliding back to the top cancels, so a
 // stray tap never fires. onChange(power) while pulling, onShoot(power) on release (power 0..1).
-export function powerBar({ height = 300, onChange, onShoot, enabled = () => true, label = 'Pull' } = {}) {
+export function powerBar({ onChange, onShoot, enabled = () => true, label = 'Pull' } = {}) {
   const fill = el('div', { class: 'fill' }), grip = el('div', { class: 'grip' }, label);
-  const bar = el('div', { class: 'a3-power', style: { height: `${height}px` } }, fill, grip, el('div', { class: 'lbl' }, 'Release'));
+  const bar = el('div', { class: 'a3-power' }, fill, grip, el('div', { class: 'lbl' }, 'Release'));
   let down = false, y0 = 0, p = 0;
-  const show = (v) => { fill.style.height = `${v * 100}%`; grip.style.top = `${15 + v * (height - 30)}px`; grip.textContent = v > 0.02 ? `${Math.round(v * 100)}%` : label; };
+  const show = (v) => { fill.style.height = `${v * 100}%`; grip.style.top = `calc(${(15 - 30 * v).toFixed(1)}px + ${(v * 100).toFixed(1)}%)`; grip.textContent = v > 0.02 ? `${Math.round(v * 100)}%` : label; };
   show(0);
   bar.addEventListener('pointerdown', (e) => { if (!enabled()) return; down = true; y0 = e.clientY; p = 0; capture(bar, e); e.preventDefault(); });
-  bar.addEventListener('pointermove', (e) => { if (!down) return; p = clamp((e.clientY - y0) / (height - 40), 0, 1); show(p); onChange?.(p); });
+  bar.addEventListener('pointermove', (e) => { if (!down) return; p = clamp((e.clientY - y0) / Math.max(120, bar.clientHeight - 40), 0, 1); show(p); onChange?.(p); });
   const up = (fire) => { if (!down) return; down = false; const v = p; p = 0; show(0); onChange?.(0); if (fire && v >= 0.04) onShoot(v); };
   bar.addEventListener('pointerup', () => up(true)); bar.addEventListener('pointercancel', () => up(false));
   bar.setEnabled = (on) => bar.classList.toggle('off', !on);
@@ -398,15 +408,17 @@ export function flickPad({ height = '30vh', minSpeed = 0.5, onFlick, onDrag, ena
 // adds its "?" button to it) but the interactive part is built once per `key` and kept, so a finger that is
 // down on it is never interrupted by the 20-per-second updates.
 export function keepScreen(app, key, bar, build) {
-  let box = app.querySelector(':scope > .a3-screen');
+  let wrap = app.querySelector(':scope > .onescreen');
+  let box = wrap && wrap.querySelector(':scope > .a3-screen');
   if (!box || box.dataset.key !== key) {
     box = el('div', { class: 'a3-screen', 'data-key': key });
-    app.replaceChildren(bar, box);
+    app.replaceChildren(el('div', { class: 'onescreen' }, bar, box));
+    document.body.classList.add('one-screen'); // so sizes are already right while building
     box.state = build(box) || {};
     box.state.fresh = true;
   } else {
-    const old = app.querySelector(':scope > .bar');
-    if (old) old.replaceWith(bar); else app.prepend(bar);
+    const old = wrap.querySelector(':scope > .bar');
+    if (old) old.replaceWith(bar); else wrap.prepend(bar);
     box.state.fresh = false;
   }
   return box.state;
@@ -624,6 +636,7 @@ export function director(S, { pos = [0, 3, 4], look = [0, 0, 0], drift = 0.015 }
   let from = null, to = null, t0 = 0, dur = 0, done = null, shakeAmt = 0, shakeEnd = 0;
   const cam = {
     drift, pos: P, look: L,
+    get moving() { return !!to || performance.now() < shakeEnd; },
     set(p, l) { if (p) P.set(...p); if (l) L.set(...l); from = to = null; const d = done; done = null; d?.(); }, // a pending to() resolves at once
     to({ pos: p, look: l, ms = 1200, curve = ease } = {}) {
       done?.(); from = { p: P.clone(), l: L.clone() }; to = { p: p ? new T.Vector3(...p) : P.clone(), l: l ? new T.Vector3(...l) : L.clone(), curve };
@@ -685,25 +698,35 @@ export function caption(S) {
 // =============================================================================================================
 // PHONE: mini views and live smoothing
 // =============================================================================================================
-// A crisp 2D canvas that fills `box` at a fixed aspect (width / height). draw(g, w, h, now) runs every animation
-// frame while the canvas is on screen (in CSS pixels; the DPR scaling is handled). Returns { canvas, el, toLocal(e) }.
-export function miniCanvas({ aspect = 0.5, maxHeight = '62vh', draw } = {}) {
+// A crisp 2D canvas. draw(g, w, h, now) runs every animation frame while the canvas is on screen (in CSS pixels; the
+// DPR scaling is handled). Sizing: by default full width at `aspect`; fit: the biggest `aspect` box that fits the free
+// space of a flex column; fill: all of that free space. Append .node; listen and style on .el.
+export function miniCanvas({ aspect = 0.5, fit: fitIn = false, fill = false, draw } = {}) {
   const canvas = document.createElement('canvas');
-  const box = el('div', { class: 'a3-mini' }, canvas);
+  const box = el('div', { class: `a3-mini${fill ? ' fill' : ''}` }, canvas);
+  const holder = fitIn ? el('div', { class: 'a3-hold' }, box) : null;
+  const outer = holder || box;
+  let size = '';
+  const measure = () => `${outer.clientWidth}x${holder || fill ? outer.clientHeight : 0}`;
   const fit = () => {
-    const w = box.clientWidth; if (!w) return;
-    let h = w / aspect;
-    const mh = typeof maxHeight === 'number' ? maxHeight : (parseFloat(maxHeight) / 100) * innerHeight;
-    if (h > mh) h = mh;
-    box.style.height = `${h}px`;
+    let w = outer.clientWidth, h;
+    if (!w) return;
+    size = measure();
+    if (holder) {
+      w -= 12; h = outer.clientHeight - 12; // room for the frame drawn round the picture
+      if (h <= 0) return;
+      w = Math.min(w, h * aspect); h = w / aspect;
+      box.style.width = `${Math.floor(w)}px`; box.style.height = `${Math.floor(h)}px`;
+    } else h = fill ? box.clientHeight : w / aspect;
+    if (!holder && !fill) box.style.height = `${h}px`;
     const d = Math.min(3, devicePixelRatio || 1);
-    canvas.width = Math.round(box.clientWidth * d); canvas.height = Math.round(h * d);
+    canvas.width = Math.round(box.clientWidth * d); canvas.height = Math.round((h || box.clientHeight) * d);
   };
   let raf = 0;
   const loopFn = (now) => {
     raf = 0;
     if (!box.isConnected) return;
-    if (!canvas.width || canvas.width !== Math.round(box.clientWidth * Math.min(3, devicePixelRatio || 1))) fit();
+    if (!canvas.width || size !== measure()) fit();
     const g = canvas.getContext('2d'), d = canvas.width / Math.max(1, box.clientWidth);
     g.setTransform(d, 0, 0, d, 0, 0);
     g.clearRect(0, 0, canvas.width, canvas.height);
@@ -717,7 +740,7 @@ export function miniCanvas({ aspect = 0.5, maxHeight = '62vh', draw } = {}) {
   requestAnimationFrame(() => { fit(); kick(); });
   addEventListener('resize', () => { fit(); kick(); });
   return {
-    el: box, canvas, kick,
+    el: box, node: outer, canvas, kick,
     // Pointer position in CSS px inside the canvas.
     toLocal(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; },
   };

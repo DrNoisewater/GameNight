@@ -66,11 +66,10 @@ module.exports = {
   category: 'action',
   blurb: 'Pull wooden blocks out of a tall tower, slowly, and stack them on top. Don\'t be the one who makes it fall.',
   help: [
-    'On your turn, tap a block end on the tower picture on your phone (the arrows nudge the choice). The top layer, and the top full layer while a new one is being built, are off limits.',
-    'Then drag the big handle across slowly and steadily: the block slides out on your phone and on the TV. A fast or jerky push shakes the tower more, and blocks lower down take more care.',
-    'Next, tap a free spot on the top layer to place the block you pulled. Wobble you cause lingers for the next player.',
-    'The tower stands as long as the weight above each layer rests on the blocks still there. Take too many from one side and it tips. Whoever makes it fall loses.',
-    'Playing alone? Pull as many blocks as you can before it falls.',
+    'Touch a block on your phone, then drag the handle slowly to slide it out.',
+    'Not allowed: the top layers, or the last block left in a layer.',
+    'Rushing or jerking shakes the tower, and low blocks need more care. Then place your block on top.',
+    'Whoever makes the tower fall loses. Alone, pull as many blocks as you can.',
   ],
   minPlayers: 1, maxPlayers: 8,
   setup: {

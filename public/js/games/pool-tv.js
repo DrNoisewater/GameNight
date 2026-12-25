@@ -2,7 +2,7 @@
 // leather pockets, glossy numbered balls and a detailed cue. Shooters aim on their phones; the aim arrives over the live
 // lane (smoothed here), the shot is replayed from the server's recorded frames at real speed, the camera glides.
 import * as THREE from '../../vendor/three.module.min.js';
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { stage, look, mat, tex, roundedBox, room, director, tween, wait, caption, banner, canvasTex, blob, addCss, QUALITY } from './arcade3d-common.js';
 import { ballColor, isStripe, teamName, groupLabel, aimGuide, makeReplay, makeAimSmoother, strokePose, pullGap, shotText, clampN, lerpN, HIT_MS } from './pool-common.js';
 
@@ -326,7 +326,7 @@ function hud(S, v, ctx) {
     const ids = g === 'solids' ? [1, 2, 3, 4, 5, 6, 7] : g === 'stripes' ? [9, 10, 11, 12, 13, 14, 15] : [];
     node.classList.toggle('on', !v.finished && v.side === side);
     const shooter = v.side === side && v.current && v.teams[side].length > 1 ? ` · ${P.get(v.current)?.name || ''}` : '';
-    put(node, el('div', { class: 'nm' }, teamName(v, P, side)), el('div', { class: 'gr' }, groupLabel(g) + shooter),
+    morph(node, el('div', { class: 'nm' }, teamName(v, P, side)), el('div', { class: 'gr' }, groupLabel(g) + shooter),
       ids.length ? el('div', { class: 'balls' }, ids.map(i => el('i', { class: v.balls[i] ? '' : 'gone', style: { background: isStripe(i) ? `linear-gradient(180deg,#f4f1e6 28%,${ballColor(i)} 28% 72%,#f4f1e6 72%)` : ballColor(i), color: [2, 4, 7].includes(i) ? '#fff' : '#111' } }, String(i)))) : null);
   };
   team(H.a, 0); team(H.b, 1);

@@ -2,12 +2,13 @@
 // fridge, and Grandpa asleep in his bed beside an alarm clock. Everything plays as a queue of readable steps: the spinner
 // lands, the mouse hops tile by tile, each alarm press is followed by a held breath before we see if he stirs.
 import * as THREE from '../../vendor/three.module.min.js';
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { stage, look, addCss, mat, tex, roundedBox, room, director, tween, wait, caption, banner, canvasTex, QUALITY, lerp, easeOut, easeIn, blob } from './arcade3d-common.js';
 import { sidePanel, msgPanel, nameOf, colorOf, S as snd } from './suspense-common.js';
 
 const COL = { red: '#e5484d', blue: '#3e7bfa', green: '#3fb868', yellow: '#f5c542' }, CENTER = { red: 45, blue: 135, green: 225, yellow: 315 };
 const SP = 1.6, HOP = 420;
+const WHEEL = `<svg viewBox="-1 -1 2 2"><path fill="${COL.red}" d="M0 0V-1A1 1 0 0 1 1 0Z"/><path fill="${COL.blue}" d="M0 0H1A1 1 0 0 1 0 1Z"/><path fill="${COL.green}" d="M0 0V1A1 1 0 0 1 -1 0Z"/><path fill="${COL.yellow}" d="M0 0H-1A1 1 0 0 1 0 -1Z"/></svg>`;
 // slots 0 (start) .. 24 (fridge) on a 5 x 5 snake; the board sits left of centre
 function slot(i) { const r = Math.floor(i / 5), c0 = i % 5, c = r % 2 ? 4 - c0 : c0; return [(c - 2) * SP + 0.8, 0.08, (2 - r) * SP + 0.3]; }
 const HOME = { pos: [2.4, 12.6, 8.8], look: [2.4, 0, -0.1] }, BED = [8.9, 0, 0.2], CLOCK = [6.0, 1.15, 2.5];
@@ -15,9 +16,11 @@ const MOOD = ['Grandpa is fast asleep.', 'He is snoring softly...', 'He is stirr
 
 addCss('sd-css', `
 .sd-spin { right: 24px; bottom: 24px; width: 200px; text-align: center; font-family: var(--serif); font-size: 24px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.sd-wh { width: 96px; height: 96px; border-radius: 50%; border: 6px solid #fff; background: conic-gradient(#e5484d 0 25%, #3e7bfa 25% 50%, #3fb868 50% 75%, #f5c542 75% 100%); position: relative; box-shadow: 0 8px 20px rgba(0,0,0,.5); }
-.sd-wh::after { content: ''; position: absolute; left: 50%; top: -22px; margin-left: -12px; border: 12px solid transparent; border-top: 26px solid var(--cream); }
-.sd-wh::before { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: var(--cream); }
+.sd-wh { width: 96px; height: 96px; border-radius: 50%; border: 6px solid #fff; position: relative; box-shadow: 0 8px 20px rgba(0,0,0,.5); }
+.sd-wh svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.sd-spinwrap { position: relative; width: 108px; height: 108px; }
+.sd-spinwrap::after { content: ''; position: absolute; left: 50%; top: -16px; margin-left: -12px; border: 12px solid transparent; border-top: 26px solid var(--cream); }
+.sd-spinwrap::before { content: ''; position: absolute; z-index: 1; left: 36%; top: 36%; width: 28%; height: 28%; border-radius: 50%; background: var(--cream); }
 .sd-lab { min-height: 30px; }
 .sd-dots { display: flex; gap: 8px; justify-content: center; min-height: 26px; }
 .sd-dots i { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.4); }
@@ -160,9 +163,9 @@ function build(S) {
   D.conf = Array.from({ length: QUALITY.high ? 36 : 16 }, (_, k) => { const m = new T.Mesh(new T.BoxGeometry(0.14, 0.03, 0.2), new T.MeshBasicMaterial({ color: [0xe5484d, 0x3e7bfa, 0x3fb868, 0xf5c542][k % 4] })); m.visible = false; sc.add(m); return { m, vx: 0, vy: 0, vz: 0, life: 0 }; });
   D.mice = {}; D.say = banner(S); D.cap = caption(S); D.stir = 0; D.eyeOpen = 0; D.wakeT = 0; D.clockPush = 0; D.ringing = 0;
   D.hud = { side: el('div', { class: 'a3-pill sus-side' }), msg: el('div', { class: 'a3-pill sus-msg', style: { bottom: 'auto', top: '24px', width: '360px', right: 'auto', left: '50%', transform: 'translateX(-50%)' } }), spin: el('div', { class: 'a3-pill sd-spin' }) };
-  D.wheel = el('div', { class: 'sd-wh' }); D.wlab = el('div', { class: 'sd-lab' }, 'Spin!'); D.wdots = el('div', { class: 'sd-dots' });
+  D.wheel = el('div', { class: 'sd-wh', html: WHEEL }); D.wlab = el('div', { class: 'sd-lab' }, 'Spin!'); D.wdots = el('div', { class: 'sd-dots' });
   D.meter = el('div', { class: 'sd-meter' }, Array.from({ length: 5 }, () => el('i'))); D.mood = el('div', { class: 'sd-mood' }, MOOD[0]);
-  D.hud.spin.append(D.wheel, D.wlab, D.wdots, D.meter, D.mood);
+  D.hud.spin.append(el('div', { class: 'sd-spinwrap' }, D.wheel), D.wlab, D.wdots, D.meter, D.mood);
   S.hud.append(D.hud.side, D.hud.spin);
   D.wrot = 0; D.seen = -1; D.ready = false;
 }
@@ -189,7 +192,7 @@ const spot = (m, i) => { const p = slot(i); return [p[0] + m.offs[0], p[1] + 0.0
 function setStir(D, n) {
   D.stir = n;
   D.meter.childNodes.forEach((c, i) => { c.className = i <= n ? `on${n >= 4 ? ' max' : n >= 3 ? ' hot' : ''}` : ''; });
-  put(D.mood, MOOD[n]);
+  morph(D.mood, MOOD[n]);
 }
 function spinWheel(D, color) { const want = (360 - CENTER[color]) % 360, d = ((want - D.wrot) % 360 + 360) % 360; D.wrot += 360 * 4 + d; D.wheel.style.transition = 'transform 2s cubic-bezier(.12,.7,.18,1)'; D.wheel.style.transform = `rotate(${D.wrot}deg)`; }
 const idleCaption = (D, ctx) => { const v = D.v; D.cap(v.finished || v.ending ? '' : v.phase === 'spin' ? `${nameOf(ctx, v.current)}: tap the wheel on your phone` : `${nameOf(ctx, v.current)}: press the alarm ${v.need - v.done} more time${v.need - v.done === 1 ? '' : 's'}`); };
@@ -198,7 +201,7 @@ function confetti(D, x, z) { for (const c of D.conf) { c.life = 1.6; c.m.visible
 
 async function playMove(S, v, ev, ctx) {
   const D = S.data, m = D.mice[ev.by], name = nameOf(ctx, ev.by), col = colorOf(ctx, ev.by);
-  D.cap(`${name} spins the wheel...`); put(D.wlab, '...');
+  D.cap(`${name} spins the wheel...`); morph(D.wlab, '...');
   D.cam.to({ pos: HOME.pos, look: HOME.look, ms: 700 });
   spinWheel(D, ev.color); snd.rattle?.();
   await wait(S, 2000);
@@ -282,8 +285,8 @@ export function render(root, v, ctx) {
   }
   D.seen = v.seq; D.ready = true;
   sidePanel(D.hud.side, v, ctx, { title: "Grandpa's Napping", sub: `Round ${Math.min(v.round, v.maxRounds)}`, score: id => v.pos[id] >= v.fridge ? 'WIN' : v.pos[id] });
-  put(D.wdots, v.phase === 'press' && !v.ending && !v.finished ? Array.from({ length: v.need }, (_, i) => el('i', { class: i < v.done ? 'on' : '' })) : null);
-  if (!S.queue.busy) { D.wlab.style.color = ''; put(D.wlab, v.finished || v.ending ? '' : v.phase === 'spin' ? 'Spin!' : 'Shhh...'); idleCaption(D, ctx); }
+  morph(D.wdots, v.phase === 'press' && !v.ending && !v.finished ? Array.from({ length: v.need }, (_, i) => el('i', { class: i < v.done ? 'on' : '' })) : null);
+  if (!S.queue.busy) { D.wlab.style.color = ''; morph(D.wlab, v.finished || v.ending ? '' : v.phase === 'spin' ? 'Spin!' : 'Shhh...'); idleCaption(D, ctx); }
   S.frame = (dt, t) => {
     const vv = D.v;
     for (const id of vv.order) {

@@ -3,7 +3,7 @@
 // Each move is played slowly, one step after another (S.queue): the die tumbles in the middle, the mouse hops tile by tile
 // with the camera following it, then the landing gets its moment. The server's busy time covers all of it.
 import * as THREE from '../../vendor/three.module.min.js';
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { stage, look, room, mat, tex, roundedBox, director, tween, wait, caption, banner, canvasTex, addCss, lerp, clamp, ease, easeOut, easeOutBack, QUALITY } from './arcade3d-common.js';
 import { sidePanel, msgPanel, nameOf, colorOf, S as snd } from './suspense-common.js';
 import { N, WHEEL, drawTile, drawDie, PART_LABEL, CHAIN_LINES } from './mousetrap-common.js';
@@ -170,7 +170,7 @@ function hud(S, v, ctx) {
   sidePanel(D.hud.side, v, ctx, { title: 'Cheese Chase', sub: `Round ${Math.min(v.round, v.maxRounds)} of ${v.maxRounds}`, score: id => D.cheese[id] ?? v.cheese[id], out: id => D.cagedShown && D.cagedShown[id] });
   msgPanel(D.hud.msg, v.finished ? `${nameOf(ctx, v.winner)} wins!` : v.phase === 'trap' ? `${nameOf(ctx, cur)}: spring the trap?` : `${nameOf(ctx, cur)}: roll the die`,
     v.finished ? 'Last mouse free, or most cheese' : v.phase === 'trap' ? 'Choose a rival on the phone' : D.shown.size < 6 ? 'Land on a build space to add a part' : 'Contraption ready! Land on a trap space');
-  put(D.hud.parts, el('h4', {}, 'Contraption'), PARTS.map(p => el('div', { class: D.shown.has(p) ? 'on' : '' }, el('span', {}, PART_LABEL[p]), el('span', {}, D.shown.has(p) ? 'built' : '...'))));
+  morph(D.hud.parts, el('h4', {}, 'Contraption'), PARTS.map(p => el('div', { class: D.shown.has(p) ? 'on' : '' }, el('span', {}, PART_LABEL[p]), el('span', {}, D.shown.has(p) ? 'built' : '...'))));
 }
 
 // ---- the queued shows ------------------------------------------------------------------------------------------

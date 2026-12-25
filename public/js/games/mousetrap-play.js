@@ -7,11 +7,11 @@ import { endScreen, nameOf, colorOf, pillRow, vibrate, S as snd } from './suspen
 import { N, drawTile, drawDie, PART_LABEL } from './mousetrap-common.js';
 
 addCss('mtp-css', `
-.mt-targets { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.mt-targets .btn { min-height: 64px; font-size: 22px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.mt-targets { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; width: 100%; }
+.mt-targets .btn { min-height: 48px; margin: 0; padding: 6px 8px; font-size: 17px; white-space: nowrap; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .mt-targets i { width: 22px; height: 22px; border-radius: 50%; display: inline-block; }
-.mt-roll { width: 100%; min-height: 96px; font-size: 34px; font-family: var(--serif); letter-spacing: 1px; }
-.mt-line { text-align: center; font-size: 18px; font-weight: 700; min-height: 46px; display: flex; align-items: center; justify-content: center; }
+.sp .mt-roll { width: 100%; min-height: clamp(64px, 12vh, 96px); margin: 0 0 6px; font-size: 30px; font-family: var(--serif); letter-spacing: 1px; }
+.mt-line { text-align: center; font-size: 16px; font-weight: 700; line-height: 20px; height: 40px; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 `);
 const SPACE = { plain: 'A quiet space', cheese: 'Cheese!', build: 'A build space', trap: 'A trap space', wheel: 'The cheese wheel' };
 const PARTS = ['crank', 'boot', 'bucket', 'ball', 'slide', 'cage'];
@@ -24,9 +24,9 @@ export function render(app, v, ctx) {
   const bar = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Cheese Chase'), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.cheese[me] != null ? `Cheese: ${v.cheese[me]}${v.caged[me] ? ' · caged' : ''}` : 'Watching'));
   const K = keepScreen(app, 'mousetrap', bar, (box) => {
     const K = { anim: null, seen: null, rolling: 0, ctx, mice: {} };
-    K.st = el('div', { class: 'sp-st' }); K.line = el('div', { class: 'mt-line' }); K.main = el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', width: '100%' } }); K.pills = el('div');
-    K.mc = miniCanvas({ aspect: 1.45, maxHeight: '40vh', draw: (g, w, h, now) => draw(K, g, w, h, now) });
-    box.append(el('div', { class: 'sp gt-cheese' }, K.st, K.mc.el, K.line, K.main, K.pills)); return K;
+    K.st = el('div', { class: 'sp-st' }); K.line = el('div', { class: 'mt-line' }); K.main = el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', width: '100%', flexShrink: '0' } }); K.pills = el('div');
+    K.mc = miniCanvas({ aspect: 1.45, fit: true, draw: (g, w, h, now) => draw(K, g, w, h, now) });
+    box.append(el('div', { class: 'sp gt-cheese' }, K.st, K.mc.node, K.line, K.main, K.pills)); return K;
   });
   if (v.finished) { clearTimeout(K.tf); K.tf = setTimeout(() => ctx.rerender && ctx.rerender(), Math.max(50, v.busyUntil - ctx.now() + 60)); }
   K.ctx = ctx; K.v = v; K.me = me; K.mine = mine; K.busy = busy;
@@ -34,7 +34,7 @@ export function render(app, v, ctx) {
   // a new move: start the same show the TV plays (die tumbles, then the mouse hops tile by tile)
   if (K.seen === null) K.seen = ev ? ev.seq : 0;
   if (ev && ev.seq !== K.seen) {
-    if (ev.type === 'move') { K.anim = { ...ev, t0: performance.now() }; K.rolling = 0; if (ev.by !== me) sfx.tick(); }
+    if (ev.type === 'move') { K.anim = { ...ev, t0: performance.now() }; K.rolling = 0; if (ev.by !== me) sfx.tick(); else if (ev.space === 'cheese') setTimeout(snd.ding, T.roll + ev.roll * T.hop); }
     if (ev.type === 'trap') { snd.boing(); if (ev.target === me) vibrate([100, 60, 200]); }
     K.seen = ev.seq;
   }

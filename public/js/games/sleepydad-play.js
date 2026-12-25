@@ -7,28 +7,30 @@ import { endScreen, nameOf, colorOf, vibrate, S as snd } from './suspense-common
 
 const COL = { red: '#e5484d', blue: '#3e7bfa', green: '#3fb868', yellow: '#f5c542' }, CENTER = { red: 45, blue: 135, green: 225, yellow: 315 };
 addCss('sdp-css', `
-.sd-top { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 8px; }
-.sd-mood { text-align: center; font-size: 16px; font-weight: 700; color: var(--cream); min-height: 22px; }
-.sd-meter { display: flex; gap: 5px; justify-content: center; }
+.sd-top { width: 100%; max-width: 560px; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.sd-mood { text-align: center; font-size: 16px; font-weight: 700; color: var(--cream); height: 22px; flex-shrink: 0; }
+.sd-meter { display: flex; gap: 5px; justify-content: center; flex-shrink: 0; }
 .sd-meter i { width: 38px; height: 10px; border-radius: 6px; background: rgba(255,255,255,.14); }
 .sd-meter i.on { background: #6fcf8a; } .sd-meter i.on.hot { background: #f0a53a; } .sd-meter i.on.max { background: #e5484d; }
-.sd-ctl { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 220px; justify-content: center; }
-.sd-wheel { width: min(42vw, 170px); height: min(42vw, 170px); border-radius: 50%; border: 6px solid #ffe2a8; position: relative; background: conic-gradient(#e5484d 0 25%, #3e7bfa 25% 50%, #3fb868 50% 75%, #f5c542 75% 100%); box-shadow: 0 8px 24px rgba(0,0,0,.5); touch-action: manipulation; }
-.sd-wheel::after { content: ''; position: absolute; left: 50%; top: -24px; margin-left: -13px; border: 13px solid transparent; border-top: 30px solid var(--cream); }
-.sd-wheel-hub { position: absolute; inset: 33%; border-radius: 50%; background: var(--cream); color: var(--ink); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; text-align: center; line-height: 1.1; }
-.sd-wheel { outline: 3px dashed rgba(255,226,168,.55); outline-offset: 5px; }
-.sd-wheel.go { animation: sdpulse 1s ease-in-out infinite; }
-@keyframes sdpulse { 0%, 100% { box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 0 0 rgba(var(--gold-rgb), .7); } 50% { box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 0 14px rgba(var(--gold-rgb), 0); } }
-.sd-alarm { width: min(46vw, 190px); height: min(46vw, 190px); border-radius: 50%; border: 0; background: radial-gradient(circle at 40% 30%, #ff7a73, #d9534f 60%, #a32a27); color: #fff; font-size: 28px; font-weight: 800; box-shadow: 0 10px 0 #7b1f1c, 0 16px 30px rgba(0,0,0,.5); touch-action: manipulation; transition: transform .08s, box-shadow .08s, filter .2s; }
+.sd-ctl { width: 100%; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: clamp(170px, 30vh, 240px); }
+.sd-spinner { position: relative; width: min(42vw, 21vh, 180px); height: min(42vw, 21vh, 180px); margin-top: 16px; touch-action: manipulation; }
+.sd-spinner::after { content: ''; position: absolute; left: 50%; top: -18px; margin-left: -13px; border: 13px solid transparent; border-top: 30px solid var(--cream); }
+.sd-wheel { width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 6px solid #ffe2a8; box-shadow: 0 8px 24px rgba(0,0,0,.5); outline: 3px dashed rgba(255,226,168,.55); outline-offset: 5px; }
+.sd-wheel svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.sd-wheel-hub { position: absolute; left: 33%; top: 33%; width: 34%; height: 34%; border-radius: 50%; background: var(--cream); color: var(--ink); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
+.sd-spinner.go .sd-wheel-hub { animation: sdpulse 1s ease-in-out infinite; }
+@keyframes sdpulse { 50% { transform: scale(1.18); } }
+.sd-alarm { width: min(46vw, 19vh, 180px); height: min(46vw, 19vh, 180px); flex-shrink: 0; border-radius: 50%; border: 0; background: radial-gradient(circle at 40% 30%, #ff7a73, #d9534f 60%, #a32a27); color: #fff; font-size: 28px; font-weight: 800; box-shadow: 0 10px 0 #7b1f1c, 0 16px 30px rgba(0,0,0,.5); touch-action: manipulation; transition: transform .08s, box-shadow .08s, filter .2s; }
 .sd-alarm:active, .sd-alarm.down { transform: translateY(8px); box-shadow: 0 2px 0 #7b1f1c; }
 .sd-alarm:disabled { filter: grayscale(.7) brightness(.7); }
 .sd-need { display: flex; gap: 12px; align-items: center; }
-.sd-need i { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.18); border: 3px solid rgba(255,255,255,.35); }
+.sd-need i { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.18); border: 3px solid rgba(255,255,255,.35); }
 .sd-need i.on { background: var(--gold); border-color: #fff; }
-.sd-hint { text-align: center; font-size: 17px; font-weight: 700; min-height: 22px; }
 .sd-flash { animation: sdflash .9s; } @keyframes sdflash { 0% { background: rgba(229,72,77,.7); } 100% { background: transparent; } }
 `);
 
+// the four colour quarters, drawn as SVG (old browsers know no conic gradients)
+const WHEEL = `<svg viewBox="-1 -1 2 2"><path fill="${COL.red}" d="M0 0V-1A1 1 0 0 1 1 0Z"/><path fill="${COL.blue}" d="M0 0H1A1 1 0 0 1 0 1Z"/><path fill="${COL.green}" d="M0 0V1A1 1 0 0 1 -1 0Z"/><path fill="${COL.yellow}" d="M0 0H-1A1 1 0 0 1 0 -1Z"/></svg>`;
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 const MOOD = ['Grandpa is fast asleep.', 'Grandpa is snoring softly.', 'Grandpa is stirring...', 'His eyelids are twitching!', 'He is about to wake up!'];
 
@@ -85,29 +87,29 @@ export function render(app, v, ctx) {
   const K = keepScreen(app, 'sleepydad', bar, (box) => {
     const K = { rot: 0, last: 0, shown: {}, ctx, v: null };
     K.st = el('div', { class: 'sp-st' }); K.mood = el('div', { class: 'sd-mood' }); K.meter = el('div', { class: 'sd-meter' }, Array.from({ length: 5 }, () => el('i')));
-    K.mini = miniCanvas({ aspect: 1.2, maxHeight: '29vh', draw: (g, w, h, now) => draw(g, w, h, now, K) });
-    K.hint = el('div', { class: 'sd-hint' });
-    K.wheel = el('div', { class: 'sd-wheel', onclick: () => {
+    K.mini = miniCanvas({ aspect: 1.2, fit: true, draw: (g, w, h, now) => draw(g, w, h, now, K) });
+    K.wheel = el('div', { class: 'sd-wheel', html: WHEEL }); K.hub = el('div', { class: 'sd-wheel-hub' }, 'TAP');
+    K.spinner = el('div', { class: 'sd-spinner', onclick: () => {
       if (!K.canSpin) return; K.canSpin = false; K.paint(); vibrate(30); sfx.rattle();
       K.wheel.style.transition = 'transform .4s ease-in'; K.rot += 90; K.wheel.style.transform = `rotate(${K.rot}deg)`;
       ctx.act({ type: 'spin' }).catch(() => { K.canSpin = true; K.paint(); });
-    } }, el('div', { class: 'sd-wheel-hub' }, 'TAP'));
+    } }, K.wheel, K.hub);
     K.dots = el('div', { class: 'sd-need' });
     K.alarm = el('button', { class: 'sd-alarm', onclick: () => {
       if (!K.canPress || K.pending) return; K.pending = true; K.paint();
       snd.alarm(); vibrate(25); ctx.live && ctx.live({ k: 'sd-press' });
       setTimeout(() => { ctx.act({ type: 'press' }).catch(() => {}).then(() => { K.pending = false; K.paint(); }); }, 800);
     } }, 'PRESS');
-    K.spinBox = el('div', { class: 'sd-ctl' }, K.wheel); K.pressBox = el('div', { class: 'sd-ctl' }, K.dots, K.alarm);
+    K.spinBox = el('div', { class: 'sd-ctl' }, K.spinner); K.pressBox = el('div', { class: 'sd-ctl' }, K.dots, K.alarm);
     K.paint = () => {
       const v = K.v, spin = K.mine && v.phase === 'spin', press = K.mine && v.phase === 'press';
       K.spinBox.style.display = v.phase === 'spin' || !K.mine ? 'flex' : 'none'; K.pressBox.style.display = press ? 'flex' : 'none';
-      K.wheel.classList.toggle('go', !!(spin && K.canSpin)); K.wheel.style.opacity = spin || K.animating ? 1 : 0.45;
+      K.spinner.classList.toggle('go', !!(spin && K.canSpin)); K.spinner.style.opacity = spin || K.animating ? 1 : 0.45;
       K.alarm.disabled = !K.canPress || K.pending; K.alarm.classList.toggle('down', !!K.pending);
       K.alarm.textContent = K.pending ? '...' : K.canPress ? 'PRESS' : 'Shhh';
       put(K.dots, Array.from({ length: v.need }, (_, i) => el('i', { class: i < v.done ? 'on' : '' })));
     };
-    box.append(el('div', { class: 'sp gt-sleepy' }, K.st, el('div', { class: 'sd-top' }, K.mini.el, K.meter, K.mood), K.spinBox, K.pressBox, K.hint));
+    box.append(el('div', { class: 'sp gt-sleepy' }, K.st, el('div', { class: 'sd-top' }, K.mini.node, K.meter, K.mood), K.spinBox, K.pressBox));
     return K;
   });
   K.ctx = ctx; K.v = v; K.mine = mine;
@@ -120,19 +122,18 @@ export function render(app, v, ctx) {
     if (!first && ev.type === 'move') { // the wheel lands on the colour the server picked
       const want = (360 - CENTER[ev.color]) % 360, d = ((want - K.rot) % 360 + 360) % 360;
       K.rot += 360 * 4 + d; K.wheel.style.transition = 'transform 2s cubic-bezier(.12,.7,.18,1)'; K.wheel.style.transform = `rotate(${K.rot}deg)`;
-      K.wheel.firstChild.textContent = ev.color.toUpperCase(); K.animating = true; clearTimeout(K.at); K.at = setTimeout(() => { K.animating = false; if (K.v) K.paint(); }, 2100); snd.ding();
+      K.hub.textContent = ev.color.toUpperCase(); K.animating = true; clearTimeout(K.at); K.at = setTimeout(() => { K.animating = false; if (K.v) K.paint(); }, 2100); snd.ding();
       if (ev.by === me) vibrate([30, 60, 30]);
     } else if (!first && ev.type === 'wake') { K.wakeAt = performance.now(); snd.wake(); if (ev.by === me) vibrate([120, 60, 220]); else vibrate(60); }
     else if (!first && ev.type === 'press' && ev.by === me) vibrate(15);
   }
-  K.wheel.firstChild.textContent = K.animating ? K.wheel.firstChild.textContent : mine && phase === 'spin' ? 'TAP' : 'SPIN';
+  if (!K.animating) K.hub.textContent = mine && phase === 'spin' ? 'TAP' : 'SPIN';
   const col = v.current ? colorOf(ctx, v.current) : '#fff';
   put(K.st, el('b', {}, v.ending ? 'Made it to the fridge!' : mine ? (phase === 'spin' ? 'Your turn: tap the wheel' : `Press the alarm ${v.need - v.done} more time${v.need - v.done === 1 ? '' : 's'}`) : `${nameOf(ctx, v.current)} is ${phase === 'spin' ? 'spinning' : 'tiptoeing'}`),
     el('span', {}, mine ? (phase === 'spin' ? 'Its colour = the next space you tiptoe to' : 'One slow press at a time. Do not wake him!') : 'Shhh. Wait for your turn.'));
   K.st.style.color = mine ? '' : col; K.st.firstChild.style.color = mine ? '' : col;
   K.meter.childNodes.forEach((n, i) => { n.className = i <= v.stir ? `on${v.stir >= 4 ? ' max' : v.stir >= 3 ? ' hot' : ''}` : ''; });
   put(K.mood, MOOD[v.stir]);
-  put(K.hint, mine && phase === 'press' ? (K.pending ? 'Shhhh...' : 'Tap the button gently') : '');
   K.paint();
   K.mini.kick();
   if (mine && !K.was) vibrate([30, 40, 30]);

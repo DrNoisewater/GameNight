@@ -30,10 +30,10 @@ module.exports = {
   category: 'action',
   blurb: 'Four hungry creatures, one dish of marbles. Mash CHOMP and gobble the most. Computer munchers fill empty seats.',
   help: [
-    'Your phone has a big CHOMP button. Press it to stretch your creature\'s neck out and snap up marbles.',
-    'After each chomp your creature needs a moment to recover (the button shows it), so mashing faster than that does nothing: time your bites.',
-    'Marbles arrive in waves. The creature with the most marbles at the end wins.',
-    'Fewer than four players? Computer munchers take the empty spots.',
+    'Press the big CHOMP button to stretch your creature’s neck and grab marbles.',
+    'Each chomp needs a moment to recover, so time your bites instead of mashing.',
+    'Marbles roll in, in waves. Whoever eats the most wins.',
+    'Computer munchers play any empty seats.',
   ],
   minPlayers: 1, maxPlayers: SEATS,
   setup: {
@@ -99,7 +99,7 @@ module.exports = {
     };
     if (st.finished) {
       v.resultNote = `${st.eatenIds.length} of ${st.total} marbles eaten`;
-      v.results = st.order.map(id => ({ id, win: st.winners.includes(id), score: st.eaten[id], label: `${st.eaten[id]} marbles` })).sort((a, b) => b.score - a.score);
+      v.results = st.order.map(id => ({ id, win: st.winners.includes(id), score: st.eaten[id], label: `${st.eaten[id]} marble${st.eaten[id] === 1 ? '' : 's'}` })).sort((a, b) => b.score - a.score);
     }
     return v;
   },
