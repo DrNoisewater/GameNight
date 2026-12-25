@@ -25,7 +25,27 @@ button.bd-sq { cursor: pointer; }
 .ck::before { content: ''; position: absolute; inset: 14%; border-radius: 50%; border: 2px solid rgba(255,255,255,.22); }
 .ck svg { width: 58%; height: 58%; position: relative; }
 .ck.moved { animation: pcin .35s cubic-bezier(.2,1.2,.4,1); }
+/* The piece just moved slides in from its old square (--dx/--dy are in its own widths). */
+.pc.slide, .ck.slide { animation: bdslide .6s ease-in-out backwards; }
+@keyframes bdslide { from { transform: translate(var(--dx), var(--dy)); } }
+.bd-sq.to { z-index: 2; }
 .ck.gone { opacity: .25; }
+.k-checkers .bd-frame { background: linear-gradient(#2a1a10, #170d07); box-shadow: 0 16px 0 #0d0704, 0 24px 30px rgba(0,0,0,.5), inset 0 0 0 3px #7a342c, inset 0 0 0 6px #111; }
+.k-checkers .bd { box-shadow: 0 0 0 3px #d9cdb4; border-radius: 0; }
+.k-checkers .bd-sq.l { background: #94584a; } .k-checkers .bd-sq.d { background: #2b2422; }
+.k-checkers .bd-sq.last.d { background: #5a4a1f; box-shadow: inset 0 0 0 var(--bd-sel, 5px) #b99a35; }
+.k-checkers .bd-sq.last.to.d { box-shadow: inset 0 0 0 var(--bd-sel, 5px) #ffe23d; }
+.k-checkers .bd-sq.sel { background: #4a5a2a; box-shadow: inset 0 0 0 var(--bd-sel, 5px) #fff; }
+.k-checkers .bd-sq .dot { background: rgba(255,230,120,.85); }
+.k-checkers .bd-sq .ring { box-shadow: inset 0 0 0 var(--bd-ring, 5px) rgba(255,230,120,.9); }
+.k-checkers .ck { box-shadow: 0 4px 0 rgba(0,0,0,.6), 0 0 0 2px #f4efe2; }
+.k-checkers .ck::before { inset: 9%; border: 3px dashed rgba(255,255,255,.3); }
+.k-checkers .ck::after { content: ''; position: absolute; left: 30%; top: 30%; right: 30%; bottom: 30%; border-radius: 50%; box-shadow: inset 0 2px 3px rgba(0,0,0,.4), 0 1px 0 rgba(255,255,255,.25); }
+.k-checkers .ck svg { z-index: 1; }
+.k-checkers .ck.king { box-shadow: 0 4px 0 rgba(0,0,0,.6), 0 0 0 4px #ffd22e; }
+.k-checkers .ck.king::before, .k-checkers .ck.king::after { display: none; }
+.k-checkers .ck.king svg { width: 76%; height: 76%; }
+.k-checkers .ck:not(.r):not(.b)::after { display: none; }
 `;
 
 // Chess pieces drawn for Game Night (45x45 viewBox).
@@ -46,11 +66,12 @@ export function chessPiece(p, cls = '') {
 const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l2-10 5 5 2-7 2 7 5-5 2 10z" fill="#f2c75c" stroke="#8a5f1d" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 export function checker(p, cls = '') {
   const king = p === p.toUpperCase();
-  return el('span', { class: `ck ${p.toLowerCase()} ${cls}`, html: king ? CROWN : '' });
+  return el('span', { class: `ck ${p.toLowerCase()}${king ? ' king' : ''} ${cls}`, html: king ? CROWN : '' });
 }
 
 const FILES = 'abcdefgh';
-// opts: kind, board[64], flip, sel, targets Set, caps Set, last Set, check, onSquare(i), navPrefix, coords, moved Set
+// opts: kind, board[64], flip, sel, targets Set, caps Set, last Set, check, onSquare(i), navPrefix, coords,
+// slide {from, to, seq}: the move to animate
 export function boardNode(o) {
   const sqs = [];
   for (let k = 0; k < 64; k++) {
@@ -60,6 +81,7 @@ export function boardNode(o) {
     const cls = ['bd-sq', light ? 'l' : 'd'];
     if (o.last?.has(i)) cls.push('last');
     if (o.sel === i) cls.push('sel');
+    if (o.slide?.to === i) cls.push('to');
     if (o.check === i) cls.push('chk');
     const clickable = !!o.onSquare && (o.clickable ? o.clickable(i) : true);
     const n = el(clickable ? 'button' : 'div', {
@@ -69,7 +91,11 @@ export function boardNode(o) {
       onclick: clickable ? () => o.onSquare(i) : null,
     });
     const p = o.board[i];
-    if (p) n.append(o.kind === 'chess' ? chessPiece(p, o.moved?.has(i) ? 'moved' : '') : checker(p, `${o.moved?.has(i) ? 'moved' : ''}`));
+    if (p) {
+      const piece = o.kind === 'chess' ? chessPiece(p) : checker(p);
+      if (o.slide?.to === i) slideIn(piece, o.slide, o.flip, o.kind === 'chess' ? .86 : .78);
+      n.append(piece);
+    }
     if (o.targets?.has(i)) n.append(el('span', { class: p || o.caps?.has(i) ? 'ring' : 'dot' }));
     if (o.coords) {
       const bottomRow = o.flip ? r === 0 : r === 7, leftCol = o.flip ? c === 7 : c === 0;
@@ -79,6 +105,20 @@ export function boardNode(o) {
     sqs.push(n);
   }
   return el('div', { class: 'bd-frame' }, el('div', { class: 'bd' }, sqs));
+}
+
+function slideIn(piece, { from, to, seq }, flip, size) {
+  const d = (a, b) => `${((a - b) * (flip ? -1 : 1) / size * 100).toFixed(1)}%`;
+  piece.classList.add('slide');
+  piece.setAttribute('data-k', `mv${seq}`);
+  piece.style.setProperty('--dx', d(from % 8, to % 8));
+  piece.style.setProperty('--dy', d(Math.floor(from / 8), Math.floor(to / 8)));
+}
+
+// The last move as {from, to, seq} for either game.
+export function moveEnds(kind, lm) {
+  if (!lm) return null;
+  return kind === 'chess' ? { from: lm.from, to: lm.to, seq: lm.seq } : { from: lm.path[0], to: lm.path[lm.path.length - 1], seq: lm.seq };
 }
 
 // Selection helper shared by TV + phone. moves: chess [{from,to,promo}] | checkers [{path}]

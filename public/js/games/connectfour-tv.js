@@ -1,5 +1,5 @@
 // Connect Four — TV.
-import { el, put, paintSides, helpBox, statRow } from '../net.js';
+import { el, morph, paintSides, helpBox, statRow } from '../net.js';
 import { CSS, HEX, NAME, boardNode, arrows } from './connectfour-common.js';
 
 const css = CSS + `
@@ -25,7 +25,7 @@ const css = CSS + `
 .c4t-side .ibox, .c4t-side .stat { border-radius: 22px; }
 `;
 function ensureCss() { if (!document.getElementById('c4-tv-css')) document.head.append(el('style', { id: 'c4-tv-css' }, css)); }
-let hot = 3;
+let hot = 3, dropSeq = null;
 
 export function render(root, v, ctx) {
   ensureCss();
@@ -34,10 +34,11 @@ export function render(root, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const fresh = v.last && ctx.prev && ctx.prev.last?.seq !== v.last.seq;
   if (fresh) { ctx.sfx.flip(); setTimeout(() => ctx.sfx.tick(), 260 + v.last.row * 60); if (v.finished && v.winner) setTimeout(() => ctx.sfx.chime(), 600); }
+  if (fresh) dropSeq = v.last.seq; else if (!v.last) dropSeq = null;
   const local = v.current && ctx.isLocal(v.current);
   const focusCol = window.gnTv?.focusKey?.startsWith('col:') ? Number(window.gnTv.focusKey.split(':')[1]) : null;
   const showHot = local ? (focusCol ?? hot) : null;
-  const board = boardNode({ board: v.board, last: v.last, line: v.line, full: v.full, fresh, hot: showHot, navPrefix: 'col', onCol: local ? (c) => { hot = c; ctx.act({ type: 'drop', col: c }); } : null });
+  const board = boardNode({ board: v.board, last: v.last, line: v.line, full: v.full, fresh: !!v.last && dropSeq === v.last.seq, hot: showHot, navPrefix: 'col', onCol: local ? (c) => { hot = c; ctx.act({ type: 'drop', col: c }); } : null });
   const card = (side) => {
     const id = v.seats[side];
     return el('div', { class: `c4t-p${id === v.current ? ' on' : ''}` }, el('span', { class: 'disc', style: { background: HEX[side] } }),
@@ -46,7 +47,7 @@ export function render(root, v, ctx) {
   let status, sub = '';
   if (v.finished) { status = v.winner ? `${name(v.winner)} wins!` : 'Draw!'; sub = v.winner ? 'Four in a row' : 'The board is full'; }
   else { status = `${name(v.current)}'s turn`; sub = v.thinking ? 'Thinking…' : local ? (ctx.seats[v.current]?.input === 'gamepad' ? 'D-pad to aim · A to drop' : 'Click a column · or arrows + Enter · keys 1–7') : 'Dropping from their phone'; }
-  put(root, el('div', { class: 'c4t' },
+  morph(root, el('div', { class: 'c4t' },
     el('div', { class: 'c4t-left' }, arrows(local && !v.finished ? v.turn : null, showHot), board),
     el('div', { class: 'c4t-side' },
       el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'c4t-title' }, 'Connect Four')),

@@ -83,7 +83,7 @@ module.exports = {
   id: 'connectfour',
   name: 'Connect Four',
   blurb: 'Drop discs and line up four in a row before your rival does.',
-  help: ['Take turns dropping a disc into a column.', 'Four in a row wins: across, up and down, or diagonal.', 'Block your opponent when they have three lined up.'],
+  help: ['Take turns dropping a disc into a column. It falls to the lowest empty spot.', 'Get four in a row to win: across, up and down, or diagonal.', 'If the board fills up first, it is a draw.'],
   minPlayers: 1, maxPlayers: 2,
   setup: {
     seatKinds: ['phone', 'keyboard', 'gamepad'], cpu: true,

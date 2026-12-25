@@ -199,10 +199,10 @@ module.exports = {
   category: 'board',
   blurb: 'Raise armies, roll the dice and conquer the whole map. Computer players fill empty seats.',
   help: [
-    'Each turn: collect reinforcements (territories ÷ 3, at least 3, plus a bonus for every whole region you hold), place them, attack, then make one fortify move.',
-    'To attack, pick one of your territories with 2+ armies, then a neighbouring enemy territory. You roll up to 3 dice, the defender up to 2. Higher dice win, ties go to the defender.',
-    'Capture at least one territory in a turn to earn a card. Trade 3 matching or 3 different cards for bonus armies. Take over a rival and you take their cards.',
-    'Win by conquering every territory, or by capturing a rival capital if that option is on. If a turn limit is set, most territories wins.',
+    'Each turn: get new armies (lands ÷ 3, at least 3, plus a bonus for each whole region) and place them.',
+    'Attack a neighbour from a land with 2+ armies. Higher dice win; ties go to the defender.',
+    'Then you may move armies once. Take a land to earn a card; trade 3 alike or 3 different for armies.',
+    'Win by taking every land (or a rival capital, if that option is on). At the turn limit, most lands wins.',
   ],
   minPlayers: 1, maxPlayers: 6,
   setup: {

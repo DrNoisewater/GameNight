@@ -1,5 +1,5 @@
 // Mahjong — TV.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, tile, meldNode, logText, WIND, WIND_CH, CLAIM_LABEL, tileName } from './mahjong-common.js';
 
 const css = CSS + `
@@ -96,13 +96,13 @@ export function render(root, v, ctx) {
       ...v.seats.map(seatNode),
       el('div', { class: 'mjt-center' },
         el('div', { class: 'mjt-round' }, `${WIND[v.roundWind]} round · hand ${v.handNo}/${v.handsTotal}`),
-        el('div', { class: 'mjt-last' }, flash && v.phase !== 'claim' ? el('div', { class: 'mjt-flash' }, flash)
+        el('div', { class: 'mjt-last' }, flash && v.phase !== 'claim' ? el('div', { class: 'mjt-flash', 'data-k': `f${v.last.seq}` }, flash)
           : ld && v.phase === 'claim' ? [tile(ld.tile, { w: 78, cls: 'new' }), el('div', { class: 'mjt-wall' }, `${tileName(ld.tile)} · ${name(ld.by)}`)] : null),
         el('div', { class: 'mjt-wall', style: v.phase === 'claim' && v.deciding.length ? null : { visibility: 'hidden' } }, 'Claim window ', el('b', { 'data-ends': String(v.claimUntil || 0), 'data-fmt': 's' }, ''), 's'),
         el('div', { class: 'mjt-wall' }, `Wall: ${v.wall} tiles left`),
         el('div', { class: 'mjt-wall' }, lastLog ? logText(lastLog, name) : ' '))];
   }
-  put(root, el('div', { class: 'mjt' },
+  morph(root, el('div', { class: 'mjt' },
     el('div', { class: 'mjt-table' }, tableKids),
     el('div', { class: 'mjt-side' },
       el('div', { class: 'mjt-title' }, 'Mahjong'),

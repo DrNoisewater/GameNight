@@ -36,7 +36,7 @@ export function boardNode(o) {
     const cells = [];
     for (let r = 0; r < 6; r++) {
       const i = r * 7 + c, p = o.board[i];
-      const disc = p ? el('div', { class: `c4-disc ${p}${o.fresh && o.last?.i === i ? ' drop' : ''}${lineSet.has(i) ? ' win' : ''}`, style: o.fresh && o.last?.i === i ? { '--c4-from': `-${(r + 1) * 112}%`, '--c4-t': `${0.25 + r * 0.06}s` } : null }) : null;
+      const disc = p ? el('div', { 'data-k': o.fresh && o.last?.i === i ? `d${o.last.seq}` : null, class: `c4-disc ${p}${o.fresh && o.last?.i === i ? ' drop' : ''}${lineSet.has(i) ? ' win' : ''}`, style: o.fresh && o.last?.i === i ? { '--c4-from': `-${(r + 1) * 112}%`, '--c4-t': `${0.25 + r * 0.06}s` } : null }) : null;
       cells.push(el('div', { class: 'c4-cell' }, el('div', { class: 'c4-hole' }, disc)));
     }
     cols.push(el(clickable ? 'button' : 'div', { class: `c4-col${o.hot === c ? ' hot' : ''}`, 'data-col': String(c), 'data-nav': clickable && o.navPrefix ? `${o.navPrefix}:${c}` : null, 'aria-label': clickable ? `Drop in column ${c + 1}` : null, onclick: clickable ? () => o.onCol(c) : null }, cells));

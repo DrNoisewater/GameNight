@@ -1,5 +1,5 @@
 // Sea Battle — TV: both oceans, shot announcements.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, board, fleetStatus, coord } from './seabattle-common.js';
 
 const css = CSS + `
@@ -27,6 +27,7 @@ const css = CSS + `
 .sbt-ready span { background: var(--panel); border-radius: 999px; padding: 10px 18px; font-size: 18px; font-weight: 600; }
 .sbt-ready span.ok { background: var(--cream); color: var(--ink); }
 `;
+let flash = null;
 function ensureCss() { if (!document.getElementById('sb-tv-css')) document.head.append(el('style', { id: 'sb-tv-css' }, css)); }
 
 export function render(root, v, ctx) {
@@ -66,6 +67,7 @@ export function render(root, v, ctx) {
     el('div', { class: 'sbt-banner' }, banner),
   ];
   children.push(el('div', { class: 'sbt-seas' }, sea(a), sea(b)));
-  if (fresh) children.push(el('div', { class: `sbt-flash ${ls.result}` }, ls.result === 'miss' ? 'MISS' : ls.result === 'hit' ? 'HIT!' : 'SUNK!', ls.result === 'sunk' ? el('small', {}, `${name(v.order.find(x => x !== ls.by))}'s ${ls.ship}`) : null));
-  put(root, el('div', { class: 'sbt', style: { position: 'relative' } }, children));
+  if (fresh) flash = ls.seq;
+  if (ls && flash === ls.seq) children.push(el('div', { 'data-k': `f${ls.seq}`, class: `sbt-flash ${ls.result}` }, ls.result === 'miss' ? 'MISS' : ls.result === 'hit' ? 'HIT!' : 'SUNK!', ls.result === 'sunk' ? el('small', {}, `${name(v.order.find(x => x !== ls.by))}'s ${ls.ship}`) : null));
+  morph(root, el('div', { class: 'sbt', style: { position: 'relative' } }, children));
 }

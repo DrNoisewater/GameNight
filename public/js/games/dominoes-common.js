@@ -73,6 +73,7 @@ export function lineNode(chain, o) {
     const [a, b] = it.flip ? [t[1], t[0]] : [t[0], t[1]];
     const first = it.i === 0, last = it.i === chain.length - 1;
     node.append(el('div', {
+      'data-k': `t${t[0]}-${t[1]}`,
       class: `dm-tile${o.lastAt === it.i ? ' new' : ''}${o.marks && first ? ' endl' : ''}${o.marks && last ? ' endr' : ''}`,
       style: { left: `${(it.x - minX) * u}px`, top: `${it.y * u}px`, width: `${it.w * u}px`, height: `${it.h * u}px` },
       html: tileSvg(a, b, it.h === 2),

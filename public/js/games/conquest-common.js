@@ -31,7 +31,8 @@ export const CSS = `
 .cq-map .cq-t.cap .cq-cap { display: block; }
 .cq-map .cq-t.dim { opacity: .5; }
 .cq-map .cq-t.sel polygon { stroke: #fff !important; stroke-width: 7; fill-opacity: 1; }
-.cq-map .cq-t.tgt polygon { stroke: #fff !important; stroke-width: 6; stroke-dasharray: 10 7; animation: cqmarch .9s linear infinite; }
+.cq-map .cq-t.tgt polygon { stroke: #fff !important; stroke-width: 6; stroke-dasharray: 10 7; }
+.cq-map.phone .cq-t.tgt polygon { animation: cqmarch .9s linear infinite; }
 .cq-map .cq-t.tgt { opacity: 1; }
 .cq-map .cq-t.ok polygon { stroke: #fff !important; stroke-width: 5; }
 @keyframes cqmarch { to { stroke-dashoffset: -34; } }

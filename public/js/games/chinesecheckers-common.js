@@ -14,6 +14,9 @@ button.cc-hole::before { content: ''; position: absolute; left: 50%; top: 50%; w
 @keyframes ccbob { to { transform: translateY(-8%); } }
 .cc-marble.landed { animation: ccland .4s cubic-bezier(.2,1.4,.4,1); }
 @keyframes ccland { from { transform: scale(1.4); } }
+.cc-marble.slide { animation: ccslide .6s ease-in-out backwards; }
+@keyframes ccslide { from { transform: translate(var(--dx), var(--dy)); } }
+.cc-hole.to { z-index: 2; box-shadow: 0 0 0 4px #fff3b0; }
 .cc-hole.from { box-shadow: 0 0 0 3px rgba(230,184,92,.7), inset 0 2px 3px rgba(0,0,0,.6); }
 `;
 
@@ -22,7 +25,7 @@ export function cornerOf(h) {
   if (h.r > 4) return 3; if (h.q < -4) return 4; if (h.s > 4) return 5; return -1;
 }
 const SQ3 = Math.sqrt(3);
-// opts: v (view), H (px height), sel, targets Set, onHole, clickable(i), navPrefix, fresh
+// opts: v (view), H (px height), sel, targets Set, onHole, clickable(i), navPrefix, slide (seq of the move to animate)
 export function starNode(o) {
   const { v } = o;
   const u = o.H / 26.4, W = 23 * u;
@@ -52,12 +55,14 @@ export function starNode(o) {
     if (o.targets?.has(i)) cls.push('tgt');
     if (o.sel === i) cls.push('sel');
     if (v.last && v.last.from === i) cls.push('from');
+    const moved = v.last && v.last.to === i, slides = moved && o.slide === v.last.seq;
+    if (moved) cls.push('to');
     const n = el(clickable ? 'button' : 'div', { class: cls.join(' '), style: { left: `${x}px`, top: `${y}px`, width: `${holeD}px`, height: `${holeD}px` },
       'data-hole': String(i), 'data-nav': clickable && o.navPrefix ? `${o.navPrefix}:${i}` : null, onclick: clickable ? () => o.onHole(i) : null, 'aria-label': clickable ? 'Hole' : null });
-    if (p) n.append(el('span', { class: `cc-marble${o.can?.has(i) && o.sel == null ? ' can' : ''}${o.fresh && v.last?.to === i ? ' landed' : ''}`, style: { background: `radial-gradient(circle at 35% 30%, #fff8 0%, ${v.colors[p]} 35%, ${v.colors[p]} 70%, #0006 100%)` } }));
+    if (p) n.append(el('span', { 'data-k': slides ? `mv${v.last.seq}` : null, class: `cc-marble${o.can?.has(i) && o.sel == null ? ' can' : ''}${slides ? ' slide' : ''}`, style: { ...(slides ? { '--dx': `${px(v.holes[v.last.from])[0] - x}px`, '--dy': `${px(v.holes[v.last.from])[1] - y}px` } : {}), background: `radial-gradient(circle at 35% 30%, #fff8 0%, ${v.colors[p]} 35%, ${v.colors[p]} 70%, #0006 100%)` } }));
     return n;
   });
-  let trail = null;
+  let trail = el('span'); // always there, so morph keeps the holes in place
   if (v.last && v.last.path.length > 1) {
     const ptsPath = v.last.path.map(i => px(v.holes[i]));
     trail = el('span', { html: `<svg class="trail" viewBox="0 0 ${W.toFixed(1)} ${o.H}" aria-hidden="true"><polyline points="${pts(ptsPath)}" fill="none" stroke="${v.colors[v.last.by]}" stroke-opacity=".75" stroke-width="${u * 0.32}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${u * 0.1} ${u * 0.55}"/></svg>`, style: { position: 'absolute', inset: '0', pointerEvents: 'none', zIndex: 0 } });

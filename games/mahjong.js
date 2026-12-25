@@ -321,12 +321,11 @@ module.exports = {
   category: 'dice',
   blurb: 'Hong Kong style tiles: draw, discard, claim and race to a winning hand of four sets and a pair.',
   help: [
-    'Four seats; computer players fill any empty ones. Each hand you draw a tile and discard one.',
-    'A winning hand is four sets (chows 3-4-5 in one suit, pungs of three alike, kongs of four) plus a pair.',
-    'When someone discards, you get a short window to claim it: Win, Pung, Kong, or Chow (only from the player before you).',
-    'You need a few faan (points) to win. The faan table is small: self-draw, concealed hand, all chows, all pungs, one-suit hands, dragons and winds.',
-    'Self-draw: the other three pay. Winning on a discard: the player who threw it pays double.',
-    'Tap Hint on your phone to highlight the tiles that complete your hand.',
+    'Draw a tile, throw one away. Win with 4 sets and a pair.',
+    'A set is a run like 3-4-5 in one suit, or 3 (pung) or 4 (kong) of the same tile.',
+    'Claim a thrown tile to Win, Pung, Kong, or Chow (a run, only from the player before you).',
+    'A win needs faan (bonus points): own draw, no claims, all runs, all pungs, one suit, dragons or winds.',
+    'Draw your winner and all three pay. Win on a throw and the thrower pays double. Hint shows your winning tiles.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: {

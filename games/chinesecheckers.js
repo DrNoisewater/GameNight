@@ -101,7 +101,7 @@ module.exports = {
   id: 'chinesecheckers',
   name: 'Chinese Checkers',
   blurb: 'Race all ten marbles across the star, hopping over everyone in your way.',
-  help: ['Move one marble a turn: step to a neighbouring hole, or jump over a marble into the empty hole beyond.', 'Jumps can chain — hop again and again in one turn.', 'Fill the opposite point of the star with your marbles to win.'],
+  help: ['Move one marble a turn: step to a hole next to it, or jump over any marble into the empty hole beyond.', 'Jumps can chain: hop again and again in one turn. Nothing is captured.', 'Win by filling the opposite point of the star. It counts if at least one marble there is yours.'],
   minPlayers: 1, maxPlayers: 6,
   setup: {
     seatKinds: ['phone', 'keyboard', 'gamepad'], cpu: true,

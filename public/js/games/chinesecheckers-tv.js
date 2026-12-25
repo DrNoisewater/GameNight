@@ -1,10 +1,10 @@
 // Chinese Checkers — TV. Local seats can play with mouse, keyboard or controller.
-import { el, put, helpBox, statRow } from '../net.js';
+import { el, morph, helpBox, statRow } from '../net.js';
 import { CSS, starNode } from './chinesecheckers-common.js';
 
 const css = CSS + `
 .cct { display: flex; gap: 46px; height: 100%; align-items: center; }
-.cct-side { flex: 1; display: flex; flex-direction: column; gap: 14px; height: 100%; min-width: 0; }
+.cct-side { flex: 1; display: flex; flex-direction: column; gap: 12px; height: 100%; min-width: 0; }
 .cct-title { font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--gold); letter-spacing: .2px; }
 .cct-status { font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.05; }
 .cct-sub { font-size: 18px; color: var(--mint); margin-top: 6px; min-height: 24px; }
@@ -21,7 +21,7 @@ const css = CSS + `
 .cct-bar { width: 90px; height: 8px; border-radius: 4px; background: rgba(0,0,0,.25); overflow: hidden; } .cct-bar i { display: block; height: 100%; background: var(--gold); }
 `;
 function ensureCss() { if (!document.getElementById('cc-tv-css')) document.head.append(el('style', { id: 'cc-tv-css' }, css)); }
-const S = { sel: null, key: null };
+const S = { sel: null, key: null, slide: null };
 
 export function render(root, v, ctx) {
   ensureCss();
@@ -30,15 +30,15 @@ export function render(root, v, ctx) {
   v = { ...v, colors: Object.fromEntries(Object.entries(v.colors).map(([id, c]) => [id, P.get(id)?.kind !== 'cpu' && P.get(id)?.color || c])) };
   const name = id => P.get(id)?.name || '?';
   const fresh = v.last && ctx.prev && ctx.prev.last?.seq !== v.last.seq;
-  if (S.key !== v.order.join()) { S.key = v.order.join(); S.sel = null; }
-  if (fresh) { S.sel = null; ctx.sfx.tick(); if (v.last.jumps > 2) ctx.toast(`${name(v.last.by)} chained ${v.last.jumps} jumps!`); }
+  if (S.key !== v.order.join()) { S.key = v.order.join(); S.sel = null; S.slide = null; }
+  if (fresh) { S.sel = null; S.slide = v.last.seq; if (v.last.jumps) ctx.sfx.rattle(); else ctx.sfx.flip(); if (v.last.jumps > 2) ctx.toast(`${name(v.last.by)} chained ${v.last.jumps} jumps!`); }
   const local = v.current && ctx.isLocal(v.current);
   let targets = new Set(), can = new Set();
   // The TV doesn't get the private move list, so it works out moves itself for local seats.
   if (local) {
     for (let i = 0; i < v.board.length; i++) if (v.board[i] === v.current) { const d = dests(v, i); if (d.length) can.add(i); if (S.sel === i) targets = new Set(d); }
   }
-  const board = starNode({ v, H: 800, sel: S.sel, targets, can, fresh, navPrefix: 'h',
+  const board = starNode({ v, H: 800, sel: S.sel, targets, can, slide: S.slide, navPrefix: 'h',
     onHole: local ? (i) => {
       if (S.sel != null && targets.has(i)) { ctx.act({ type: 'move', from: S.sel, to: i }); S.sel = null; return; }
       S.sel = can.has(i) && S.sel !== i ? i : null; window.gnTv?.rerender();
@@ -47,7 +47,7 @@ export function render(root, v, ctx) {
   let status, sub = '';
   if (v.finished) { status = v.winner ? `${name(v.winner)} wins!` : 'Out of moves'; sub = v.winner ? 'Every marble home' : 'Most marbles home wins'; }
   else { status = `${name(v.current)}'s turn`; sub = v.thinking ? 'Thinking…' : local ? (ctx.seats[v.current]?.input === 'gamepad' ? 'D-pad to a marble · A to pick it up and drop it' : 'Click a marble, then a glowing hole') : 'Moving from their phone'; }
-  put(root, el('div', { class: 'cct' }, el('div', { style: { flexShrink: 0 } }, board),
+  morph(root, el('div', { class: 'cct' }, el('div', { style: { flexShrink: 0 } }, board),
     el('div', { class: 'cct-side' },
       el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'cct-title' }, 'Chinese Checkers')),
       el('div', {}, el('div', { class: 'cct-status' }, status), el('div', { class: 'cct-sub' }, sub)),
@@ -56,7 +56,7 @@ export function render(root, v, ctx) {
         el('span', { class: 'cct-bar' }, el('i', { style: { width: `${v.inGoal[id] * 10}%` } })), el('span', { class: 'g' }, `${v.inGoal[id]}/10`))),
       (() => { const lead = [...v.order].sort((a, b) => v.inGoal[b] - v.inGoal[a])[0];
         return statRow([[v.inGoal[lead] ? name(lead) : '—', 'In the lead'], [`${v.order.reduce((n, id) => n + v.inGoal[id], 0)}/${v.order.length * 10}`, 'Marbles home']]); })(),
-      helpBox(ctx.help),
+      v.order.length <= 4 ? helpBox(ctx.help) : null,
       el('div', { style: { marginTop: 'auto' } }, el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')))));
 }
 
