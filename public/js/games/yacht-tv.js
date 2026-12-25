@@ -1,5 +1,5 @@
 // Yacht — TV board.
-import { el, dieFace, put } from '../net.js';
+import { el, dieFace, morph } from '../net.js';
 
 const css = `
 .y-wrap { display: flex; gap: 30px; height: 100%; }
@@ -70,32 +70,38 @@ function deviceText(p) {
   return p.input === 'gamepad' ? 'Controller' : 'Keyboard & mouse';
 }
 
+let tumble = {};
 export function render(root, v, ctx) {
   ensureCss();
   const P = ctx.players;
   const cur = P.get(v.current);
   const local = v.current && ctx.isLocal(v.current);
-  const rolledNow = ctx.prev && ctx.prev.game === 'yacht' && ctx.prev.rollId !== v.rollId && v.lastEvent?.kind === 'roll';
+  const rolledNow = ctx.prev && ctx.prev.game === 'yacht' && ctx.prev.rollId !== v.rollId;
 
   // Sounds & announcements
   if (rolledNow) {
     ctx.sfx.rattle();
-    if (v.lastEvent.yacht) setTimeout(() => { ctx.sfx.chime(); ctx.toast('YACHT! Five of a kind!'); }, 500);
+    if (v.dice.every(d => d === v.dice[0])) setTimeout(() => { ctx.sfx.chime(); ctx.toast('YACHT! Five of a kind!'); }, 500);
   }
   const prevTop = ctx.prev?.log?.[0], top = v.log[0];
   if (top && ctx.prev?.game === 'yacht' && JSON.stringify(prevTop) !== JSON.stringify(top)) {
     const who = P.get(top.pid)?.name || 'Someone';
     ctx.toast(`${who} scored ${top.points} in ${top.cat}`);
+    ctx.sfx.chime(top.points > 0);
   }
 
-  // Dice
+  else if (ctx.prev?.game === 'yacht' && v.rolled && !rolledNow && String(ctx.prev.held) !== String(v.held)) ctx.sfx.tick();
+
+  // Dice that were just rolled tumble once: a new data-k makes them new elements, so the animation starts again.
+  if (tumble.key !== ctx.gameKey) tumble = { key: ctx.gameKey, k: [] };
+  if (rolledNow) v.dice.forEach((_, i) => { if (!v.held[i]) tumble.k[i] = v.rollId; });
   const dice = v.dice.map((d, i) => {
     const held = v.rolled && v.held[i];
     const canHold = local && v.rolled && v.rollsLeft > 0;
-    const cls = `die${held ? ' held' : ''}${!v.rolled ? ' blank' : ''}${rolledNow && !held ? ' rolling' : ''}`;
+    const cls = `die${held ? ' held' : ''}${!v.rolled ? ' blank' : ''}${tumble.k[i] ? ' rolling' : ''}`, k = tumble.k[i] || null;
     const face = canHold
-      ? el('button', { class: cls, 'data-nav': `die:${i}`, 'aria-label': `Die ${i + 1}: ${d}${held ? ', held' : ''}`, onclick: () => ctx.act({ type: 'hold', index: i }) }, dieFace(d))
-      : el('div', { class: cls, style: rolledNow && !held ? { animationDelay: `${i * 40}ms` } : null }, dieFace(d));
+      ? el('button', { class: cls, 'data-k': k, 'data-nav': `die:${i}`, 'aria-label': `Die ${i + 1}: ${d}${held ? ', held' : ''}`, onclick: () => ctx.act({ type: 'hold', index: i }) }, dieFace(d))
+      : el('div', { class: cls, 'data-k': k, style: k ? { animationDelay: `${i * 40}ms` } : null }, dieFace(d));
     return el('div', { class: 'slot' }, face, el('span', { class: 'die-label' }, held ? 'HELD' : ''));
   });
 
@@ -157,13 +163,13 @@ export function render(root, v, ctx) {
     v.order.map(id => el('td', { class: id === v.current ? 'cur' : null }, v.scores[id].yachtBonus ? `+${v.scores[id].yachtBonus}` : ''))));
 
   const card = el('div', { class: 'y-card', style: { width: `${cardW}px` } },
-    el('h3', {}, 'Scorecard', v.current && !v.finished ? el('span', { class: 'muted', style: { fontSize: '16px', marginLeft: '12px', fontFamily: 'inherit', fontWeight: 400 } }, `${cur?.name || ''}: ${v.cats.filter(c => v.cards[v.current][c.id] == null).length} boxes left`) : null),
+    el('h3', {}, 'Score card'),
     el('table', { class: 'yt' }, el('thead', {}, head), el('tbody', {}, rows),
       el('tfoot', {}, el('tr', {}, el('th', { scope: 'row', style: { textAlign: 'left' } }, 'Total'),
         v.order.map(id => el('td', { class: id === v.current ? 'cur' : null }, v.scores[id].total))))),
     el('div', { class: 'y-log' }, top ? `Last: ${P.get(top.pid)?.name || '?'} · ${top.cat} for ${top.points}` : ''));
 
-  put(root, el('div', { class: 'y-wrap' },
+  morph(root, el('div', { class: 'y-wrap' },
     el('div', { class: 'y-left' },
       el('div', { class: 'y-top' },
         el('div', { class: 't1' }, el('span', { class: 'y-title' }, 'Yacht'),

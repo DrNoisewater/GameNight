@@ -15,7 +15,7 @@
   /* The game's backdrop sits on its own compositor layer: painted once, never repainted when the game redraws. */
   #table::before { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--felt-bg); transform: translateZ(0); pointer-events: none; }
   .a3-live #table::before { display: none; }
-  .rb-overlay { flex-direction: column; gap: 22px; background: rgba(0,0,0,.5); backdrop-filter: none; }
+  .rb-overlay { flex-direction: column; gap: 22px; background: rgba(0,0,0,.35); backdrop-filter: none; animation: none; }
   .rb-btns { display: flex; gap: 14px; }
   .screen { position: absolute; inset: 0; padding: 30px 36px; }
 
@@ -85,7 +85,7 @@
   .hint { font-size: 13px; color: var(--ink-soft); text-align: center; }
 
   /* Overlays */
-  .overlay { position: absolute; inset: 0; background: rgba(var(--shade-rgb), .66); backdrop-filter: blur(10px) saturate(1.2); animation: fade .2s ease; display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .overlay { position: absolute; inset: 0; background: rgba(var(--shade-rgb), .8); animation: fade .2s ease; display: flex; align-items: center; justify-content: center; z-index: 10; }
   @keyframes fade { from { opacity: 0; } }
   .card { animation: pop .28s ease; background: var(--ivory); color: var(--ink); border-radius: 28px; padding: 36px 44px; min-width: 560px; box-shadow: 0 20px 60px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 18px; align-items: center; }
   .card h2 { font-family: var(--serif); font-size: 52px; font-weight: 800; margin: 0; line-height: 1.05; letter-spacing: -.03em; text-align: center; }
@@ -108,6 +108,9 @@
   .overlay.peek { background: rgba(var(--shade-rgb), .35); justify-content: flex-end; padding-right: 40px; }
   .overlay.peek .card { min-width: 460px; max-width: 520px; padding: 28px 32px; }
   .overlay.peek .card h2 { font-size: 42px; }
+  /* Messages are read from the sofa: much bigger than on a phone. */
+  #toasts { bottom: 4vh; } .toast { font-size: 26px; padding: 16px 30px; }
+  #sound-off { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; background: var(--ivory); color: var(--ink); padding: 10px 22px; border-radius: 999px; font-size: 20px; font-weight: 700; z-index: 21; box-shadow: 0 8px 24px rgba(0,0,0,.45); border: none; }
   #conn { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: #b0412b; color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; z-index: 20; }
 </style>
 </head>
@@ -119,6 +122,7 @@
       <section id="lobby" class="screen" hidden></section>
       <section id="game" class="screen" hidden></section>
       <div id="overlay-host"></div>
+      <button id="sound-off" type="button" hidden>🔇 Sound is off. Press OK on the remote (or any key) to turn it on.</button>
     </div>
   </div>
 </div>

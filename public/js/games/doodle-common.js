@@ -38,52 +38,70 @@ export class Painter {
   constructor(canvas) {
     this.canvas = canvas; canvas.width = W; canvas.height = H;
     this.ctx = canvas.getContext('2d');
-    this.done = [];            // [{id, n}] points already painted per stroke
+    this.done = [];            // [{id, n}] points already painted (or queued) per stroke
     this.queue = []; this.raf = 0;
+    this.step = this.step.bind(this);
     this.clear();
   }
-  clear() { this.ctx.fillStyle = PAPER; this.ctx.fillRect(0, 0, W, H); this.done = []; this.queue = []; }
-  seg(s, x0, y0, x1, y1) {
-    const c = this.ctx;
-    c.strokeStyle = strokeColor(s.c); c.fillStyle = c.strokeStyle; c.lineWidth = strokeWidth(s); c.lineCap = 'round'; c.lineJoin = 'round';
-    if (x0 === x1 && y0 === y1) { c.beginPath(); c.arc(x0, y0, c.lineWidth / 2, 0, Math.PI * 2); c.fill(); return; }
-    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  clear() { cancelAnimationFrame(this.raf); this.raf = 0; this.ctx.fillStyle = PAPER; this.ctx.fillRect(0, 0, W, H); this.done = []; this.queue = []; }
+  // One path for points a..b of a stroke (joined to the point before a).
+  run(s, a, b) {
+    const c = this.ctx, p = s.p;
+    c.strokeStyle = strokeColor(s.c); c.lineWidth = strokeWidth(s); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath();
+    if (a === 0) { c.moveTo(p[0], p[1]); c.lineTo(p[0] + 0.1, p[1]); } else c.moveTo(p[a * 2 - 2], p[a * 2 - 1]);
+    for (let k = a; k < b; k++) c.lineTo(p[k * 2], p[k * 2 + 1]);
+    c.stroke();
   }
-  // strokes: [{id,c,w,p:[x,y,...]}]; animate = spread new segments over ~150 ms
+  // strokes: [{id,c,w,p:[x,y,...]}]; animate = let the pen catch up over a few frames instead of all at once
   sync(strokes, animate = true) {
     let same = strokes.length >= this.done.length;
     for (let i = 0; same && i < this.done.length; i++) if (this.done[i].id !== strokes[i].id || this.done[i].n > strokes[i].p.length / 2) same = false;
-    if (!same) { cancelAnimationFrame(this.raf); this.raf = 0; this.clear(); animate = false; }
-    const segs = [];
-    strokes.forEach((s, i) => {
-      const d = this.done[i] || (this.done[i] = { id: s.id, n: 0 });
-      const total = s.p.length / 2;
-      for (let k = d.n; k < total; k++) {
-        const x1 = s.p[k * 2], y1 = s.p[k * 2 + 1];
-        const x0 = k > 0 ? s.p[k * 2 - 2] : x1, y0 = k > 0 ? s.p[k * 2 - 1] : y1;
-        segs.push([s, x0, y0, x1, y1]);
-      }
-      d.n = total;
-    });
-    this.done.length = strokes.length;
-    if (!segs.length) return;
-    if (!animate) { for (const g of segs) this.seg(...g); return; }
-    this.queue.push(...segs);
-    if (!this.raf) {
-      const t0 = performance.now(), count = this.queue.length;
-      const step = (t) => {
-        const want = Math.min(this.queue.length, Math.max(1, Math.ceil(count * Math.min(1, (t - t0) / 150))));
-        for (let i = 0; i < want; i++) this.seg(...this.queue.shift());
-        this.raf = this.queue.length ? requestAnimationFrame(step) : 0;
-      };
-      this.raf = requestAnimationFrame(step);
+    if (!same) { this.clear(); animate = false; }
+    for (let i = Math.max(0, this.done.length - 1); i < strokes.length; i++) {
+      const s = strokes[i], d = this.done[i] || (this.done[i] = { id: s.id, n: 0 }), total = s.p.length / 2;
+      if (total > d.n) { this.queue.push({ s, a: d.n, b: total }); d.n = total; }
     }
+    if (!animate) this.paint(Infinity);
+    else if (this.queue.length && !this.raf) this.raf = requestAnimationFrame(this.step);
+  }
+  paint(count) {
+    while (count > 0 && this.queue.length) {
+      const q = this.queue[0], b = Math.min(q.b, q.a + count);
+      this.run(q.s, q.a, b); count -= b - q.a; q.a = b;
+      if (q.a >= q.b) this.queue.shift();
+    }
+  }
+  step() {
+    this.paint(Math.max(2, Math.ceil(this.queue.reduce((n, q) => n + q.b - q.a, 0) / 3)));
+    this.raf = this.queue.length ? requestAnimationFrame(this.step) : 0;
   }
 }
 
-// Keep one canvas + painter alive across re-renders (the DOM is rebuilt, the picture is not).
-export function keepCanvas(holder, key, cls = 'dd-paper') {
-  if (!holder.c) { const canvas = el('canvas', { class: cls }); holder.c = canvas; holder.p = new Painter(canvas); holder.key = null; holder.ver = -1; }
-  if (holder.key !== key) { holder.key = key; holder.p.clear(); holder.ver = -1; }
-  return holder;
+// One canvas that lives as long as its screen. It keeps its own copy of the strokes: full copies come with the game
+// state (adopt), new pen points come over the live lane (add) and may arrive just before the state they build on.
+export class LivePaper {
+  constructor(cls = 'dd-paper') { this.c = el('canvas', { class: cls }); this.p = new Painter(this.c); this.reset(null); }
+  reset(key) { this.key = key; this.turn = -1; this.ver = -1; this.strokes = []; this.early = []; this.p.clear(); }
+  adopt(v, key) {
+    key = `${key}:${v.turn}`;
+    if (this.key !== key) { const early = this.early.filter(d => d.turn === v.turn); this.reset(key); this.early = early; this.turn = v.turn; }
+    if (v.ver > this.ver) {
+      const first = this.ver < 0;
+      this.ver = v.ver; this.strokes = v.strokes.map(s => ({ ...s, p: s.p.slice() }));
+      this.p.sync(this.strokes, !first);
+    }
+    const wait = this.early.sort((a, b) => a.ver - b.ver); this.early = [];
+    wait.forEach(d => this.add(d));
+  }
+  add(d) {
+    if (!d || !d.segs || (d.turn === this.turn && d.ver <= this.ver)) return;
+    if (d.turn !== this.turn || d.base !== this.ver) { this.early.push(d); if (this.early.length > 200) this.early.shift(); return; }
+    for (const g of d.segs) {
+      const s = this.strokes[g.i];
+      if (s) { for (const n of g.p) s.p.push(n); } else this.strokes.push({ id: g.id, c: g.c, w: g.w, p: g.p.slice() });
+    }
+    this.ver = d.ver;
+    this.p.sync(this.strokes, true);
+  }
 }

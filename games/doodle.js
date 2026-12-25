@@ -245,6 +245,18 @@ module.exports = {
     throw new Error('Unknown action.');
   },
 
+  // Pen strokes go out as just the new points (see server.js), so the picture is live everywhere without resending the
+  // whole game. base/ver let a screen tell whether it already has them.
+  delta(before, after, a) {
+    if (a.type !== 'draw') return null;
+    const last = before.strokes.length - 1, segs = [];
+    for (let i = Math.max(0, last); i < after.strokes.length; i++) {
+      const s = after.strokes[i], had = i <= last ? before.strokes[i].p.length : 0;
+      if (s.p.length > had) segs.push({ i, id: s.id, c: s.c, w: s.w, p: s.p.slice(had) });
+    }
+    return { turn: after.turn, base: before.ver, ver: after.ver, segs };
+  },
+
   publicView(st) {
     const showWord = (st.phase === 'reveal' || st.finished) && st.word;
     const v = {

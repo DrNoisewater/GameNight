@@ -185,6 +185,10 @@ async function leave() {
   localStorage.removeItem(pidKey()); pid = null; stream?.close(); joinScreen();
 }
 
+// What can really be seen (on iPhones 100vh reaches behind the browser's bars, so pages always scrolled a little).
+function sizeVh() { document.documentElement.style.setProperty('--vh', `${window.innerHeight}px`); }
+sizeVh(); window.addEventListener('resize', sizeVh);
+
 let turnTimer = null, pendingBuzz = false;
 function buzz() { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
 
@@ -193,8 +197,9 @@ function render() {
   applyGameTheme(room.game && view ? room.game.id : sheet ? sheet.game.id : room.rules ? room.rules.game : null);
   if (room.game && view) {
     const r = RENDERERS[view.game];
-    r.render(app, view, { room, pid, act, live, onLive, prev: prevView, toast, now: serverNow, players: playerMap(room, view), gameKey: gameKey(), rerender: () => { prevView = view; render(); } });
+    r.render(app, view, { room, pid, act, live, onLive, prev: prevView, toast, now: serverNow, players: playerMap(room, view), gameKey: gameKey(), shell: addHelpButton, rerender: () => { prevView = view; render(); } });
     addHelpButton();
+    document.body.classList.toggle('one-screen', !!app.querySelector('.onescreen'));
     // Only the game master (or anyone, if there isn't one) gets "Play again" / "Back to games".
     if (room.hostId && room.hostId !== pid) {
       const hs = app.querySelectorAll('[data-host]');
@@ -207,7 +212,7 @@ function render() {
     else { if (mine && !document.body.classList.contains('my-turn') && pendingBuzz) buzz(); document.body.classList.toggle('my-turn', mine); }
     pendingBuzz = false;
     document.body.classList.add('in-game');
-  } else { closeHelp(); document.body.classList.remove('my-turn', 'in-game'); lobbyScreen(); }
+  } else { closeHelp(); document.body.classList.remove('my-turn', 'in-game', 'one-screen'); lobbyScreen(); }
 }
 
 // ---- In-game "How to play" (a "?" button in the header bar opens a bottom sheet) ----
@@ -226,9 +231,9 @@ function addHelpButton() {
   // The game master (or anyone, when nobody is) can always end the game from any screen.
   if (!room.hostId || room.hostId === pid) btns.push(el('button', { class: 'help-fab gm-fab', type: 'button', 'aria-label': 'Game master menu', onclick: () => openGmMenu(g) }, '☰'));
   if (!btns.length) return;
-  const right = bar.lastElementChild && bar.children.length > 1 ? bar.lastElementChild : null;
   // A screen without a .bar header still gets the buttons, floating top right, so the menu is never lost.
   if (!bar) { app.append(el('div', { class: 'fab-float' }, ...btns)); return; }
+  const right = bar.lastElementChild && bar.children.length > 1 ? bar.lastElementChild : null;
   if (right) { const wrap = el('span', { class: 'bar-end' }); bar.replaceChild(wrap, right); wrap.append(right, ...btns); }
   else bar.append(...btns);
 }

@@ -104,6 +104,7 @@ module.exports = {
     st.wakeAt = isBot(st.seats.r) ? Date.now() + 900 : null;
     return st;
   },
+  slowTick: true, // the computer's search runs on a worker thread (see server.js)
   tick(prev) {
     if (prev.finished || !isBot(prev.seats[prev.turn])) return { ...prev, wakeAt: null };
     return module.exports.action(prev, prev.seats[prev.turn], { type: 'drop', col: bestCol(prev.board.slice(), prev.turn, prev.level, prev.moves) });

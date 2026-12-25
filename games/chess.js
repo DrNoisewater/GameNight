@@ -272,6 +272,7 @@ module.exports = {
     return st;
   },
 
+  slowTick: true, // the computer's search runs on a worker thread (see server.js)
   tick(prev) {
     if (prev.finished || !isBot(prev.seats[prev.pos.turn])) return { ...prev, wakeAt: null };
     const m = think(prev.pos, prev.level, prev.reps);

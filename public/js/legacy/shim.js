@@ -35,7 +35,7 @@ var NEED = {
   aspect: !('aspectRatio' in probe),
   flexGap: true, // can't be feature-tested by CSS; Chromium < 84 lays out flex gap as 0
 };
-var arRules = [], gapRules = [];
+var arRules = [], gapRules = [], wRules = [], hRules = [], rulesVer = 0;
 
 function unitPx(tok) {
   var m = /^(-?[\d.]+)(px|vw|vh|vmin|vmax|rem)?$/.exec(tok.trim());
@@ -88,6 +88,35 @@ function fixMath(v) {
   }
   return v;
 }
+// Gradient colours with two positions ("red 0 10px") came in Chromium 71; before that the whole background was thrown
+// away, so wooden boards, card backs and striped felts were simply missing on the TV. Write them out as two stops.
+var LEN = /^(-?[\d.]+(px|%|em|rem|vw|vh|deg)?|calc\(.*\))$/;
+function tokens(s) {
+  var out = [], depth = 0, cur = '';
+  for (var i = 0; i < s.length; i++) {
+    var c = s[i];
+    if (c === '(') depth++; else if (c === ')') depth--;
+    if (/\s/.test(c) && depth === 0) { if (cur) out.push(cur); cur = ''; } else cur += c;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function fixGrad(v) {
+  if (typeof v !== 'string' || v.indexOf('gradient(') < 0) return v;
+  var out = '', i = 0;
+  for (;;) {
+    var at = v.indexOf('gradient(', i);
+    if (at < 0) return out + v.slice(i);
+    var open = at + 8, depth = 0, end = -1;
+    for (var j = open; j < v.length; j++) { if (v[j] === '(') depth++; else if (v[j] === ')' && !--depth) { end = j; break; } }
+    if (end < 0) return out + v.slice(i);
+    out += v.slice(i, open + 1) + splitArgs(v.slice(open + 1, end)).map(function (a) {
+      var t = tokens(a);
+      return t.length === 3 && !LEN.test(t[0]) && LEN.test(t[1]) && LEN.test(t[2]) ? t[0] + ' ' + t[1] + ', ' + t[0] + ' ' + t[2] : a;
+    }).join(', ') + ')';
+    i = end + 1;
+  }
+}
 function insetDecl(val) {
   var p = val.trim().split(/\s+/);
   var t = p[0], r = p[1] || t, b = p[2] || t, l = p[3] || r;
@@ -100,11 +129,12 @@ function fixDecls(body, sel) {
     var i = d.indexOf(':');
     if (i < 0) return d;
     var prop = d.slice(0, i).trim().toLowerCase(), val = d.slice(i + 1);
+    if (val.indexOf('gradient(') >= 0) { val = fixGrad(val); d = prop + ':' + val; }
     if (prop.indexOf('--') === 0) return NEED.math && /\b(min|max|clamp)\(/.test(val) ? prop + ':' + fixMath(val) : d;
     if (NEED.math && /\b(min|max|clamp)\(/.test(val)) val = fixMath(val);
     val = val.replace(/(\d)dvh/g, '$1vh').replace(/(\d)svh/g, '$1vh');
-    if (prop === 'width') info.hasW = true;
-    if (prop === 'height') info.hasH = true;
+    if (prop === 'width' && !/^\s*auto/.test(val)) info.hasW = true;
+    if (prop === 'height' && !/^\s*auto/.test(val)) info.hasH = true;
     if (prop === 'inset' && NEED.inset) return insetDecl(val);
     if (prop === 'aspect-ratio' && NEED.aspect) {
       var m = /([\d.]+)\s*(?:\/\s*([\d.]+))?/.exec(val);
@@ -114,13 +144,19 @@ function fixDecls(body, sel) {
     if (prop === 'gap' && NEED.flexGap) { info.gap = val.trim(); return 'gap:' + val + ';--lg-gap:' + val; }
     return prop + ':' + val;
   }).join(';');
-  if (sel) {
+  if (sel && (info.ar || info.gap || info.hasW || info.hasH)) {
     var sels = sel.split(',').map(function (s) { return s.trim(); }).filter(function (s) {
       if (!s || s.indexOf('::') >= 0 || /^(from|to|[\d.]+%)$/.test(s)) return false;
       try { document.querySelector(s); return true; } catch (e) { return false; }
     });
-    if (sels.length && info.ar) arRules.push({ sel: sels.join(','), fromH: info.hasH && !info.hasW });
-    if (sels.length && info.gap) gapRules.push(sels.join(','));
+    if (sels.length) {
+      var joined = sels.join(',');
+      if (info.ar) arRules.push(joined);
+      if (info.gap) gapRules.push(joined);
+      if (info.hasW) wRules.push(joined);
+      if (info.hasH) hRules.push(joined);
+      rulesVer++;
+    }
   }
   return out;
 }
@@ -170,8 +206,13 @@ new MutationObserver(function (muts) {
   var g = Object.getOwnPropertyDescriptor(P, 'gap');
   Object.defineProperty(P, 'gap', { configurable: true, get: function () { return this.getPropertyValue('gap'); }, set: function (v) { if (g && g.set) g.set.call(this, v); else this.setProperty('gap', v); this.setProperty('--lg-gap', v); } });
   if (NEED.math) {
-    var sp = P.setProperty;
-    P.setProperty = function (k, v, pr) { return sp.call(this, k, typeof v === 'string' && /\b(min|max|clamp)\(/.test(v) ? fixMath(v) : v, pr); };
+    var sp = P.setProperty, sa = Element.prototype.setAttribute;
+    P.setProperty = function (k, v, pr) { return sp.call(this, k, typeof v === 'string' && /\b(min|max|clamp)\(/.test(v) ? fixMath(fixGrad(v)) : fixGrad(v), pr); };
+    Element.prototype.setAttribute = function (k, v) { return sa.call(this, k, k === 'style' ? fixGrad(v) : v); };
+    ['background', 'backgroundImage'].forEach(function (k) {
+      var d = Object.getOwnPropertyDescriptor(P, k);
+      if (d && d.set) Object.defineProperty(P, k, { configurable: true, get: d.get, set: function (v) { d.set.call(this, fixGrad(v)); } });
+    });
     ['width', 'height', 'maxWidth', 'maxHeight', 'minWidth', 'minHeight', 'fontSize', 'padding', 'margin', 'top', 'left', 'right', 'bottom'].forEach(function (k) {
       var d = Object.getOwnPropertyDescriptor(P, k);
       if (!d || !d.set) return;
@@ -189,62 +230,112 @@ function lenPx(tok, el) {
   var v = unitPx(tok);
   return v === null ? n : v;
 }
-function applyGaps() {
-  var sel = gapRules.concat(['[style*="--lg-gap"]']).join(',');
-  var els;
-  try { els = document.querySelectorAll(sel); } catch (e) { return; }
+// How this stays fast on the TV: only the parts of the page that were just added are looked at, and every pass
+// reads all its measurements first and writes afterwards. (Reading and writing in turns made the TV lay the whole
+// page out again for every single element, which was most of the delay between a tap on a phone and the TV.)
+var joinedVer = -1, gapSel = '', arSel = '', wSel = '', hSel = '';
+function joinRules() {
+  if (joinedVer === rulesVer) return;
+  joinedVer = rulesVer;
+  gapSel = gapRules.concat(['[style*="--lg-gap"]']).join(',');
+  arSel = arRules.join(','); wSel = wRules.join(','); hSel = hRules.join(',');
+}
+function is(el, sel) { return !!sel && el.matches(sel); }
+function collect(roots, sel, withParent) {
+  var out = [], seen = new Set();
+  function add(el) { if (!seen.has(el)) { seen.add(el); out.push(el); } }
+  if (!sel) return out;
+  for (var i = 0; i < roots.length; i++) {
+    var r = roots[i];
+    if (withParent && r.parentElement && r.parentElement.matches(sel)) add(r.parentElement);
+    if (r.matches(sel)) add(r);
+    var q = r.querySelectorAll(sel);
+    for (var j = 0; j < q.length; j++) add(q[j]);
+  }
+  return out;
+}
+function setPx(el, prop, px) { var v = px === null ? '' : px + 'px'; if (el.style[prop] !== v) el.style[prop] = v; }
+
+// Flex gap: children get margins. el.__lg remembers what this file set, so the page's own margins are left alone.
+function applyGaps(roots) {
+  var els = collect(roots, gapSel, true), jobs = [];
   for (var i = 0; i < els.length; i++) {
     var el = els[i], cs = getComputedStyle(el);
     if (cs.display !== 'flex' && cs.display !== 'inline-flex') continue;
     var raw = cs.getPropertyValue('--lg-gap').trim().split(/\s+/);
     var rowGap = lenPx(raw[0] || '0', el), colGap = lenPx(raw[1] || raw[0] || '0', el);
     var dir = cs.flexDirection, wrap = cs.flexWrap !== 'nowrap', col = dir.indexOf('column') === 0, rev = /reverse/.test(dir);
-    var first = true;
+    var side = col ? (rev ? 'marginBottom' : 'marginTop') : (rev ? 'marginRight' : 'marginLeft');
+    var cross = col ? 'marginLeft' : 'marginTop', first = true;
     for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
       var ccs = getComputedStyle(c);
       if (ccs.display === 'none' || ccs.position === 'absolute' || ccs.position === 'fixed') continue;
-      var side = col ? (rev ? 'marginBottom' : 'marginTop') : (rev ? 'marginRight' : 'marginLeft');
-      var cross = col ? 'marginLeft' : 'marginTop';
-      var mine = c.getAttribute('data-lg-gap') === '1';
-      var set = function (prop, px) {
-        var cssProp = prop.replace(/[A-Z]/g, function (x) { return '-' + x.toLowerCase(); });
-        if (!mine && (c.style[prop] || parseFloat(ccs.getPropertyValue(cssProp)) !== 0)) return; // keep the page's own margins (incl. inline auto)
-        c.style[prop] = px + 'px';
-        c.setAttribute('data-lg-gap', '1');
-      };
-      if (!first) set(side, col ? rowGap : colGap);
-      if (wrap) set(cross, col ? colGap : rowGap);
+      jobs.push([c, side, first ? 0 : (col ? rowGap : colGap), ccs[side]]);
+      if (wrap) jobs.push([c, cross, col ? colGap : rowGap, ccs[cross]]);
       first = false;
     }
-    if (wrap) { if (col) el.style.marginLeft = -colGap + 'px'; else el.style.marginTop = -rowGap + 'px'; }
+    if (wrap) jobs.push([el, col ? 'marginLeft' : 'marginTop', -(col ? colGap : rowGap), cs[col ? 'marginLeft' : 'marginTop'], true]);
   }
-}
-function applyAspect() {
-  for (var r = 0; r < arRules.length; r++) {
-    var els;
-    try { els = document.querySelectorAll(arRules[r].sel); } catch (e) { continue; }
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i], k = parseFloat(getComputedStyle(el).getPropertyValue('--lg-ar'));
-      if (!k) continue;
-      if (arRules[r].fromH) { var h = el.offsetHeight; if (h) el.style.width = (h / k) + 'px'; }
-      else { var w = el.getBoundingClientRect().width / (el.getBoundingClientRect().width && el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1); if (w) el.style.height = (w * k) + 'px'; }
+  for (var k = 0; k < jobs.length; k++) {
+    var j = jobs[k], n = j[0], prop = j[1], mem = n.__lg || (n.__lg = {}), m = mem[prop];
+    if (!m) {
+      // First time here: a margin the page set itself (inline or in its CSS) wins, as before.
+      m = mem[prop] = { own: !!(n.style[prop] || parseFloat(j[3])), base: parseFloat(j[3]) || 0, gap: 0, neg: 0 };
     }
+    if (j[4]) m.neg = j[2]; else if (!m.own) m.gap = j[2];
+    if (m.own && !m.neg) continue;
+    setPx(n, prop, (m.own ? m.base : m.gap) + m.neg);
   }
 }
+
+// aspect-ratio: like a modern browser, it only counts when the width or the height is left open.
+function applyAspect(roots) {
+  var els = collect(roots, arSel), list = [];
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i], k = parseFloat(getComputedStyle(el).getPropertyValue('--lg-ar'));
+    if (!k) continue;
+    var mem = el.__lgAr || (el.__lgAr = { w: !!el.style.width, h: !!el.style.height });
+    var hasH = mem.h || is(el, hSel), hasW = mem.w || is(el, wSel);
+    if (hasH && hasW && el.offsetHeight) continue;
+    list.push([el, k, hasH && !hasW]);
+  }
+  // Sizes can depend on each other (a square inside a board): measure all, set all, and check once more.
+  for (var pass = 0; pass < 3 && list.length; pass++) {
+    var todo = [];
+    for (var a = 0; a < list.length; a++) {
+      var it = list[a], n = it[0], v = it[2] ? n.offsetHeight / it[1] : n.offsetWidth * it[1];
+      if (v && it[3] !== v) { it[3] = v; todo.push(it); }
+    }
+    if (!todo.length) break;
+    for (var b = 0; b < todo.length; b++) setPx(todo[b][0], todo[b][2] ? 'width' : 'height', todo[b][3]);
+  }
+}
+function layout(roots) { joinRules(); if (roots.length) { applyGaps(roots); applyAspect(roots); } }
+// Elements that morph() kept but gave another class or style (see net.js).
+window.GN_RELAYOUT = layout;
 var queued = false;
 function schedule() {
   if (queued) return;
   queued = true;
-  requestAnimationFrame(function () { queued = false; applyGaps(); applyAspect(); });
+  requestAnimationFrame(function () { queued = false; layout([document.body]); });
 }
 // New nodes are fixed in the observer callback itself: it runs before the browser paints, so a redrawn board
 // never shows for a frame with zero-height cells or gapless rows (on the TV that looked like the board vanishing
-// and side panels jumping on every move). Resizes and the safety interval can wait for the next frame.
-function layoutNow() { queued = false; applyGaps(); applyAspect(); }
+// and side panels jumping on every move). Changed text (a countdown ticking) needs no layout pass at all.
+// Resizes and the safety check can wait for the next frame.
+function onMutations(muts) {
+  var roots = [];
+  for (var i = 0; i < muts.length; i++) {
+    var add = muts[i].addedNodes;
+    for (var j = 0; j < add.length; j++) if (add[j].nodeType === 1 && add[j].isConnected && roots.indexOf(add[j]) < 0) roots.push(add[j]);
+  }
+  // Skip nodes that sit inside another new node: that one covers them.
+  layout(roots.filter(function (r) { for (var p = r.parentElement; p; p = p.parentElement) if (roots.indexOf(p) >= 0) return false; return true; }));
+}
 function startObserving() {
-  new MutationObserver(layoutNow).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(onMutations).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('resize', schedule);
-  setInterval(schedule, 1000);
+  setInterval(schedule, 2000);
   schedule();
 }
 if (document.body) startObserving(); else document.addEventListener('DOMContentLoaded', startObserving);

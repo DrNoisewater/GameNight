@@ -123,8 +123,8 @@ button { font-family: inherit; cursor: pointer; }
 .ibox { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: 18px; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .ibox .h, .ibox-h { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mint); opacity: .8; }
 .ibox-list { margin: 0; padding: 0; list-style: none; counter-reset: hl; display: flex; flex-direction: column; gap: 10px; }
-.ibox-list li { counter-increment: hl; display: flex; gap: 12px; font-size: 16.5px; line-height: 1.45; color: var(--cream); }
-.ibox-list li::before { content: counter(hl); flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(var(--gold-rgb), .14); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(var(--gold-rgb), .3); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.ibox-list li { counter-increment: hl; display: flex; font-size: 16.5px; line-height: 1.45; color: var(--cream); }
+.ibox-list li::before { content: counter(hl); flex-shrink: 0; margin-right: 12px; width: 24px; height: 24px; border-radius: 50%; background: rgba(var(--gold-rgb), .14); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(var(--gold-rgb), .3); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
 .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 .stat { background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .stat b { font-family: var(--serif); font-size: 30px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -152,17 +152,18 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Whose turn (TV): every game's active player card gets a gold halo and a TURN tag */
 .bgt-p.on, .cct-p.on, .c4t-p.on, .gft-p.on, .wct-p.on, .wtv-p.on, .y-player.active, .whv-p.on {
-  position: relative; box-shadow: 0 0 0 4px rgba(var(--gold-rgb), .5), 0 10px 26px rgba(0,0,0,.35); animation: turnglow 1.8s ease-in-out infinite alternate;
+  position: relative; box-shadow: 0 0 0 5px rgba(var(--gold-rgb), .5), 0 10px 26px rgba(0,0,0,.35);
 }
 .bgt-p.on::before, .cct-p.on::before, .c4t-p.on::before, .gft-p.on::before, .wct-p.on::before, .wtv-p.on::before, .y-player.active::before {
   content: 'TURN'; position: absolute; top: -11px; left: 16px; background: var(--gold); color: var(--on-accent); font-size: 11px; font-weight: 800; letter-spacing: 1.8px; padding: 2px 9px; border-radius: 999px; z-index: 2;
 }
-@keyframes turnglow { from { box-shadow: 0 0 0 3px rgba(var(--gold-rgb), .35), 0 10px 26px rgba(0,0,0,.35); } to { box-shadow: 0 0 0 6px rgba(var(--gold-rgb), .6), 0 10px 26px rgba(0,0,0,.35); } }
-.pkt-seat.on .pkt-plate { animation: turnglow 1.8s ease-in-out infinite alternate; }
+/* The halo is still on purpose: an endless glow (box-shadow, colours, filters, sizes) makes a TV redraw all day, and
+   everything else on it gets slower. Endless animations may only use opacity and transform. */
+.pkt-seat.on .pkt-plate { box-shadow: 0 0 0 5px rgba(var(--gold-rgb), .5), 0 10px 26px rgba(0,0,0,.35); }
 
 /* Whose turn (phone): gold frame + tab while it is this player's move */
 body.my-turn::after { content: ''; position: fixed; inset: 0; border: 4px solid var(--gold); border-radius: 0; pointer-events: none; z-index: 14; animation: turnframe 1.6s ease-in-out infinite alternate; }
 body.my-turn::before { content: 'YOUR TURN'; position: fixed; top: 0; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--ink); font-size: 11px; font-weight: 800; letter-spacing: 2px; padding: 3px 14px 4px; border-radius: 0 0 12px 12px; z-index: 15; pointer-events: none; }
-@keyframes turnframe { from { border-color: rgba(var(--gold-rgb), .55); } to { border-color: rgba(var(--gold-rgb), 1); } }
+@keyframes turnframe { from { opacity: .55; } to { opacity: 1; } }
 /* In a game the top gap always leaves room for the YOUR TURN tab, so the screen doesn't jump when turns change. */
 body.in-game #app { padding-top: max(32px, env(safe-area-inset-top)); }

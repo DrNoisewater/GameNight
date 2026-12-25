@@ -10,7 +10,14 @@
 <link rel="stylesheet" href="/css/theme.css">
 <style>
   body { background: var(--felt-bg); background-attachment: fixed; background-color: var(--theme-base, #0d241b); min-height: 100%; }
-  #app { max-width: 520px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; min-height: 100vh; min-height: 100dvh; }
+  #app { max-width: 520px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; min-height: 100vh; min-height: var(--vh, 100dvh); }
+  /* A game that wraps its screen in .onescreen gets a column exactly as tall as what can be seen, so nothing scrolls. */
+  .onescreen { display: flex; flex-direction: column; gap: 8px; flex: 1 1 0; min-height: 0; }
+  body.one-screen #app { height: var(--vh, 100dvh); min-height: 0; box-sizing: border-box; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  /* iPads: use the room (a phone-wide column looked lost and kept boards and drawings small). */
+  @media (min-width: 700px) { #app, .sheet { max-width: 700px; } }
+  /* Everything a player needs should fit without scrolling: tighten the spacing on short screens during a game. */
+  @media (max-height: 740px) { body.in-game #app { gap: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); } body.in-game h1 { font-size: 26px; } body.in-game .sub { font-size: 14px; margin-top: 2px; } body.in-game .btn { padding-top: 12px; padding-bottom: 12px; } body.in-game .panel { padding: 10px 12px; gap: 8px; } }
   .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 30px; }
   .bar .eyebrow { font-size: 11px; letter-spacing: 1.2px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .bar .muted, .bar-end > * { white-space: nowrap; font-size: 13px; }

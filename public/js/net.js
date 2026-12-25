@@ -58,17 +58,23 @@ export async function post(url, body) {
   return data;
 }
 
+// Listeners go through one shared function that looks up the newest handler, so morph() can keep an element and
+// still give it this update's onclick.
+function dispatch(e) { const f = this.__on && this.__on[e.type]; if (f) return f.call(this, e); }
+// On the old TV styles go through setProperty, the only way its compatibility layer can translate new CSS (shim.js).
+const cssName = (k) => k === 'cssFloat' ? 'float' : k.replace(/^webkit/, '-webkit').replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 export function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v == null || v === false) continue;
     if (k === 'class') n.className = v;
-    else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sv == null) continue; if (sk.startsWith('--')) n.style.setProperty(sk, sv); else n.style[sk] = sv; } }
-    else if (k.startsWith('on')) n.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sv == null) continue; if (sk.startsWith('--')) n.style.setProperty(sk, sv); else if (window.GN_LEGACY && sk !== 'gap' && sk !== 'inset') n.style.setProperty(cssName(sk), String(sv)); else n.style[sk] = sv; } }
+    else if (k.startsWith('on')) { const t = k.slice(2).toLowerCase(); (n.__on || (n.__on = {}))[t] = v; n.addEventListener(t, dispatch); }
     else if (k === 'html') n.innerHTML = v;
     else n.setAttribute(k, v === true ? '' : v);
   }
   for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  if (attrs['data-ends'] && !n.firstChild) countdown(n); // never blank until the next tick
   return n;
 }
 
@@ -89,8 +95,9 @@ export function toast(message, ms = 2600) {
 }
 
 // Sounds live in sounds.js: every game has its own voice (setSoundTheme picks it).
-import { sfx, ac, audioCtx, setSoundTheme } from './sounds.js';
-export { sfx, setSoundTheme };
+import { sfx, ac, audioCtx, resetAudio, setSoundTheme } from './sounds.js';
+export { sfx, setSoundTheme, audioCtx };
+export function startAudio() { try { return ac(); } catch (_) { return null; } }
 // iPhones only start Web Audio from inside a tap, and only if something is played right then.
 // They also mute it with the ring/silent switch unless the page asks for "playback" audio.
 // So: on every tap until audio is running, resume the context and play one silent sample.
@@ -108,7 +115,18 @@ export function unlockAudio() {
   } catch (_) {}
 }
 if (typeof document !== 'undefined') {
-  const wake = () => { const ctx = audioCtx(); if (!ctx || ctx.state !== 'running') unlockAudio(); };
+  // After a lock screen or a call an iPhone can say "running" while its clock stands still and nothing plays:
+  // a clock that hasn't moved between two taps a second apart means that audio is dead, so start a new one.
+  let clock = null;
+  const wake = () => {
+    const ctx = audioCtx(), now = Date.now();
+    if (ctx && ctx.state === 'running') {
+      if (clock && clock.ctx === ctx && now - clock.at > 1000 && ctx.currentTime === clock.t) { resetAudio(); unlockAudio(); }
+      if (!clock || clock.ctx !== ctx || now - clock.at > 1000) clock = { ctx, at: now, t: ctx.currentTime };
+      return;
+    }
+    unlockAudio();
+  };
   ['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, wake, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => { const ctx = audioCtx(); if (!document.hidden && ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (_) {} } });
 }
@@ -122,14 +140,13 @@ export function fmtTime(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 // Any element with data-ends="<server ms>" shows a live m:ss countdown.
-setInterval(() => {
-  for (const n of document.querySelectorAll('[data-ends]')) {
-    const left = Number(n.dataset.ends) - serverNow();
-    const txt = n.dataset.fmt === 's' ? String(Math.max(0, Math.ceil(left / 1000))) : fmtTime(left);
-    if (n.textContent !== txt) n.textContent = txt;
-    n.classList.toggle('low', left < 20000);
-  }
-}, 250);
+function countdown(n) {
+  const left = Number(n.dataset.ends) - serverNow();
+  const txt = n.dataset.fmt === 's' ? String(Math.max(0, Math.ceil(left / 1000))) : fmtTime(left);
+  if (n.textContent !== txt) n.textContent = txt;
+  const low = left < 20000; if (n.classList.contains('low') !== low) n.classList.toggle('low', low);
+}
+setInterval(() => { for (const n of document.querySelectorAll('[data-ends]')) countdown(n); }, 250);
 
 // Players map that also includes a game's computer players.
 export function playerMap(room, view) {
@@ -200,6 +217,58 @@ export function paintSides(prefix, seats, players) {
   }
 }
 export function put(node, ...kids) { node.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false)); }
+
+// Like put(), but keeps every element that is still the same and only changes what differs. Much less work for a slow
+// TV, entrance animations don't start over on every update, and phones keep their scroll position and typed text.
+// Rules for a renderer that uses it: after the call, find elements with querySelector instead of holding on to ones
+// it just made (the old one may have been kept), and give an element a new data-k when it must be a fresh one (for
+// instance a die that should tumble again: 'data-k': v.rollId). Elements the renderer keeps itself are fine too.
+export function morph(node, ...kids) {
+  const touched = [];
+  patchKids(node, kids.flat(Infinity).filter(k => k != null && k !== false).map(k => k.nodeType ? k : document.createTextNode(String(k))), touched);
+  if (touched.length && window.GN_RELAYOUT) window.GN_RELAYOUT(touched);
+}
+function patchKids(old, news, touched) {
+  for (let i = 0; i < news.length; i++) {
+    const o = old.childNodes[i], n = news[i];
+    if (!o) old.append(n); else if (o !== n) patchNode(o, n, touched);
+  }
+  while (old.childNodes.length > news.length) old.lastChild.remove();
+}
+const bare = (c) => (c || '').split(/\s+/).filter(x => x && x !== 'nav-focus').join(' ');
+function patchNode(o, n, touched) {
+  if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) { o.replaceWith(n); return; }
+  if (o.nodeType !== 1) { if (o.data !== n.data) o.data = n.data; return; }
+  const key = o.getAttribute('data-k') !== n.getAttribute('data-k') || (o.id || '') !== (n.id || '');
+  if (key || /^(canvas|video|audio|iframe)$/i.test(o.nodeName)) { o.replaceWith(n); return; }
+  const clock = o.hasAttribute('data-ends') && n.hasAttribute('data-ends');
+  let moved = false;
+  for (const a of [...n.attributes]) {
+    if (a.name === 'style') continue;
+    if (a.name === 'class') {
+      const want = bare(a.value) + (clock && o.classList.contains('low') && !n.classList.contains('low') && o.getAttribute('data-ends') === n.getAttribute('data-ends') ? ' low' : '');
+      if (bare(o.getAttribute('class')) !== want) { o.setAttribute('class', want); moved = true; }
+    } else if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+  }
+  for (const a of [...o.attributes]) if (a.name !== 'style' && !n.hasAttribute(a.name)) { if (a.name === 'class' && !bare(a.value)) continue; o.removeAttribute(a.name); if (a.name === 'class') moved = true; }
+  // The style the renderer asked for last time is remembered, because the old-TV layer adds its own margins to it.
+  const st = n.getAttribute('style') || '';
+  if ((o.__st === undefined ? o.getAttribute('style') || '' : o.__st) !== st) moved = true;
+  if (moved && (window.GN_RELAYOUT || (o.getAttribute('style') || '') !== st)) {
+    if (st) o.setAttribute('style', st); else o.removeAttribute('style');
+    delete o.__lg; delete o.__lgAr;
+  }
+  o.__st = st;
+  if (moved) touched.push(o);
+  if (n.__on || o.__on) {
+    for (const t in n.__on) if (!o.__on || !(t in o.__on)) o.addEventListener(t, dispatch);
+    o.__on = { ...(o.__on || {}) }; for (const t in o.__on) if (!n.__on || !n.__on[t]) o.__on[t] = null;
+    Object.assign(o.__on, n.__on);
+  }
+  if (o.nodeName === 'INPUT' || o.nodeName === 'TEXTAREA') { if (document.activeElement !== o && n.value !== o.value && n.hasAttribute('value')) o.value = n.value; return; }
+  if (clock) { countdown(o); return; }
+  patchKids(o, [...n.childNodes], touched);
+}
 
 // Sidebar helpers shared by TV renderers.
 export function helpBox(lines, title = 'How to play') {
