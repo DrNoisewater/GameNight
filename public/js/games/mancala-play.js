@@ -11,11 +11,12 @@ const css = CSS + `
 .mcp-vs u { text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mcp-status { font-family: var(--serif); font-size: 26px; line-height: 32px; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mcp-sub { font-size: 14px; line-height: 20px; height: 20px; color: var(--mint); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mcp-lab span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 4px; }
-.mcp-lab { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--mint); padding: 0 6px; margin: 0 0 4px; }
+.mcp-brd { margin: 12px 0 14px; }
 .mcp-act { flex-shrink: 0; display: flex; gap: 10px; min-height: 48px; }
 .mcp-act .btn { margin: 0; }
-@media (max-height: 600px) { .mc-board.phone { --mc-gap: 6px; --mc-pad: 9px; } .mc-board.phone .mc-store { height: 40px; } .mc-board.phone .mc-pit { padding-top: 84%; } }
+.mc-board.phone .mc-pit { padding-top: 160%; border-radius: 46% / 36%; }
+@media (min-height: 601px) { .mc-board.phone .mc-store { height: 80px; } }
+@media (max-height: 600px) { .mc-board.phone { --mc-gap: 6px; --mc-pad: 9px; } .mc-board.phone .mc-store { height: 40px; } .mc-board.phone .mc-pit { padding-top: 118%; } }
 .mcp-vs span { background: linear-gradient(180deg, #6e4521, #4f3016); color: #f6e3c0; border-color: #2c1808; box-shadow: inset 0 1px 0 rgba(255,220,160,.25); }
 .mcp-vs span.on { background: linear-gradient(180deg, #f6dfae, #e2bf80); color: #2e1709; border-color: var(--gold); }
 .mcp-act .btn { flex: 1; min-height: 48px; padding-top: 8px; padding-bottom: 8px; }
@@ -52,8 +53,7 @@ function draw(app, v, ctx, f) {
   morph(app, el('div', { class: 'onescreen' },
     el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Mancala'), el('span', { class: 'muted', style: { fontSize: '13px' } }, side >= 0 ? 'Your pits: bottom row' : 'Watching')),
     el('div', { class: 'mcp-vs' }, chip(rival, 1 - persp), chip(my, persp)),
-    el('div', {}, el('div', { class: 'mcp-lab' }, el('span', {}, `Top: ${name(rival)}`), el('span', {}, 'Bottom: you')),
-      boardNode({ board, mode: 'phone', persp, hi: f ? f.hi : null, hand: f ? f.hand : 0, fresh: f && f.kind === 'drop' ? f.fresh : null, sel: S.sel, pred, canTap: mine, onPit })),
+    el('div', { class: 'mcp-brd' }, boardNode({ board, mode: 'phone', persp, hi: f ? f.hi : null, hand: f ? f.hand : 0, fresh: f && f.kind === 'drop' ? f.fresh : null, sel: S.sel, pred, canTap: mine, onPit })),
     el('div', {}, el('div', { class: 'mcp-status' }, status), el('div', { class: 'mcp-sub' }, sub)),
     mine ? el('div', { class: 'mcp-act' }, pred ? [
       el('button', { class: 'btn ghost', onclick: () => { S.sel = null; draw(app, v, ctx, f); } }, 'Cancel'),

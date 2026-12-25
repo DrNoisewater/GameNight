@@ -12,7 +12,7 @@ button.c4-col { cursor: pointer; }
 button.c4-col:hover, .c4-col.hot { background: rgba(255,255,255,.08); }
 .c4-cell { aspect-ratio: 1; position: relative; display: flex; align-items: center; justify-content: center; }
 .c4-hole { width: 84%; height: 84%; border-radius: 50%; background: var(--deep); box-shadow: inset 0 6px 10px rgba(0,0,0,.6), 0 0 0 3px #1648b5, 0 2px 0 3px rgba(255,255,255,.18); position: relative; overflow: visible; }
-.c4-disc { position: absolute; inset: -2%; border-radius: 50%; box-shadow: inset 0 0 0 4px rgba(0,0,0,.18), inset 0 -6px 0 rgba(0,0,0,.2), inset 0 4px 0 rgba(255,255,255,.3); }
+.c4-disc { position: absolute; inset: -2%; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255,255,255,.7), inset 0 0 0 6px rgba(0,0,0,.18), inset 0 -8px 0 rgba(0,0,0,.2), inset 0 4px 0 rgba(255,255,255,.3); }
 .c4-disc::after { content: ''; position: absolute; inset: 20%; border-radius: 50%; border: 4px solid rgba(0,0,0,.16); box-shadow: 0 2px 0 rgba(255,255,255,.28), inset 0 2px 0 rgba(255,255,255,.18); }
 .c4-disc.r { background: var(--c4-side-r, #d9573b); } .c4-disc.y { background: var(--c4-side-y, #e6b85c); }
 .c4-disc.drop { animation: c4drop var(--c4-t, .5s) cubic-bezier(.45,0,.75,1.15) both; }
