@@ -194,8 +194,8 @@ function buildTiles() {
     class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g), style: { '--h': tileHue(room.games, g.id) },
   }, el('span', { class: 'gart', html: tileArt(g.id) || `<span class="gart-icon">${ICONS[g.id] || ICONS.yacht}</span>` }),
      el('span', { class: 'gtext' },
-       el('span', { class: 'gkind' }, KIND[g.id] || ''),
-       el('span', { class: 'gname' }, g.name),
+       el('span', { class: `gkind${(KIND[g.id] || '').length > 21 ? ' long' : ''}` }, KIND[g.id] || ''),
+       el('span', { class: `gname${g.name.length > 18 ? ' xl' : g.name.length > 13 ? ' long' : ''}` }, g.name),
        el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g))));
   const groups = (room.groups || []).map(gr => ({ ...gr, games: room.games.filter(g => g.category === gr.id) })).filter(gr => gr.games.length);
   const cards = groups.length ? groups.map(gr => el('section', { class: 'ggroup' },

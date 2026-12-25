@@ -43,7 +43,7 @@ const freePort = () => new Promise(res => { const s = net.createServer(); s.list
 async function oldBrowser() {
   const bin = process.env.CHROME68; if (!bin) throw new Error('Set CHROME68 to the Chromium 68 binary');
   const port = await freePort(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c68-'));
-  const proc = track(spawn(bin, ['--headless', '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${TVW},${TVH}`, '--hide-scrollbars', '--use-gl=swiftshader', '--ignore-gpu-blacklist', 'about:blank'], { stdio: 'ignore' }));
+  const proc = track(spawn(bin, ['--headless', '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${TVW},${TVH}`, '--hide-scrollbars', '--use-gl=swiftshader', '--ignore-gpu-blacklist', ...(process.env.C68_FLAGS || '').split(' ').filter(Boolean), 'about:blank'], { stdio: 'ignore' }));
   let ver; for (let i = 0; i < 60 && !ver; i++) { await sleep(150); try { ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch {} }
   if (!ver) throw new Error('Chromium 68 did not start');
   return {

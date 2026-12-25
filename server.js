@@ -31,12 +31,12 @@ for (const f of fs.readdirSync(path.join(__dirname, 'games'))) {
 }
 // Lobby sections, in the order they appear. A game names its section with `category`.
 const GROUPS = [
-  { id: 'board', name: 'Board games' },
-  { id: 'cards', name: 'Card games' },
-  { id: 'words', name: 'Words & puzzles' },
-  { id: 'party', name: 'Trivia & party' },
-  { id: 'dice', name: 'Dice & tiles' },
-  { id: 'action', name: 'Action & skill' },
+  { id: 'board', name: 'Board games', short: 'Board' },
+  { id: 'cards', name: 'Card games', short: 'Cards' },
+  { id: 'words', name: 'Words & puzzles', short: 'Words' },
+  { id: 'party', name: 'Trivia & party', short: 'Party' },
+  { id: 'dice', name: 'Dice & tiles', short: 'Dice' },
+  { id: 'action', name: 'Action & skill', short: 'Action' },
 ];
 const DEFAULT_CATEGORY = { hippos: 'action', stacktower: 'action', reflex: 'action', cuppong: 'action', mousetrap: 'action', snotgame: 'action', sleepydad: 'action', icebreak: 'action', mahjong: 'dice', dominoes: 'dice', mancala: 'board', darts: 'action', airhockey: 'action', pool: 'action', mystery: 'board', euchre: 'cards', tensteps: 'cards', ginrummy: 'cards', stackwords: 'words', guessface: 'party', twentyq: 'party', hangman: 'words', conquest: 'board', memory: 'cards', cheat: 'cards', blackjack: 'cards', orchard: 'board', ladders: 'board', sweettrail: 'board', poprace: 'board', landlord: 'board', lifepath: 'board', solitaire: 'cards', pawnrush: 'board', sudokurace: 'words', yacht: 'dice', wordtiles: 'words', wordhunt: 'words', spinsolve: 'words', seabattle: 'board', checkers: 'board', chinesecheckers: 'board', chess: 'board', connectfour: 'board', wildcards: 'cards', gofish: 'cards', poker: 'cards', quizboard: 'party' };
 const categoryOf = (g) => g.category || DEFAULT_CATEGORY[g.id] || 'party';

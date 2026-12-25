@@ -1,7 +1,7 @@
 // Player controller: phones (touch) and PCs (keyboard + mouse) in a browser.
-import { connect, post, el, toast, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
+import { connect, post, el, morph, toast, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
-import { tileArt, KIND } from './tile-art.js';
+import { tileArt } from './tile-art.js';
 import { applyGameTheme } from './game-themes.js';
 import { rulebook } from './rulebook.js';
 import * as yacht from './games/yacht-play.js';
@@ -121,40 +121,56 @@ function lobbyScreen() {
   const intro = amHost ? "You're the game master. Pick a game here or on the TV."
     : hostP ? `${hostP.name} is the game master and picks the game. Sit tight!`
     : 'Pick a game here or on the TV. Everyone plays from their own screen.';
-  const small = { fontSize: '12px', padding: '6px 10px', minHeight: 0, borderRadius: '999px' };
-  app.replaceChildren(
+  const chip = (p) => {
+    const mine = p.id === pid, inner = [el('span', { class: 'swatch', style: { background: p.color } }), el('span', { class: 'nm' }, p.name), p.host ? el('b', {}, '★') : null, mine ? el('i', {}, 'you') : p.kind === 'local' ? el('i', {}, 'on TV') : null];
+    return amHost && !mine ? el('button', { class: 'pchip', 'aria-label': `${p.name}: options`, onclick: () => playerSheet(p) }, inner, el('i', {}, '⋯')) : el('span', { class: `pchip${mine ? ' me' : ''}` }, inner);
+  };
+  const groups = gameGroups();
+  if (!groups.some(gr => gr.id === pickedGroup)) pickedGroup = groups[0].id;
+  morph(app,
     el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, `Table ${room.code}`), el('span', { class: 'muted', style: { fontSize: '14px' } }, `${room.players.length} at the table`)),
-    el('div', {}, el('h1', {}, `You're in, ${me?.name || ''}`), el('div', { class: 'sub' }, intro)),
-    ...(!hostP && me?.kind === 'phone' ? [el('button', { class: 'btn ghost wide', onclick: () => act({ type: 'host' }).catch(() => {}) }, 'Become the game master')] : []),
-    el('div', { class: 'panel' }, el('label', {}, 'Your colour'),
+    el('div', {}, el('h1', { class: 'hi' }, `You're in, ${me?.name || ''}`), el('div', { class: 'sub' }, intro)),
+    el('div', { class: 'panel who' },
       el('div', { class: 'colors' }, COLORS.map(c => el('button', {
         class: `color${me?.color === c ? ' on' : ''}`, style: { background: c }, disabled: taken.has(c), 'aria-label': `Colour ${c}`,
-        onclick: () => act({ type: 'color', color: c }).catch(() => {}) })))),
-    el('div', { class: 'panel' }, el('label', {}, 'Players'),
-      el('div', { class: 'plist' }, room.players.map(p => el('div', { class: 'prow' },
-        el('span', { class: 'swatch', style: { background: p.color } }), el('span', {}, p.name),
-        p.host ? el('span', { class: 'you', style: { color: 'var(--gold)' } }, '★ GAME MASTER') : null,
-        el('span', { class: 'you' }, p.id === pid ? 'YOU' : p.kind === 'local' ? 'ON TV' : ''),
-        amHost && p.id !== pid ? el('span', { style: { display: 'inline-flex', gap: '6px', marginLeft: '6px' } },
-          p.kind === 'phone' ? el('button', { class: 'btn ghost', style: small, onclick: () => { if (confirm(`Make ${p.name} the game master?`)) act({ type: 'host', target: p.id }).catch(() => {}); } }, 'Make GM') : null,
-          el('button', { class: 'btn ghost', style: small, 'aria-label': `Remove ${p.name}`, onclick: () => { if (confirm(`Remove ${p.name} from the table?`)) act({ type: 'remove', target: p.id }).catch(() => {}); } }, '×')) : null)))),
-    el('div', { class: 'glabel' }, canPick ? 'Pick a game' : 'Games'),
-    ...gameGroups().flatMap(gr => [
-      gr.name ? el('div', { class: 'gsub' }, gr.name) : null,
-      el('div', { class: 'glist' },
-        gr.games.map(g => el('button', { class: 'gbtn', disabled: !canPick, style: { '--h': tileHue(room.games, g.id), opacity: canPick ? null : '.55' }, onclick: () => openSheet(g) },
-          el('span', { class: 'gart', html: tileArt(g.id) || `<span class="gart-icon">${ICONS[g.id] || ICONS.yacht}</span>` }),
-          el('span', { class: 'gtext' },
-            el('span', { class: 'gname' }, g.name),
-            el('span', { class: 'gkind' }, KIND[g.id] || ''),
-            el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`)))))]),
+        onclick: () => act({ type: 'color', color: c }).catch(() => {}) }))),
+      el('div', { class: 'pchips' }, room.players.map(chip),
+        !hostP && me?.kind === 'phone' ? el('button', { class: 'pchip gm', onclick: () => act({ type: 'host' }).catch(() => {}) }, '★ Be the game master') : null)),
+    groups.length > 1 ? el('div', { class: 'gtabs', role: 'tablist' }, groups.map(gr => el('button', { class: gr.id === pickedGroup ? 'on' : '', role: 'tab', 'aria-selected': gr.id === pickedGroup ? 'true' : 'false',
+      onclick: () => { pickedGroup = gr.id; try { localStorage.setItem('gn.group', gr.id); } catch {} render(); } }, gr.short || gr.name))) : null,
+    gameTiles(groups.find(gr => gr.id === pickedGroup) || groups[0], canPick),
     el('button', { class: 'link', onclick: leave }, 'Leave table'),
     ...(sheet ? [sheetNode()] : []));
+}
+let pickedGroup = null;
+try { pickedGroup = localStorage.getItem('gn.group'); } catch {}
+// The drawings are heavy, so each group's tiles are made once and kept.
+let tileCache = new Map(), tilesFor = null;
+function gameTiles(gr, canPick) {
+  if (tilesFor !== room.games) { tilesFor = room.games; tileCache = new Map(); }
+  const key = `${gr.id}:${canPick}`;
+  if (!tileCache.has(key)) tileCache.set(key, el('div', { class: 'glist', 'data-k': key },
+    gr.games.map(g => el('button', { class: 'gbtn', disabled: !canPick, style: { '--h': tileHue(room.games, g.id), opacity: canPick ? null : '.55' }, onclick: () => openSheet(room.games.find(x => x.id === g.id) || g) },
+      el('span', { class: 'gart', html: tileArt(g.id) || `<span class="gart-icon">${ICONS[g.id] || ICONS.yacht}</span>` }),
+      el('span', { class: 'gtext' }, el('span', { class: 'gname' }, g.name),
+        el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`))))));
+  return tileCache.get(key);
+}
+// The game master taps a player: hand over the job, or remove them.
+function playerSheet(p) {
+  closeHelp();
+  const go = (action) => { closeHelp(); act(action).catch(() => {}); };
+  helpEl = el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target.classList.contains('sheet-bg')) closeHelp(); } },
+    el('div', { class: 'sheet', role: 'dialog', 'aria-label': p.name }, el('h2', {}, p.name),
+      p.kind === 'phone' ? el('button', { class: 'btn wide', onclick: () => go({ type: 'host', target: p.id }) }, 'Make game master') : null,
+      el('button', { class: 'btn ghost wide sheet-ghost', onclick: () => go({ type: 'remove', target: p.id }) }, 'Remove from the table'),
+      el('button', { class: 'link', style: { color: 'var(--ink-soft)' }, onclick: closeHelp }, 'Cancel')));
+  document.body.append(helpEl);
 }
 
 function gameGroups() {
   const groups = (room.groups || []).map(gr => ({ ...gr, games: room.games.filter(g => g.category === gr.id) })).filter(gr => gr.games.length);
-  return groups.length ? groups : [{ name: '', games: room.games }];
+  return groups.length ? groups : [{ id: 'all', name: '', games: room.games }];
 }
 
 function openSheet(g) {
@@ -212,7 +228,7 @@ function render() {
     else { if (mine && !document.body.classList.contains('my-turn') && pendingBuzz) buzz(); document.body.classList.toggle('my-turn', mine); }
     pendingBuzz = false;
     document.body.classList.add('in-game');
-  } else { closeHelp(); document.body.classList.remove('my-turn', 'in-game', 'one-screen'); lobbyScreen(); }
+  } else { if (document.body.classList.contains('in-game')) closeHelp(); document.body.classList.remove('my-turn', 'in-game', 'one-screen'); lobbyScreen(); }
 }
 
 // ---- In-game "How to play" (a "?" button in the header bar opens a bottom sheet) ----
