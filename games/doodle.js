@@ -115,7 +115,7 @@ module.exports = {
   category: 'party',
   blurb: 'Draw on your phone, the TV shows it, everyone else guesses fast.',
   help: [
-    'Each turn one player draws a secret word on their phone. Pick one of three words: easy, medium or hard.',
+    'Each turn one player draws a secret word on their phone. Pick one of three words: harder ones are worth more.',
     'Everyone else types guesses on their phone. The faster you get it, the more points you score.',
     'The drawer scores too when people guess. No letters or numbers in your drawing!',
     'Letter hints appear as the time runs down. Everyone gets the same number of turns to draw.',
