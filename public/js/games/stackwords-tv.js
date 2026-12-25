@@ -1,5 +1,5 @@
 // Stack Words — TV board with tall, numbered stacks.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { ensureStyle } from './wordparty-common.js';
 import { CSS, stackTile, cellNode, HCOL } from './stackwords-common.js';
 
@@ -56,7 +56,7 @@ export function render(root, v, ctx) {
   let what;
   if (v.preview && v.draft?.length) what = v.preview.ok ? el('span', {}, 'Trying ', el('b', {}, v.preview.words.map(w => `${w.word} ${w.points}`).join(', ')), ` · ${v.preview.score} points`) : el('span', { class: 'bad' }, v.preview.error);
   else what = el('span', {}, cur ? 'Building a word on their phone…' : '');
-  put(root, el('div', { class: 'swt' },
+  morph(root, el('div', { class: 'swt' },
     el('div', { class: 'swt-board-wrap' }, el('div', { class: 'sw-board', style: { '--n': v.n } }, cells)),
     el('div', { class: 'swt-side' },
       el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '14px' } }, el('span', { class: 'swt-title' }, 'Stack Words'), el('span', { class: 'muted', style: { marginLeft: 'auto', fontSize: '18px' } }, `${v.bag} tiles in the bag`)),

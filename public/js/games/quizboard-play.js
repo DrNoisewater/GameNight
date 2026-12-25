@@ -1,5 +1,5 @@
 // Quiz Board — phone. Your buzzer, your answer pad and your wager slider.
-import { el, put, sfx } from '../net.js';
+import { el, morph, sfx } from '../net.js';
 
 const css = `
 .qbp { display: flex; flex-direction: column; gap: 14px; flex: 1; }
@@ -56,13 +56,37 @@ const css = `
 .qbp-ch .k { background: #ffd24a; color: #0a1480; border-radius: 50%; }
 .qbp-wager { background: linear-gradient(#1f35c8, #0a1480); border-radius: 8px; }
 .qbp-ch.locked button { opacity: .35; }
-.qbp-buzz { margin: 6px 0; }
+.qbp { flex: 1 1 0; min-height: 0; gap: 8px; }
+.qbp > * { flex-shrink: 0; margin: 0; }
+.qbp-me { padding: 3px 6px 3px 12px; border-bottom-width: 3px; }
+.qbp-me .s { font-size: 24px; line-height: 30px; }
+.qbp-big { font-size: 24px; line-height: 1.2; }
+.qbp-sub { font-size: 14px; line-height: 18px; }
+.qbp-q { font-size: 19px; line-height: 1.3; }
+.qbp-q.small { font-size: 13px; line-height: 17px; opacity: .75; }
+.qbp-state { font-size: 24px; line-height: 1.2; padding: 8px 10px; border-radius: 12px; }
+.qbp-state.out { font-size: 22px; }
+.qbp-cats { flex: 1 1 0; min-height: 0; max-height: 640px; gap: 5px; }
+.qbp-cat { flex: 1 1 0; min-height: 0; padding: 3px 6px 6px; gap: 2px; }
+.qbp-cat .n { font-size: 13px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qbp-cat .vals { flex: 1 1 0; min-height: 0; }
+.qbp-cat .vals button { padding: 0; margin: 0; min-height: 0; font-size: 17px; }
+.qbp-buzzwrap { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.qbp-buzz { margin: 0; width: 280px; max-width: 100%; max-width: min(100%, calc(var(--vh, 100vh) - 370px)); min-width: 130px; box-shadow: inset 0 -10px 0 rgba(0,0,0,.15), 0 0 0 10px rgba(var(--gold-rgb), .18); animation-name: qbpp2; }
+.qbp-buzz.wait { animation: none; }
+@keyframes qbpp2 { to { transform: scale(1.04); } }
+.qbp-ch { flex: 1 1 0; min-height: 0; gap: 7px; justify-content: center; }
+.qbp .qbp-ch button { flex: 1 1 0; min-height: 40px; max-height: 68px; margin: 0; padding: 2px 12px; font-size: 16px; line-height: 1.2; gap: 10px; }
+.qbp-ch .k { width: 28px; height: 28px; }
+.qbp.scroll, .qbp.scroll .qbp-ch { flex: none; }
+.qbp-wager { gap: 8px; padding: 10px 12px; }
+.qbp-wager .amt { font-size: 40px; line-height: 1.1; }
+.qbp-wager .btn { margin: 0; min-height: 44px; }
 `;
 function ensureCss() { if (!document.getElementById('qb-play-css')) document.head.append(el('style', { id: 'qb-play-css' }, css)); }
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const S = { phaseKey: null, wager: null, wagerKey: null, buzzKey: null, ansKey: null, shownAt: 0, shownEpoch: 0, down: null, timer: null };
-const HINT = 'Tap BUZZ when it lights up. First in gets to answer.';
 const fmt = (n) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString();
 const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
 
@@ -92,17 +116,18 @@ export function render(app, v, ctx) {
   const wagerBox = (max, min, onLock, label) => {
     const k = `${v.phase}:${v.round}:${max}`;
     if (S.wagerKey !== k) { S.wagerKey = k; S.wager = Math.max(min, Math.round(max / 2 / 5) * 5); }
-    const amt = el('div', { class: 'amt' }, fmt(S.wager));
-    const range = el('input', { type: 'range', min: String(min), max: String(max), step: '5', value: String(S.wager),
-      oninput: (e) => { S.wager = Number(e.target.value); amt.textContent = fmt(S.wager); } });
-    const set = (w) => { S.wager = Math.max(min, Math.min(max, w)); range.value = String(S.wager); amt.textContent = fmt(S.wager); };
-    return el('div', { class: 'qbp-wager' }, el('div', { class: 'qbp-sub' }, label), amt, range,
+    // morph keeps the old elements, so look them up from the tapped one.
+    const show = (from) => { const box = from.closest('.qbp-wager'); box.querySelector('.amt').textContent = fmt(S.wager); box.querySelector('input').value = String(S.wager); };
+    const set = (w) => { S.wager = Math.max(min, Math.min(max, w)); sfx.tick(); const box = document.querySelector('.qbp-wager'); if (box) show(box.firstChild); };
+    return el('div', { class: 'qbp-wager' }, el('div', { class: 'qbp-sub' }, label), el('div', { class: 'amt' }, fmt(S.wager)),
+      el('input', { type: 'range', min: String(min), max: String(max), step: '5', value: String(S.wager),
+        oninput: (e) => { S.wager = Number(e.target.value); show(e.target); } }),
       el('div', { class: 'row' },
         el('button', { class: 'btn ghost', onclick: () => set(min) }, 'Min'),
         el('button', { class: 'btn ghost', onclick: () => set(Math.round(max / 4 / 5) * 5) }, '¼'),
         el('button', { class: 'btn ghost', onclick: () => set(Math.round(max / 2 / 5) * 5) }, '½'),
         el('button', { class: 'btn ghost', onclick: () => set(max) }, 'All')),
-      el('button', { class: 'btn wide', onclick: () => onLock(S.wager) }, 'Lock in wager'));
+      el('button', { class: 'btn wide', onclick: () => { sfx.chime(true); onLock(S.wager); } }, 'Lock in wager'));
   };
 
   let body = [];
@@ -111,7 +136,7 @@ export function render(app, v, ctx) {
       if (v.chooser === me) {
         body = [el('div', { class: 'qbp-big' }, 'Your pick'),
           el('div', { class: 'qbp-cats' }, v.board.map((cat, ci) => el('div', { class: 'qbp-cat' }, el('div', { class: 'n' }, cat.name),
-            el('div', { class: 'vals' }, cat.clues.map((x, r) => el('button', { disabled: x.used, onclick: () => act({ type: 'pick', c: ci, r }) }, x.v))))))];
+            el('div', { class: 'vals' }, cat.clues.map((x, r) => el('button', { disabled: x.used, onclick: () => { sfx.flip(); act({ type: 'pick', c: ci, r }); } }, x.v))))))];
       } else body = [el('div', { class: 'qbp-big', style: { marginTop: '20px' } }, `${name(v.chooser)} is picking`), el('div', { class: 'qbp-sub' }, 'Watch the TV. Get your thumb ready.')];
       break;
     case 'wager':
@@ -143,15 +168,15 @@ export function render(app, v, ctx) {
         state = el('div', { class: 'qbp-state go' }, 'BUZZ!'); sub = 'Tap the button. First in gets to answer.'; label = sent ? '…' : 'BUZZ';
       }
       const open = v.phase === 'buzz' && penLeft <= 0;
-      body.push(state,
+      body.push(state, el('div', { class: 'qbp-buzzwrap' },
         el('button', { class: cls, onpointerdown: (e) => {
           e.preventDefault();
           if (S.buzzKey === key && v.phase === 'buzz') return; // one tap per buzz window
           if (v.phase === 'buzz' && ctx.now() >= penalty) S.buzzKey = key;
-          buzz(open ? 40 : 15); act({ type: 'buzz' }); if (v.phase === 'read') ctx.rerender?.();
-        } }, label),
+          buzz(open ? 40 : 15); if (open) sfx.tick(); else sfx.rattle(); act({ type: 'buzz' }); if (v.phase === 'read') ctx.rerender?.();
+        } }, label)),
         el('div', { class: 'qbp-sub' }, sub),
-        v.phase === 'buzz' ? null : el('div', { class: 'qbp-hint' }, HINT));
+);
       break;
     }
     case 'answer': {
@@ -223,13 +248,15 @@ export function render(app, v, ctx) {
   }
 
   const ranked = [...v.order].sort((a, b) => v.scores[b] - v.scores[a]);
-  put(app,
-    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Quiz Board'),
-      el('span', { class: 'muted', style: { fontSize: '13px' } }, v.final ? 'Final round' : v.rounds > 1 ? `Round ${v.round} of ${v.rounds}` : `${v.board.reduce((n, x) => n + x.clues.filter(q => !q.used).length, 0)} clues left`)),
-    el('div', { class: 'qbp' },
-      playing ? el('div', { class: 'qbp-me' }, el('span', { class: 'l' }, 'Your score'), el('span', { class: `s${v.scores[me] < 0 ? ' neg' : ''}` }, fmt(v.scores[me]))) : null,
-      ...body,
-      el('div', { class: 'qbp-list' }, ranked.map(id => el('div', { class: `qbp-row${id === me ? ' me' : ''}` },
-        el('span', { class: 'swatch', style: { background: P.get(id)?.color } }), el('span', { class: 'nm' }, id === me ? `${name(id)} (you)` : name(id)),
-        el('span', { class: 'sc' }, fmt(v.scores[id])))))));
+  // During play everything fits one screen (the TV shows the score table); the end screen may scroll.
+  const over = v.finished;
+  const inner = el('div', { class: `qbp${over ? ' scroll' : ''}`, 'data-k': `${v.phase}:${v.round}` },
+    playing ? el('div', { class: 'qbp-me' }, el('span', { class: 'l' }, 'Your score'), el('span', { class: `s${v.scores[me] < 0 ? ' neg' : ''}` }, fmt(v.scores[me]))) : null,
+    ...body,
+    over ? el('div', { class: 'qbp-list' }, ranked.map(id => el('div', { class: `qbp-row${id === me ? ' me' : ''}` },
+      el('span', { class: 'swatch', style: { background: P.get(id)?.color } }), el('span', { class: 'nm' }, id === me ? `${name(id)} (you)` : name(id)),
+      el('span', { class: 'sc' }, fmt(v.scores[id]))))) : null);
+  const bar = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Quiz Board'),
+    el('span', { class: 'muted', style: { fontSize: '13px' } }, v.final ? 'Final round' : v.rounds > 1 ? `Round ${v.round} of ${v.rounds}` : `${v.board.reduce((n, x) => n + x.clues.filter(q => !q.used).length, 0)} clues left`));
+  if (over) morph(app, bar, inner); else morph(app, el('div', { class: 'onescreen' }, bar, inner));
 }

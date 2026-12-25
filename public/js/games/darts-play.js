@@ -7,23 +7,20 @@ import { drawBoard, drawStuck, labelAt, scoreText, needText, RING } from './dart
 
 addCss('darts-play-css', `
 .dp { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
-.dp-st { text-align: center; min-height: 52px; } .dp-st b { display: block; font-family: var(--serif); font-size: 22px; } .dp-st span { font-size: 14px; color: var(--mint); }
+.dp-st { text-align: center; height: 82px; box-sizing: border-box; flex-shrink: 0; overflow: hidden; white-space: nowrap; } .dp-st b { display: block; font-family: var(--serif); font-size: 21px; line-height: 1.2; } .dp-st span { display: block; font-size: 14px; line-height: 18px; color: var(--mint); overflow: hidden; text-overflow: ellipsis; }
 .dp .a3-mini { background: radial-gradient(circle at 50% 50%, #b98a58, #8a5f36); border-radius: 10px; box-shadow: inset 0 0 0 5px #6b4a2a, inset 0 0 0 7px #2a1a0c, 0 10px 24px rgba(0,0,0,.5); }
 .dp-st { background: #1f2b26; border: 5px solid #6b4a2a; border-radius: 8px; padding: 8px 10px; box-shadow: inset 0 0 26px rgba(0,0,0,.5); color: #f0ecde; }
 .dp-st b { color: #fff6c8; } .dp-st span { color: #c9c4b6; }
 .dp .a3-pad { background: repeating-linear-gradient(90deg, #5a3a20 0 34px, #4a2e1a 34px 36px); border-radius: 10px; box-shadow: inset 0 0 0 3px #2a1a0c; }
-.dp-how { text-align: center; font-size: 14px; font-weight: 700; min-height: 20px; } .dp-how.off { color: var(--mint); font-weight: 400; }
-.dp .a3-pad { width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.dp-dart { width: 34px; height: 100px; margin-bottom: 10px; pointer-events: none; }
+.dp-how { text-align: center; font-size: 14px; font-weight: 700; line-height: 18px; height: 36px; flex-shrink: 0; } .dp-how.off { color: var(--mint); font-weight: 400; }
+.dp .a3-pad { flex-shrink: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.dp-dart { width: 26px; height: 72px; margin-bottom: 4px; pointer-events: none; }
 .dp-hint { position: absolute; top: 50%; left: 12px; width: calc(50% - 44px); transform: translateY(-50%); text-align: center; font-size: 15px; line-height: 1.25; color: var(--mint); pointer-events: none; }
 .dp-off { opacity: .4; }
-.dp-scores { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; font-size: 13px; }
-.dp-scores span { background: #1f2b26; color: #f0ecde; border-radius: 6px; padding: 4px 10px; border: 2px dashed rgba(240,236,222,.3); }
-.dp-scores span.on { border: 2px solid #f0ecde; background: #2a3a33; }
 `);
 
 const DART_SVG = '<svg viewBox="0 0 34 120" class="dp-dart"><path d="M17 0v22" stroke="#d6d9dc" stroke-width="2.4"/><rect x="12" y="22" width="10" height="38" rx="4" fill="#8f979e"/><path d="M12 30h10M12 36h10M12 42h10M12 48h10" stroke="#5d646a" stroke-width="1.2"/><rect x="15" y="60" width="4" height="22" fill="#2b2f33"/><path d="M17 78l-15 36h30z" fill="#f4b942"/><path d="M17 78v36" stroke="rgba(0,0,0,.25)"/></svg>';
-const HOW = 'Drag to move the cross-hair, then flick up to throw: it lands where you aim (inside the circle).';
+const HOW = 'Drag to move the cross-hair, then flick up to throw. It lands inside the circle.';
 const FLY = 420;
 const WOB = 15;
 
@@ -48,10 +45,10 @@ export function render(app, v, ctx) {
   const bar = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Darts'), el('span', { class: 'muted', style: { fontSize: '13px' } }, v.order.includes(me) ? `You: ${scoreText(v, me)}` : 'Watching'));
   const K = keepScreen(app, 'darts', bar, (box) => {
     const K = { aim: [0, 0], rem: null, anim: null, seen: -1, v: null, drag: null };
-    const st = el('div', { class: 'dp-st' }), scores = el('div', { class: 'dp-scores' }), how = el('div', { class: 'dp-how' }, HOW);
+    const st = el('div', { class: 'dp-st' }), how = el('div', { class: 'dp-how' }, HOW);
     const sendLive = throttle((d) => ctx.live?.(d, { echo: true }), 50);
     const live = (on) => sendLive({ k: 'dtaim', who: me, on, x: K.aim[0], y: K.aim[1] });
-    K.mc = miniCanvas({ aspect: 1, maxHeight: '41vh', draw: (g, w, h) => K.draw(g, w, h) });
+    K.mc = miniCanvas({ aspect: 1, fit: true, draw: (g, w, h) => K.draw(g, w, h) });
     const dartList = () => { const v = K.v; return v.turnDarts.length ? v.turnDarts : (v.lastTurn && ctx.now() < v.busyUntil ? v.lastTurn.darts : []); };
     K.draw = (g, w, h) => {
       const v = K.v; if (!v) return;
@@ -99,7 +96,7 @@ export function render(app, v, ctx) {
         g.lineWidth = 1; g.beginPath(); g.moveTo(cc[0] - R, cc[1]); g.lineTo(cc[0] + R, cc[1]); g.moveTo(cc[0], cc[1] - R); g.lineTo(cc[0], cc[1] + R); g.stroke();
         g.restore();
         g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(cc[0], cc[1], R, 0, 7); g.stroke();
-        const lab = labelAt(aim[0], aim[1]); g.fillStyle = 'rgba(6,17,13,.85)'; g.fillRect(cc[0] - 34, cc[1] + R - 6, 68, 24); g.fillStyle = '#fff'; g.font = '800 16px sans-serif'; g.textAlign = 'center'; g.fillText(lab.label, cc[0], cc[1] + R + 12);
+        const lab = labelAt(aim[0], aim[1]), ly = cc[1] > h / 2 ? cc[1] - R - 18 : cc[1] + R - 6; g.fillStyle = 'rgba(6,17,13,.85)'; g.fillRect(cc[0] - 34, ly, 68, 24); g.fillStyle = '#fff'; g.font = '800 16px sans-serif'; g.textAlign = 'center'; g.fillText(lab.label, cc[0], ly + 18);
       }
     };
     const down = (e) => {
@@ -121,19 +118,19 @@ export function render(app, v, ctx) {
     ctx.onLive?.('darts', (d, m) => { if (m?.tv && d?.k === 'dtaim' && d.who !== me) K.rem = { ...d, at: performance.now() }; });
     const dart = el('div', { style: { pointerEvents: 'none' } }); dart.innerHTML = DART_SVG;
     const hint = el('div', { class: 'dp-hint' }, 'Flick up to throw');
-    const pad = flickPad({ height: '15vh', enabled: () => K.mine, children: [hint, dart],
+    const pad = flickPad({ height: 'clamp(76px, 14vh, 130px)', enabled: () => K.mine, children: [hint, dart],
       onDrag: (dx, dy) => { dart.firstChild.style.transform = `translate(${dx * 0.4}px, ${Math.min(0, dy) * 0.5}px)`; },
       onFlick: ({ vx, vy }) => {
         sfx.flip(); K.mine = false; pad.classList.add('dp-off'); ctx.live?.({ k: 'dtaim', who: me, on: false }, { echo: true });
         ctx.act({ type: 'throw', x: K.aim[0], y: K.aim[1], vx, vy }).catch(() => { K.mine = true; pad.classList.remove('dp-off'); });
       } });
-    Object.assign(K, { st, scores, pad, how });
-    box.append(el('div', { class: 'dp' }, st, K.mc.el, how, pad, scores));
+    Object.assign(K, { st, pad, how });
+    box.append(el('div', { class: 'dp' }, st, K.mc.node, how, pad));
     return K;
   });
   const prev = K.v; K.v = v;
   if (K.fresh) K.seen = v.seq;
-  else if (v.last && v.seq !== K.seen) { K.seen = v.seq; if (prev) { K.anim = { t0: performance.now(), d: v.last }; K.mc.kick(); } }
+  else if (v.last && v.seq !== K.seen) { K.seen = v.seq; if (prev) { K.anim = { t0: performance.now(), d: v.last }; K.mc.kick(); const d = v.last; if (d.by === me) setTimeout(() => { if (d.bust) sfx.boom(); else if (d.note === 'Checkout!' || d.note === 'Round the clock!') sfx.chime(); else sfx.play('thunk'); }, FLY); } }
   const nowMs = performance.now(), animating = !!K.anim && nowMs - K.anim.t0 < FLY + 600;
   const mine = !v.finished && v.current === me && !busy && !animating;
   if (mine && !K.was) K.aim = [Math.round(K.aim[0]), Math.round(K.aim[1])];
@@ -144,7 +141,6 @@ export function render(app, v, ctx) {
   const need = v.order.includes(me) ? needText(v, me) : '';
   put(K.st, el('b', {}, busy || animating ? 'Dart on its way…' : mine ? `Your throw: dart ${v.dart + 1} of 3` : `${cur} is throwing`), el('span', {}, mine ? need : lastTxt), mine && l ? el('span', { style: { display: 'block', opacity: .7 } }, `Last: ${lastTxt}`) : null);
   K.how.textContent = mine ? HOW : `${cur} is aiming…`; K.how.classList.toggle('off', !mine);
-  put(K.scores, v.order.map(id => el('span', { class: id === v.current ? 'on' : '' }, `${P.get(id)?.name || '?'} ${scoreText(v, id)}`)));
   K.mc.kick();
   if (busy || animating) { clearTimeout(K.t); K.t = setTimeout(() => ctx.rerender?.(), Math.max(80, v.busyUntil - ctx.now() + 50, animating ? FLY + 650 - (nowMs - K.anim.t0) : 0)); }
   if (mine && !K.was) { try { navigator.vibrate?.(30); } catch {} }

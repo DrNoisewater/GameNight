@@ -38,9 +38,10 @@ const game = {
   id: 'icebreak', name: 'Ice Breaker', category: 'action',
   blurb: 'Knock out ice blocks one by one. Whoever makes the little critter fall loses!',
   help: [
-    'On your turn, slide your finger over the ice on your phone to aim, then press SMASH to knock that block out.',
-    'Blocks that lose their grip on the frame fall too, so one tap can shake loose a whole chain.',
-    'The critter stands on the four middle blocks. When it has lost its footing and drops, the player who knocked the last block loses.',
+    'Slide a finger over the ice to aim, then press SMASH to knock that block out.',
+    'Blocks no longer joined to the frame fall too, so one smash can drop a whole chunk.',
+    'The penguin stands on the 4 middle blocks. He falls when fewer than 2 of them are left.',
+    'Whoever makes him fall loses. Everyone else wins.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: S.setup('One player plays against a computer. Add computer players if you like.', 'Take turns knocking out blocks.'),

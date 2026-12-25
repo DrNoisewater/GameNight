@@ -1,5 +1,5 @@
 // Spades — TV: team scores and bags, bids, the trick in the middle, hand summary.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { ensureCss } from './rummy-common.js';
 import { CSS as TCSS, trickTable, SYM } from './hearts-common.js';
 
@@ -19,8 +19,9 @@ const CSS = TCSS + `
 .spt-say { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 0 28px; font-size: 30px; line-height: 66px; height: 66px; box-sizing: border-box; font-weight: 600; text-align: center; max-width: 900px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .spt-say b { font-family: var(--serif); }
 .spt-chip { flex-shrink: 0; height: 44px; box-sizing: border-box; display: inline-flex; gap: 10px; align-items: center; background: rgba(0,0,0,.3); border-radius: 999px; padding: 6px 22px; font-size: 24px; font-weight: 700; }
-.spt .tk-table { width: 780px; }
-.spt .tk-seat .nm { padding: 4px 16px; }
+.spt .tk-table { width: 1040px; }
+.spt .tk-seat .nm { padding: 4px 12px; }
+.spt .tk-seat .nm .tag { font-size: 16px; padding: 0 5px; }
 .spt-sum { background: var(--panel); border-radius: 22px; padding: 22px 36px; min-width: 800px; display: flex; flex-direction: column; gap: 8px; font-size: 30px; }
 .spt-sum .r { display: grid; grid-template-columns: 1fr 160px 160px; gap: 12px; align-items: center; } .spt-sum .r.h { font-size: 20px; color: var(--mint); }
 .spt-sum .r span + span, .spt-sum .r b { text-align: right; } .spt-sum small { display: block; font-size: 19px; color: var(--mint); }
@@ -68,7 +69,7 @@ export function render(root, v, ctx) {
   const side = el('div', { class: 'spt-side' }, team(0), team(1));
   const tags = (pid) => {
     const b = v.bids[pid];
-    return [b !== null ? { text: b === 0 ? 'NIL' : `bid ${b}`, ok: b === 0 } : null, !bidding && b !== null ? `won ${v.tricks[pid]}` : null, pid === v.dealer ? 'dealer' : null].filter(Boolean);
+    return [b !== null ? { text: b === 0 ? 'NIL' : `bid ${b}`, ok: b === 0 } : null, !bidding && b !== null ? `won ${v.tricks[pid]}` : null, pid === v.dealer ? 'D' : null].filter(Boolean);
   };
   let say = '', center;
   const me0 = v.order[0];
@@ -87,6 +88,6 @@ export function render(root, v, ctx) {
     const chip = el('span', { class: 'spt-chip' }, el('span', { style: { color: v.broken ? 'var(--cream)' : 'rgba(255,255,255,.4)' } }, SYM.s), v.broken ? 'Spades broken' : 'Spades not broken');
     center = el('div', { class: 'spt-center' }, chip, trickTable(v, me0, P, { w: 110, fs: 22, you: false, tags, theme: 'tk-s' }), el('div', { class: 'spt-say', style: say ? null : { visibility: 'hidden' } }, say || ' '));
   }
-  put(root, el('div', { class: 'spt' }, head, el('div', { class: 'spt-row' }, side, center)));
+  morph(root, el('div', { class: 'spt' }, head, el('div', { class: 'spt-row' }, side, center)));
 }
 export const resultsBehind = true;

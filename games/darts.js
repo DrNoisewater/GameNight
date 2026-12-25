@@ -78,10 +78,11 @@ module.exports = {
   category: 'action',
   blurb: 'Flick your phone to throw. 501 double-out or Around the Clock, for 1 to 6 players.',
   help: [
-    'Drag the reticle on your phone\'s board to where you want the dart to land, then flick up to throw. Where you aim is where it goes; the circle shows the random wobble. The flick only throws it.',
-    '501 / 301: count down to exactly zero. Your last dart must be a double (the outer ring) or the bull. Going below zero, or to 1, is a bust: the turn\'s score is undone.',
-    'Around the Clock: hit 1, 2, 3 ... 20 in order (any ring counts), then the bull.',
-    'Three darts per turn. After 20 rounds the closest player wins.',
+    'Drag the cross-hair to where you want the dart, then flick up. It lands inside the circle.',
+    '501 / 301: count down to exactly 0, ending on a double (outer ring) or the red centre.',
+    'Going below 0, or leaving 1, is a bust: that turn does not count.',
+    'Around the Clock: hit 1 to 20 in order, then the bull in the middle.',
+    '3 darts a turn. After 20 rounds the player closest to finishing wins.',
   ],
   minPlayers: 1, maxPlayers: 6,
   setup: {

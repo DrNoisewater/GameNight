@@ -1,6 +1,6 @@
 // Sweet Trail — phone: draw a card, watch it flip, see where you hop. The button waits until the TV has finished.
 import { el } from '../net.js';
-import { ensureCss, phoneLayout, nameOf, turnText, act, sfx, playQueue, cancelTimeline, narrate, banner } from './kidsboard-common.js';
+import { ensureCss, phoneLayout, fit, nameOf, turnText, act, sfx, playQueue, cancelTimeline, narrate, banner } from './kidsboard-common.js';
 import { cardSvg, cardText, LAST } from './sweettrail-common.js';
 
 const CSS = `[data-kbg=st] .kb-pstatus { color: #fff; text-shadow: 0 3px 0 #b52a78; }
@@ -8,6 +8,10 @@ const CSS = `[data-kbg=st] .kb-pstatus { color: #fff; text-shadow: 0 3px 0 #b52a
 [data-kbg=st] .kb-bigbtn:disabled { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.4); box-shadow: 0 8px 0 rgba(0,0,0,.2); color: rgba(255,255,255,.7); }
 [data-kbg=st] .kb-mini span { background: #fff; color: #7a2c63; } [data-kbg=st] .kb-mini span.on { background: #ffd0e8; border-color: #f0449a; } [data-kbg=st] .kb-mini em { color: #b2488a; }
 [data-kbg=st] .kb-pban { border-radius: 30px; }
+.stp-name { flex-shrink: 0; text-align: center; font-weight: 800; height: 24px; line-height: 24px; white-space: nowrap; }
+.stp-cane { height: 16px; margin: 0 6px; border-radius: 99px; background: #fff; overflow: hidden; }
+.stp-cane i { display: block; height: 100%; border-radius: 99px; background: repeating-linear-gradient(135deg, #ef476f 0 8px, #ff9ec0 8px 16px); }
+.stp-left { text-align: center; font-size: 13px; font-weight: 800; color: #fff; line-height: 18px; }
 .stp-card { animation: stpflip .8s ease-out; } @keyframes stpflip { 0% { transform: rotateY(90deg) scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } }`;
 
 export function render(app, v, ctx) { playQueue('st-play', v, ctx, (view, before, animate) => draw(app, view, ctx, animate)); }
@@ -37,10 +41,14 @@ function draw(app, v, ctx, animate) {
     else if (l.special?.kind === 'shortcut') sub = `${who2} zoomed down the ${l.special.name}!`;
     else if (mine) sub = 'Tap to draw a card';
   }
-  const visual = el('div', { class: fresh ? 'stp-card' : '', style: { width: '100%', textAlign: 'center' } }, cardSvg(l?.card, 130), el('div', { style: { textAlign: 'center', fontWeight: '800', marginTop: '6px', height: '22px', lineHeight: '22px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, l ? cardText(l.card) : ''));
+  const card = cardSvg(l?.card, 130); card.setAttribute('class', fresh ? 'stp-card' : '');
+  const visual = [fit(card), el('div', { class: 'stp-name' }, l ? cardText(l.card) : 'Candy cards')];
+  const at_ = fresh && l.by === me ? l.from : v.pos[me] || 0;
   phoneLayout(app, fresh ? { ...v, finished: false, current: l.by } : v, ctx, {
     cls: 'st', title: 'Sweet Trail', status, sub, visual,
-    button: v.finished && !fresh ? null : { label: mine ? 'Draw a card!' : 'Wait…', enabled: mine, onTap: () => act(ctx, { type: 'draw' }) },
+    extra: v.order.includes(me) ? [el('div', { class: 'stp-cane' }, el('i', { style: { width: `${Math.min(100, at_ / LAST * 100)}%` } })),
+      el('div', { class: 'stp-left' }, at_ >= LAST ? 'You reached the Treat Palace!' : `${LAST - at_} squares to the Treat Palace`)] : null,
+    button: v.finished && !fresh ? null : { label: mine ? 'Draw a card!' : 'Wait…', enabled: mine, onTap: () => { sfx.play('cardSnap'); act(ctx, { type: 'draw' }); } },
     mini: v.order.map(id => ({ id, text: v.pos[id] >= LAST ? 'Palace!' : v.skip[id] ? 'stuck' : `sq ${v.pos[id]}` })),
   });
   return total;

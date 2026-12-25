@@ -2,7 +2,7 @@
 // (ctx.onLive, newest wins), streams puck + mallets back to the phones ~30 times a second, and reports goals to the
 // server (which keeps the score). The 3D table is built with the kit: glossy rink, lit rails, glowing puck.
 import * as THREE from '../../vendor/three.module.min.js';
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { stage, look, room, director, mat, roundedBox, canvasTex, blob, banner, addCss, move, collide, walls, clampSpeed, clamp, QUALITY } from './arcade3d-common.js';
 
 addCss('ah-tv-css', `
@@ -225,9 +225,9 @@ function hud(S, v, ctx) {
   for (const side of ['L', 'R']) {
     const id = v.sides[side], p = P.get(id);
     D.hud[side].style.setProperty('--c', p?.color || '#888');
-    put(D.hud[side], el('i'), el('div', {}, p?.name || '?', el('small', {}, side === 'L' ? 'Left goal' : 'Right goal')), el('b', {}, String(v.score[side])));
+    morph(D.hud[side], el('i'), el('div', {}, p?.name || '?', el('small', {}, side === 'L' ? 'Left goal' : 'Right goal')), el('b', {}, String(v.score[side])));
   }
-  put(D.hud.to, v.finished ? 'Final score' : `First to ${v.to}`);
+  morph(D.hud.to, v.finished ? 'Final score' : `First to ${v.to}`);
 }
 
 export function render(root, v, ctx) {
@@ -243,6 +243,7 @@ export function render(root, v, ctx) {
   });
   if (D.score !== `${v.score.L}-${v.score.R}-${v.finished}`) { D.score = `${v.score.L}-${v.score.R}-${v.finished}`; hud(S, v, ctx); }
   if (v.point !== D.point) { D.point = v.point; D.live = false; D.goal = null; serve(D, v); if (v.finished) { ctx.sfx.chime(); } }
+  S.smooth = true;
   S.frame = (dt) => {
     const vv = D.v, left = vv.resumeAt - D.ctx.now();
     if (!D.live && !vv.finished && D.point === vv.point && left <= 0 && Math.abs(D.puck.x) <= HL) D.live = true;

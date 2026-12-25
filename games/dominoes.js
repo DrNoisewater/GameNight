@@ -112,11 +112,11 @@ module.exports = {
   category: 'dice',
   blurb: 'Match the ends of the line, empty your hand first and score round by round to a target.',
   help: [
-    'Each player gets a hand from the double-six set (28 tiles).',
+    '2 players get 7 tiles, more get 5 (Draw) or 6 (Block). The highest double starts.',
     'Play a tile that matches a number at either end of the line.',
-    'Draw game: if you can’t play, draw from the boneyard until you can. Block game: no drawing, you pass.',
-    'Empty your hand to win the round and score the pips left in everyone else’s hands. A blocked game goes to the lowest hand.',
-    'First to the target score wins.',
+    'Can’t play? Draw game: take from the boneyard until you can. Block game: you pass.',
+    'Empty your hand to win the round and score the dots left in the other hands.',
+    'If nobody can move, the fewest dots wins and scores the difference. First to the target wins.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: {

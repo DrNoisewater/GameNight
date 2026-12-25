@@ -4,7 +4,7 @@
 // or the rim bounce / miss roll-off. While a phone is pulling its slingshot (live lane) the TV shows the same
 // predicted arc and landing circle.
 import * as THREE from '../../vendor/three.module.min.js';
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { stage, look, room, mat, tex, canvasTex, roundedBox, director, tween, wait, caption, banner, addCss, QUALITY, easeOut } from './arcade3d-common.js';
 import { TEAM_COL, TEAM_NAME, CUP_R, CUP_H, BALL_R, PHONE_FROM, TABLE_L, TABLE_HALF_W, arcAt, lerp, clamp } from './cuppong-common.js';
 
@@ -179,13 +179,13 @@ function syncCups(S, v) {
 function hud(S, v, ctx) {
   const D = S.data, P = ctx.players;
   for (const t of [0, 1]) {
-    put(D.hud['t' + t], el('h3', { style: { color: TEAM_COL[t] } }, `${TEAM_NAME[t]} cups`, el('b', {}, String(v.teams[t].cups.length))),
+    morph(D.hud['t' + t], el('h3', { style: { color: TEAM_COL[t] } }, `${TEAM_NAME[t]} cups`, el('b', {}, String(v.teams[t].cups.length))),
       v.teams[t].ids.map(id => el('div', { class: `cp-pl${id === v.current ? ' on' : ''}` }, el('i', { style: { background: P.get(id)?.color || '#888' } }), P.get(id)?.name || '?')));
     D.hud['t' + t].classList.toggle('on', !v.finished && v.turn.team === t);
   }
   const who = v.finished ? `${TEAM_NAME[v.winnerTeam]} cups win!` : `${P.get(v.current)?.name || '?'} to throw`;
   const sub = v.finished ? 'Every cup is gone' : v.redeem ? 'Redemption: keep throwing until you miss' : `Ball ${v.turn.ball} of 2${v.turn.back ? ' · balls back!' : ''}${v.overtime ? ' · overtime' : ''}`;
-  put(D.hud.turn, el('div', { class: 'who' }, who), el('div', { class: 'sub' }, sub));
+  morph(D.hud.turn, el('div', { class: 'who' }, who), el('div', { class: 'sub' }, sub));
 }
 
 // Everything that should be true when no throw is playing: cups, scoreboard, caption, camera.

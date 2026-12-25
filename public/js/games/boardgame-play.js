@@ -1,50 +1,51 @@
 // Chess / Checkers — phone controller.
-import { el, put, paintSides, sfx } from '../net.js';
-import { CSS, boardNode, chessPiece, checker, targetsFor, movable, PIECE_NAME } from './board-common.js';
+import { el, morph, paintSides, sfx } from '../net.js';
+import { CSS, boardNode, chessPiece, checker, targetsFor, movable, moveEnds, PIECE_NAME } from './board-common.js';
 
 const css = CSS + `
-.bgp-bar { display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 14px; padding: 8px 12px; border: 2px solid transparent; }
+.bgp-w.onescreen { gap: 6px; }
+.bgp-bar { flex-shrink: 0; display: flex; align-items: center; gap: 10px; height: 40px; background: var(--panel); border-radius: 14px; padding: 0 12px; border: 2px solid transparent; }
 .bgp-bar.on { border-color: var(--gold); background: rgba(230,184,92,.14); }
-.bgp-bar .side { width: 30px; height: 30px; display: flex; } .bgp-bar .side .pc, .bgp-bar .side .ck { width: 100%; height: 100%; }
+.bgp-bar .side { width: 28px; height: 28px; flex-shrink: 0; display: flex; } .bgp-bar .side .pc, .bgp-bar .side .ck { width: 100%; height: 100%; }
 .bgp-bar .nm { font-weight: 700; font-size: 16px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bgp-caps { display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: 55%; }
-.bgp-caps .pc { width: 18px; height: 18px; margin-left: -4px; filter: none; }
-.bgp-caps .ck { width: 14px; height: 14px; margin-left: -5px; box-shadow: none; } .bgp-caps .ck::before { display: none; }
-.bgp-board { --bd-pad: 8px; --bd-r: 12px; --bd-cfs: 9px; --bd-sel: 4px; --bd-ring: 4px; }
-.bgp-status { font-family: var(--serif); font-size: 24px; font-weight: 700; text-align: center; }
-.bgp-sub { font-size: 14px; color: var(--mint); text-align: center; margin-top: 2px; min-height: 18px; }
-.bgp-promo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.bgp-promo button { aspect-ratio: 1; border-radius: 14px; border: 2px solid #d8c8a4; background: #fffaf0; display: flex; align-items: center; justify-content: center; }
+.bgp-caps { display: flex; justify-content: flex-end; max-width: 55%; padding-left: 6px; }
+.bgp-caps .pc { width: 18px; height: 18px; margin-left: -6px; filter: none; flex-shrink: 0; }
+.bgp-caps .ck { width: 14px; height: 14px; margin-left: -5px; box-shadow: none; flex-shrink: 0; } .bgp-caps .ck::before, .bgp-caps .ck::after { display: none; }
+.bgp-fit { flex: 1 1 0; min-height: 0; position: relative; container-type: size; display: flex; align-items: center; justify-content: center; }
+.bgp-fit > .bd-frame { width: min(100cqw, 100cqh - 16px * var(--bd-lip, 0)); flex-shrink: 0; }
+.k-checkers .bgp-board { --bd-lip: 1; }
+.bgp-board { --bd-pad: 5px; --bd-r: 12px; --bd-cfs: 9px; --bd-sel: 3px; --bd-ring: 4px; }
+html[data-game="checkers"] body { background: linear-gradient(180deg, #221716, #0d0808); }
+.bgp-says { flex: 1; min-width: 0; }
+.bgp-foot { flex-shrink: 0; display: flex; align-items: center; gap: 10px; min-height: 46px; }
+.bgp-status { font-family: var(--serif); font-size: 20px; line-height: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bgp-sub { font-size: 14px; line-height: 18px; color: var(--mint); height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bgp-go { flex-shrink: 0; display: flex; gap: 8px; }
+.bgp-go .btn { flex: 1; min-height: 42px; margin: 0; padding: 8px 14px; font-size: 15px; white-space: nowrap; }
+.bgp-foot .btn { flex-shrink: 0; min-width: 104px; min-height: 42px; margin: 0; padding: 8px 12px; font-size: 14px; }
+.bgp-promo { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 6; padding: 10px; border-radius: 14px; background: rgba(12,8,6,.94); text-align: center; font-weight: 700; }
+.bgp-promo div { display: flex; gap: 8px; margin-top: 8px; }
+.bgp-promo button { flex: 1; height: 72px; border-radius: 14px; border: 2px solid #d8c8a4; background: #fffaf0; display: flex; align-items: center; justify-content: center; padding: 6px; }
 
 .k-chess .bd-frame { background: linear-gradient(135deg, #5a3419, #3c2210); box-shadow: 0 16px 34px rgba(0,0,0,.5), inset 0 0 0 2px #8a5a32, inset 0 0 0 5px #2a170a, inset 0 0 0 7px #d6b672, inset 0 0 0 9px #2a170a; }
 .k-chess .bd { box-shadow: 0 0 0 2px #1d0f05, 0 0 0 3px #d6b672; border-radius: 0; }
 .k-chess .bd-sq.l { background: linear-gradient(135deg, #f2dfb6, #e3c994); } .k-chess .bd-sq.d { background: linear-gradient(135deg, #8a5430, #6e4122); }
 .k-chess .bd-sq.last.l { background: #f3dc86; } .k-chess .bd-sq.last.d { background: #b88a3a; }
+.k-chess .bd-sq.last.to { box-shadow: inset 0 0 0 var(--bd-sel, 5px) #2f7d4a; }
 .k-chess .bd-sq .co { font-family: var(--serif); font-weight: 700; opacity: .9; }
 .k-chess .bd-sq.l .co { color: #7a4a28; } .k-chess .bd-sq.d .co { color: #f0dcb0; }
 .k-chess .pc { filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
 
-.k-checkers .bd-frame { background: linear-gradient(#2a1a10, #170d07); box-shadow: 0 16px 0 #0d0704, 0 24px 30px rgba(0,0,0,.5), inset 0 0 0 3px #c4281c, inset 0 0 0 6px #111; }
-.k-checkers .bd { box-shadow: 0 0 0 3px #f4efe2; border-radius: 0; }
-.k-checkers .bd-sq.l { background: #c4281c; } .k-checkers .bd-sq.d { background: #151515; }
-.k-checkers .bd-sq.last.l { background: #e0402e; } .k-checkers .bd-sq.last.d { background: #3a3a2a; }
-.k-checkers .bd-sq .dot { background: rgba(255,230,120,.75); }
-.k-checkers .bd-sq .ring { box-shadow: inset 0 0 0 var(--bd-ring, 5px) rgba(255,230,120,.8); }
-.k-checkers .ck { box-shadow: 0 5px 0 rgba(0,0,0,.55), 0 0 0 2px rgba(255,255,255,.28), 0 8px 10px rgba(0,0,0,.4); }
-.k-checkers .ck::before { inset: 9%; border: 4px dashed rgba(255,255,255,.28); }
-.k-checkers .ck::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; box-shadow: inset 0 2px 3px rgba(0,0,0,.4), 0 1px 0 rgba(255,255,255,.25); }
-.k-checkers .ck svg { z-index: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
-.k-checkers .ck:not(.r):not(.b)::after { display: none; }
 .bgp-w.k-chess .bgp-bar { background: linear-gradient(180deg, #4a2c16, #321d0e); border: 2px solid #b8913d; border-radius: 6px; color: #f3e6c8; font-family: var(--serif); }
 .bgp-w.k-chess .bgp-bar.on { background: linear-gradient(180deg, #f6e8c4, #e3cc98); color: #2a170a; border-color: #fff; }
 .bgp-w.k-chess .bgp-status { letter-spacing: 1px; }
 .bgp-w.k-checkers .bgp-bar { background: #151515; color: #f4efe2; border: 3px solid #f4efe2; border-radius: 18px; box-shadow: 0 3px 0 #000; }
-.bgp-w.k-checkers .bgp-bar.on { background: #c4281c; color: #fff; border-color: #ffe27a; }
+.bgp-w.k-checkers .bgp-bar.on { background: #94382c; color: #fff; border-color: #ffe27a; }
 .bgp-w.k-checkers .bgp-status { text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 `;
 
 export function make(kind) {
-  const S = { sel: null, promo: null, key: null, resignArmed: false, seen: null };
+  const S = { sel: null, promo: null, key: null, resignArmed: false, seen: null, slide: null };
   let last = null;
   const redraw = () => last?.ctx.rerender();
   let resignTimer = null;
@@ -61,10 +62,11 @@ export function make(kind) {
     const me = ctx.pid;
     const mySide = sides.find(s => v.seats[s] === me);
     const gk = ctx.gameKey ?? v.order.join();
-    if (S.key !== gk) { S.key = gk; S.sel = null; S.promo = null; S.seen = null; S.resignArmed = false; S.noAuto = null; clearTimeout(resignTimer); }
+    if (S.key !== gk) { S.key = gk; S.sel = null; S.promo = null; S.seen = null; S.slide = null; S.resignArmed = false; S.noAuto = null; clearTimeout(resignTimer); }
     const lm = v.lastMove;
     if (lm && S.seen !== lm.seq) {
       if (S.seen !== null && lm.by !== me) { sfx.flip(); try { navigator.vibrate?.(30); } catch {} }
+      if (S.seen !== null) S.slide = lm.seq;
       S.seen = lm.seq; S.sel = null; S.promo = null;
     }
     const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, kind === 'chess' ? 'Chess' : 'Checkers'),
@@ -86,7 +88,7 @@ export function make(kind) {
         }
         sfx.flip(); S.sel = null; return;
       }
-      if (mov.has(i) && S.sel !== i) { S.sel = i; try { navigator.vibrate?.(6); } catch {} }
+      if (mov.has(i) && S.sel !== i) { sfx.tick(); S.sel = i; try { navigator.vibrate?.(6); } catch {} }
       else { S.sel = null; S.noAuto = v.seq; }
       redraw();
     } : null;
@@ -95,6 +97,7 @@ export function make(kind) {
     const board = boardNode({
       kind, board: v.board, flip, sel: S.sel, targets, last: new Set(lm ? (kind === 'chess' ? [lm.from, lm.to] : lm.path) : []),
       check: kind === 'chess' ? v.check : null, coords: kind === 'chess', onSquare,
+      slide: lm && S.slide === lm.seq ? moveEnds(kind, lm) : null,
       caps: kind === 'checkers' && S.sel != null ? new Set(v.moves.filter(m => m.path[0] === S.sel).flatMap(m => m.caps)) : null,
     });
     const bar = (side) => {
@@ -114,21 +117,24 @@ export function make(kind) {
     } else if (!mySide) { status = `${name(v.current)}'s move`; }
     else { status = v.thinking ? `${name(v.current)} is thinking…` : `${name(v.current)}'s move`; sub = lm?.san ? `Last move: ${lm.san}` : ''; }
 
-    const extras = [];
-    if (S.promo) extras.push(el('div', { class: 'panel' }, el('label', {}, 'Promote your pawn to'),
-      el('div', { class: 'bgp-promo' }, ['q', 'r', 'b', 'n'].map(p => el('button', { 'aria-label': PIECE_NAME[p], onclick: () => { const { from, to } = S.promo; S.promo = null; ctx.act({ type: 'move', from, to, promo: p }).catch(() => {}); } },
-        chessPiece(mySide === 'w' ? p.toUpperCase() : p))))));
+    let promo = null;
+    if (S.promo) promo = el('div', { class: 'bgp-promo' }, 'Promote your pawn to',
+      el('div', {}, ['q', 'r', 'b', 'n'].map(p => el('button', { 'aria-label': PIECE_NAME[p], onclick: () => { const { from, to } = S.promo; S.promo = null; sfx.flip(); ctx.act({ type: 'move', from, to, promo: p }).catch(() => {}); } },
+        chessPiece(mySide === 'w' ? p.toUpperCase() : p)))));
+    let buttons = null;
     if (v.finished) {
-      extras.push(el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: kind, seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
-        el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+      buttons = [el('button', { class: 'btn', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: kind, seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
+        el('button', { class: 'btn ghost', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games')];
     } else if (mySide) {
-      extras.push(el('button', { class: 'btn ghost wide', onclick: () => {
+      buttons = el('button', { class: 'btn ghost', onclick: () => {
+        sfx.tick();
         if (!S.resignArmed) { S.resignArmed = true; redraw(); clearTimeout(resignTimer); resignTimer = setTimeout(() => { S.resignArmed = false; redraw(); }, 3000); return; }
         S.resignArmed = false; clearTimeout(resignTimer); ctx.act({ type: 'resign' }).catch(() => {});
-      } }, S.resignArmed ? 'Tap again to resign' : 'Resign'));
+      } }, S.resignArmed ? 'Tap again to resign' : 'Resign');
     }
-    put(app, el('div', { class: `bgp-w k-${kind}`, style: { display: 'contents' } }, header, bar(top), el('div', { class: 'bgp-board' }, board), bar(bottom),
-      el('div', {}, el('div', { class: 'bgp-status' }, status), el('div', { class: 'bgp-sub' }, sub)), ...extras));
+    morph(app, el('div', { class: `onescreen bgp-w k-${kind}` }, header, bar(top), el('div', { class: 'bgp-board bgp-fit' }, board, promo), bar(bottom),
+      el('div', { class: 'bgp-foot' }, el('div', { class: 'bgp-says' }, el('div', { class: 'bgp-status' }, status), el('div', { class: 'bgp-sub' }, sub)), v.finished ? null : buttons),
+      v.finished ? el('div', { class: 'bgp-go' }, buttons) : null));
   }
   return { render };
 }

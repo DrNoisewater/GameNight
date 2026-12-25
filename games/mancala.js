@@ -89,7 +89,7 @@ module.exports = {
     'Your store is on your right. You drop a seed in it as you pass, but skip your rival\'s store.',
     'End in your own store and you get another turn.',
     'End in an empty pit of yours and you capture the seeds opposite, plus your last seed.',
-    'The game ends when one side is empty. Whoever has the most seeds in their store wins.',
+    'When one side is empty, the other player keeps their leftover seeds. Most seeds in a store wins.',
   ],
   minPlayers: 1, maxPlayers: 2,
   setup: {

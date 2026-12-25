@@ -1,5 +1,5 @@
 // Gin Rummy — TV: stock and discard, scores, and the reveal of both hands at the knock.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { ensureCss, cardNode, meldRow, fmtCard } from './rummy-common.js';
 import { resultText } from './ginrummy-play.js';
 
@@ -85,7 +85,7 @@ export function render(root, v, ctx) {
         el('span', { class: 'dl' }, r && r.delta[id] ? `+${r.delta[id]}` : String(v.scores[id])),
         r && r.delta[id] ? el('span', { class: 'dw' }, `Total ${v.scores[id]}`) : el('span', { class: 'dw' }, 'Score')),
       meldRow(v.reveal.hands[id], { w: 96, laid: v.reveal.laid })));
-    put(root, el('div', { class: 'gt' }, head, el('div', { class: 'gt-rv' }, banner, rows)));
+    morph(root, el('div', { class: 'gt' }, head, el('div', { class: 'gt-rv' }, banner, rows)));
     return;
   }
 
@@ -104,7 +104,7 @@ export function render(root, v, ctx) {
   const piles = el('div', { class: 'gt-piles' },
     el('div', { class: 'gt-pile' }, el('div', { class: 'st' }, v.stock ? [cardNode(null, { w: 140 }), v.stock > 1 ? cardNode(null, { w: 140 }) : null] : el('div', { style: { width: '140px', height: '196px' } })), `Stock · ${v.stock}`),
     el('div', { class: 'gt-pile' }, top ? cardNode(top, { w: 140 }) : el('div', { style: { width: '140px', height: '196px' } }), 'Discard'));
-  put(root, el('div', { class: 'gt' }, head,
+  morph(root, el('div', { class: 'gt' }, head,
     el('div', { class: 'gt-row' }, players[0], el('div', { class: 'gt-center' }, piles, el('div', { class: 'gt-say', style: say ? {} : { visibility: 'hidden' } }, el('div', { class: 'sy' }, say || ' '))), players[1])));
 }
 export const resultsBehind = true;

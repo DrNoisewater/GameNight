@@ -1,5 +1,5 @@
 // Dominoes — TV.
-import { el, put, helpBox, statRow } from '../net.js';
+import { el, morph, helpBox, statRow } from '../net.js';
 import { CSS, tileSvg, lineNode, fitLine, logText } from './dominoes-common.js';
 
 const css = CSS + `
@@ -49,6 +49,8 @@ export function render(root, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const fresh = v.last && ctx.prev && ctx.prev.last?.seq !== v.last.seq;
   if (fresh) { if (v.last.type === 'play') ctx.sfx.flip(); else ctx.sfx.tick(); }
+  const l = v.log[v.log.length - 1];
+  if (fresh && l?.kind === 'pass') setTimeout(() => ctx.sfx.chime(false), 250);
   if (ctx.prev && ctx.prev.phase === 'play' && v.phase !== 'play') setTimeout(() => ctx.sfx.chime(!!v.roundResult?.winner), 350);
 
   const card = (id) => {
@@ -64,7 +66,7 @@ export function render(root, v, ctx) {
   let main, status, sub = '';
   if (v.phase === 'play') {
     status = `${name(v.current)}'s turn`;
-    sub = v.thinking ? 'Thinking…' : v.variant === 'draw' && v.boneyard ? 'Playing from their phone' : 'Playing from their phone';
+    sub = v.thinking ? 'Thinking…' : 'Playing from their phone';
     const lastAt = v.last && v.last.type === 'play' ? v.last.at : null;
     main = v.chain.length
       ? lineNode(v.chain, { cols: FIT.cols, u: FIT.u, lastAt, marks: true })
@@ -81,7 +83,7 @@ export function render(root, v, ctx) {
       !v.finished && v.nextAt ? el('div', { class: 'dmt-sub', style: { textAlign: 'center' } }, 'Next round in ', el('b', { 'data-ends': String(v.nextAt), 'data-fmt': 's' }, ''), 's, or tap Next round on a phone') : null);
   }
   const lastLog = v.log[v.log.length - 1];
-  put(root, el('div', { class: 'dmt' },
+  morph(root, el('div', { class: 'dmt' },
     el('div', { class: 'dmt-main' },
       el('div', { class: 'dmt-head' }, el('span', { class: 'dmt-title' }, 'Dominoes'), el('span', { class: 'dmt-meta' }, `Round ${v.round} · ${v.variant === 'draw' ? 'Draw game' : 'Block game'} · first to ${v.target}`)),
       el('div', { class: 'dmt-table' }, main),

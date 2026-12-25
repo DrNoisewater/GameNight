@@ -8,11 +8,13 @@ import { addCss, keepScreen, throttle, clamp, miniCanvas, nudgeRow } from './arc
 
 addCss('st-play-css', `
 .stp { display: flex; flex-direction: column; gap: 8px; }
-.stp-st { text-align: center; } .stp-st b { display: block; font-family: var(--serif); font-size: 22px; } .stp-st span { font-size: 14px; color: var(--mint); }
-.stp-hint { text-align: center; font-size: 16px; font-weight: 700; color: var(--cream); min-height: 22px; }
-.stp-slide { position: relative; height: 84px; border-radius: 42px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 2px var(--line); touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+.stp-st { text-align: center; flex-shrink: 0; } .stp-st b { display: block; font-family: var(--serif); font-size: 21px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .stp-st span { display: block; font-size: 14px; line-height: 18px; color: var(--mint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stp-foot { flex-shrink: 0; height: 180px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding-bottom: 4px; }
+.stp .a3-nudge button { min-height: 44px; }
+.stp-hint { text-align: center; font-size: 16px; font-weight: 700; color: var(--cream); line-height: 20px; height: 20px; }
+.stp-slide { position: relative; height: 68px; flex-shrink: 0; border-radius: 34px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 2px var(--line); touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
 .stp-slide .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #5bb07a; opacity: .55; }
-.stp-slide .grip { position: absolute; top: 7px; left: 7px; width: 70px; height: 70px; border-radius: 50%; background: var(--gold); box-shadow: 0 6px 14px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; font-size: 30px; color: #4a2c0e; font-weight: 900; }
+.stp-slide .grip { position: absolute; top: 3px; left: 7px; width: 56px; height: 56px; border-radius: 50%; background: var(--gold); box-shadow: 0 6px 14px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; font-size: 30px; color: #4a2c0e; font-weight: 900; }
 .stp-slide .lbl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: var(--cream); pointer-events: none; padding-left: 80px; }
 .stp-slide.off { opacity: .35; }
 .stp-place { display: flex; gap: 8px; }
@@ -35,9 +37,11 @@ const BHU = 0.62;                 // block height in block widths
 const C = { top: '#f1d8a8', top2: '#e3c28a', long: '#c99a62', long2: '#b98a54', end: '#a9783e', end2: '#98693a', hole: '#2a190c', line: 'rgba(60,35,10,.55)' };
 const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(x => Math.round(clamp(x * f, 0, 255))); return `rgb(${c})`; };
 
+let fallSeq = null;
 export function render(app, v, ctx) {
   const P = ctx.players, me = ctx.pid, playing = v.order.includes(me);
   if (v.finished) {
+    if (v.loser != null && v.seq !== fallSeq) { fallSeq = v.seq; sfx.boom(); }
     put(app, el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Tumble Tower')),
       el('div', { class: 'stp-st', style: { margin: '30px 0' } },
         el('b', {}, v.loser == null ? 'No safe blocks left' : v.solo ? `${v.pulls[me] || 0} block${v.pulls[me] === 1 ? '' : 's'} pulled` : v.loser === me ? 'You toppled it!' : `${P.get(v.loser)?.name || '?'} toppled it`), el('span', {}, v.resultNote || '')),
@@ -57,7 +61,7 @@ export function render(app, v, ctx) {
     K.sendLive = sendLive;
 
     // ---- the picture of the tower ---------------------------------------------------------------------------
-    const mc = miniCanvas({ aspect: 0.8, maxHeight: '43vh', draw: (g, w, h, now) => draw(K, g, w, h, now) });
+    const mc = miniCanvas({ aspect: 0.8, fit: true, draw: (g, w, h, now) => draw(K, g, w, h, now) });
     K.mc = mc;
     const legalAt = (L, s) => { const v = K.v; return v && L < v.layers.length - (v.layers[v.layers.length - 1].filter(Boolean).length >= 3 ? 1 : 2) && v.layers[L][s] && v.layers[L].filter(Boolean).length >= 2; };
     K.legalAt = legalAt;
@@ -92,7 +96,7 @@ export function render(app, v, ctx) {
 
     // ---- the slide --------------------------------------------------------------------------------------------
     let drag = null;
-    const w = () => slide.clientWidth - 84;
+    const w = () => slide.clientWidth - 76;
     K.reset = () => { drag = null; K.dragging = false; K.p = 0; K.wob = 0; grip.style.left = '7px'; fill.style.width = '0'; };
     const paintWob = (x) => { const wi = wob.firstChild; wi.style.width = `${Math.round(clamp(x / 1.3, 0.04, 1) * 100)}%`; const col = x > 0.8 ? '#e0664a' : x > 0.35 ? '#e6b85c' : '#5bb07a'; wi.style.background = col; fill.style.background = col; return col; };
     K.paintWob = paintWob;
@@ -106,7 +110,7 @@ export function render(app, v, ctx) {
       if (!drag) return;
       const now = performance.now(), p = clamp((e.clientX - drag.x0 - 8) / w(), 0, 1);
       if (!drag.t0 && p > 0.02) { drag.t0 = now; drag.last = { t: now, p }; }
-      K.p = p; grip.style.left = `${7 + p * w()}px`; fill.style.width = `${7 + p * w() + 35}px`;
+      K.p = p; grip.style.left = `${7 + p * w()}px`; fill.style.width = `${7 + p * w() + 28}px`;
       drag.wander = Math.max(drag.wander, Math.abs(e.clientY - drag.y0));
       if (drag.last && now - drag.last.t >= 40) {
         const sp = (p - drag.last.p) / (now - drag.last.t); drag.speeds.push(Math.max(0, sp)); drag.last = { t: now, p };
@@ -152,7 +156,7 @@ export function render(app, v, ctx) {
       else K.other = { layer: d.layer, slot: d.slot, p: d.p || 0, w: d.w || 0, at: performance.now() };
     });
     Object.assign(K, { st, hint, slide, place, lbl, wobEl: wob, grip });
-    box.append(el('div', { class: 'stp' }, st, mc.el, K.nudge, wob, hint, slide, place));
+    box.append(el('div', { class: 'stp' }, st, mc.node, el('div', { class: 'stp-foot' }, K.nudge, wob, hint, slide, place)));
     return K;
   });
   K.ctx = ctx; K.v = v; K.mine = !v.finished && v.current === me;
@@ -176,7 +180,7 @@ export function render(app, v, ctx) {
     el('span', {}, v.last && v.last.kind === 'pull' && !K.mine ? `${P.get(v.last.by)?.name}'s pull took ${(v.last.ms / 1000).toFixed(1)}s` : 'Slow and steady wins.'));
   if (K.mine && v.phase === 'pick') K.hint.textContent = K.busy ? '' : !K.sel ? 'Touch the tower to choose a block' : K.hint.textContent && K.dragging ? K.hint.textContent : 'Drag the handle slowly. Smooth and steady!';
   else if (K.mine) K.hint.textContent = 'Tap a glowing spot on top';
-  else K.hint.textContent = '';
+  else K.hint.textContent = playing ? 'Watch the tower…' : '';
   if (K.mine && v.phase === 'place') {
     const top = v.layers.length - 1, ord = top % 2 === 0 ? [2, 1, 0] : [0, 1, 2], names = ['Left', 'Middle', 'Right'];
     put(K.place, ord.map((s, j) => el('button', { class: `btn${v.free.includes(s) ? '' : ' ghost'}`, disabled: !v.free.includes(s) || undefined, onclick: () => K.place(s) }, names[j])));

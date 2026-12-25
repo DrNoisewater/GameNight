@@ -1,6 +1,6 @@
 // Spoons: TV. The ring of players with incoming-card counts, the spoons in the middle, letters, and the big moment
 // when someone is left out.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS as COMMON, cardNode, spoonNode, letterTiles } from './spoons-common.js';
 
 const css = COMMON + `
@@ -134,7 +134,7 @@ export function render(root, v, ctx) {
       v.finished ? null : el('div', { class: 'mid', style: { fontSize: '26px' } }, 'Next round in ', el('b', { 'data-ends': String(v.revealEnds), 'data-fmt': 's' }, ''))));
   }
 
-  put(root, el('div', { class: 'sp' },
+  morph(root, el('div', { class: 'sp' },
     el('div', { class: 'sp-top' }, el('span', { class: 'sp-title' }, 'Spoons'), el('span', { class: 'chip' }, `Round ${v.round}`),
       el('span', { class: 'chip' }, v.short ? 'Short game: out at S-P-O' : 'Out when you spell SPOONS'),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),

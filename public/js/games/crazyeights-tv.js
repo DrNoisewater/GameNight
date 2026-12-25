@@ -1,5 +1,5 @@
 // Crazy Eights — TV table: draw pile, discard pile with the current suit, every player's hand size and score.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS as CARD_CSS, cardNode, suitSvg, SUIT_NAME } from './cards-common.js';
 
 const css = CARD_CSS + `
@@ -19,6 +19,7 @@ const css = CARD_CSS + `
 .cet-suit { position: absolute; right: -150px; top: 70px; width: 130px; text-align: center; }
 .cet-suit .disc { width: 124px; height: 124px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffdf6, #f3e6c8); border: 6px solid var(--gold); box-shadow: 0 0 0 4px #c2321f, 0 6px 14px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }
 .cet-suit .s { width: 74px; height: 74px; display: block; }
+.cet-suit .s span, .cet-suit .s svg { width: 74px; height: 74px; }
 .cet-suit .rb { display: inline-block; margin-top: 12px; background: #c2321f; color: #fff; font-family: var(--serif); font-size: 22px; letter-spacing: 1px; padding: 3px 14px; border-radius: 6px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
 .cet-suit.pop .disc { animation: cesuit .7s cubic-bezier(.2,1.5,.4,1); }
 @keyframes cesuit { from { transform: scale(.3) rotate(-90deg); } }
@@ -89,7 +90,7 @@ export function render(root, v, ctx) {
   }
 
   const top = v.top;
-  const topNode = cardNode(top, { w: 250, cls: fresh && ev.kind === 'play' ? 'cet-top-card' : '', attrs: { style: { transform: `rotate(${(top.id % 9) - 4}deg)` } } });
+  const topNode = cardNode(top, { w: 250, cls: fresh && ev.kind === 'play' ? 'cet-top-card' : '', attrs: { 'data-k': String(top.id), style: { transform: `rotate(${(top.id % 9) - 4}deg)` } } });
   const n = v.order.length, cur = v.current;
   const players = el('div', { class: 'cet-players', style: { gridTemplateColumns: `repeat(${Math.min(n, 4)}, minmax(0, 1fr))` } }, v.order.map(id => {
     const c = v.counts[id];
@@ -125,7 +126,7 @@ export function render(root, v, ctx) {
     el('div', { class: 'disc' }, el('span', { class: 's' }, suitSvg(v.suit, SUIT_COL[v.suit]))), el('span', { class: 'rb' }, `Play ${SUIT_NAME[v.suit]}`));
   const eightBadge = top.r === '8' ? el('div', { class: `cet-eight${eightPlayed ? ' pop' : ''}` }, '8') : null;
 
-  put(root, el('div', { class: 'cet' },
+  morph(root, el('div', { class: 'cet' },
     el('div', { class: 'cet-top' }, el('span', { class: 'cet-title' }, 'Crazy Eights'),
       el('span', { class: 'chip' }, v.target ? `Round ${v.round} · first to ${v.target}` : 'Single round'),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
@@ -135,7 +136,7 @@ export function render(root, v, ctx) {
         el('div', { class: 'n' }, `${v.deck} to draw`)),
       el('div', { class: 'cet-pile' }, topNode, eightBadge, suitChip)),
     players,
-    flash ? el('div', { class: 'cet-flash', style: { color: flash[1] } }, flash[0], flash[2] ? el('small', {}, flash[2]) : null) : null,
+    flash ? el('div', { class: 'cet-flash', 'data-k': String(v.seq), style: { color: flash[1] } }, flash[0], flash[2] ? el('small', {}, flash[2]) : null) : null,
     overlay));
 }
 export const resultsDelay = 2500;

@@ -2,7 +2,7 @@
 // streams the slide (ctx.live 'st': which block, how far it is out, how wobbly); the TV mirrors it in real time, then plays
 // the server's result slowly: block out, lifted, carried to the top, dropped on, or (seeded by the server) the tumble.
 import * as THREE from '../../vendor/three.module.min.js';
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { stage, look, room, mat, tex, roundedBox, director, tween, wait, caption, banner, addCss, canvasTex, lerp, clamp, ease, easeOut, QUALITY } from './arcade3d-common.js';
 
 addCss('st-tv-css', `
@@ -171,12 +171,12 @@ function playPlace(S, v, l, name) {
 
 function hud(S, v, ctx) {
   const D = S.data, P = ctx.players, name = (id) => P.get(id)?.name || '?';
-  put(D.hud.side, el('h3', {}, v.solo ? 'Blocks pulled' : 'Players'), v.order.map(id => el('div', { class: `st-p${id === v.current ? ' on' : ''}` }, el('i', { style: { background: P.get(id)?.color || '#888' } }), el('span', { class: 'nm' }, name(id)), el('b', {}, String(v.pulls[id])))));
+  morph(D.hud.side, el('h3', {}, v.solo ? 'Blocks pulled' : 'Players'), v.order.map(id => el('div', { class: `st-p${id === v.current ? ' on' : ''}` }, el('i', { style: { background: P.get(id)?.color || '#888' } }), el('span', { class: 'nm' }, name(id)), el('b', {}, String(v.pulls[id])))));
   const who = v.finished ? (v.loser ? `${name(v.loser)} toppled it!` : 'No safe blocks left') : name(v.current);
   const doing = v.finished ? `${v.total} block${v.total === 1 ? '' : 's'} pulled in all` : v.phase === 'place' ? 'Placing it on top' : v.sel ? 'Easing a block out…' : 'Choosing a block…';
-  put(D.hud.turn, el('div', { class: 'who' }, who), el('div', { class: 'do' }, doing));
+  morph(D.hud.turn, el('div', { class: 'who' }, who), el('div', { class: 'do' }, doing));
   D.risk = clamp(1 - (v.margin - 0.1) / 1.3 + v.wobble * 0.25, 0, 1);
-  put(D.hud.meter, el('small', {}, v.finished ? 'Final tower' : D.risk > 0.7 ? 'Very wobbly!' : D.risk > 0.4 ? 'Getting shaky' : 'Steady'),
+  morph(D.hud.meter, el('small', {}, v.finished ? 'Final tower' : D.risk > 0.7 ? 'Very wobbly!' : D.risk > 0.4 ? 'Getting shaky' : 'Steady'),
     el('div', { class: 'bar' }, el('i', { style: { width: `${Math.round(Math.max(0.06, D.risk) * 100)}%`, background: D.risk > 0.7 ? '#e0664a' : D.risk > 0.4 ? '#e6b85c' : '#5bb07a' } })));
   const c = new THREE.Color(P.get(v.current)?.color || '#ffffff'); D.ring.material.color.copy(c); D.ring.visible = !v.finished;
 }

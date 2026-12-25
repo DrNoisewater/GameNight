@@ -5,59 +5,59 @@ import { CSS, money, icon, makeWheel, pegs, careerCard, houseCard, tallyTable } 
 import { createFlow, STEP_MS } from './lifepath-flow.js';
 
 const css = CSS + `
-.lpp-status { font-family: var(--serif); font-size: 28px; font-weight: 800; text-align: center; line-height: 1.2; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lpp-sub { height: 20px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; color: var(--mint); text-align: center; margin-top: 3px; }
-.lpp-main { min-height: 76px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
-.lpp-spin { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 0 4px; touch-action: none; }
-.lpp-spin .lp-wheel { touch-action: none; cursor: pointer; }
-.lpp-big { font-size: 22px; padding: 18px 22px; width: 100%; min-height: 64px; }
-.lpp-me { background: var(--panel); border-radius: 18px; padding: 14px 16px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px; }
-.lpp-me .cash { font-family: var(--serif); font-size: 38px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.lpp-me .row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 15px; }
-.lpp-me .row b { font-weight: 700; text-align: right; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lpp-me .row .muted { flex-shrink: 0; }
-.lpp-me .debt { color: #ff9b86; }
-.lpp-loans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.lpp-loans .btn { font-size: 15px; padding: 12px 8px; min-height: 48px; }
-.lpp-note { background: var(--cream); color: var(--ink); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
-.lpp-note h3 { margin: 0; font-family: var(--serif); font-size: 21px; }
-.lpp-note p { margin: 0; font-size: 16px; line-height: 1.35; }
-.lpp-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.lpp-nums .btn { padding: 0; min-height: 56px; font-size: 24px; }
+.lpp-root { display: flex; flex-direction: column; gap: 8px; }
+.lpp-head { flex-shrink: 0; }
+.lpp-status { font-family: var(--serif); font-size: 24px; font-weight: 800; text-align: center; line-height: 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.lpp-sub { height: 18px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: var(--mint); text-align: center; }
+.lpp-spin { flex: 1 1 0; min-height: 0; max-height: 340px; display: flex; justify-content: center; touch-action: none; padding-top: 6px; overflow: hidden; }
+.lpp-spin .lp-wheel { height: 100% !important; width: auto !important; aspect-ratio: 1; touch-action: none; cursor: pointer; }
+.lpp-main { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; align-items: stretch; padding: 2px 2px 5px; }
+.lpp-main > * { flex-shrink: 0; }
+.lpp-main > :first-child { margin-top: auto; } .lpp-main > :last-child { margin-bottom: auto; }
+.lpp-root.wheel .lpp-main { flex: 0 0 auto; }
+.lpp-root > :last-child { margin-top: auto; }
+.lpp-big { font-size: 20px; padding: 8px 18px; width: 100%; min-height: 50px; margin: 0; }
+.lpp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lpp-pair .lp-card { padding: 8px 10px; gap: 2px; min-height: 0; justify-content: flex-start; }
+.lpp-pair .lp-card .nm { font-size: 17px; } .lpp-pair .lp-card .big { font-size: 24px; } .lpp-pair .lp-card .sub { font-size: 13px; line-height: 1.25; }
+.lpp-me { flex-shrink: 0; background: #fffaf0; color: #1d4f87; border: 3px solid #bfe0ff; border-radius: 14px; padding: 6px 10px; box-shadow: 0 4px 0 rgba(0,0,0,.22); display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px; }
+.lpp-me .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lpp-me .cash { font-family: var(--serif); font-size: 30px; font-weight: 800; line-height: 34px; white-space: nowrap; color: #1f7a4b; font-variant-numeric: tabular-nums; }
+.lpp-me .line { font-size: 13px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lpp-me .debt { color: #c9472f; font-weight: 700; }
+.lpp-me .delta { font-size: 16px; margin-left: 8px; } .lpp-me .delta.up { color: #1f7a4b; } .lpp-me .delta.down { color: #c9472f; }
+.lpp-loans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; }
+.lpp-loans .btn { font-size: 14px; padding: 4px 6px; min-height: 40px; margin: 0; }
+.lpp-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.lpp-nums .btn { padding: 0; min-height: 44px; font-size: 22px; margin: 0; }
 .lpp-vs { display: flex; flex-direction: column; gap: 6px; }
 .lpp-rank { display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 14px; padding: 10px 14px; font-weight: 700; font-size: 17px; }
 .lpp-rank.win { background: var(--cream); color: var(--ink); }
 .lpp-rank .sc { margin-left: auto; font-family: var(--serif); font-weight: 800; }
 .lpp-scroll { overflow-x: auto; background: var(--panel); border-radius: 14px; padding: 6px; }
 .lpp-scroll .lp-tally { font-size: 14px; } .lpp-scroll .lp-tally th, .lpp-scroll .lp-tally td { padding: 6px 4px; } .lpp-scroll .lp-tally th:first-child, .lpp-scroll .lp-tally td:first-child { white-space: normal; width: 26%; line-height: 1.15; } .lpp-scroll .lp-tally tr.total td { font-size: 16px; }
-.lpp-road { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 10px 6px; background: var(--panel); border-radius: 16px; }
-.lpp-road i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.14); display: inline-block; transition: background .2s, transform .2s; }
+.lpp-road { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 8px 6px; background: var(--panel); border-radius: 16px; }
+.lpp-road i { width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.14); display: inline-block; transition: background .2s, transform .2s; }
 .lpp-road i.on { background: var(--gold); transform: scale(1.15); }
-.lpp-road i.here { background: #fff; transform: scale(1.45); box-shadow: 0 0 0 3px var(--gold); }
+.lpp-road i.here { background: #fff; transform: scale(1.4); box-shadow: 0 0 0 3px var(--gold); }
 .lpp-road i.pay { background: #3fae6a; }
-.lpp-bigspin { font-family: var(--serif); font-size: 76px; font-weight: 800; line-height: 1; text-align: center; animation: lppop2 .4s ease-out both; }
+.lpp-bigspin { font-family: var(--serif); font-size: 44px; font-weight: 800; line-height: 1; text-align: center; animation: lppop2 .4s ease-out both; }
 @keyframes lppop2 { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
-.lpp-card { background: var(--cream); color: var(--ink); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; border-top: 9px solid var(--gold); box-shadow: 0 10px 24px rgba(0,0,0,.35); animation: lppop2 .45s ease-out both; }
+.lpp-card { background: #fffaf0; color: var(--ink); border: 3px solid #1d4f87; border-top-width: 10px; border-radius: 16px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; animation: lppop2 .45s ease-out both; }
 .lpp-card.g { border-top-color: #2f9e68; } .lpp-card.b { border-top-color: #d9573f; }
 .lpp-card .who { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink-soft); letter-spacing: .6px; text-transform: uppercase; }
-.lpp-card .ico { width: 40px; height: 40px; border-radius: 50%; background: #14304f; color: var(--gold); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.lpp-card h3 { margin: 0; font-family: var(--serif); font-size: 25px; line-height: 1.1; }
-.lpp-card p { margin: 0; font-size: 17px; line-height: 1.35; }
-.lpp-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
-.lpp-chip { font-family: var(--serif); font-weight: 800; font-size: 26px; padding: 3px 14px; border-radius: 999px; color: #fff; }
+.lpp-card .ico { width: 28px; height: 28px; border-radius: 50%; background: #ff8a5c; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lpp-card h3 { margin: 0; font-family: var(--serif); font-size: 20px; line-height: 1.15; }
+.lpp-card p { margin: 0; font-size: 15px; line-height: 1.3; }
+.lpp-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.lpp-chip { font-family: var(--serif); font-weight: 800; font-size: 20px; padding: 1px 12px; border-radius: 999px; color: #fff; }
 .lpp-chip.up { background: #1f7a4b; } .lpp-chip.down { background: #b3361f; }
-.lpp-wait { text-align: center; color: var(--mint); font-size: 16px; font-weight: 700; padding: 6px; }
-.lpp-spinbtn { font-size: 30px; min-height: 84px; width: 100%; border-radius: 26px; animation: lppulse2 1.1s ease-in-out infinite; }
-@keyframes lppulse2 { 50% { box-shadow: 0 0 0 10px rgba(var(--gold-rgb), .25); } }
-.lpp-status { text-shadow: 0 2px 0 rgba(0,0,0,.25); }
-.lpp-me { background: #fffaf0; color: #1d4f87; border: 3px solid #bfe0ff; box-shadow: 0 4px 0 rgba(0,0,0,.22); } .lpp-me .muted { color: #5a7a9a; } .lpp-me .cash { color: #1f7a4b; } .lpp-me .debt { color: #c9472f; }
-.lpp-card { background: #fffaf0; border: 4px solid #1d4f87; border-top-width: 12px; outline: 3px solid #fff6dc; outline-offset: -10px; }
-.lpp-card .ico { background: #ff8a5c; color: #fff; }
-.lpp-me .delta { font-size: 20px; font-weight: 800; margin-left: 10px; }
-.lpp-me .delta.up { color: #7fe0a6; } .lpp-me .delta.down { color: #ff9b86; }
+.lpp-wait { text-align: center; color: var(--mint); font-size: 14px; font-weight: 700; }
+.lpp-spinbtn { font-size: 30px; min-height: 60px; border-radius: 26px; animation: lppulse2 1.1s ease-in-out infinite; }
+@keyframes lppulse2 { 50% { transform: scale(1.03); } }
 `;
 function ensureCss() { if (!document.getElementById('lp-play-css')) document.head.append(el('style', { id: 'lp-play-css' }, css)); }
-const S = { wheel: makeWheel(250), busy: false, flow: null, app: null, ctx: null, shell: null, spun: null, step: null, chips: null, reveal: true, q: null };
+const S = { wheel: makeWheel(250), cardKey: null, busy: false, flow: null, app: null, ctx: null, shell: null, spun: null, step: null, chips: null, reveal: true, q: null };
 const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* ignore */ } };
 
 function diff(a, b, id) {
@@ -107,8 +107,10 @@ const hooks = {
 function ensureShell() {
   if (S.shell && S.shell.parentNode === S.app) return;
   const X = {};
-  X.bar = el('div', { class: 'bar' }); X.head = el('div', {}); X.wheelHost = el('div', { class: 'lpp-spin' }, S.wheel.node); X.main = el('div', { class: 'lpp-main' }); X.panel = el('div', {});
-  X.root = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } }, X.bar, X.head, X.wheelHost, X.main, X.panel);
+  X.bar = el('div', { class: 'bar' }); X.head = el('div', {}); X.wheelHost = el('div', { class: 'lpp-spin' }, S.wheel.node); X.main = el('div', { class: 'lpp-main' }); X.panel = el('div', { style: { flexShrink: '0' } });
+  X.head.className = 'lpp-head';
+  X.root = el('div', { class: 'onescreen lpp-root' }, X.bar, X.head, X.wheelHost, X.main, X.panel);
+  S.cardKey = null;
   S.X = X; S.shell = X.root; S.app.replaceChildren(X.root);
 }
 
@@ -148,7 +150,9 @@ function paint() {
 
   // wheel: shown while spinning or when it is my turn to spin
   const wheelOn = !showFinal && (stage === 'spin' || canSpin || (stage === 'card' && item && item.v.card && item.v.card.spin != null && item.newCard) || (idle && !mine && latest.last && !latest.last.cont && false));
-  X.wheelHost.style.maxHeight = wheelOn ? '400px' : '0px'; X.wheelHost.style.overflow = 'hidden'; X.wheelHost.style.opacity = wheelOn ? '1' : '0'; X.wheelHost.style.padding = wheelOn ? '' : '0';
+  X.wheelHost.style.display = wheelOn ? '' : 'none';
+  // the wheel takes the spare height; at the end the page is a normal scrolling list
+  X.root.className = showFinal ? 'lpp-root' : `onescreen lpp-root${wheelOn ? ' wheel' : ''}`;
   S.wheel.node.onpointerdown = null; S.wheel.node.onpointerup = null; S.wheel.node.onpointercancel = null;
   if (canSpin) {
     let down = false;
@@ -177,42 +181,45 @@ function paint() {
     if (c && (stage === 'card' || idle)) {
       const d = S.chips && S.chips.seq === c.seq ? S.chips.d : [];
       const tone = d.length ? (d[0].up ? 'g' : 'b') : '';
-      main.push(el('div', { class: `lpp-card ${tone}` }, el('div', { class: 'who' }, el('span', { class: 'ico' }, icon(c.ic, 22)), el('span', { class: 'swatch', style: { background: color(c.pid) } }), c.pid === me ? 'You' : name(c.pid)),
+      const terse = decide && (dvc.phase === 'career' || dvc.phase === 'house' || dvc.phase === 'fork');
+      if (!terse && !(canSpin && wheelOn)) main.push(el('div', { class: `lpp-card ${tone}` }, el('div', { class: 'who' }, el('span', { class: 'ico' }, icon(c.ic, 22)), el('span', { class: 'swatch', style: { background: color(c.pid) } }), c.pid === me ? 'You' : name(c.pid)),
         el('h3', {}, c.title), el('p', {}, c.spin != null && !S.reveal ? 'Spinning for the result...' : c.text),
         d.length && S.reveal ? el('div', { class: 'lpp-chips' }, d.map(x => el('span', { class: `lpp-chip ${x.up ? 'up' : 'down'}` }, x.t))) : null));
     }
     if (decide) {
       const ph = dvc.phase, pp = dvc.players[me];
-      if (ph === 'fork') (dvc.opts[pp.pos] || []).forEach((o, i) => main.push(el('button', { class: 'lp-card', onclick: act({ type: 'fork', i }) }, el('div', { class: 'nm' }, o.label), el('div', { class: 'sub' }, o.desc))));
-      else if (ph === 'career') dvc.pend.cards.forEach((c2, i) => main.push(careerCard({ ...c2, deg: dvc.pend.deg }, act({ type: 'pick', i }))));
+      if (ph === 'fork') main.push(el('div', { class: 'lpp-pair' }, (dvc.opts[pp.pos] || []).map((o, i) => el('button', { class: 'lp-card', onclick: act({ type: 'fork', i }) }, el('div', { class: 'nm' }, o.label), el('div', { class: 'sub' }, o.desc)))));
+      else if (ph === 'career') main.push(el('div', { class: 'lpp-pair' }, dvc.pend.cards.map((c2, i) => careerCard({ ...c2, deg: dvc.pend.deg }, act({ type: 'pick', i })))));
       else if (ph === 'house') {
-        dvc.pend.cards.forEach((h, i) => main.push(houseCard(h, act({ type: 'pick', i }))));
+        main.push(el('div', { class: 'lpp-pair' }, dvc.pend.cards.map((h, i) => houseCard(h, act({ type: 'pick', i })))));
         main.push(el('button', { class: 'btn ghost lpp-big', onclick: act({ type: 'skip' }) }, 'Keep renting'));
       } else if (ph === 'offer') {
-        main.push(el('button', { class: 'btn lpp-big', onclick: act({ type: 'accept' }) }, 'Yes, do it'), el('button', { class: 'btn ghost lpp-big', onclick: act({ type: 'decline' }) }, 'No thanks'));
+        main.push(el('div', { class: 'lpp-pair' }, el('button', { class: 'btn lpp-big', onclick: act({ type: 'accept' }) }, 'Yes, do it'), el('button', { class: 'btn ghost lpp-big', onclick: act({ type: 'decline' }) }, 'No thanks')));
       } else if (ph === 'invest') {
         main.push(el('div', { class: 'lpp-nums' }, Array.from({ length: 10 }, (_, i) => el('button', { class: 'btn', onclick: act({ type: 'number', n: i + 1 }) }, String(i + 1)))));
         main.push(el('button', { class: 'btn ghost lpp-big', onclick: act({ type: 'skip' }) }, 'Keep my money'));
       } else if (ph === 'target') {
-        dvc.order.filter(id => id !== me).forEach(id => main.push(el('button', { class: 'lp-card', onclick: act({ type: 'target', id }) }, el('div', { class: 'nm' }, name(id)), el('div', { class: 'sub' }, `Cash ${money(dvc.players[id].cash)}`))));
+        main.push(el('div', { class: 'lpp-pair' }, dvc.order.filter(id => id !== me).map(id => el('button', { class: 'lp-card', onclick: act({ type: 'target', id }) }, el('div', { class: 'nm', style: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, name(id)), el('div', { class: 'sub' }, `Cash ${money(dvc.players[id].cash)}`)))));
       }
     }
   }
   X.main.replaceChildren(...main);
+  // Nothing else to show while waiting: the wheel rests there, faded, so the screen isn't blank.
+  const rest = !showFinal && !wheelOn && !main.length;
+  if (rest) { X.wheelHost.style.display = ''; X.root.classList.add('wheel'); }
+  X.wheelHost.style.opacity = rest ? '.55' : '';
 
   const C = dv.constants;
   const dm = item && stage === 'card' && item.newCard ? diff(f.done, item.v, me).find(x => x.cash) : null;
+  if (showFinal) { X.panel.replaceChildren(); return; }
+  const family = [p.partner ? 'partner' : '', p.kids ? `${p.kids} kid${p.kids > 1 ? 's' : ''}` : '', p.mem ? `${p.mem} memor${p.mem > 1 ? 'ies' : 'y'}` : '', p.insured ? 'storm cover' : '', p.invest ? `lucky ${p.invest}` : ''].filter(Boolean).join(', ');
   X.panel.replaceChildren(el('div', { class: 'lpp-me' },
-    el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, pegs(color(me), p.kids, p.partner, p.mem), el('span', { style: { fontWeight: 700, fontSize: '15px', color: 'var(--mint)' } }, p.retired ? `Retired #${p.rank}` : p.college ? 'Student path' : 'Career path')),
-    el('div', { class: 'cash' }, money(p.cash), dm ? el('span', { class: `delta ${dm.up ? 'up' : 'down'}` }, dm.t) : null),
-    el('div', { class: 'row' }, el('span', { class: 'muted' }, 'Career'), el('b', {}, p.career ? `${p.career.name} (${money(p.career.salary + p.career.bonus)})` : 'None yet')),
-    el('div', { class: 'row' }, el('span', { class: 'muted' }, 'House'), el('b', {}, p.house ? `${p.house.name} (sells ${money(p.house.sale)})` : 'None')),
-    el('div', { class: 'row' }, el('span', { class: 'muted' }, 'Family'), el('b', {}, `${p.partner ? 'Partner, ' : ''}${p.kids} kid${p.kids === 1 ? '' : 's'}, ${p.mem} memor${p.mem === 1 ? 'y' : 'ies'}`)),
-    el('div', { class: 'row' }, el('span', { class: 'muted' }, 'Loans'), el('b', { class: p.loans ? 'debt' : '' }, p.loans ? `${p.loans} (owe ${money(p.loans * C.due)} at the end)` : 'None')),
-    p.insured || p.invest ? el('div', { class: 'row' }, el('span', { class: 'muted' }, 'Extras'), el('b', {}, [p.insured ? 'Storm Cover' : '', p.invest ? `Lucky number ${p.invest}` : ''].filter(Boolean).join(', '))) : null,
-    mine && idle && !showFinal ? el('div', { class: 'lpp-loans' },
-      el('button', { class: 'btn ghost', disabled: p.loans >= 6, onclick: act({ type: 'loan' }) }, `Take loan +${money(C.loan)}`),
-      el('button', { class: 'btn ghost', disabled: !p.loans || p.cash < C.loan, onclick: act({ type: 'repay' }) }, `Repay -${money(C.loan)}`)) : null));
+    el('div', { class: 'top' }, el('div', { class: 'cash' }, money(p.cash), dm ? el('span', { class: `delta ${dm.up ? 'up' : 'down'}` }, dm.t) : null), pegs(color(me), p.kids, p.partner, 0)),
+    el('div', { class: 'line' }, `${p.retired ? `Retired #${p.rank}` : p.career ? `${p.career.name} ${money(p.career.salary + p.career.bonus)}` : p.college ? 'Student' : 'No job yet'} · ${p.house ? p.house.name : 'No house'}`),
+    el('div', { class: 'line' }, p.loans ? el('span', { class: 'debt' }, `Owe ${money(p.loans * C.due)} at the end`) : 'No loans', family ? ` · ${family}` : ''),
+    mine && idle ? el('div', { class: 'lpp-loans' },
+      el('button', { class: 'btn ghost', style: { color: '#1d4f87', boxShadow: 'inset 0 0 0 2px #bfe0ff' }, disabled: p.loans >= 6, onclick: act({ type: 'loan' }) }, `Loan +${money(C.loan)}`),
+      el('button', { class: 'btn ghost', style: { color: '#1d4f87', boxShadow: 'inset 0 0 0 2px #bfe0ff' }, disabled: !p.loans || p.cash < C.loan, onclick: act({ type: 'repay' }) }, `Repay -${money(C.loan)}`)) : null));
 }
 
 export function render(app, v, ctx) {

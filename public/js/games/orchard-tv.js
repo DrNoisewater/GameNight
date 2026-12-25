@@ -63,13 +63,13 @@ function draw(root, v, ctx, before) {
     return s + '</svg>';
   };
   let cur = svgNode(mk(0, null, null));
-  const sp = spinnerNode('oc-tv', SEGS, l ? l.wedge : null, v.seq, fresh, 250);
+  const sp = spinnerNode('oc-tv', SEGS, l ? l.wedge : null, v.seq, fresh, 210);
   let total = 0;
   if (fresh) {
     ctx.sfx.rattle();
     const nm = v.coop ? 'The team' : nameOf(ctx, l.by), sgn = l.delta > 0 ? 1 : -1;
     narrate(root, [[1900, kindText(l, nm), l.delta ? '' : 'Nothing to move']]);
-    at(1900, () => (l.kind === 'pick' ? ctx.sfx.chime(true) : ctx.sfx.boom()));
+    at(1900, () => (l.kind === 'pick' ? ctx.sfx.chime(true) : ctx.sfx.play({ bird: 'caw', dog: 'bite', spill: 'crash' }[l.kind])));
     const tone = l.kind === 'pick' ? (l.delta ? 'good' : 'gold') : 'bad';
     banner(root, l.kind === 'pick' ? (l.delta ? `Pick ${l.delta}!` : 'Nothing to pick') : l.kind === 'spill' ? 'Spill!' : l.kind === 'bird' ? 'The raven!' : 'The dog!', tone, 1900, 1500);
     for (let i = 1; i <= Math.abs(l.delta); i++) {

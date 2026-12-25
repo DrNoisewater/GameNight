@@ -1,7 +1,7 @@
 // Twist & Tap: TV. A 3D gadget with a button, a slider, a dial and a bobble on a spring. The active part lights up and
 // moves, a voice calls the command, and the player badges show who is still in.
 import * as THREE from '../../vendor/three.module.min.js';
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { stage, look, room, mat, roundedBox, director, caption, banner, addCss, canvasTex, lerp, clamp, QUALITY } from './arcade3d-common.js';
 import { CMD_COL, CMD_TEXT, speak } from './reflex-common.js';
 
@@ -98,7 +98,7 @@ function build(S) {
 
 function players(S, v, ctx) {
   const P = ctx.players;
-  put(S.data.pl, v.order.map(id => {
+  morph(S.data.pl, v.order.map(id => {
     const out = !v.alive[id], early = S.data.early[id] === v.seq && v.alive[id], done = v.phase === 'call' && (id in v.done || early);
     return el('div', { class: `rx-p${out ? ' out' : ''}${done ? ' done' : ''}`, style: { borderColor: out ? '' : done ? '' : (P.get(id)?.color || '') } },
       el('div', { class: 'n' }, P.get(id)?.name || '?'), el('div', { class: 's' }, String(v.scores[id])), el('div', { class: 't' }, out ? 'Out' : done ? 'Got it!' : v.finished ? 'Still in' : ''));
@@ -122,7 +122,8 @@ export function render(root, v, ctx) {
   if (outKey !== D.outKey) {
     const fresh = (v.outNow || []).length && D.outKey !== '';
     D.outKey = outKey;
-    if (fresh) { ctx.sfx.boom(); const P = ctx.players; D.say(`${(v.outNow || []).map(o => P.get(o.id)?.name || '?').join(' & ')} out!`, 1200); }
+    if (fresh) ctx.sfx.boom();
+    if (fresh && !v.finished) { const P = ctx.players; const out = v.outNow || []; D.say(out.length > 2 ? `${out.length} players out!` : `${out.map(o => P.get(o.id)?.name || '?').join(' & ')} out!`, 1200); }
   }
   if (v.phase !== 'call') D.cap(v.finished || v.phase === 'ready' ? '' : 'Steady… wait for the call');
   if (v.finished && !D.over) { D.over = true; ctx.sfx.chime(); try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {} }

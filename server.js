@@ -11,6 +11,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const zlib = require('zlib');
+const { Worker } = require('worker_threads');
 const QRCode = require('./vendor/qrcode');
 const QRErrorCorrectLevel = require('./vendor/qrcode/QRErrorCorrectLevel');
 
@@ -30,12 +31,12 @@ for (const f of fs.readdirSync(path.join(__dirname, 'games'))) {
 }
 // Lobby sections, in the order they appear. A game names its section with `category`.
 const GROUPS = [
-  { id: 'board', name: 'Board games' },
-  { id: 'cards', name: 'Card games' },
-  { id: 'words', name: 'Words & puzzles' },
-  { id: 'party', name: 'Trivia & party' },
-  { id: 'dice', name: 'Dice & tiles' },
-  { id: 'action', name: 'Action & skill' },
+  { id: 'board', name: 'Board games', short: 'Board' },
+  { id: 'cards', name: 'Card games', short: 'Cards' },
+  { id: 'words', name: 'Words & puzzles', short: 'Words' },
+  { id: 'party', name: 'Trivia & party', short: 'Party' },
+  { id: 'dice', name: 'Dice & tiles', short: 'Dice' },
+  { id: 'action', name: 'Action & skill', short: 'Action' },
 ];
 const DEFAULT_CATEGORY = { hippos: 'action', stacktower: 'action', reflex: 'action', cuppong: 'action', mousetrap: 'action', snotgame: 'action', sleepydad: 'action', icebreak: 'action', mahjong: 'dice', dominoes: 'dice', mancala: 'board', darts: 'action', airhockey: 'action', pool: 'action', mystery: 'board', euchre: 'cards', tensteps: 'cards', ginrummy: 'cards', stackwords: 'words', guessface: 'party', twentyq: 'party', hangman: 'words', conquest: 'board', memory: 'cards', cheat: 'cards', blackjack: 'cards', orchard: 'board', ladders: 'board', sweettrail: 'board', poprace: 'board', landlord: 'board', lifepath: 'board', solitaire: 'cards', pawnrush: 'board', sudokurace: 'words', yacht: 'dice', wordtiles: 'words', wordhunt: 'words', spinsolve: 'words', seabattle: 'board', checkers: 'board', chinesecheckers: 'board', chess: 'board', connectfour: 'board', wildcards: 'cards', gofish: 'cards', poker: 'cards', quizboard: 'party' };
 const categoryOf = (g) => g.category || DEFAULT_CATEGORY[g.id] || 'party';
@@ -127,15 +128,41 @@ function anyoneBusy(now = Date.now()) {
   return false;
 }
 
+// Games with a deep-thinking computer player (slowTick: true) take their turn on a worker thread.
+let brain = null, brainId = 0;
+const brainJobs = new Map();
+function brainTick(room, game) {
+  try {
+    if (!brain) {
+      brain = new Worker(path.join(__dirname, 'lib', 'brain-worker.js'));
+      brain.unref();
+      brain.on('message', ({ id, state, error }) => { const done = brainJobs.get(id); brainJobs.delete(id); done?.(state, error); });
+      brain.on('error', (e) => { console.error('brain worker failed', e); brain = null; const all = [...brainJobs.values()]; brainJobs.clear(); all.forEach(done => done(null, 'worker stopped')); });
+    }
+    const before = game.state, id = ++brainId;
+    game.thinkingOn = before;
+    brainJobs.set(id, (state, error) => {
+      game.thinkingOn = null;
+      if (room.game !== game || game.state !== before) return; // someone resigned or ended the game meanwhile
+      if (error) { console.error('tick failed', error); game.state = { ...before, wakeAt: null }; } else game.state = state;
+      try { broadcast(room); } catch (e) { console.error('broadcast failed', e); }
+    });
+    brain.postMessage({ id, game: game.id, state: before, now: Date.now() });
+    return true;
+  } catch (e) { console.error('brain worker unavailable', e.message); game.thinkingOn = null; return false; }
+}
+
 // Games can ask to be woken up later (computer players, countdown timers) by setting state.wakeAt.
 function scheduleWake(room) {
   clearTimeout(room.wakeTimer);
   const game = room.game;
   const at = game && game.state && game.state.wakeAt;
   if (!at) return;
+  if (game.thinkingOn === game.state) return; // the worker is already on this move
   room.wakeTimer = setTimeout(() => {
     if (room.game !== game) return;
     const g = GAMES[game.id];
+    if (g.slowTick && brainTick(room, game)) return;
     try { game.state = g.tick(game.state, Date.now()); } catch (e) { console.error('tick failed', e); game.state.wakeAt = null; }
     try { broadcast(room); } catch (e) { console.error('broadcast failed', e); }
   }, Math.max(0, at - Date.now()));
@@ -460,13 +487,24 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && sub === 'action') {
       const body = await readBody(req);
+      const before = room.game && room.game.state;
       try {
         handleAction(room, body);
       } catch (e) {
         return json(res, 400, { error: e.message });
       }
-      // The TV acting for one of its local seats gets that seat's private view back.
       const g = room.game && GAMES[room.game.id];
+      // Small steps that happen many times a second (pen strokes): a game's delta(before, after, action) sends just the
+      // new bit to the other screens, instead of the whole game to everyone.
+      const delta = g && g.delta && before && room.game.state !== before ? g.delta(before, room.game.state, body.action || {}) : null;
+      if (delta) {
+        room.touched = Date.now();
+        const msg = JSON.stringify({ type: 'live', game: room.game.id, from: body.pid, tv: true, data: delta });
+        for (const r of room.tvClients) sendRaw(r, msg);
+        for (const [pid, set] of room.playerClients) if (pid !== body.pid) for (const r of set) sendRaw(r, msg);
+        return json(res, 200, { ok: true });
+      }
+      // The TV acting for one of its local seats gets that seat's private view back.
       let mine = null;
       if (g && body.tvToken === room.tvToken && body.pid && room.game.state.order?.includes(body.pid)) mine = g.privateView(room.game.state, body.pid, room);
       broadcast(room);

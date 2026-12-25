@@ -32,9 +32,9 @@ export const icon = (name, size = 24, extra = '') => el('span', { class: 'lp-ic'
 
 export const CSS = `
 .lp-ic { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; }
-.lp-wheel { position: relative; flex-shrink: 0; }
+.lp-wheel { position: relative; flex-shrink: 0; border-radius: 50%; box-shadow: 0 8px 14px rgba(0,0,0,.45); }
 .lp-wheel .rot { position: absolute; inset: 0; border-radius: 50%; }
-.lp-wheel .rot svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
+.lp-wheel .rot svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
 .lp-wheel .ptr { position: absolute; left: 50%; top: -6px; width: 0; height: 0; margin-left: -14px; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 32px solid #ff5a47; filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); z-index: 2; }
 .lp-wheel .hub { position: absolute; left: 50%; top: 50%; width: 26%; height: 26%; margin: -13% 0 0 -13%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2f5f8f, #14304f 70%); box-shadow: inset 0 0 0 4px var(--gold), 0 4px 10px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-weight: 800; color: var(--cream); z-index: 2; }
 .lp-card { display: flex; flex-direction: column; gap: 6px; text-align: left; border: 2px solid rgba(255,255,255,.14); background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04)); color: var(--cream); border-radius: 18px; padding: 14px 16px; min-width: 0; font-family: inherit; }
@@ -43,8 +43,8 @@ export const CSS = `
 button.lp-card { cursor: pointer; width: 100%; min-height: 64px; }
 button.lp-card:active { transform: scale(.98); border-color: var(--gold); }
 .lp-card .nm { font-family: var(--serif); font-size: 21px; font-weight: 800; line-height: 1.1; }
-.lp-card .big { font-family: var(--serif); font-size: 30px; font-weight: 800; color: var(--gold); line-height: 1; }
-.lp-card .sub { font-size: 14.5px; color: var(--mint); line-height: 1.3; }
+.lp-card .big { font-family: var(--serif); font-size: 30px; font-weight: 800; line-height: 1; }
+.lp-card .sub { font-size: 14.5px; line-height: 1.3; }
 .lp-card .tag { align-self: flex-start; font-size: 11px; letter-spacing: 1.4px; font-weight: 800; text-transform: uppercase; color: #14304f; background: var(--mint); border-radius: 999px; padding: 3px 9px; }
 .lp-pegs { display: inline-flex; align-items: center; gap: 3px; }
 .lp-pegs i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }

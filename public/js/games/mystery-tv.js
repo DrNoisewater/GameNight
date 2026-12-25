@@ -1,5 +1,5 @@
 // Manor Mystery — TV: the manor board, who is where, and the public story of the case.
-import { el, put, dieFace } from '../net.js';
+import { el, put, morph, dieFace } from '../net.js';
 import { CSS, art, board, cardInfo, evText, initial } from './mystery-common.js';
 
 const css = CSS + `
@@ -7,7 +7,7 @@ const css = CSS + `
 .mt-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; height: 100%; }
 .mt-top { display: flex; align-items: baseline; gap: 14px; height: 44px; flex-shrink: 0; }
 .mt-title { font-family: var(--serif); font-size: 36px; font-weight: 700; }
-.mt-banner { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 16px 22px; display: flex; align-items: center; gap: 16px; box-shadow: 0 10px 26px rgba(0,0,0,.3); height: 128px; box-sizing: border-box; flex-shrink: 0; }
+.mt-banner { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 16px 22px; display: flex; align-items: center; gap: 16px; box-shadow: 0 5px 0 rgba(0,0,0,.22); height: 128px; box-sizing: border-box; flex-shrink: 0; }
 .mt-banner .tx { font-size: 32px; font-weight: 700; line-height: 1.2; font-family: var(--serif); flex: 1; min-width: 0; height: 96px; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
 .mt-banner .tx .ln { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mt-banner .tx .ln.one { -webkit-line-clamp: 1; }
@@ -24,7 +24,7 @@ const css = CSS + `
 .mt-case { background: var(--panel); border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 0 0 1px var(--line); }
 .mt-case .hd { font-size: 14px; letter-spacing: 1.8px; font-weight: 700; color: var(--gold); text-transform: uppercase; }
 .mt-trio { display: flex; gap: 10px; }
-.mt-trio > div { flex: 1; display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.2); border-radius: 14px; padding: 7px 10px 7px 7px; font-size: 18px; font-weight: 600; line-height: 1.15; min-width: 0; }
+.mt-trio > div { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; background: rgba(0,0,0,.2); border-radius: 14px; padding: 8px 6px; font-size: 17px; font-weight: 600; line-height: 1.15; min-width: 0; }
 .mt-res { font-size: 20px; line-height: 1.3; color: var(--cream); }
 .mt-res b { color: var(--gold); }
 .mt-feed { display: flex; flex-direction: column; gap: 10px; font-size: 22px; line-height: 1.25; color: var(--mint); overflow: hidden; min-height: 0; flex: 1; }
@@ -94,9 +94,11 @@ export function render(root, v, ctx) {
 
   const feed = el('div', { class: 'mt-feed' }, v.log.filter(e => e.kind !== 'end').slice(0, 8).map(e => el('div', {}, evText(e, nm, cast))));
 
-  put(root, el('div', { class: 'mt' }, bd,
-    el('div', { class: 'mt-side' },
-      el('div', { class: 'mt-top' }, el('span', { class: 'mt-title' }, 'Manor Mystery'), el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
-      banner, ps, caseBox, feed)));
+  const side = [el('div', { class: 'mt-top' }, el('span', { class: 'mt-title' }, 'Manor Mystery'), el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
+    banner, ps, caseBox, feed];
+  // The board stays where it is (its pawns glide); only the story beside it is patched.
+  const mt = root.querySelector('.mt');
+  if (mt && mt.firstChild === bd) morph(mt.lastChild, side);
+  else put(root, el('div', { class: 'mt' }, bd, el('div', { class: 'mt-side' }, side)));
 }
 export const resultsBehind = true;

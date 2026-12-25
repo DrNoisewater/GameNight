@@ -3,7 +3,7 @@
 // cooldown); the TV sends marble positions back to the phones ~15 times a second so every player sees their own creature
 // and the marbles on their own screen. Eaten marbles are reported to the server with the TV's key, which does the counting.
 import * as THREE from '../../vendor/three.module.min.js';
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { stage, look, room, mat, director, canvasTex, banner, addCss, lerp, clamp, move, collide, clampSpeed, QUALITY } from './arcade3d-common.js';
 import { colOf } from './hippos-common.js';
 
@@ -15,8 +15,8 @@ addCss('hp-tv-css', `
 .hp-card .nm small { display: block; font-size: 15px; font-weight: 600; color: var(--mint); }
 .hp-card b { font-family: var(--serif); font-size: 62px; line-height: 1; color: var(--gold); }
 .hp-c0 { left: 24px; bottom: 24px; } .hp-c1 { right: 24px; bottom: 24px; flex-direction: row-reverse; text-align: right; } .hp-c2 { right: 24px; top: 24px; flex-direction: row-reverse; text-align: right; } .hp-c3 { left: 24px; top: 24px; }
-.hp-mid { left: 50%; top: 12px; padding: 6px 18px; transform: translateX(-50%); text-align: center; font-size: 20px; font-weight: 700; min-width: 260px; }
-.hp-mid b { font-family: var(--serif); font-size: 32px; line-height: 1.1; color: var(--gold); display: block; }
+.hp-mid { left: 50%; top: 8px; padding: 2px 18px; transform: translateX(-50%); text-align: center; font-size: 20px; font-weight: 700; min-width: 260px; }
+.hp-mid b { font-family: var(--serif); font-size: 28px; line-height: 1.1; color: var(--gold); display: block; }
 .hp-count { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); font-family: var(--serif); font-size: 160px; font-weight: 800; color: var(--cream); text-shadow: 0 8px 40px rgba(0,0,0,.8); }
 /* bubbly pond toy: round bubbly panels */
 .hp-card, .hp-mid { border-radius: 999px !important; border: 4px solid #fff !important; background: linear-gradient(180deg, rgba(20,150,160,.92), rgba(8,100,112,.94)) !important; box-shadow: 0 7px 0 #064a52, 0 14px 26px rgba(0,0,0,.35), inset 0 3px 0 rgba(255,255,255,.35) !important; }
@@ -83,7 +83,7 @@ function makeCreature(i, color, name) {
 
 function build(S, v, ctx) {
   const T = THREE, sc = S.scene, D = S.data, hi = QUALITY.high;
-  S.camera.fov = 42; S.camera.updateProjectionMatrix();
+  S.camera.fov = 44; S.camera.updateProjectionMatrix();
   look(S, { bg: 0x0a5560, fog: [8, 20], exposure: 1.15, target: [0, 0, 0.2], key: { from: [1.2, 4.2, 2.2], size: 6, intensity: 2.8 }, rim: 0.8, fill: 1.0, warm: 0.4 });
   const floorY = -0.46;
   const rm = room(S, { floorY, size: 16, floor: 'wood', wall: 0x0d6e7a, lamp: hi ? { at: [0, 3.6, 0.3], color: 0xd9a21b, width: 1.6, power: 20, angle: 0.9 } : null });
@@ -120,7 +120,7 @@ function build(S, v, ctx) {
   D.cards = v.order.map((_, i) => { const c = el('div', { class: `a3-pill hp-card hp-c${i}` }); S.hud.append(c); return c; });
   D.mid = el('div', { class: 'a3-pill hp-mid' }); D.count = el('div', { class: 'hp-count' }); S.hud.append(D.mid, D.count);
   D.sig = ''; D.waveSeen = -1; D.sendAt = 0;
-  D.cam = director(S, { pos: [0, 5.0, 2.9], look: [0, 0, -0.02], drift: 0.012 });
+  D.cam = director(S, { pos: [0, 5.0, 2.9], look: [0, 0, -0.14], drift: 0.012 });
 }
 const CREATURE_NAME = (v, i) => v.names[i] || 'Muncher';
 
@@ -204,9 +204,9 @@ function step(S, dt) {
 
 function hud(S, v, ctx) {
   const D = S.data, P = ctx.players;
-  v.order.forEach((id, i) => put(D.cards[i], el('i', { style: { background: colOf(ctx, id, i) } }), el('div', { class: 'nm' }, P.get(id)?.name || '?', el('small', {}, v.names[i])), el('b', {}, String(v.eaten[id]))));
+  v.order.forEach((id, i) => morph(D.cards[i], el('i', { style: { background: colOf(ctx, id, i) } }), el('div', { class: 'nm' }, P.get(id)?.name || '?', el('small', {}, v.names[i])), el('b', {}, String(v.eaten[id]))));
   const left = v.total - v.eatenCount;
-  put(D.mid, v.finished ? el('b', {}, 'All gobbled up!') : v.phase === 'ready' ? el('b', {}, 'Get ready to chomp!') : el('b', {}, `Wave ${Math.max(1, v.wave + 1)} of ${v.waves}`), el('div', {}, v.finished ? `${v.eatenCount} marbles eaten` : `${left} marbles left`));
+  morph(D.mid, v.finished ? el('b', {}, 'All gobbled up!') : v.phase === 'ready' ? el('b', {}, 'Get ready to chomp!') : el('b', {}, `Wave ${Math.max(1, v.wave + 1)} of ${v.waves}`), el('div', {}, v.finished ? `${v.eatenCount} marbles eaten` : `${left} marbles left`));
 }
 
 export function render(root, v, ctx) {
@@ -231,6 +231,7 @@ export function render(root, v, ctx) {
     const top = (v.winners || []).map(id => ctx.players.get(id)?.name || '?');
     D.say(top.length === 1 ? `${top[0]} wins!` : 'It\'s a tie!', 2600);
   }
+  S.smooth = true;
   S.frame = (dt, t) => {
     const vv = D.v;
     D.t += dt;

@@ -14,9 +14,9 @@ module.exports = {
   category: 'action',
   blurb: 'Fast two-player table hockey. Your phone shows the rink and is the mallet; the TV is the big table.',
   help: [
-    'Your phone shows the whole rink with your goal at the bottom. Drag your finger anywhere to move your mallet (it sits just above your finger).',
-    'Knock the puck into the goal at the top. You can\'t cross the centre line.',
-    'First to the target score wins (7 unless the game master picked another).',
+    'Drag your finger on your phone to move your mallet. It sits just above your finger.',
+    'Knock the puck into the goal at the top. You must stay on your own half.',
+    'First to 7 goals wins (the game master can pick 5 or 10).',
   ],
   minPlayers: 1, maxPlayers: 2,
   setup: {
@@ -59,7 +59,7 @@ module.exports = {
     if (st.finished) {
       const s = (id) => st.sides.L === id ? 'L' : 'R';
       v.resultNote = `${st.score.L} – ${st.score.R}`;
-      v.results = st.order.map(id => ({ id, win: id === st.winner, score: st.score[s(id)], label: `${st.score[s(id)]} goals` })).sort((a, b) => b.score - a.score);
+      v.results = st.order.map(id => ({ id, win: id === st.winner, score: st.score[s(id)], label: `${st.score[s(id)]} goal${st.score[s(id)] === 1 ? '' : 's'}` })).sort((a, b) => b.score - a.score);
     }
     return v;
   },

@@ -106,7 +106,7 @@ module.exports = {
   id: 'wordhunt',
   name: 'Word Hunt',
   blurb: 'Shake the letter grid and find words before time runs out.',
-  help: ['Find words by linking touching letters — across, down or diagonally.', 'Each letter can be used once per word. Words need at least 3 letters (4 on the big grid).', 'Longer words score more. Words everyone finds may score nothing.', 'Race mode: the first player to enter a word gets the points for it, and nobody else can claim it. Classic mode: everyone hunts on their own and words found twice may score nothing.', 'Most points when the timer ends wins.'],
+  help: ['Link touching letters, sideways, up, down or diagonally. Use each die once per word.', 'Words need 3+ letters (4+ on the big grid). Points: 3–4 letters 1, 5 is 2, 6 is 3, 7 is 5, 8+ is 11.', 'Race mode: the first player to enter a word gets its points.', 'Classic mode: hunt on your own. A word that two players found scores nothing.', 'Most points when the time runs out wins.'],
   minPlayers: 1,
   maxPlayers: 8,
   setup: {

@@ -1,5 +1,5 @@
 // Sudoku Race — TV: one shared board showing coloured dots (never digits), timer, progress bars, finish order.
-import { el, sfx, put, fmtTime } from '../net.js';
+import { el, sfx, morph, fmtTime } from '../net.js';
 import { CSS, cellClass } from './sudokurace-common.js';
 
 const css = CSS + `
@@ -48,6 +48,7 @@ const css = CSS + `
 .srv-bar { background: repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 10px); border-radius: 0; border: 1px solid #1a1a1a; height: 18px; }
 .srv-bar i { border-radius: 0; }
 .srv-ready { border-radius: 4px; }
+.srv-side.many { gap: 8px; } .srv-side.many .srv-ps { gap: 6px; } .srv-side.many .srv-p { padding: 4px 14px 6px; gap: 3px; } .srv-side.many .srv-p .nm { font-size: 20px; } .srv-side.many .srv-p .ct { font-size: 20px; } .srv-side.many .srv-bar { height: 8px; } .srv-side.many .srv-timer { font-size: 60px; } .srv-side.many .srv-sub { font-size: 16px; }
 `;
 function ensureCss() { if (!document.getElementById('sr-tv-css')) document.head.append(el('style', { id: 'sr-tv-css' }, css)); }
 
@@ -97,15 +98,15 @@ export function render(root, v, ctx) {
       el('div', { class: 'srv-bar' }, el('i', { style: { width: `${Math.round(pr / goal * 100)}%`, background: color } })));
   });
 
-  put(root, el('div', { class: 'srv' },
+  morph(root, el('div', { class: 'srv' },
     el('div', { class: 'srv-boardwrap' },
       el('div', { class: 'sr-board' }, cells),
       before ? el('div', { class: 'srv-ready' }, el('div', { class: 'n', 'data-ends': String(v.startsAt), 'data-fmt': 's' }, ''), el('div', { class: 't' }, 'Get ready to race!')) : null),
-    el('div', { class: 'srv-side' },
+    el('div', { class: `srv-side${v.order.length > 5 ? ' many' : ''}` },
       el('div', { class: 'srv-head' },
         el('span', { class: 'srv-title' }, `Sudoku Race · ${v.difficulty[0].toUpperCase()}${v.difficulty.slice(1)}`),
         el('div', { class: 'srv-timer', 'data-ends': String(v.endsAt) }, '')),
-      el('div', { class: 'srv-sub' }, `Numbers stay on the phones. Each dot is a square a player has ${v.mode === 'now' ? 'solved' : 'filled in'}; gold diamonds are the clues. ${v.ending === 'first' ? 'First to finish wins.' : 'Race on until everyone finishes or time runs out.'}`),
+      el('div', { class: 'srv-sub' }, `Numbers stay on the phones. Each dot is a square a player has ${v.mode === 'now' ? 'solved' : 'filled in'}; diamonds are the clues. ${v.ending === 'first' ? 'First to finish wins.' : 'Race on until everyone finishes or time runs out.'}`),
       el('div', { class: 'srv-ps' }, rows))));
 }
 

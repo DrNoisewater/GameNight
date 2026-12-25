@@ -1,5 +1,5 @@
 // Blackjack — TV: the dealer, the shoe and every seat at the table.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, cardNode, chipNode, totalText, resultText, signed } from './blackjack-common.js';
 
 const css = CSS + `
@@ -10,7 +10,7 @@ const css = CSS + `
 .bjt-dealer .who { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 130px; }
 .bjt-dealer .who b { font-family: var(--serif); font-size: 30px; }
 .bjt-hand { display: flex; align-items: center; }
-.bjt-hand .pc-card + .pc-card { margin-left: calc(var(--pc-w) * -.5); }
+.bjt-hand .pc-card + .pc-card { margin-left: var(--bj-over, calc(var(--pc-w) * -.5)); }
 .bjt-hand.dealer .pc-card + .pc-card { margin-left: calc(var(--pc-w) * -.3); }
 .bjt-shoe { position: relative; width: 120px; height: 150px; }
 .bjt-shoe .pc-card { position: absolute; }
@@ -96,7 +96,9 @@ export function render(root, v, ctx) {
   else banner = el('div', { class: 'bjt-banner' }, 'Game over');
   if (v.reshuffled === v.round && v.phase === 'bet') banner.append(el('small', {}, 'new shoe shuffled'));
 
-  // Seats
+  // Seats: a long hand overlaps more, so it stays inside its player's box.
+  const room = Math.min(340, (1580 - 12 * (n - 1)) / n) - 26;
+  const over = (k, w) => -Math.round(Math.max(w * .5, k > 1 ? w - (room - w) / (k - 1) : 0));
   const seats = el('div', { class: 'bjt-seats' }, v.order.map(id => {
     const seated = v.seated.includes(id);
     const hs = v.hands[id] || [];
@@ -109,7 +111,7 @@ export function render(root, v, ctx) {
         const pc = prev?.hands?.[id]?.[hi]?.cards.length ?? 0;
         const hw = hs.length > 1 ? Math.round(cw * (hs.length > 2 ? .72 : .84)) : cw;
         return el('div', { class: `bjt-h${cur && v.turn.h === hi ? ' cur' : ''}`, style: { '--pc-w': `${hw}px` } },
-          el('div', { class: 'bjt-hand' }, h.cards.map((c, ci) => cardNode(c, { w: hw, cls: prev && !seq && ci >= pc ? 'bj-card-new' : '' }))),
+          el('div', { class: 'bjt-hand', style: { '--bj-over': `${over(h.cards.length, hw)}px` } }, h.cards.map((c, ci) => cardNode(c, { w: hw, cls: prev && !seq && ci >= pc ? 'bj-card-new' : '' }))),
           el('div', { class: 'meta' }, el('span', { class: `bj-tot${h.total > 21 ? ' bust' : h.total === 21 ? ' good' : ''}` }, totalText(h)),
             (v.phase === 'payout' || h.state === 'bust' || h.state === 'bj') && resultText(h) ? el('span', { class: `bj-res ${h.result || h.state}` }, resultText(h)) : null,
             chipNode(h.bet, 34)));
@@ -122,7 +124,7 @@ export function render(root, v, ctx) {
       body);
   }));
 
-  put(root, el('div', { class: 'bjt' },
+  morph(root, el('div', { class: 'bjt' },
     el('div', { class: 'bjt-top' }, el('span', { class: 'bjt-title' }, 'Blackjack'),
       el('span', { class: 'chip' }, `Round ${Math.min(v.round, v.rounds)} of ${v.rounds}`),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),

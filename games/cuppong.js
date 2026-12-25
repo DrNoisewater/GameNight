@@ -111,11 +111,11 @@ module.exports = {
   category: 'action',
   blurb: 'Flick a ball across the table into the other team\'s cups. 1 player vs the computer, or teams of friends.',
   help: [
-    'Slingshot: put your thumb on the ball and pull it back. The ball flies the opposite way, so pull to the right to throw left. A longer pull throws farther. Let go to throw. The picture shows the arc and where it lands; the circle is the random wobble.',
-    'Each turn is two balls. Sink both and you get the balls back for another turn.',
-    'When a team is down to 6, 3 or 1 cups, they are pushed back together into a tight triangle.',
-    'Sink the other team\'s last cup and they get a redemption turn: they keep throwing until they miss. Clear every cup and it goes to a 3-cup overtime.',
-    'Everyone takes turns throwing for their team.',
+    'Put your thumb on the ball, pull back and let go. It flies the opposite way; a longer pull goes farther.',
+    'Each turn is 2 balls, and teammates take turns. Sink both to get the balls back.',
+    'Cups are squeezed back together when 6, 3 or 1 are left.',
+    'Sink the last cup and the other team gets one last chance: they throw until they miss.',
+    'If they clear all your cups too, you play a 3-cup overtime.',
   ],
   minPlayers: 1, maxPlayers: 6,
   setup: {

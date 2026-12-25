@@ -91,7 +91,7 @@ function draw(root, v, ctx, animate) {
   pw.sort((a, b) => a.y - b.y);
   s += pw.map(p => p.m).join('') + '</svg>';
   const board = svgNode(s);
-  const sp = spinnerNode('ld-tv', SEGS, l ? l.roll - 1 : null, v.seq, fresh, 250);
+  const sp = spinnerNode('ld-tv', SEGS, l ? l.roll - 1 : null, v.seq, fresh, 210);
   let total = 0;
   if (fresh) {
     ctx.sfx.rattle();
@@ -104,7 +104,7 @@ function draw(root, v, ctx, animate) {
     if (l.via) {
       const p = posOf(v, id, l.to), up = l.via === 'ladder';
       banner(root, up ? `Ladder! ${l.landed} up to ${l.to}` : `Slide! ${l.landed} down to ${l.to}`, up ? 'good' : 'bad', t + 150, 1400);
-      at(t + 150, () => { movePawn(board, id, p[0], p[1], { cls: up ? 'zip' : 'slow', hop: false }); up ? ctx.sfx.chime(true) : ctx.sfx.splash(); });
+      at(t + 150, () => { movePawn(board, id, p[0], p[1], { cls: up ? 'zip' : 'slow', hop: false }); ctx.sfx.play(up ? 'climbUp' : 'slideDown'); });
       narrate(root, [[t + 150, null, up ? `Up the ladder to ${l.to}!` : `Whoosh! Down the slide to ${l.to}`]]);
       t += 1700;
     } else if (!l.bounced) banner(root, `Square ${l.landed}`, '', t, 900);

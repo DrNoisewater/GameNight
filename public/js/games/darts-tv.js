@@ -3,7 +3,7 @@
 // one at a time (S.queue): the camera steps back to the thrower, follows the dart in, then closes on where it stuck.
 // The server decides where it lands; the TV only plays it. A phone's cross-hair is shown here too (live lane).
 import * as THREE from '../../vendor/three.module.min.js';
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { stage, look, mat, tex, canvasTex, roundedBox, director, tween, wait, caption, banner, addCss, QUALITY, lerp, clamp, easeOut } from './arcade3d-common.js';
 import { drawBoard, drawBoardBump, scoreText, modeName, RING } from './darts-common.js';
 
@@ -149,11 +149,11 @@ function syncDarts(S, v, ctx) {
 
 function hud(S, v, ctx) {
   const D = S.data, P = ctx.players;
-  put(D.hud.side, el('div', { class: 'dt-mode' }, modeName(v.mode)), el('div', { class: 'dt-round' }, `Round ${Math.min(v.round, v.maxRounds)} of ${v.maxRounds}`),
+  morph(D.hud.side, el('div', { class: 'dt-mode' }, modeName(v.mode)), el('div', { class: 'dt-round' }, `Round ${Math.min(v.round, v.maxRounds)} of ${v.maxRounds}`),
     v.order.map(id => el('div', { class: `dt-p${id === v.current ? ' on' : ''}` }, el('i', { style: { background: P.get(id)?.color || '#888' } }), el('span', { class: 'nm' }, P.get(id)?.name || '?'), el('b', {}, scoreText(v, id)))));
   const darts = v.turnDarts.length ? v.turnDarts : (v.lastTurn?.darts || []), who = v.turnDarts.length || v.finished ? (v.current || v.winner) : (v.lastTurn?.by || v.current);
   const total = darts.reduce((s, d) => s + d.pts, 0), ended = !v.turnDarts.length;
-  put(D.hud.turn, el('div', { class: 'who' }, v.finished ? `${P.get(v.winner)?.name} wins!` : `${P.get(who)?.name || '?'}${ended ? '' : ' throwing'}`),
+  morph(D.hud.turn, el('div', { class: 'who' }, v.finished ? `${P.get(v.winner)?.name} wins!` : `${P.get(who)?.name || '?'}${ended ? '' : ' throwing'}`),
     el('div', { class: 'ds' }, [0, 1, 2].map(i => el('span', { class: darts[i] ? '' : 'empty' }, darts[i] ? darts[i].label : '·'))),
     el('div', { class: 'tot' }, ended && v.lastTurn?.bust ? 'Bust: score unchanged' : v.mode === 'clock' ? `Target: ${scoreText(v, who || v.order[0])}` : `${total} this turn`));
 }

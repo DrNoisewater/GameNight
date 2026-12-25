@@ -5,12 +5,12 @@ import { addCss, keepScreen, miniCanvas, throttle } from './arcade3d-common.js';
 import { endScreen, nameOf, vibrate, colorOf } from './suspense-common.js';
 
 addCss('icep-css', `
-.ib-wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
-.ib-how { text-align: center; font-size: 17px; font-weight: 700; color: var(--cream); min-height: 24px; }
-.ib-go { min-height: 78px; font-size: 30px; font-weight: 800; letter-spacing: 1px; border-radius: 22px; }
+.ib-wrap { width: 100%; max-width: 560px; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.ib-how { text-align: center; font-size: 17px; font-weight: 700; color: var(--cream); height: 22px; flex-shrink: 0; }
+.sp .ib-go { flex-shrink: 0; min-height: clamp(56px, 10vh, 78px); margin: 0 0 6px; font-size: 26px; font-weight: 800; letter-spacing: 1px; border-radius: 22px; }
 .ib-go.ready { animation: ibpulse 1s ease-in-out infinite; }
 @keyframes ibpulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
-.ib-mood { text-align: center; font-size: 15px; color: var(--mint); min-height: 20px; }
+.ib-mood { text-align: center; font-size: 15px; color: var(--mint); height: 20px; flex-shrink: 0; }
 `);
 
 const N = 6;
@@ -78,7 +78,7 @@ export function render(app, v, ctx) {
     const K = { sel: -1, gone: {}, ctx, v: null, grid: null };
     K.st = el('div', { class: 'sp-st' }); K.how = el('div', { class: 'ib-how' }); K.mood = el('div', { class: 'ib-mood' });
     K.send = throttle((i) => ctx.live && ctx.live({ k: 'ib-aim', i }), 60);
-    K.mini = miniCanvas({ aspect: 1, maxHeight: '56vh', draw: (g, w, h, now) => drawBoard(g, w, h, now, K) });
+    K.mini = miniCanvas({ aspect: 1, fit: true, draw: (g, w, h, now) => drawBoard(g, w, h, now, K) });
     const aim = (e) => {
       if (!K.mine) return;
       const [x, y, w, h] = K.mini.toLocal(e), side = Math.min(w, h), ox = (w - side) / 2, oy = (h - side) / 2, pad = side * 0.045, cs = (side - pad * 2) / N;
@@ -92,7 +92,7 @@ export function render(app, v, ctx) {
     K.mini.el.addEventListener('pointermove', (e) => { if (K.down) aim(e); });
     K.mini.el.addEventListener('pointerup', () => { K.down = false; }); K.mini.el.addEventListener('pointercancel', () => { K.down = false; });
     K.go = el('button', { class: 'btn wide ib-go', onclick: () => {
-      if (!K.mine || K.sel < 0) return; const i = K.sel; K.sel = -1; K.mine = false; K.smash = { i, t: performance.now() }; K.paint(); vibrate(60);
+      if (!K.mine || K.sel < 0) return; const i = K.sel; K.sel = -1; K.mine = false; K.smash = { i, t: performance.now() }; K.paint(); vibrate(60); sfx.rattle();
       K.send.cancel(); ctx.live && ctx.live({ k: 'ib-aim', i, smash: 1 });
       ctx.act({ type: 'knock', i }).catch(() => { K.mine = true; K.paint(); });
     } }, 'Pick a block');
@@ -100,7 +100,7 @@ export function render(app, v, ctx) {
       K.go.disabled = !K.mine || K.sel < 0; K.go.classList.toggle('sp-off', K.go.disabled); K.go.classList.toggle('ready', !K.go.disabled);
       K.go.textContent = K.sel >= 0 && K.mine ? 'SMASH IT!' : K.mine ? 'Pick a block' : 'Wait for your turn';
     };
-    box.append(el('div', { class: 'sp gt-ice' }, K.st, el('div', { class: 'ib-wrap' }, K.mini.el, K.how, K.go, K.mood)));
+    box.append(el('div', { class: 'sp gt-ice' }, K.st, el('div', { class: 'ib-wrap' }, K.mini.node, K.how, K.go, K.mood)));
     return K;
   });
   K.ctx = ctx;

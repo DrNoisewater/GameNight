@@ -64,9 +64,10 @@ module.exports = {
   name: 'Pop Race',
   blurb: 'Pop the dome, bump your rivals home and race four pawns around the ring.',
   help: [
-    'Tap POP! to roll the dome. You need a 6 to bring a pawn out of its home.',
-    'Move a pawn the number shown. Land on a rival and they go back home!',
-    'Every 6 gives you another go. Bring all four pawns into your finish lane with the exact roll.',
+    'Tap POP! to roll. You need a 6 to bring a pawn out (if stuck at home you get 3 tries).',
+    'Move one pawn the number shown. Land on a rival to send it home!',
+    'Your own pawns cannot share a space. A 6 gives you another go.',
+    'First to get all four pawns into the finish lane wins. No rolling past its end.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: {

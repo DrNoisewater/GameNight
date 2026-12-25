@@ -5,8 +5,8 @@ import { addCss, keepScreen } from './arcade3d-common.js';
 import { CMD_COL, CMD_TEXT, CMD_HOW, CMD_ICON } from './reflex-common.js';
 
 addCss('rx-play-css', `
-.rxp { display: flex; flex-direction: column; gap: 10px; }
-.rxp-pad { position: relative; height: calc(100vh - 250px); min-height: 300px; border-radius: 26px; touch-action: none; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px; border: 5px solid rgba(var(--gold-rgb), .9); background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.2), rgba(255,255,255,.05) 55%), rgba(255,79,200,.22); box-shadow: 0 10px 0 rgba(var(--shade-rgb), .9), 0 18px 28px rgba(0,0,0,.4), inset 0 6px 0 rgba(255,255,255,.25); transition: background .12s, transform .08s, box-shadow .08s; }
+.rxp { display: flex; flex-direction: column; gap: 8px; }
+.rxp-pad { position: relative; flex: 1 1 0; min-height: 0; margin-bottom: 10px; overflow: hidden; border-radius: 26px; touch-action: none; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px; border: 5px solid rgba(var(--gold-rgb), .9); background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.2), rgba(255,255,255,.05) 55%), rgba(255,79,200,.22); box-shadow: 0 10px 0 rgba(var(--shade-rgb), .9), 0 18px 28px rgba(0,0,0,.4), inset 0 6px 0 rgba(255,255,255,.25); transition: background .12s, transform .08s, box-shadow .08s; }
 .rxp-pad:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(var(--shade-rgb), .9), 0 8px 14px rgba(0,0,0,.4), inset 0 6px 0 rgba(255,255,255,.25); }
 .rxp-pad b { font-family: var(--serif); font-size: 52px; line-height: 1.05; }
 .rxp-pad span { margin-top: 10px; font-size: 16px; color: var(--mint); }
@@ -14,15 +14,15 @@ addCss('rx-play-css', `
 .rxp-pad.ok { border-color: #5bb07a; }
 .rxp-pad.bad { border-color: #e0664a; }
 .rxp-pad.out { opacity: .5; }
-.rxp-ico { text-shadow: 0 6px 0 rgba(var(--shade-rgb), .8); font-size: 110px; line-height: 1; margin-bottom: 8px; font-family: var(--serif); }
+.rxp-ico { text-shadow: 0 6px 0 rgba(var(--shade-rgb), .8); font-size: min(110px, 16vh); line-height: 1; margin-bottom: 8px; font-family: var(--serif); }
 .rxp-ico.tap { animation: rxtap .7s ease-in-out infinite; } .rxp-ico.swipe { animation: rxswipe .8s ease-in-out infinite; } .rxp-ico.twist { animation: rxtwist 1.1s linear infinite; } .rxp-ico.shake { animation: rxshake .35s linear infinite; }
 @keyframes rxtap { 50% { transform: scale(.7); } } @keyframes rxswipe { 0% { transform: translateX(-50px); opacity: .3; } 70% { transform: translateX(50px); opacity: 1; } 100% { transform: translateX(50px); opacity: 0; } }
 @keyframes rxtwist { to { transform: rotate(360deg); } } @keyframes rxshake { 25% { transform: translateX(-12px) rotate(-8deg); } 75% { transform: translateX(12px) rotate(8deg); } }
-.rxp-bar { height: 26px; border-radius: 14px; border: 4px solid var(--cream); background: rgba(var(--shade-rgb), .7); overflow: hidden; box-shadow: 0 4px 0 rgba(var(--shade-rgb), .9); }
+.rxp-bar { flex-shrink: 0; height: 26px; border-radius: 14px; border: 4px solid var(--cream); background: rgba(var(--shade-rgb), .7); overflow: hidden; box-shadow: 0 4px 0 rgba(var(--shade-rgb), .9); }
 .rxp-bar i { display: block; height: 100%; width: 100%; border-radius: 12px; transform-origin: left; }
-.rxp-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--mint); }
+.rxp-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--mint); flex-shrink: 0; }
 .rxp-top b { font-family: var(--serif); font-size: 30px; color: var(--gold); }
-.rxp-sens { min-height: 44px; }
+.rxp-sens { flex-shrink: 0; } .rxp-sens .btn { margin: 0; min-height: 44px; }
 `);
 
 const rot = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
@@ -33,7 +33,7 @@ export function render(app, v, ctx) {
     const mine = v.results.find(r => r.id === me);
     put(app, el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Twist & Tap')),
       el('div', { class: 'rxp-top', style: { margin: '30px 0', flexDirection: 'column', alignItems: 'center', gap: '6px' } },
-        el('b', {}, !playing ? 'Game over' : v.solo ? `${mine.score} in a row` : mine.win ? 'You win!' : 'You were out'), el('span', {}, v.resultNote || (mine ? `${mine.score} calls` : ''))),
+        el('b', {}, !playing ? 'Game over' : v.solo ? `${mine.score} in a row` : mine.win ? (v.results.filter(r => r.win).length > 1 ? 'It’s a tie!' : 'You win!') : 'You were out'), el('span', {}, v.resultNote || (mine ? `${mine.score} calls` : ''))),
       el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'reflex', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
       el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;
@@ -91,7 +91,7 @@ export function render(app, v, ctx) {
       if (was.far > 55) return send('swipe');
       if (performance.now() - was.t0 > 500) return;
       if (K.v && K.v.cmd === 'shake' && K.v.phase === 'call') { // rapid taps stand in for a shake
-        const now = performance.now(); K.taps = K.taps.filter(t => now - t < 1300); K.taps.push(now);
+        const now = performance.now(); K.taps = K.taps.filter(t => now - t < 1300); K.taps.push(now); sfx.tick();
         pad.classList.add('go'); setTimeout(() => pad.classList.remove('go'), 90);
         if (K.taps.length >= 4) { K.taps = []; send('shake'); }
         return;

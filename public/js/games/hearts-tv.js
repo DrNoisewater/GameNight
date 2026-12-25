@@ -1,5 +1,5 @@
 // Hearts — TV: scores, the trick in the middle, passing direction, hand summary.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { ensureCss } from './rummy-common.js';
 import { CSS as TCSS, trickTable, SYM } from './hearts-common.js';
 
@@ -95,6 +95,6 @@ export function render(root, v, ctx) {
     else if (v.leader) say = [el('b', {}, name(v.leader)), ' leads.'];
     center = el('div', { class: 'hrt-center' }, hearts, trickTable(v, me0, P, { w: 110, fs: 22, you: false, theme: 'tk-h' }), el('div', { class: `hrt-say${qs ? ' qs' : ''}`, style: say ? null : { visibility: 'hidden' } }, say || ' '));
   }
-  put(root, el('div', { class: 'hrt' }, head, el('div', { class: 'hrt-row' }, side, center)));
+  morph(root, el('div', { class: 'hrt' }, head, el('div', { class: 'hrt-row' }, side, center)));
 }
 export const resultsBehind = true;

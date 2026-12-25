@@ -1,5 +1,5 @@
 // Ten Steps — TV: everyone's step, the laid groups, deck and discard.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { ensureCss } from './rummy-common.js';
 import { CSS as TSCSS, tsCard, groupNode, groupTitle, NAME, stairs } from './tensteps-common.js';
 
@@ -70,7 +70,7 @@ export function render(root, v, ctx) {
 
   if (v.phase === 'scored' && v.result) {
     const res = v.result;
-    put(root, el('div', { class: 'tt' }, head, el('div', { class: 'tt-row' }, players, el('div', { class: 'tt-main' },
+    morph(root, el('div', { class: 'tt' }, head, el('div', { class: 'tt-row' }, players, el('div', { class: 'tt-main' },
       el('div', { class: 'tt-say', style: { flex: '0 0 auto' } }, el('b', {}, name(res.out)), ' went out!', v.nextAt ? [' Next hand in ', el('span', { 'data-ends': v.nextAt, 'data-fmt': 's' }, ''), 's'] : null),
       el('div', { class: 'tt-rv', style: { flex: 1, justifyContent: 'center' } }, v.order.map(id => el('div', { class: 'tt-rvr' }, el('span', { class: 'nm' }, name(id)),
         el('span', { class: 'pt' }, `+${res.pts[id]}`), el('div', { class: 'cs' }, res.hands[id].map(c => tsCard(c, { w: 50 }))),
@@ -91,7 +91,7 @@ export function render(root, v, ctx) {
     el('div', { class: 'tt-pile' }, top ? tsCard(top, { w: 84 }) : el('div', { style: { width: '84px', height: '118px' } }), 'Discard'),
     el('div', { class: 'tt-say' }, say));
   const table = el('div', { class: 'tt-table' }, v.table.length ? v.table.map(g => el('div', {}, el('div', { class: 'lbl' }, `${name(g.owner)} · ${groupTitle(g)}`), groupNode(g, { w: 54, ov: 28 }))) : el('div', { class: 'empty' }, 'Laid-down groups appear here'));
-  put(root, el('div', { class: 'tt' }, head, el('div', { class: 'tt-row' }, players, el('div', { class: 'tt-main' }, mid, table))));
+  morph(root, el('div', { class: 'tt' }, head, el('div', { class: 'tt-row' }, players, el('div', { class: 'tt-main' }, mid, table))));
 }
 export const resultsBehind = true;
 void NAME;

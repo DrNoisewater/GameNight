@@ -112,7 +112,7 @@ export function render(root, v, ctx) {
   const board = svgNode(s);
 
   if (pop) {
-    ctx.sfx.rattle();
+    ctx.sfx.play('popper'); ctx.sfx.rattle();
     at(850, () => {
       const d = board.querySelector('.pr-die');
       if (d) d.innerHTML = `<rect x="-40" y="-40" width="80" height="80" rx="18" fill="#fff" stroke="#d6c9a3" stroke-width="4"/>` + PIPS[l.roll].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7.5" fill="#2b1b12"/>`).join('');
@@ -131,6 +131,7 @@ export function render(root, v, ctx) {
       at(end, () => { const h = pos(v.slots[b.pid], b.pawn, -1); movePawn(board, `${b.pid}:${b.pawn}`, h[0], h[1], { cls: 'fly' }); ctx.sfx.boom(); });
     }
     if (mover.finish) at(end, () => ctx.sfx.chime(true));
+    if (v.finished) at(end + 500, () => ctx.sfx.play('fanfare'));
   }
 
   const local = v.current && ctx.isLocal(v.current);

@@ -71,10 +71,11 @@ module.exports = {
   category: 'words',
   blurb: 'Guess the secret word before the balloon loses its ropes.',
   help: [
-    'Guess letters to uncover the secret word or phrase. The category is shown as a clue.',
-    'Each wrong guess snaps one rope. Lose all 7 and the balloon floats away.',
-    'Think you know it? Type the whole answer. A wrong solve costs a rope too.',
-    'Points for every letter you find and a bonus for solving it. In "Players pick" mode, each person takes a turn choosing the secret on their phone.',
+    'Guess letters to uncover the secret word or phrase. The category is your clue.',
+    'Each wrong letter or wrong solve snaps one rope. Lose all 7 and the balloon floats away.',
+    'Score 1 point for every spot your letter fills. Finishing or solving the word scores 3 more.',
+    'Solving early also scores 1 for each letter still hidden. In "Players pick" mode, the chooser gets 5 if nobody solves it.',
+    'Most points after the last round wins.',
   ],
   minPlayers: 1, maxPlayers: 8,
   setup: {

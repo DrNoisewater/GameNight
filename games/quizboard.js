@@ -228,11 +228,11 @@ module.exports = {
   name: 'Quiz Board',
   blurb: 'Pick a category, buzz in first and choose the right answer. Daily doubles and a final wager.',
   help: [
-    'Whoever has control picks a clue from the board. Harder clues are worth more.',
+    'Whoever has control picks a clue. Bigger numbers are harder and worth more.',
     'Tap BUZZ when it lights up. First in gets to answer.',
-    'Wait for the glowing BUZZ button: tapping while the clue is still being read locks you out for half a second. On a controller press A, on a keyboard press Space.',
-    'If you win the buzz, pick one of four answers (they unlock a moment later, so no accidental taps). Right adds the points and gives you control; wrong takes them away and lets the others buzz.',
-    'Daily doubles are hidden on the board: wager what you like. In the final round everyone with points bets secretly.',
+    'Too early locks you out for half a second.',
+    'Then pick one of four answers. Right: you gain the points and pick next. Wrong: you lose them and others may buzz.',
+    'Daily double: you alone answer and choose the bet. Final round: all with points bet in secret. Most points wins.',
   ],
   minPlayers: 1, maxPlayers: 8,
   setup: {

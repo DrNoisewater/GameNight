@@ -179,10 +179,11 @@ module.exports = {
   id: 'hearts', name: 'Hearts', category: 'cards',
   blurb: 'Dodge the hearts and the Queen of Spades. Lowest score wins.',
   help: [
-    'Everyone starts with 13 cards and passes three to a neighbour (left, right, across, then keep your hand).',
-    'The 2 of clubs leads. You must follow suit. Hearts cannot be led until a heart has been played.',
-    'Each heart you win costs 1 point and the Queen of Spades costs 13. The lowest score wins.',
-    'Win every heart and the queen to "shoot the moon": you score 0 and everyone else gets 26.',
+    'Everyone gets 13 cards and passes three: left, right, across, then keep.',
+    'The 2 of clubs leads. Follow suit if you can. No hearts lead until a heart has been played.',
+    'Each heart you win is 1 point and the Queen of Spades is 13. Points are bad!',
+    'Win all the hearts and the queen (shoot the moon): you get 0, everyone else 26.',
+    'When someone reaches the target score, the lowest score wins.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: {

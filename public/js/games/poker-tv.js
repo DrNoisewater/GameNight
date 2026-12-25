@@ -1,5 +1,5 @@
 // Texas Hold'em — TV table.
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 import { CSS, cardNode } from './cards-common.js';
 
 const css = CSS + `
@@ -31,7 +31,7 @@ const css = CSS + `
 .pkt-btn { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: #fffaf0; color: var(--ink); font-weight: 900; font-size: 15px; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(0,0,0,.3); transform: translate(-50%, -50%); }
 .pkt-say { min-height: 44px; display: flex; align-items: center; }
 .pkt-say span { font-family: var(--serif); font-size: 24px; font-weight: 700; white-space: nowrap; background: rgba(0,0,0,.28); border-radius: 999px; padding: 6px 20px; box-shadow: inset 0 0 0 1px var(--line); animation: pop .25s ease; }
-.pkt-win { position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%); z-index: 5; background: var(--cream); color: var(--ink); border-radius: 22px; padding: 12px 30px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: pop .35s ease both; }
+.pkt-win { position: absolute; left: 50%; top: 70%; transform: translate(-50%, -50%); z-index: 5; background: var(--cream); color: var(--ink); border-radius: 22px; padding: 12px 30px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: pop .35s ease both; }
 .pkt-win h2 { font-family: var(--serif); font-size: 34px; margin: 0; }
 .pkt-win p { margin: 2px 0 0; font-size: 18px; color: var(--ink-soft); }
 
@@ -147,13 +147,13 @@ export function render(root, v, ctx) {
     }
   }
 
-  put(root, el('div', { class: 'pkt' },
+  morph(root, el('div', { class: 'pkt' },
     el('div', { class: 'pkt-top' }, el('span', { class: 'pkt-title' }, "Texas Hold'em"),
       el('span', { class: 'muted', style: { fontSize: '18px', marginLeft: '12px' } }, `Hand ${v.handNo}${v.maxHands ? ` of ${v.maxHands}` : ''} · Blinds ${v.blinds.sb} / ${v.blinds.bb}`),
       el('span', { class: 'chip keyhint', style: { marginLeft: 'auto' } }, 'Esc / Start to pause')),
     el('div', { class: 'pkt-tablewrap' },
       el('div', { class: 'pkt-rail' }), el('div', { class: 'pkt-table' }),
-      el('div', { class: 'pkt-center' }, el('div', { class: 'pkt-say' }, !winBox && say ? el('span', {}, say) : null), board, el('div', { class: 'pkt-pot' }, pile(v.pot, v.blinds.bb), el('span', { class: 'pt' }, el('small', {}, 'POT'), fmt(v.pot)))),
-      bets, button, seats, winBox)));
+      el('div', { class: 'pkt-center' }, el('div', { class: 'pkt-say' }, !winBox && say ? el('span', { 'data-k': String(v.seq) }, say) : null), board, el('div', { class: 'pkt-pot' }, pile(v.pot, v.blinds.bb), el('span', { class: 'pt' }, el('small', {}, 'POT'), fmt(v.pot)))),
+      el('div', {}, bets), el('div', {}, button), seats, winBox)));
 }
 export const resultsBehind = true;

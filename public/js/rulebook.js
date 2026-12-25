@@ -7,7 +7,7 @@ import { el } from './net.js';
 import { tileArt, KIND } from './tile-art.js';
 
 const css = `
-.rb { display: flex; width: 1320px; height: 780px; position: relative; filter: drop-shadow(0 30px 60px rgba(0,0,0,.55)); animation: rb-open .45s cubic-bezier(.2,.8,.3,1); }
+.rb { display: flex; width: 1320px; height: 780px; position: relative; border-radius: 18px; box-shadow: 0 24px 50px rgba(0,0,0,.5); animation: rb-open .25s cubic-bezier(.2,.8,.3,1); }
 @keyframes rb-open { from { opacity: 0; transform: translateY(24px) scale(.97); } }
 .rb-page { flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; }
 .rb-cover { border-radius: 18px 4px 4px 18px; background: var(--felt-bg); background-color: var(--theme-base, #10291f); color: #fff; padding: 46px 50px 40px; gap: 18px; }
@@ -38,7 +38,7 @@ const css = `
 .rb-foot { display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: #9a8a70; margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,.12); }
 .rb-spine { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,.25)); }
 /* small (phone) */
-.rb.compact { width: 100%; height: auto; flex-direction: column; filter: none; animation: none; }
+.rb.compact { width: 100%; height: auto; flex-direction: column; box-shadow: none; animation: none; }
 .rb.compact .rb-cover { border-radius: 16px 16px 4px 4px; padding: 22px 22px 20px; gap: 10px; }
 .rb.compact .rb-cover::after, .rb.compact .rb-spine { display: none; }
 .rb.compact .rb-title { font-size: 38px; }

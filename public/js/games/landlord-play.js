@@ -3,52 +3,52 @@ import { el, put, dieFace, sfx } from '../net.js';
 import { CSS, GCOL, money, colorOf, tokenIcon, eventText, deed } from './landlord-common.js';
 
 const css = CSS + `
-.llp-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.llp-cash { font-family: var(--serif); font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.llp-meta { font-size: 13px; color: var(--mint); text-align: right; }
-.llp-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.llp-tabs button { min-height: 46px; border-radius: 12px; border: 0; background: rgba(255,255,255,.06); color: var(--cream); font-weight: 700; font-size: 15px; position: relative; }
+.llp-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; flex-shrink: 0; } .llp-top > * { min-width: 0; }
+.llp-cash { background: #e4eccb; color: #1f5a2a; border: 3px double #3a6b3a; border-radius: 8px; padding: 0 10px; font-family: var(--serif); font-size: 24px; line-height: 30px; font-weight: 800; box-shadow: 0 3px 0 rgba(0,0,0,.3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.llp-meta { font-size: 13px; line-height: 17px; color: var(--mint); text-align: right; white-space: nowrap; }
+.llp-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex-shrink: 0; }
+.llp-tabs button { min-height: 40px; border-radius: 6px 6px 0 0; border: 0; background: rgba(255,255,255,.06); color: var(--cream); font-weight: 700; font-size: 15px; position: relative; }
 .llp-tabs button.on { background: var(--gold); color: #1b1405; }
-.llp-tabs b { position: absolute; top: 4px; right: 8px; background: #d9453b; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; font-size: 12px; line-height: 20px; }
-.llp-box { background: var(--panel); border-radius: 16px; padding: 14px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; }
-.llp-big { font-family: var(--serif); font-size: 26px; font-weight: 700; text-align: center; }
-.llp-sub { font-size: 14px; color: var(--mint); text-align: center; }
-.llp-btn { min-height: 56px; font-size: 18px; }
+.llp-tabs b { position: absolute; top: 4px; right: 8px; background: #d9453b; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; font-size: 13px; line-height: 20px; }
+.llp-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.llp-box { flex: 1 1 0; min-height: 0; overflow-y: auto; background: var(--panel); border-radius: 14px; padding: 8px 10px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px; }
+.llp-box > * { flex-shrink: 0; }
+.llp-big { font-family: var(--serif); font-size: 21px; line-height: 1.15; font-weight: 700; text-align: center; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.llp-sub { font-size: 14px; line-height: 1.25; color: var(--mint); text-align: center; }
+.llp-btn { min-height: 46px; font-size: 17px; padding: 4px 8px; margin: 0; }
 .llp-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .llp-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.llp-dice { display: flex; gap: 14px; justify-content: center; }
-.llp-dice .ll-die { width: 56px; height: 56px; border-radius: 12px; }
-.llp-prop { display: flex; flex-direction: column; gap: 8px; background: var(--panel); border-radius: 14px; padding: 10px 12px; border-left: 10px solid #888; }
-.llp-prop .nm { font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; gap: 8px; }
-.llp-prop .nm small { font-weight: 600; color: var(--mint); font-size: 13px; }
-.llp-prop button { min-height: 44px; border-radius: 10px; border: 0; font-weight: 700; font-size: 14px; background: rgba(255,255,255,.1); color: var(--cream); }
-.llp-prop button:disabled { opacity: .3; }
+.llp-dice { display: flex; gap: 14px; justify-content: center; padding-bottom: 6px; }
+.llp-dice .ll-die { width: 52px; height: 52px; border-radius: 12px; }
+.llp-give { margin-top: auto; min-height: 40px; font-size: 14px; padding: 4px; flex-shrink: 0; }
+.llp-box .ll-deed::before { display: none; }
+.llp-box .ll-deed-h { font-size: 16px; padding: 4px 8px; }
+.llp-box .ll-deed-b { display: grid; grid-template-columns: 1fr 1fr; grid-column-gap: 14px; column-gap: 14px; padding: 4px 10px 0; }
+.llp-box .ll-deed-r { font-size: 13px; padding: 0; white-space: nowrap; }
+.llp-box .ll-deed-n { grid-column: 1 / -1; font-size: 13px; line-height: 1.2; padding: 2px 0; }
+.llp-box .ll-deed-p { font-size: 14px; padding: 0 0 4px; }
+.llp-prop { display: flex; flex-direction: column; gap: 4px; background: #f7f2e4; color: #171f1b; border-radius: 6px; border: 3px double #2a2a2a; border-left: 10px solid #888; padding: 4px 8px 6px; }
+.llp-prop .nm { font-weight: 800; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.llp-prop .nm span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.llp-prop .nm small { font-weight: 600; color: #5d6b64; font-size: 13px; }
+.llp-prop button { min-height: 36px; border-radius: 8px; border: 0; font-weight: 700; font-size: 13px; padding: 2px; background: #e9e1c8; color: #171f1b; }
+.llp-prop button:disabled { opacity: .35; }
 .llp-prop button.go { background: var(--gold); color: #1b1405; }
-.llp-prop button.sell { background: rgba(217,69,59,.5); }
+.llp-prop button.sell { background: #e8a79f; }
 .llp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.llp-chip { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid transparent; background: rgba(255,255,255,.07); color: var(--cream); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
-.llp-chip i { width: 14px; height: 14px; border-radius: 4px; display: block; }
+.llp-chip { min-height: 36px; max-width: 100%; padding: 0 10px; border-radius: 10px; border: 2px solid transparent; background: rgba(255,255,255,.07); color: var(--cream); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.llp-chip i { width: 14px; height: 14px; border-radius: 4px; display: block; flex-shrink: 0; }
 .llp-chip.on { border-color: var(--gold); background: rgba(var(--gold-rgb), .18); }
-.llp-chip:disabled { opacity: .35; }
 .llp-step { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-.llp-step button { width: 56px; min-height: 48px; border-radius: 12px; border: 0; background: rgba(255,255,255,.1); color: var(--cream); font-size: 22px; font-weight: 800; }
-.llp-step b { font-family: var(--serif); font-size: 24px; }
-.llp-h { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mint); }
-.llp-offer { background: #fbf5e0; color: #171f1b; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 3px var(--gold); }
-.llp-offer b { font-size: 17px; }
-.llp-log { font-size: 14px; line-height: 18px; color: var(--mint); display: flex; flex-direction: column; gap: 3px; min-height: 87px; }
+.llp-step button { width: 56px; min-height: 40px; border-radius: 12px; border: 0; background: rgba(255,255,255,.1); color: var(--cream); font-size: 22px; font-weight: 800; }
+.llp-step b { font-family: var(--serif); font-size: 20px; }
+.llp-h { font-size: 13px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--mint); }
+.llp-offer { background: #fbf5e0; color: #171f1b; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 0 0 0 3px var(--gold); flex-shrink: 0; }
+.llp-offer b { font-size: 17px; } .llp-offer .btn.ghost { color: #171f1b; box-shadow: inset 0 0 0 2px #171f1b; }
+.llp-log { font-size: 13px; line-height: 17px; color: var(--mint); flex-shrink: 0; }
 .llp-log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.llp-box .llp-log { min-height: 0; }
-.llp-body { min-height: 282px; display: flex; flex-direction: column; }
-.llp-body > .llp-box { flex: 1; }
 .llp-log div:last-child { color: var(--cream); font-weight: 600; }
-.llp-pad { height: 24px; flex-shrink: 0; }
-.llp-cash { background: #e4eccb; color: #1f5a2a; border: 3px double #3a6b3a; border-radius: 8px; padding: 1px 10px; font-size: 26px; box-shadow: 0 3px 0 rgba(0,0,0,.3); white-space: nowrap; }
-.llp-top { min-width: 0; } .llp-top > * { min-width: 0; } .llp-meta { font-size: 12px; white-space: nowrap; }
-.llp-prop { background: #f7f2e4; color: #171f1b; border-radius: 6px; border: 3px double #2a2a2a; border-left: 10px solid #888; } .llp-prop .nm small { color: #5d6b64; }
-.llp-prop button { background: #e9e1c8; color: #171f1b; }
-.llp-big { text-shadow: 0 2px 0 rgba(0,0,0,.3); }
-.llp-tabs button { border-radius: 6px 6px 0 0; }
+.llp-foot { height: 34px; overflow: hidden; }
 `;
 function ensureCss() { if (!document.getElementById('ll-play-css')) document.head.append(el('style', { id: 'll-play-css' }, css)); }
 
@@ -71,13 +71,14 @@ export function render(app, v, ctx) {
   const myOut = v.trades.find(t => t.from === me);
 
   const header = el('div', { class: 'llp-top bar' },
-    el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, inGame ? tokenIcon(idx, P.get(me)?.color || '#ddd', 34) : null,
-      el('div', {}, el('div', { class: 'eyebrow' }, 'Landlords'), el('div', { class: 'llp-cash' }, out ? 'Bankrupt' : inGame ? money(v.cash[me]) : 'Watching'))),
-    el('div', { class: 'llp-meta' }, el('div', {}, v.rounds ? `Round ${v.round} of ${v.rounds}` : `Round ${v.round}`), inGame ? el('div', {}, `Worth ${money(v.worth[me])}`) : null, v.jackpot ? el('div', {}, `Jackpot ${money(v.pot)}`) : null));
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, inGame ? tokenIcon(idx, P.get(me)?.color || '#ddd', 30) : null,
+      el('div', {}, el('div', { class: 'llp-cash' }, out ? 'Bankrupt' : inGame ? money(v.cash[me]) : 'Watching'))),
+    el('div', { class: 'llp-meta' }, el('div', {}, v.rounds ? `Round ${v.round} of ${v.rounds}` : `Round ${v.round}`), el('div', {}, [inGame ? `Worth ${money(v.worth[me])}` : '', v.jackpot ? `Pot ${money(v.pot)}` : ''].filter(Boolean).join(' · '))));
+  const bar = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Landlords'));
 
   if (v.finished) {
     const win = v.winner === me;
-    put(app, header, el('div', { class: 'llp-box' }, el('div', { class: 'llp-big' }, win ? 'You win Marlow Bay!' : `${name(v.winner)} wins`), el('div', { class: 'llp-sub' }, v.resultNote),
+    put(app, bar, header, el('div', { class: 'llp-box', style: { flex: 'none' } }, el('div', { class: 'llp-big' }, win ? 'You win Marlow Bay!' : `${name(v.winner)} wins`), el('div', { class: 'llp-sub' }, v.resultNote),
       ...v.results.map(r => el('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: '17px' } }, el('span', {}, name(r.id)), el('b', {}, r.label)))),
       el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'landlord', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
       el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
@@ -101,7 +102,14 @@ export function render(app, v, ctx) {
   else if (S.tab === 'trade') body = tradeTab(v, ctx, out, act, redo, name, myOut);
   else body = playTab(v, ctx, out, mine, act, redo, name);
 
-  put(app, header, offers, inGame ? tabs : null, inGame ? el('div', { class: 'llp-body' }, body) : body, el('div', { class: 'llp-log' }, v.log.slice(-4).map(e => el('div', {}, eventText(e, name, v.board)))), el('div', { class: 'llp-pad' }));
+  // an offer waiting for me takes the middle of the screen until answered
+  if (offers.length && S.tab !== 'props') body = el('div', { class: 'llp-box' }, offers);
+  const list = app.querySelector('.llp-box'), at = list && list.dataset.tab === S.tab ? list.scrollTop : 0;
+  const box = body.classList.contains('llp-box') ? body : body.querySelector('.llp-box');
+  if (box) box.dataset.tab = S.tab;
+  put(app, el('div', { class: 'onescreen' }, bar, header, inGame ? tabs : null, el('div', { class: 'llp-body' }, body),
+    el('div', { class: 'llp-log llp-foot' }, v.log.slice(-2).map(e => el('div', {}, eventText(e, name, v.board))))));
+  if (box) box.scrollTop = at;
 }
 
 function playTab(v, ctx, out, mine, act, redo, name) {
@@ -131,15 +139,15 @@ function playTab(v, ctx, out, mine, act, redo, name) {
     kids.push(el('div', { class: 'llp-big' }, jailed ? 'You are in the Holding Cells' : v.again ? 'Doubles! Roll again' : 'Your turn'));
     kids.push(el('button', { class: 'btn llp-btn', onclick: () => { sfx.rattle(); act({ type: 'roll' }); } }, jailed ? 'Roll for doubles' : 'Roll the dice'));
     if (jailed) {
-      kids.push(el('div', { class: 'llp-row2' }, el('button', { class: 'btn ghost llp-btn', disabled: v.cash[me] < 50, onclick: () => act({ type: 'jailpay' }) }, 'Pay $50'),
+      kids.push(el('div', { class: 'llp-row2' }, el('button', { class: 'btn ghost llp-btn', disabled: v.cash[me] < 50, onclick: () => { sfx.play('coin'); act({ type: 'jailpay' }); } }, 'Pay $50'),
         el('button', { class: 'btn ghost llp-btn', disabled: !v.jcards[me], onclick: () => act({ type: 'jailcard' }) }, `Use card${v.jcards[me] ? ` (${v.jcards[me]})` : ''}`)));
     }
     kids.push(dice);
   } else if (mine && v.phase === 'buy') {
     const prop = b(v.buy.sq);
-    kids.push(el('div', { class: 'llp-big' }, `Buy ${prop.n}?`), deed(prop, v, v.buy.sq),
-      el('button', { class: 'btn llp-btn', disabled: v.cash[me] < prop.p, onclick: () => { sfx.chime(true); act({ type: 'buy' }); } }, `Buy for ${money(prop.p)}`),
-      el('button', { class: 'btn ghost llp-btn', onclick: () => act({ type: 'auction' }) }, 'Auction it'),
+    kids.push(el('div', { class: 'llp-big' }, 'Buy it?'), deed(prop, v, v.buy.sq),
+      el('div', { class: 'llp-row2' }, el('button', { class: 'btn llp-btn', disabled: v.cash[me] < prop.p, onclick: () => { sfx.play('register'); act({ type: 'buy' }); } }, `Buy ${money(prop.p)}`),
+        el('button', { class: 'btn ghost llp-btn', onclick: () => { sfx.tick(); act({ type: 'auction' }); } }, 'Auction it')),
       v.cash[me] < prop.p ? el('div', { class: 'llp-sub' }, 'Not enough cash. Mortgage something or auction it.') : null);
   } else if (mine && v.phase === 'debt') {
     const d = v.debt, ok = v.cash[me] >= d.amt;
@@ -148,11 +156,11 @@ function playTab(v, ctx, out, mine, act, redo, name) {
       el('button', { class: 'btn ghost llp-btn', onclick: () => { S.tab = 'props'; redo(); } }, 'Raise cash'));
   } else if (mine && v.phase === 'end') {
     kids.push(el('div', { class: 'llp-big' }, `On ${b(v.pos[me]).n}`), el('div', { class: 'llp-sub' }, 'Build, mortgage or trade first if you like.'),
-      el('button', { class: 'btn llp-btn', onclick: () => act({ type: 'end' }) }, 'End turn'), dice);
+      el('button', { class: 'btn llp-btn', onclick: () => { sfx.tick(); act({ type: 'end' }); } }, 'End turn'), dice);
   } else {
     kids.push(el('div', { class: 'llp-big' }, `${name(v.current)}'s turn`), el('div', { class: 'llp-sub' }, v.phase === 'buy' ? 'Deciding whether to buy' : v.phase === 'debt' ? 'Raising cash' : 'Wait for your turn. You can still build and trade.'), dice);
   }
-  if (!out) kids.push(el('button', { class: 'btn ghost', style: { minHeight: '46px', opacity: S.sure ? 1 : .6 }, disabled: v.phase === 'auction', onclick: () => { if (S.sure) { S.sure = false; act({ type: 'resign' }); } else { S.sure = true; redo(); } } }, S.sure ? 'Tap again to give up' : 'Give up'));
+  if (!out) kids.push(el('button', { class: 'btn ghost llp-give', style: { opacity: S.sure ? 1 : .6 }, disabled: v.phase === 'auction', onclick: () => { if (S.sure) { S.sure = false; act({ type: 'resign' }); } else { S.sure = true; redo(); } } }, S.sure ? 'Tap again to give up' : 'Give up'));
   return el('div', { class: 'llp-box' }, kids);
 }
 
@@ -160,17 +168,17 @@ function propsTab(v, ctx, out, act, redo) {
   const me = ctx.pid, can = v.can || {};
   const list = v.board.map((b, i) => i).filter(i => v.own[i] === me);
   if (!list.length) return el('div', { class: 'llp-box' }, el('div', { class: 'llp-sub' }, 'You do not own anything yet. Land on a street and buy it!'));
-  return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } }, list.map(i => {
+  return el('div', { class: 'llp-box', style: { padding: '6px' } }, list.map(i => {
     const b = v.board[i], c = can[i] || {}, h = v.hs[i];
     const btns = [];
     if (b.t === 'prop') {
-      btns.push(el('button', { class: 'go', disabled: !c.b, onclick: () => { sfx.flip(); act({ type: 'build', sq: i }); } }, `Build ${money(v.house[b.g])}`));
-      btns.push(el('button', { class: 'sell', disabled: !c.s, onclick: () => act({ type: 'sell', sq: i }) }, `Sell +${money(v.house[b.g] / 2)}`));
+      btns.push(el('button', { class: 'go', disabled: !c.b, onclick: () => { sfx.play('woodKnock'); act({ type: 'build', sq: i }); } }, `Build ${money(v.house[b.g])}`));
+      btns.push(el('button', { class: 'sell', disabled: !c.s, onclick: () => { sfx.play('coin'); act({ type: 'sell', sq: i }); } }, `Sell +${money(v.house[b.g] / 2)}`));
     }
     btns.push(v.mort[i] ? el('button', { class: 'go', disabled: !c.u, onclick: () => act({ type: 'unmortgage', sq: i }) }, `Unmortgage ${money(c.uc || 0)}`)
-      : el('button', { disabled: !c.m, onclick: () => act({ type: 'mortgage', sq: i }) }, `Mortgage +${money(b.p / 2)}`));
+      : el('button', { disabled: !c.m, onclick: () => { sfx.play('paper'); act({ type: 'mortgage', sq: i }); } }, `Mortgage +${money(b.p / 2)}`));
     return el('div', { class: 'llp-prop', style: { borderLeftColor: colorOf(b) } },
-      el('div', { class: 'nm' }, b.n, el('small', {}, v.mort[i] ? 'Mortgaged' : h === 5 ? 'Hotel' : h ? `${h} house${h > 1 ? 's' : ''}` : money(b.p))),
+      el('div', { class: 'nm' }, el('span', {}, b.n), el('small', {}, v.mort[i] ? 'Mortgaged' : h === 5 ? 'Hotel' : h ? `${h} house${h > 1 ? 's' : ''}` : money(b.p))),
       el('div', { class: btns.length === 3 ? 'llp-row3' : 'llp-row2' }, btns));
   }));
 }
@@ -185,15 +193,14 @@ function tradeTab(v, ctx, out, act, redo, name, myOut) {
     el('i', { style: { background: colorOf(v.board[i]) } }), v.board[i].n)) : el('span', { class: 'llp-sub' }, 'Nothing tradeable (sell houses first)'));
   const step = (key, max) => el('div', { class: 'llp-step' }, el('button', { onclick: () => { S[key] = Math.max(0, S[key] - 50); redo(); } }, '−'), el('b', {}, money(S[key])),
     el('button', { onclick: () => { S[key] = Math.min(max, S[key] + 50); redo(); } }, '+'));
-  const pending = myOut ? el('div', { class: 'llp-box' }, el('div', { class: 'llp-h' }, 'Waiting for an answer'), el('div', {}, `Your offer to ${name(myOut.to)} is out.`),
+  const pending = myOut ? el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, el('div', { class: 'llp-h' }, `Waiting for ${name(myOut.to)} to answer`),
     el('button', { class: 'btn ghost llp-btn', onclick: () => act({ type: 'trade_cancel' }) }, 'Cancel offer')) : null;
   if (!others.length) return el('div', { class: 'llp-box' }, el('div', { class: 'llp-sub' }, 'Nobody to trade with.'));
   const empty = !S.gc && !S.tc && !S.gp.size && !S.tp.size;
-  return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, pending,
-    el('div', { class: 'llp-box' }, el('div', { class: 'llp-h' }, 'Trade with'),
+  return el('div', { class: 'llp-body' }, el('div', { class: 'llp-box' }, pending, el('div', { class: 'llp-h' }, 'Trade with'),
       el('div', { class: 'llp-chips' }, others.map(id => el('button', { class: `llp-chip${S.to === id ? ' on' : ''}`, onclick: () => { S.to = id; S.tp = new Set(); redo(); } }, tokenIcon(v.order.indexOf(id), ctx.players.get(id)?.color || '#ddd', 22), name(id)))),
       el('div', { class: 'llp-h' }, 'You give'), chips(me, S.gp), step('gc', v.cash[me]),
-      el('div', { class: 'llp-h' }, `${name(S.to)} gives`), chips(S.to, S.tp), step('tc', v.cash[S.to] || 0),
-      el('button', { class: 'btn llp-btn', disabled: empty, onclick: () => { act({ type: 'trade', to: S.to, give: { cash: S.gc, props: [...S.gp] }, get: { cash: S.tc, props: [...S.tp] } }); S.gc = 0; S.tc = 0; S.gp = new Set(); S.tp = new Set(); S.tab = 'play'; } }, 'Send offer')));
+      el('div', { class: 'llp-h' }, `${name(S.to)} gives`), chips(S.to, S.tp), step('tc', v.cash[S.to] || 0)),
+      el('button', { class: 'btn llp-btn', disabled: empty, onclick: () => { act({ type: 'trade', to: S.to, give: { cash: S.gc, props: [...S.gp] }, get: { cash: S.tc, props: [...S.tp] } }); S.gc = 0; S.tc = 0; S.gp = new Set(); S.tp = new Set(); S.tab = 'play'; sfx.play('paper'); } }, 'Send offer'));
 }
 const ownerHouses = (v, g) => v.board.some((b, i) => b.g === g && v.hs[i] > 0);

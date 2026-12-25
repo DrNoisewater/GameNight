@@ -193,10 +193,11 @@ module.exports = {
   id: 'spades', name: 'Spades', category: 'cards',
   blurb: 'Partners bid their tricks, spades are trump. Hit your number!',
   help: [
-    'Four players, two teams: partners sit across. Bid how many tricks you will win. Bid 0 to go nil: win none and score 100.',
-    'Spades beat every other suit, but you cannot lead one until a spade has been played. Follow suit if you can.',
-    'Your team needs the total of its bids. Make it for 10 points per trick bid. Miss and you lose 10 points per trick bid.',
-    'Extra tricks are bags worth 1 point each. Collect 10 bags and you lose 100. First team to the target wins. A team that sinks to -200 loses.',
+    'Four players, partners sit across. Bid the tricks you will win; bid nil to win none (+100, or -100).',
+    'Spades beat other suits, but cannot lead until one has been played. Follow suit if you can.',
+    'Make your team’s total bid for 10 points per trick bid. Miss it and lose that much.',
+    'Extra tricks are bags, 1 point each. Every 10 bags costs 100.',
+    'First team to the target wins. A team that sinks to -200 loses.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: {

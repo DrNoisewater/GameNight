@@ -25,9 +25,10 @@ module.exports = {
   name: 'Orchard Harvest',
   blurb: 'Spin and pick fruit from your tree, but watch out for the bird, the dog and the spill!',
   help: [
-    'Tap Spin! The number tells you how many fruit to pick from your tree into your basket.',
-    'Bird or dog: put 2 fruit from your basket back on the tree. Spill: the whole basket goes back!',
-    'Be the first to empty your tree. In team mode you all share one tree and beat the sunset together.',
+    'Tap Spin! A number means pick that many fruit from your tree into your basket.',
+    'Raven or dog: 2 fruit go from your basket back to the tree. Spill: the whole basket goes back!',
+    'First to empty their tree wins.',
+    'Team game: share one tree and pick it all within 28 spins.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: {

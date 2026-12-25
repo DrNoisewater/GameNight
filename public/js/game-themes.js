@@ -174,11 +174,14 @@ const THEMES = {
 };
 
 const LOBBY = null; // the lobby keeps theme.css's own values
-const VARS = ['--btn-radius', '--btn-font', '--btn-track', '--mint-rgb', '--shade-rgb', '--deep', '--felt-bg', '--serif', '--gold', '--gold-rgb', '--gold-deep', '--on-accent', '--mint', '--panel', '--line', '--frame', '--theme-base'];
+const VARS = ['--veil', '--bar-ink', '--btn-radius', '--btn-font', '--btn-track', '--mint-rgb', '--shade-rgb', '--deep', '--felt-bg', '--serif', '--gold', '--gold-rgb', '--gold-deep', '--on-accent', '--mint', '--panel', '--line', '--frame', '--theme-base'];
 
 export function themeOf(id) { return THEMES[id] || LOBBY; }
 
 let current;
+// Phones only: how much to darken a bright backdrop so white text can be read on it (0 to 1). Those games get white headings too.
+const VEIL = { icebreak: .8, hippos: .55, orchard: .78, ladders: .7, mousetrap: .62, sweettrail: .45, lifepath: .45, gofish: .35, spoons: 0, hangman: 0, guessface: 0, memory: 0 };
+
 export function applyGameTheme(id) {
   if (id === current) return;
   current = id;
@@ -209,5 +212,9 @@ export function applyGameTheme(id) {
   const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), [br, bg, bb] = hex(th.base), mix = (k) => [br, bg, bb].map(c => Math.round(c * k));
   root.style.setProperty('--mint-rgb', hex(th.soft).join(','));
   root.style.setProperty('--shade-rgb', mix(0.45).join(','));
+  if (id in VEIL) {
+    const c = `rgba(${mix(0.45).join(',')},${VEIL[id]})`;
+    root.style.setProperty('--veil', `linear-gradient(${c}, ${c})`); root.style.setProperty('--bar-ink', '#fff');
+  } else { root.style.removeProperty('--veil'); root.style.removeProperty('--bar-ink'); }
   root.style.setProperty('--deep', `rgb(${mix(0.7).join(',')})`);
 }

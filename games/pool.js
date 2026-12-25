@@ -154,11 +154,11 @@ module.exports = {
   category: 'action',
   blurb: '8-ball on a 3D table. Aim on your phone, pull back for power, add spin.',
   help: [
-    'Break, then the first ball you pot legally decides your group: solids (1-7) or stripes (9-15).',
-    'Aim on your phone: drag anywhere to turn your aim (grab behind the cue ball to swing the cue), or tap a ball to aim straight at it. The magnifier shows the contact point. Pull the power bar down and let go to shoot. Tap the cue ball picture for spin.',
+    'Break. The first ball you pot cleanly after that makes you solids (1-7) or stripes (9-15).',
+    'Drag on your phone to aim (or tap a ball), then pull the POWER bar down and let go.',
     'Pot one of yours to shoot again. Clear your group, then sink the 8 to win.',
-    'Fouls (scratch, hitting the wrong ball first, nothing reaching a cushion) give the other side ball in hand: place the cue ball anywhere.',
-    'Sinking the 8 early, or with a foul, loses the game.',
+    'Foul (cue ball potted, wrong ball hit first, no cushion): the other side moves the cue ball.',
+    'Sink the 8 too early, or on a foul shot, and you lose.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: {

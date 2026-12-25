@@ -11,7 +11,24 @@ export const RED = '#c4442a', BLACK = '#2b2118';
 export const isRed = (s) => s === 'h' || s === 'd';
 export const SUIT_NAME = { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' };
 
-export const CSS = `
+// A phone hand that always fits: up to two or three rows of overlapping cards, never wider than the screen.
+export const HAND_CSS = `
+.hf { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; min-width: 0; padding-top: 12px; }
+.hf-row { display: flex; justify-content: center; min-width: 0; }
+.hf-row > * { position: relative; flex: 0 1 calc(var(--hf-w) + 4px); min-width: 0; margin: 0; padding: 0; border: none; background: none; display: flex; justify-content: flex-start; text-align: left; transition: transform .12s; touch-action: manipulation; }
+.hf-row > :last-child { flex: 0 0 var(--hf-w); }
+`;
+// Card width for a phone hand: a bit smaller on short screens, bigger on an iPad.
+export const isWide = () => window.innerWidth >= 700 && window.innerHeight >= 700;
+export const handW = (big = 60) => Math.round(big * (isWide() ? 1.4 : window.innerHeight < 620 ? .82 : 1));
+// items = one element per card (each holding a card of width w). One row up to "one" cards, else rows of at most "max".
+export function fitHand(items, { w = 60, one = 7, max = 13, cls = '' } = {}) {
+  const n = items.length, rows = n <= one ? 1 : Math.max(2, Math.ceil(n / max)), per = Math.ceil(n / rows) || 1;
+  return el('div', { class: `hf ${cls}`, style: { '--hf-w': `${w}px` } },
+    Array.from({ length: rows }, (_, i) => el('div', { class: 'hf-row' }, items.slice(i * per, (i + 1) * per))));
+}
+
+export const CSS = HAND_CSS + `
 .pc-card { --pc-w: 80px; position: relative; width: var(--pc-w); height: calc(var(--pc-w) * 1.4); border-radius: calc(var(--pc-w) * .1); background: linear-gradient(#fffdf6, #f4ead5); box-shadow: 0 2px 0 rgba(0,0,0,.15), 0 5px 12px rgba(0,0,0,.28); flex-shrink: 0; font-family: var(--sans); user-select: none; overflow: hidden; }
 .pc-card .cr { position: absolute; top: calc(var(--pc-w) * .06); left: calc(var(--pc-w) * .08); display: flex; flex-direction: column; align-items: center; line-height: 1; font-weight: 800; font-size: calc(var(--pc-w) * .24); letter-spacing: -.04em; }
 .pc-card .cr svg { width: calc(var(--pc-w) * .18); height: calc(var(--pc-w) * .18); margin-top: calc(var(--pc-w) * .02); }
@@ -38,3 +55,13 @@ export function cardNode(card, { w = 80, small = false, cls = '', attrs = {} } =
     el('span', { class: 'mid' }, face || card.r === 'A' ? (face ? el('span', { class: 'face' }, card.r) : suitSvg(card.s)) : suitSvg(card.s)),
     el('span', { class: 'cr b' }, card.r, suitSvg(card.s)));
 }
+
+// The other players as a small three-across strip: list = [{ name, color, n, on }]. Needs RIVALS_CSS.
+export const rivals = (list, cls = '') => el('div', { class: `rv ${list.length > 6 && !cls ? 'many' : ''} ${cls}` }, list.map(p => el('div', { class: p.on ? 'on' : '' },
+  el('span', { class: 'swatch', style: { background: p.color, width: '9px', height: '9px' } }), el('i', {}, p.name), el('b', {}, String(p.n)))));
+export const RIVALS_CSS = `
+.rv { flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; }
+.rv > div { min-width: 0; display: flex; gap: 5px; align-items: center; background: rgba(0,0,0,.3); border-radius: 8px; padding: 1px 7px; font-size: 13px; line-height: 20px; white-space: nowrap; }
+.rv.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rv i { font-style: normal; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+`;

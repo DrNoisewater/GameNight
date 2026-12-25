@@ -1,5 +1,5 @@
 // TV screen: lobby, game setup, game boards, and local seats (keyboard/mouse + gamepads on this machine).
-import { connect, post, el, toast, sfx, unlockAudio, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
+import { connect, post, el, toast, fitNames, sfx, unlockAudio, startAudio, audioCtx, syncClock, serverNow, liveSender, onLive, emitLive, playerMap, setupPanel } from './net.js';
 import { ICONS, tileHue } from './icons.js';
 import { tileArt, KIND } from './tile-art.js';
 import { applyGameTheme } from './game-themes.js';
@@ -74,7 +74,10 @@ let focusKey = null;
 // ---- Fit the 1600x900 stage to any screen ---------------------------------
 function fit() {
   const s = Math.min(innerWidth / 1600, innerHeight / 900);
-  stage.style.transform = `scale(${s})`;
+  // The old LG browser forgets to paint parts of a scaled-up page once something on it has its own layer
+  // (Checkers lost its last row and column at 1920x1080), so it gets zoom, which lays the page out at full size.
+  if (window.GN_LEGACY) stage.style.zoom = s;
+  else stage.style.transform = `scale(${s})`;
 }
 addEventListener('resize', fit); fit();
 
@@ -116,9 +119,7 @@ function start() {
     if (msg.type === 'games') { catalog = { games: msg.games, groups: msg.groups }; return; }
     if (msg.type === 'state') {
       syncClock(msg.now);
-      const wasGame = room?.game?.id;
-      prevView = view; room = { ...msg.room, games: catalog.games, groups: catalog.groups }; view = msg.view;
-      if (!room.game || room.game.id !== wasGame) prevView = null;
+      room = { ...msg.room, games: catalog.games, groups: catalog.groups }; view = msg.view;
       if (room.game) setupFor = null;
       scheduleRender();
     } else if (msg.type === 'live') { if (msg.game === room?.game?.id) emitLive(msg); }
@@ -145,7 +146,9 @@ function act(action, pid) {
 
 // ---- Rendering --------------------------------------------------------------
 // Updates that arrive within one frame are drawn once, on the next frame.
-let renderQueued = false;
+// prevView is the view last put on screen, not the last one received: on a slow TV two updates can arrive before
+// one is drawn, and comparing with the one nobody saw made games miss the event (no dice sound, no animation).
+let renderQueued = false, shownKey = null;
 function scheduleRender() {
   if (renderQueued) return;
   renderQueued = true;
@@ -153,14 +156,19 @@ function scheduleRender() {
 }
 function render() {
   const inGame = !!(room.game && view);
+  if (gameKey() !== shownKey) { shownKey = gameKey(); prevView = null; }
+  const rulesUp = !inGame && !!room.rules;
+  // Hide before re-theming: a theme change restyles everything that is showing, and the lobby is the biggest page.
+  if (inGame || rulesUp) keepLobbyScroll();
+  $('#lobby').hidden = inGame || rulesUp;
+  $('#game').hidden = !inGame;
   // Each game dresses the whole screen in its own look (and sound); the setup card and rule book preview it.
   applyGameTheme(inGame ? room.game.id : room.rules ? room.rules.game : setupFor ? setupFor.game.id : null);
-  $('#lobby').hidden = inGame;
-  $('#game').hidden = !inGame;
-  if (!inGame) { paused = false; renderLobby(); }
+  if (!inGame) { paused = false; if (!rulesUp) renderLobby(); }
   else renderGame();
   renderOverlay();
   applyFocus();
+  prevView = inGame ? view : null;
 }
 
 function deviceLabel(p) {
@@ -177,20 +185,38 @@ function deviceIcon(p) {
 }
 function playersLabel(g) { return g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`; }
 
-function renderLobby() {
-  const root = $('#lobby');
+// The lobby is built in two parts: the game tiles once (56 illustrated pictures, slow to draw on a TV), and the
+// side panel whenever the players change.
+let lobbyTiles = null, lobbyTilesFor = null, lobbySideKey = '', lobbyScroll = 0;
+function keepLobbyScroll() { const sc = $('#lobby .game-scroll'); if (sc && !$('#lobby').hidden) lobbyScroll = sc.scrollTop; }
+function buildTiles() {
   const card = (g) => el('button', {
     class: 'game-card live', 'data-nav': `game:${g.id}`, onclick: () => chooseGame(g), style: { '--h': tileHue(room.games, g.id) },
   }, el('span', { class: 'gart', html: tileArt(g.id) || `<span class="gart-icon">${ICONS[g.id] || ICONS.yacht}</span>` }),
      el('span', { class: 'gtext' },
-       el('span', { class: 'gkind' }, KIND[g.id] || ''),
-       el('span', { class: 'gname' }, g.name),
+       el('span', { class: `gkind${(KIND[g.id] || '').length > 21 ? ' long' : ''}` }, KIND[g.id] || ''),
+       el('span', { class: `gname${g.name.length > 18 ? ' xl' : g.name.length > 13 ? ' long' : ''}` }, g.name),
        el('span', { class: 'gmeta' }, g.setup?.cpu ? `${playersLabel(g)} · vs computer` : playersLabel(g))));
   const groups = (room.groups || []).map(gr => ({ ...gr, games: room.games.filter(g => g.category === gr.id) })).filter(gr => gr.games.length);
   const cards = groups.length ? groups.map(gr => el('section', { class: 'ggroup' },
     el('h2', { class: 'ghead' }, gr.name, el('span', { class: 'n' }, gr.games.length)),
     el('div', { class: 'games' }, gr.games.map(card)))) : [el('div', { class: 'games' }, room.games.map(card))];
-
+  return el('div', { class: 'lobby-main' },
+    el('div', {}, el('div', { class: 'eyebrow' }, 'Game Night'), el('h1', { class: 'lobby-title' }, 'What are we playing?')),
+    el('div', { class: 'game-scroll' }, cards));
+}
+function renderLobby() {
+  const root = $('#lobby');
+  if (lobbyTilesFor !== room.games || !lobbyTiles) { lobbyTilesFor = room.games; lobbyTiles = buildTiles(); lobbySideKey = ''; }
+  const sideKey = JSON.stringify([room.players, room.hostId]);
+  if (sideKey !== lobbySideKey || lobbyTiles.parentNode !== root) {
+    lobbySideKey = sideKey;
+    const old = root.querySelector('.lobby-side'), side = lobbySide();
+    if (lobbyTiles.parentNode === root && old) root.replaceChild(side, old); else root.replaceChildren(lobbyTiles, side);
+  }
+  const sc = root.querySelector('.game-scroll'); if (sc && lobbyScroll) { sc.scrollTop = lobbyScroll; lobbyScroll = 0; }
+}
+function lobbySide() {
   const players = room.players.length ? room.players.map(p => el('div', { class: `player-row${p.connected ? '' : ' offline'}` },
     el('span', { class: 'swatch', style: { background: p.color, width: '22px', height: '22px' } }),
     el('div', { style: { flex: 1, minWidth: 0 } },
@@ -201,12 +227,7 @@ function renderLobby() {
     el('button', { class: 'x', 'aria-label': `Remove ${p.name}`, 'data-nav': `rm:${p.id}`, onclick: () => removePlayer(p) }, '×')))
     : [el('div', { class: 'empty' }, 'Nobody has joined yet. Scan the code with a phone camera, or add a seat for someone playing on this screen.')];
 
-  const keepScroll = root.querySelector('.game-scroll')?.scrollTop || 0;
-  root.replaceChildren(
-    el('div', { class: 'lobby-main' },
-      el('div', {}, el('div', { class: 'eyebrow' }, 'Game Night'), el('h1', { class: 'lobby-title' }, 'What are we playing?')),
-      el('div', { class: 'game-scroll' }, cards)),
-    el('aside', { class: 'lobby-side' + (room.players.length > 4 ? ' dense' : '') },
+  return el('aside', { class: 'lobby-side' + (room.players.length > 4 ? ' dense' : '') },
       el('div', { class: 'join' },
         qrImg('lobby', 'QR code to join this table'),
         el('div', {},
@@ -219,9 +240,7 @@ function renderLobby() {
       el('div', { class: 'side-actions' },
         el('button', { class: 'btn ghost', 'data-nav': 'add-kb', onclick: () => addLocal('keyboard') }, '+ Add keyboard & mouse player'),
         el('div', { class: 'hint' }, 'Controller players: press A on your controller to take a seat.')),
-      el('div', { class: 'lobby-ver' }, `Version ${joinInfo.version || 'dev'}`)),
-  );
-  const sc = root.querySelector('.game-scroll'); if (sc) sc.scrollTop = keepScroll;
+      el('div', { class: 'lobby-ver' }, `Version ${joinInfo.version || 'dev'}`));
 }
 
 function renameLocal(p) {
@@ -276,10 +295,16 @@ function renderGame() {
   const r = RENDERERS[view.game];
   if (!r) { $('#game').replaceChildren(el('div', {}, 'Unknown game')); return; }
   r.render($('#game'), view, gameCtx());
+  fitNames($('#game'), 14);
 }
 
+let overlayKey = '';
 function renderOverlay() {
   const host = $('#overlay-host');
+  // Same card as last time (the game master's phone reconnected, someone joined...): leave it alone.
+  const kind = !room.game && room.rules ? `rules:${room.rules.game}` : null;
+  if (kind && kind === overlayKey && overlay) return;
+  overlayKey = kind || '';
   overlay = null;
   if (!room.game && room.rules) {
     const g = room.games.find(x => x.id === room.rules.game);
@@ -476,9 +501,23 @@ function keepTvAwake() {
   setInterval(() => { if (v.paused) play(); }, 30000);
 }
 
+// ---- Sound ----------------------------------------------------------------------
+// Browsers keep a page silent until someone presses something on that very screen. When games are run from phones,
+// nobody ever touches the TV, so it stayed mute without a word. Say so, and any press turns the sound on.
+function watchSound() {
+  const chip = $('#sound-off'), ctx = startAudio();
+  if (!ctx) return;
+  const show = () => { const c = audioCtx(); chip.hidden = !c || c.state === 'running'; };
+  ctx.onstatechange = show;
+  chip.addEventListener('click', () => { unlockAudio(); setTimeout(show, 150); });
+  setTimeout(show, 1500); setInterval(show, 3000);
+}
+// Fetch every game's lettering while the lobby is idle, so titles and rule books don't redraw when a font arrives.
+function warmFonts() { try { document.fonts.forEach(f => { if (f.status === 'unloaded' && /^(\d+|normal|bold)$/.test(f.weight)) f.load().catch(() => {}); }); } catch {} }
+
 // ---- Boot -------------------------------------------------------------------
 keepTvAwake();
 document.addEventListener('pointerdown', unlockAudio, { once: true });
-openSession().then(() => { start(); pollPads(); }).catch(e => {
+openSession().then(() => { start(); pollPads(); watchSound(); setTimeout(warmFonts, 2500); }).catch(e => {
   document.body.append(el('div', { style: { position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', fontSize: '24px' } }, 'Could not reach the Game Night server. ' + e.message));
 });

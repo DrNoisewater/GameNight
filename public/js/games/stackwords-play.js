@@ -1,5 +1,5 @@
 // Stack Words — phone: private rack; drag or tap tiles onto empty squares or on top of existing stacks.
-import { el, post, put } from '../net.js';
+import { el, post, put, sfx } from '../net.js';
 import { ensureStyle, phoneResults } from './wordparty-common.js';
 import { CSS, stackTile, cellNode } from './stackwords-common.js';
 
@@ -26,6 +26,21 @@ const css = CSS + `
 .swp-picker .card { background: var(--paper); color: var(--ink); border-radius: 22px; padding: 18px; width: 100%; max-width: 380px; }
 .swp-picker .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
 .swp-picker button.l { min-height: 44px; border: none; border-radius: 10px; background: #fffaf0; font-weight: 800; font-size: 20px; color: var(--ink); }
+.onescreen > * { flex-shrink: 0; }
+.swp-scores { flex-wrap: nowrap; }
+.swp-score { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 0; padding: 2px 3px; border-radius: 8px; border-bottom: 3px solid var(--pc); font-size: 13px; line-height: 16px; }
+.swp-score .n { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swp-status { height: 36px; min-height: 0; overflow: hidden; font-size: 14px; line-height: 18px; }
+.swp-board { min-width: 0; width: 100%; max-width: min(100%, calc(var(--vh, 100vh) - 334px)); }
+.swp-rack { gap: 4px; padding: 6px; min-height: 0; box-shadow: inset 0 3px 0 rgba(0,0,0,.4); }
+.swp-bar { position: static; background: none; padding: 0; margin: 0; gap: 6px; }
+.swp-bar .btn { margin: 0; min-height: 42px; padding-top: 0; padding-bottom: 0; }
+.swp-play { height: 44px; }
+.swp-btns { gap: 6px; }
+.swp-btns .btn { min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 14px; }
+@media (min-width: 700px) { .swp-board { --sw-fs: 30px; --sw-bs: 18px; --sw-bfs: 12px; } }
+@media (min-height: 800px) { .swp-board { max-width: min(100%, calc(var(--vh, 100vh) - 356px)); } }
+@media (min-width: 700px) { .swp-board { max-width: min(100%, calc(var(--vh, 100vh) - 380px)); } }
 `;
 
 const S = { placed: new Map(), order: [], sel: null, swap: null, passArmed: false, blankAsk: null, drag: null, lastSeq: null, draftTimer: null, lastDraft: '' };
@@ -55,6 +70,7 @@ function placeAt(k, id) {
   for (const [kk, p] of S.placed) if (p.id === id) S.placed.delete(kk);
   if (t.l === '?') { S.blankAsk = { k, id }; S.sel = null; redraw(); return; }
   S.placed.set(k, { id }); S.sel = null;
+  sfx.flip();
   try { navigator.vibrate?.(8); } catch (_) {}
   changed();
 }
@@ -76,14 +92,14 @@ function endDrag(e, cancel) {
   const d = S.drag; if (!d) return;
   S.drag = null; d.ghost?.remove();
   if (!d.moved || cancel) {
-    if (!cancel) { if (d.fromKey != null) { S.placed.delete(d.fromKey); changed(); } else { S.sel = S.sel === d.id ? null : d.id; redraw(); } } else redraw();
+    if (!cancel) { sfx.tick(); if (d.fromKey != null) { S.placed.delete(d.fromKey); changed(); } else { S.sel = S.sel === d.id ? null : d.id; redraw(); } } else redraw();
     return;
   }
   const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-k],[data-slot]');
   if (target?.dataset.k != null) {
     const k = Number(target.dataset.k);
     if (!S.placed.has(k) || k === d.fromKey) {
-      if (d.fromKey != null) { const p = S.placed.get(d.fromKey); S.placed.delete(d.fromKey); S.placed.set(k, p); changed(); return; }
+      if (d.fromKey != null) { const p = S.placed.get(d.fromKey); S.placed.delete(d.fromKey); S.placed.set(k, p); sfx.flip(); changed(); return; }
       placeAt(k, d.id); return;
     }
   } else if (target?.dataset.slot != null) {
@@ -103,8 +119,8 @@ export function render(app, v, ctx) {
   if (playing && v.rack) syncLocal(v);
   if (v.lastMove?.seq !== S.lastSeq) { S.lastSeq = v.lastMove?.seq; S.passArmed = false; S.lastDraft = ''; S.placed.clear(); if (mine) sendDraft(true); }
   const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Stack Words'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.bag} in bag`));
-  const scores = el('div', { class: 'swp-scores' }, v.order.map(id => el('span', { class: `swp-score${id === v.current ? ' on' : ''}` },
-    el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '12px', height: '12px' } }), name(id).slice(0, 10), el('b', {}, v.scores[id]))));
+  const scores = el('div', { class: 'swp-scores' }, v.order.map(id => el('span', { class: `swp-score${id === v.current ? ' on' : ''}`, style: { '--pc': P.get(id)?.color || '#888' } },
+    el('span', { class: 'n' }, name(id)), el('b', {}, v.scores[id]))));
   if (v.finished) { put(app, header, ...phoneResults(v, ctx, 'stackwords')); return; }
 
   const myPlaced = playing ? S.placed : new Map();
@@ -127,7 +143,7 @@ export function render(app, v, ctx) {
     cells.push(cell);
   }
   const boardBox = el('div', { class: 'sw-board swp-board', style: { '--n': n } }, cells);
-  if (!playing) { put(app, header, scores, el('div', { class: 'swp-status' }, v.current ? `${name(v.current)} is playing` : ''), boardBox, el('div', { class: 'spect' }, "You're watching this game.")); return; }
+  if (!playing) { put(app, el('div', { class: 'onescreen' }, header, scores, el('div', { class: 'swp-status' }, v.current ? `${name(v.current)} is playing` : ''), boardBox, el('div', { class: 'spect' }, "You're watching this game."))); return; }
 
   const pv = v.myPreview;
   let status;
@@ -144,7 +160,7 @@ export function render(app, v, ctx) {
       const tn = stackTile(t.l === '?' ? '?' : t.l, { badge: false, cls: `${S.sel === t.id ? 'sel' : ''} ${S.swap?.has(t.id) ? 'swap' : ''}` });
       tn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        if (S.swap) { S.swap.has(t.id) ? S.swap.delete(t.id) : S.swap.add(t.id); redraw(); return; }
+        if (S.swap) { sfx.tick(); S.swap.has(t.id) ? S.swap.delete(t.id) : S.swap.add(t.id); redraw(); return; }
         startDrag(e, t.id, null);
       });
       slot.append(tn);
@@ -153,15 +169,16 @@ export function render(app, v, ctx) {
   });
   const canPlay = mine && S.placed.size && pv && pv.ok;
   const buttons = S.swap
-    ? [el('button', { class: 'btn wide swp-play', disabled: !S.swap.size || v.bag < 7, onclick: () => { const ids = [...S.swap]; S.swap = null; S.placed.clear(); ctx.act({ type: 'swap', ids }).catch(() => {}); } }, v.bag < 7 ? 'Not enough tiles in the bag' : `Swap ${S.swap.size || ''} tile${S.swap.size === 1 ? '' : 's'}`),
-       el('button', { class: 'btn ghost wide', onclick: () => { S.swap = null; redraw(); } }, 'Cancel')]
-    : [el('button', { class: 'btn wide swp-play', disabled: !canPlay, onclick: () => ctx.act({ type: 'play', placements: placements() }).then(() => { S.placed.clear(); S.lastDraft = ''; redraw(); }).catch(() => {}) },
+    ? [el('button', { class: 'btn wide swp-play', disabled: !S.swap.size || v.bag < 7, onclick: () => { sfx.flip(); const ids = [...S.swap]; S.swap = null; S.placed.clear(); ctx.act({ type: 'swap', ids }).catch(() => {}); } }, v.bag < 7 ? 'Not enough tiles in the bag' : `Swap ${S.swap.size || ''} tile${S.swap.size === 1 ? '' : 's'}`),
+       el('button', { class: 'btn ghost wide', onclick: () => { sfx.tick(); S.swap = null; redraw(); } }, 'Cancel')]
+    : [el('button', { class: 'btn wide swp-play', disabled: !canPlay, onclick: () => { sfx.chime(true); ctx.act({ type: 'play', placements: placements() }).then(() => { S.placed.clear(); S.lastDraft = ''; redraw(); }).catch(() => {}); } },
         !mine ? 'Wait for your turn' : canPlay ? `Play for ${pv.score}` : S.placed.size ? 'Not playable yet' : 'Place tiles to play'),
        el('div', { class: 'swp-btns' },
-        el('button', { class: 'btn ghost', disabled: !S.placed.size, onclick: () => { S.placed.clear(); changed(); } }, 'Recall'),
-        el('button', { class: 'btn ghost', onclick: () => { S.order = shuffled(S.order); redraw(); } }, 'Shuffle'),
-        el('button', { class: 'btn ghost', disabled: !mine, onclick: () => { S.placed.clear(); S.swap = new Set(); changed(); } }, 'Swap'),
+        el('button', { class: 'btn ghost', disabled: !S.placed.size, onclick: () => { sfx.flip(); S.placed.clear(); changed(); } }, 'Recall'),
+        el('button', { class: 'btn ghost', onclick: () => { sfx.rattle(); S.order = shuffled(S.order); redraw(); } }, 'Shuffle'),
+        el('button', { class: 'btn ghost', disabled: !mine, onclick: () => { sfx.tick(); S.placed.clear(); S.swap = new Set(); changed(); } }, 'Swap'),
         el('button', { class: 'btn ghost', disabled: !mine, onclick: () => {
+          sfx.tick();
           if (!S.passArmed) { S.passArmed = true; redraw(); setTimeout(() => { S.passArmed = false; redraw(); }, 3000); return; }
           S.passArmed = false; S.placed.clear(); ctx.act({ type: 'pass' }).catch(() => {});
         } }, S.passArmed ? 'Sure?' : 'Pass'))];
@@ -171,7 +188,8 @@ export function render(app, v, ctx) {
     el('div', { style: { color: 'var(--ink-soft)', fontSize: '15px' } }, 'Which letter should it be?'),
     el('div', { class: 'grid' }, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(L => el('button', { class: 'l', onclick: () => { const { k, id } = S.blankAsk; S.blankAsk = null; S.placed.set(k, { id, as: L }); changed(); } }, L))),
     el('button', { class: 'link', style: { color: 'var(--ink-soft)', width: '100%' }, onclick: () => { S.blankAsk = null; redraw(); } }, 'Cancel'))));
-  put(app, ...children);
+  put(app, el('div', { class: 'onescreen' }, ...children));
+  ctx.shell?.();
 }
 function shuffled(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
 export function hotkey(key, v, ctx) {

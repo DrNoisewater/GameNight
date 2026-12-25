@@ -17,9 +17,10 @@ const game = {
   id: 'snotgame', name: 'Goo Grab', category: 'action',
   blurb: 'Pull goo strands from a giant\'s nose. One of them pops his hat: don\'t be the one!',
   help: [
-    'On your turn, press a strand of goo on your phone, drag down slowly, then let go to pull it out.',
-    'One secret strand pops the giant\'s hat. If you pull it, you are out.',
-    'After a pop the hat resets with a new secret strand. Last player in wins; if the goo runs out, most strands wins.',
+    'Touch a strand of goo, drag it down slowly, hold a moment, then let go.',
+    'One secret strand pops the giant’s hat. Pull that one and you are out.',
+    'After a pop, a new secret strand is picked.',
+    'Last player in wins. If the goo runs out, the most strands wins.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: S.setup('One player takes on a computer.', 'Take turns pulling goo.'),

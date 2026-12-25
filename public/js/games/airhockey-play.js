@@ -1,7 +1,7 @@
 // Air Hockey: phone. Shows the WHOLE rink in portrait with YOUR goal at the bottom. Drag anywhere: your mallet is drawn
 // straight from your finger (no lag) a little above it, and its position goes to the TV over the live lane (~40/s).
 // The TV streams the puck and the other mallet back (~30/s, sequence numbered); the puck is drawn with smoother().
-import { el, put } from '../net.js';
+import { el, put, sfx } from '../net.js';
 import { keepScreen, miniCanvas, smoother, throttle } from './arcade3d-common.js';
 
 const HL = 1, HW = 0.5, GOAL = 0.16, PR = 0.04, MR = 0.06, OFF = 38; // metres; OFF = px the mallet sits above the finger
@@ -47,8 +47,10 @@ function build(box, K, ctx) {
     g.restore();
   };
 
-  const draw = (g, w, h, now) => {
-    const v = K.v, L = lay(w, h), s = L.s, { ox, oy } = L, rw = s, rh = 2 * s, mine = colMine(), opp = colOpp();
+  // The rink itself only changes with the size, colours or score: painted once to an offscreen picture.
+  const rink = document.createElement('canvas'); let rinkKey = '';
+  const paintRink = (g, w, h, L, mine, opp) => {
+    const v = K.v, s = L.s, { ox, oy } = L, rw = s, rh = 2 * s;
     const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0b0820'); bg.addColorStop(1, '#06182a');
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
     // surface
@@ -80,6 +82,15 @@ function build(box, K, ctx) {
       const gr = g.createLinearGradient(0, y, 0, y + dir * 16); gr.addColorStop(0, '#05080c'); gr.addColorStop(1, col);
       g.fillStyle = gr; g.fillRect(gx0, dir > 0 ? y : y - 10, gx1 - gx0, 10);
     }
+  };
+  const draw = (g, w, h, now) => {
+    const v = K.v, L = lay(w, h), s = L.s, { ox, oy } = L, rh = 2 * s, mine = colMine(), opp = colOpp();
+    const d = Math.min(3, window.devicePixelRatio || 1), key = `${w}x${h}|${mine}|${opp}|${v.score.L}-${v.score.R}`;
+    if (key !== rinkKey) {
+      rinkKey = key; rink.width = Math.round(w * d); rink.height = Math.round(h * d);
+      const r = rink.getContext('2d'); r.setTransform(d, 0, 0, d, 0, 0); paintRink(r, w, h, L, mine, opp);
+    }
+    g.drawImage(rink, 0, 0, w, h);
     // puck + mallets
     const pk = K.puck.at(now), om = K.opp.at(now);
     if (pk) {
@@ -104,7 +115,7 @@ function build(box, K, ctx) {
       // a tiny buzz when the puck touches my mallet
       if (side && !inGoal && now - K.hit > 140) {
         const [mx, my] = [K.me.u, K.me.w], dd = Math.hypot((pu - mx) * 1, (pw - my) * 2);
-        if (dd < PR + MR + 0.012) { K.hit = now; try { navigator.vibrate?.(8); } catch {} }
+        if (dd < PR + MR + 0.012) { K.hit = now; sfx.tick(); try { navigator.vibrate?.(8); } catch {} }
       }
     }
     if (om) { const [u, w2] = toUW(view, om.x, om.y), [x, y] = toPx(L, u, w2); mallet(g, x, y, MR * s, opp, false); }
@@ -134,7 +145,7 @@ function build(box, K, ctx) {
     }
   };
 
-  const mini = miniCanvas({ aspect: 0.5, maxHeight: Math.max(300, innerHeight - 120), draw });
+  const mini = miniCanvas({ fill: true, draw });
   const move = (e) => {
     const [x, y, w, h] = mini.toLocal(e), L = lay(w, h);
     K.touch = [x, y]; K.touched = true;
@@ -143,13 +154,13 @@ function build(box, K, ctx) {
     send();
   };
   if (side) {
-    mini.el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { mini.el.setPointerCapture(e.pointerId); } catch {} K.down = true; move(e); });
+    mini.el.addEventListener('pointerdown', (e) => { e.preventDefault(); try { mini.el.setPointerCapture(e.pointerId); } catch {} K.down = true; sfx.play('tap'); move(e); });
     mini.el.addEventListener('pointermove', (e) => { if (K.down) { e.preventDefault(); move(e); } });
     const up = () => { K.down = false; K.touch = null; send.flush(); };
     mini.el.addEventListener('pointerup', up); mini.el.addEventListener('pointercancel', up);
     mini.el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
-  box.append(mini.el);
+  box.append(mini.node);
   return K;
 }
 
@@ -172,6 +183,7 @@ export function render(app, v, ctx) {
       const mine = v.last?.scorer === side;
       K.flash = { at: performance.now(), mine };
       try { navigator.vibrate?.(mine ? [30, 40, 30, 40, 60] : 160); } catch {}
+      if (side) sfx[mine ? 'chime' : 'boom']();
     }
     K.key = key;
   }

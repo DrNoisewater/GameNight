@@ -200,10 +200,11 @@ module.exports = {
   name: 'Pawn Rush',
   blurb: 'Draw a card, move a pawn, bump rivals back to Start and race all four home.',
   help: [
-    'Draw a card each turn and move a pawn. 1 or 2 brings a pawn out of Start; a 2 also gives you another draw.',
-    'Land on a rival and they go back to Start. Land on a slide that is not your colour and you zoom along it, bumping everyone on it.',
-    '4 moves backward, 7 can be split between two pawns, 10 can go back 1, 11 can swap with a rival, and Bump takes a pawn out of Start and replaces any rival on the track.',
-    'Turn into your Safety lane and reach Home with an exact count. First to get all four pawns Home wins.',
+    'Draw a card and move a pawn. A 1 or 2 brings a pawn out of Start. A 2 also draws again.',
+    'Land on a rival to send them back to Start. You cannot land on your own pawn.',
+    "Stop at the start of another colour's slide to zoom to its end, sending home anyone on it.",
+    '4 goes back. 7 can split. 10 can go back 1. 11 can swap. Bump: jump from Start onto a rival.',
+    'First to get all four pawns Home wins. You need the exact count to get in.',
   ],
   minPlayers: 1, maxPlayers: 4,
   setup: {

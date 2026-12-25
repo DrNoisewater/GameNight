@@ -6,15 +6,16 @@ import { addCss, keepScreen, miniCanvas, clamp } from './arcade3d-common.js';
 import { colOf } from './hippos-common.js';
 
 addCss('hp-play-css', `
-.hpp { display: flex; flex-direction: column; gap: 10px; }
-.hpp-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--mint); }
+.hpp { display: flex; flex-direction: column; gap: 8px; }
+.hpp-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--mint); flex-shrink: 0; }
+.hpp .a3-hold { flex-grow: 1.4; }
 .hpp-top b { font-family: var(--serif); font-size: 40px; color: var(--gold); line-height: 1; }
-.hpp-btn { position: relative; width: 100%; height: calc(100vh - 470px); min-height: 170px; border: 0; border-radius: 30px; overflow: hidden; color: #10201a; font-family: var(--serif); font-size: 64px; font-weight: 800; letter-spacing: 2px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; box-shadow: 0 10px 0 rgba(0,0,0,.35); transition: transform .05s, box-shadow .05s; }
+.hpp-btn { position: relative; width: 100%; flex: 1 1 0; min-height: 110px; max-height: 260px; margin-bottom: 8px; border: 0; border-radius: 30px; overflow: hidden; color: #10201a; font-family: var(--serif); font-size: 64px; font-weight: 800; letter-spacing: 2px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; box-shadow: 0 10px 0 rgba(0,0,0,.35); transition: transform .05s, box-shadow .05s; }
 .hpp-btn:active, .hpp-btn.hit { transform: translateY(8px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
 .hpp-btn .cool { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.45); pointer-events: none; }
 .hpp-btn span { position: relative; z-index: 1; }
 .hpp-btn.off { filter: grayscale(.6); opacity: .6; }
-.hpp-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 13px; }
+.hpp-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 13px; flex-shrink: 0; }
 .hpp-chips span { background: var(--panel); border-radius: 999px; padding: 4px 10px; border: 2px solid transparent; }
 .hpp-chips span.me { border-color: var(--gold); }
 /* bubbly toy button: gloss highlight, bubbles, thick rim */
@@ -43,7 +44,7 @@ export function render(app, v, ctx) {
     const top = el('div', { class: 'hpp-top' }), chips = el('div', { class: 'hpp-chips' });
     const cool = el('div', { class: 'cool' }), label = el('span', {}, 'CHOMP!');
     const btn = el('button', { class: 'hpp-btn', 'aria-label': 'Chomp' }, cool, label);
-    const mc = miniCanvas({ aspect: 1.15, maxHeight: '38vh', draw: (g, w, h, now) => draw(K, g, w, h, now) });
+    const mc = miniCanvas({ aspect: 1.15, fit: true, draw: (g, w, h, now) => draw(K, g, w, h, now) });
     const press = (e) => {
       e.preventDefault();
       const now = performance.now();
@@ -66,9 +67,11 @@ export function render(app, v, ctx) {
       K.ext = d.e.map(e => e / 10); K.gotAt = performance.now();
     });
     Object.assign(K, { top, chips, btn, label, mc });
-    box.append(el('div', { class: 'hpp' }, top, mc.el, btn, chips));
+    box.append(el('div', { class: 'hpp' }, top, mc.node, btn, chips));
     return K;
   });
+  if (idx >= 0 && v.eaten[me] > K.ate) sfx.tick();
+  K.ate = idx >= 0 ? v.eaten[me] : 0;
   K.v = v; K.idx = idx; K.ctx = ctx; K.cols = v.order.map((id, i) => colOf(ctx, id, i)); K.mc.kick();
   const col = idx >= 0 ? colOf(ctx, me, idx) : '#666';
   K.btn.style.background = col;
@@ -109,7 +112,7 @@ function draw(K, g, w, h, now) {
     g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill();
     g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(p[0] - r * 0.3, p[1] - r * 0.3, r * 0.3, 0, 7); g.fill();
   }
-  if (!K.marbles.size) { g.fillStyle = 'rgba(0,0,0,.55)'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(v.phase === 'ready' ? 'Marbles coming…' : 'Watch the TV', cx, cy + 5); }
+  if (!K.marbles.size) { g.fillStyle = 'rgba(0,0,0,.55)'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(v.phase === 'ready' ? 'Marbles coming…' : '', cx, cy + 5); }
   if (K.idx >= 0) { g.fillStyle = '#ffd45a'; g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; g.fillText('▼ YOU', 40, h - 10); }
 }
 // extension of your own neck for a chomp that started `ms` ago (same shape as the TV animation)

@@ -1,7 +1,7 @@
 // Quiz Board — TV. Shows the board, the clue in play and the scores.
 // Players on this screen pick and answer with mouse, keyboard or controller,
 // and buzz with Space / Enter (keyboard) or A (controller).
-import { el, put } from '../net.js';
+import { el, morph } from '../net.js';
 
 const css = `
 .qbt { display: flex; flex-direction: column; height: 100%; gap: 16px; }
@@ -131,7 +131,7 @@ export const resultsBehind = true;
 
 function bar(v, ctx) {
   const ms = Math.max(0, (v.ends || 0) - ctx.now());
-  return el('div', { class: 'qbt-bar' }, el('i', { style: { animationDuration: `${ms}ms` } }));
+  return el('div', { class: 'qbt-bar' }, el('i', { 'data-k': String(ms), style: { animationDuration: `${ms}ms` } }));
 }
 
 export function render(root, v, ctx) {
@@ -276,7 +276,7 @@ export function render(root, v, ctx) {
   const roundLabel = v.final ? 'Final round' : v.rounds > 1 ? `Round ${v.round} of ${v.rounds}` : '';
   const hint = v.phase === 'pick' ? (picking ? `${name(v.chooser)}, pick a clue` : `${name(v.chooser)} is picking`) : '';
   if (!card) S.clueKey = null;
-  put(root, el('div', { class: 'qbt' },
+  morph(root, el('div', { class: 'qbt' },
     el('div', { class: 'qbt-top' }, el('span', { class: 'qbt-title' }, 'Quiz Board'), el('span', { class: 'qbt-round' }, [roundLabel, hint].filter(Boolean).join(' · ')),
       el('span', { class: 'chip keyhint' }, 'Esc / Start to pause')),
     el('div', { class: 'qbt-stage' }, board, card),

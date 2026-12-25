@@ -6,6 +6,7 @@
 // Games can also play any sound by name: sfx.play('pocket'). The list of names is LIB.
 let ctx, master, noiseBuf;
 export const audioCtx = () => ctx; // undefined until the first sound or unlock
+export function resetAudio() { try { ctx && ctx.close(); } catch (_) {} ctx = master = noiseBuf = undefined; }
 export function ac() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -262,7 +263,13 @@ export function setSoundTheme(id) { voice = VOICES[id] || VOICES.default; }
 function play(name, arg) {
   const f = LIB[name];
   if (!f) return;
-  try { f(ac(), arg); } catch (_) {}
+  try {
+    const a = ac();
+    // While the browser holds audio back its clock stands still: sounds queued now would all blare at once later.
+    // So one is played late only if audio starts right away (the tap that unlocks a phone), else skipped.
+    if (a.state !== 'running') { const t = Date.now(); const p = a.resume(); if (p && p.then) p.then(() => { if (Date.now() - t < 400) f(a, arg); }).catch(() => {}); return; }
+    f(a, arg);
+  } catch (e) { console.warn('sound', name, e.message); }
 }
 export const sfx = {
   play,

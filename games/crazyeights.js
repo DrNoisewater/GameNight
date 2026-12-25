@@ -109,7 +109,13 @@ module.exports = {
   name: 'Crazy Eights',
   category: 'cards',
   blurb: 'Match the suit or number. Eights are wild. Be first out.',
-  help: ['Play a card that matches the top card by suit or by number.', 'An 8 is wild: play it any time and pick the new suit.', 'Can’t play? Draw cards until you can.', 'First to empty their hand wins the round and scores points for the cards left in the others’ hands.'],
+  help: [
+    'Play a card that matches the top card by suit or by number.',
+    'An 8 is wild: play it any time and pick the new suit.',
+    'Can’t play? Draw cards until you can.',
+    'First to empty their hand wins the round and scores the cards left in other hands.',
+    'Cards left score: 8 = 50, J Q K = 10, A = 1, others their number. Reach the target score to win.',
+  ],
   minPlayers: 1,
   maxPlayers: 8,
   setup: {

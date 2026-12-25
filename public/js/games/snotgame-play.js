@@ -5,9 +5,9 @@ import { addCss, keepScreen, miniCanvas, throttle } from './arcade3d-common.js';
 import { endScreen, nameOf, colorOf, vibrate, S as snd } from './suspense-common.js';
 
 addCss('ggp-css', `
-.gg-wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 8px; }
-.gg-how { text-align: center; font-size: 18px; font-weight: 800; min-height: 26px; color: var(--cream); }
-.gg-odds { text-align: center; font-size: 15px; color: var(--mint); min-height: 20px; }
+.gg-wrap { width: 100%; max-width: 560px; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.gg-how { text-align: center; font-size: 16px; font-weight: 800; height: 22px; flex-shrink: 0; color: var(--cream); }
+.gg-odds { text-align: center; font-size: 15px; color: var(--mint); height: 20px; flex-shrink: 0; }
 `);
 const HOLD_MS = 800;
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
@@ -72,7 +72,7 @@ export function render(app, v, ctx) {
     const K = { sel: -1, p: 0, gone: {}, lid: 0, bulge: 0, eye: 0.5, ctx, v: null, other: null };
     K.st = el('div', { class: 'sp-st' }); K.how = el('div', { class: 'gg-how' }); K.odds = el('div', { class: 'gg-odds' }); K.pills = el('div', { class: 'sp-pills' });
     K.send = throttle((d) => ctx.live && ctx.live({ k: 'gg', ...d }), 50);
-    K.mini = miniCanvas({ aspect: 0.85, maxHeight: '58vh', draw: (g, w, h, now) => drawScene(g, w, h, now, K) });
+    K.mini = miniCanvas({ aspect: 0.85, fit: true, draw: (g, w, h, now) => drawScene(g, w, h, now, K) });
     let down = null;
     const hit = (x, y, w, h) => { let best = -1, bd = 1e9; for (const i of K.v.left) { const c = cellOf(i, w, h), by = c.ay + c.rest + 8, d = Math.abs(x - c.x) * 1.6 + Math.abs(y - by) * 0.6; if (d < bd && Math.abs(x - c.x) < w * 0.1) { bd = d; best = i; } } return best; };
     K.mini.el.addEventListener('pointerdown', (e) => {
@@ -97,7 +97,7 @@ export function render(app, v, ctx) {
       const p = K.p, f = K.v;
       put(K.how, !K.mine && K.sel < 0 ? '' : K.sel < 0 ? 'Touch a strand and pull it down slowly' : p < 0.97 ? 'Slowly... keep pulling down' : (performance.now() - K.fullAt >= HOLD_MS ? 'Now let go!' : 'Hold it... steady...'));
     };
-    box.append(el('div', { class: 'sp gt-goo' }, K.st, el('div', { class: 'gg-wrap' }, K.mini.el, K.how, K.odds), K.pills));
+    box.append(el('div', { class: 'sp gt-goo' }, K.st, el('div', { class: 'gg-wrap' }, K.mini.node, K.how, K.odds), K.pills));
     return K;
   });
   K.ctx = ctx;

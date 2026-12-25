@@ -1,6 +1,6 @@
 // Word Hunt — phone controller: swipe across touching letters (or type on a keyboard).
-import { el, post, put } from '../net.js';
-import { CSS, dieNode, isRace, colStats, lenLabel, inkFor } from './wordhunt-common.js';
+import { el, post, put, sfx } from '../net.js';
+import { CSS, dieNode, isRace } from './wordhunt-common.js';
 
 const css = CSS + `
 .whp-top { display: flex; align-items: center; justify-content: space-between; }
@@ -37,6 +37,15 @@ const css = CSS + `
 .whr-mine { display: flex; flex-wrap: wrap; gap: 6px; }
 .whr-mine span { background: var(--cream); color: var(--ink); border-radius: 8px; padding: 4px 9px; font-weight: 700; font-size: 14px; text-transform: uppercase; }
 .whr-mine span.shared { background: transparent; color: #9fb3a7; text-decoration: line-through; border: 1px dashed #6f8578; }
+.whp-top { flex-shrink: 0; min-height: 40px; gap: 10px; }
+.whp-timer { font-size: 32px; }
+.whp-top .whp-stats { gap: 6px; white-space: nowrap; align-items: baseline; }
+.whp-top .btn { margin: 0; min-height: 40px; padding: 0 12px; font-size: 14px; }
+.whp-row { flex-shrink: 0; }
+.whp-word { height: 44px; font-size: 26px; white-space: nowrap; overflow: hidden; }
+.whp-board { flex-shrink: 0; align-self: center; box-sizing: border-box; width: 100%; max-width: min(100%, calc(var(--vh, 100vh) - 232px)); padding: 12px; box-shadow: inset 0 0 0 3px rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.35); }
+.whp-found { flex: 1 1 0; min-height: 0; overflow: hidden; align-content: flex-start; justify-content: center; }
+.whp-found span { padding: 2px 8px; line-height: 20px; height: 20px; }
 `;
 function ensureCss() { if (!document.getElementById('wh-play-css')) document.head.append(el('style', { id: 'wh-play-css' }, css)); }
 
@@ -93,8 +102,8 @@ export function render(app, v, ctx) {
     S.fbSeq = f.seq;
     const msg = { ok: `+${f.points}  ${f.word.toUpperCase()}`, bad: 'Not a word', dupe: 'Already found', taken: `Already taken by ${name(f.by)}`, short: `${v.minLen}+ letters`, nopath: 'Not on the board' }[f.result];
     S.fb = { text: msg, kind: f.result === 'ok' ? 'ok' : (f.result === 'dupe' || f.result === 'taken') ? 'meh' : 'bad', until: Date.now() + (f.result === 'taken' ? 1800 : 1100) };
-    if (f.result === 'ok') { S.newest = f.word; try { navigator.vibrate?.(15); } catch {} }
-    else { try { navigator.vibrate?.([30, 40, 30]); } catch {} }
+    if (f.result === 'ok') { S.newest = f.word; sfx.chime(true); try { navigator.vibrate?.(15); } catch {} }
+    else { sfx.rattle(); try { navigator.vibrate?.([30, 40, 30]); } catch {} }
     setTimeout(() => ctx.rerender(), (f.result === 'taken' ? 1800 : 1100) + 50);
   }
   const showFb = S.fb && Date.now() < S.fb.until && !S.path.length;
@@ -109,35 +118,19 @@ export function render(app, v, ctx) {
   const board = el('div', { class: 'whp-board' }, grid);
   if (playing) wireSwipe(board, v);
 
-  if (isRace(v)) { raceBody(app, v, ctx, header, wordRow, board, playing, name); return; }
-
-  const mine = v.mine || [];
-  const pts = mine.reduce((a, w) => a + (w.length <= 4 ? 1 : w.length === 5 ? 2 : w.length === 6 ? 3 : w.length === 7 ? 5 : 11), 0);
-  put(app, header,
-    el('div', { class: 'whp-top' }, el('div', { class: 'whp-timer', 'data-ends': String(v.endsAt) }, ''),
-      playing ? el('button', { class: `btn ${v.myDone ? '' : 'ghost'}`, style: { padding: '10px 16px', fontSize: '15px' }, onclick: () => ctx.act({ type: 'done' }).catch(() => {}) }, v.myDone ? 'Waiting for others…' : "I'm done") : null),
+  // The TV has everyone's scores and the word lists: the phone is your board, your word and your own tally.
+  const race = isRace(v);
+  const found = race ? (v.claims || []).filter(c => c.by === ctx.pid).map(c => ({ w: c.w, pts: c.pts })) : (v.mine || []).map(w => ({ w }));
+  const pts = found.reduce((a, c) => a + (c.pts ?? (c.w.length <= 4 ? 1 : c.w.length === 5 ? 2 : c.w.length === 6 ? 3 : c.w.length === 7 ? 5 : 11)), 0);
+  const stats = playing ? el('div', { class: 'whp-stats' }, el('span', {}, el('b', {}, pts), race ? ' pts' : ' pts at most'), el('span', {}, '· ', el('b', {}, found.length), ` word${found.length === 1 ? '' : 's'}`))
+    : el('div', { class: 'spect' }, 'You’re watching.');
+  put(app, el('div', { class: 'onescreen' }, header,
+    el('div', { class: 'whp-top' }, el('div', { class: 'whp-timer', 'data-ends': String(v.endsAt) }, ''), stats,
+      playing && !race ? el('button', { class: `btn ${v.myDone ? '' : 'ghost'}`, onclick: () => { sfx.tick(); ctx.act({ type: 'done' }).catch(() => {}); } }, v.myDone ? 'Waiting…' : "I'm done") : null),
     wordRow, board,
-    playing ? el('div', { class: 'whp-stats' }, el('span', {}, el('b', {}, mine.length), ` word${mine.length === 1 ? '' : 's'}`), el('span', {}, 'up to ', el('b', {}, pts), ' points')) : el('div', { class: 'spect' }, "You're watching this round."),
-    el('div', { class: 'whp-found' }, [...mine].reverse().map(w => el('span', { class: w === S.newest ? 'new' : '' }, w))));
+    el('div', { class: 'whp-found' }, [...found].reverse().slice(0, 12).map(c => el('span', { class: c.w === S.newest ? 'new' : '' }, c.w, c.pts ? el('small', {}, `+${c.pts}`) : null)))));
   S.newest = null;
-  drawTrail(board, v);
-}
-
-function raceBody(app, v, ctx, header, wordRow, board, playing, name) {
-  const P = ctx.players, live = v.live || {};
-  const ranked = [...v.order].sort((a, b) => (live[b] || 0) - (live[a] || 0));
-  const score = el('div', { class: 'whp-score' }, ranked.map(id => el('div', { class: `p${id === ctx.pid ? ' me' : ''}`, style: { '--pc': P.get(id)?.color || '#888' } },
-    el('span', {}, id === ctx.pid ? 'You' : name(id)), el('b', {}, live[id] || 0))));
-  const prog = el('div', { class: 'whp-prog' }, colStats(v).map(s => el('div', { class: s.of && s.got >= s.of ? 'full' : '' }, lenLabel(s.l), el('b', {}, `${s.got}/${s.of}`))));
-  const mine = (v.claims || []).filter(c => c.by === ctx.pid).reverse();
-  const myPts = mine.reduce((a, c) => a + c.pts, 0);
-  put(app, header,
-    el('div', { class: 'whp-top' }, el('div', { class: 'whp-timer', 'data-ends': String(v.endsAt) }, ''),
-      playing ? el('div', { class: 'whp-stats', style: { flexDirection: 'column', alignItems: 'flex-end' } }, el('span', {}, el('b', {}, myPts), ' pts · ', el('b', {}, mine.length), ' words')) : null),
-    score, wordRow, board, prog,
-    playing ? el('div', { class: 'sub', style: { fontSize: '13px' } }, 'First to enter a word scores it. Swipe across letters, or tap them one by one then ✓.') : el('div', { class: 'spect' }, "You're watching this round."),
-    el('div', { class: 'whp-found' }, mine.map(c => el('span', { class: c.w === S.newest ? 'new' : '' }, c.w, el('small', {}, `+${c.pts}`)))));
-  S.newest = null;
+  ctx.shell?.();
   drawTrail(board, v);
 }
 
@@ -180,13 +173,13 @@ function wireSwipe(board, v) {
       else if (i === p[p.length - 2]) p.pop();
       else if (!p.includes(i) && adjacent(p[p.length - 1], i, v.n)) p.push(i);
       else S.path = [i];
-      try { navigator.vibrate?.(5); } catch {}
+      sfx.tick(); try { navigator.vibrate?.(5); } catch {}
       render(last.app, last.v, last.ctx);
       return;
     }
     board.setPointerCapture(e.pointerId);
     S.swiping = true; S.path = [i]; S.typed = '';
-    try { navigator.vibrate?.(5); } catch {}
+    sfx.tick(); try { navigator.vibrate?.(5); } catch {}
     update();
   });
   board.addEventListener('pointermove', (e) => {
@@ -195,7 +188,7 @@ function wireSwipe(board, v) {
     if (i == null) return;
     const p = S.path;
     if (i === p[p.length - 2]) { p.pop(); update(); return; }
-    if (!p.includes(i) && adjacent(p[p.length - 1], i, v.n)) { p.push(i); try { navigator.vibrate?.(4); } catch {} update(); }
+    if (!p.includes(i) && adjacent(p[p.length - 1], i, v.n)) { p.push(i); sfx.tick(); try { navigator.vibrate?.(4); } catch {} update(); }
   });
   const end = () => {
     if (!S.swiping) return;
