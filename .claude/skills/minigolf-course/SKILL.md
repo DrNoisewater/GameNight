@@ -1,6 +1,6 @@
 ---
 name: minigolf-course
-description: How to add or change holes, themed courses, obstacles and 3D scenery in Game Night's Mini Golf (haunted, pirate, and any new theme). Use this whenever the work touches mini golf - designing holes, a new themed level or course, ramps, cannons, tunnels or moving traps, props and lighting, "make the graphics better", par or difficulty tuning, a hole that plays badly, rebuilding .bin/.webp world files, or TV lag in the 3D view - even if the user only names a theme ("let's do the space one next").
+description: How to add or change holes, themed courses, obstacles and 3D scenery in Game Night's Mini Golf (haunted, pirate, playroom, temple, and any new theme). Use this whenever the work touches mini golf - designing holes, a new themed level or course, ramps, cannons, tunnels or moving traps, props and lighting, "make the graphics better", par or difficulty tuning, a hole that plays badly, rebuilding .bin/.webp world files, or TV lag in the 3D view - even if the user only names a theme ("let's do the space one next").
 ---
 
 # Mini golf courses
@@ -14,6 +14,8 @@ tools/golf/check.js            test-plays holes, estimates par, finds escapes an
 tools/golf/build.py            Blender: builds and lights one hole -> public/golf/<course>/<hole>.bin + .webp
 tools/golf/build-all.sh        final builds for every hole that changed
 tools/golf/shoot.js            photographs a built hole through the real TV view
+tools/golf/bench.js            compares how much work a frame is, light and full version, hole by hole
+tools/golf/cull.py             leaves out what the camera can never see (used by build.py)
 public/js/golf/physics.js      ball + obstacle maths, shared by server, TV and tools
 public/js/golf/stage.js        the 3D view: loading, shaders, camera, playback, quality control
 public/js/games/minigolf-*.js  TV scoreboard and controls / phone putter;  games/minigolf.js  rules and turns
@@ -51,7 +53,8 @@ The look is rich because the work happens at build time. Hold these lines and it
 - The TV page runs in the television's own browser, so per hole: under 60k points, ~20 draw calls, ~1 MB. `build.py --stats` checks the first two in seconds and names the costliest props; the build leaves out anything the camera can never see (`cull.py`).
 - The TV never simulates a shot. The server sends the whole path once and the TV plays it back by the server's clock, so a network hiccup can't make the ball stutter or disagree with an obstacle.
 - Phones get no 3D and no ball path. Aiming goes through `/live`, at most one small message in flight, straight to the TV.
-- `stage.js` lowers its resolution when frames run slow and remembers the setting.
+- `stage.js` has a light version of the shaders (`LITE`) that TVs, sticks and weak machines get by themselves; `?golf=full` / `?golf=lite` forces one. When frames run slow it lowers sharpness first, then settles on a steady 30 a second, and remembers. Anything new in a shader needs a cheap LITE path.
+- Nothing may be created or compiled mid-shot: shaders are readied behind the loading notice and effects come from a small reused pool.
 
 ## Lessons already paid for
 
@@ -64,3 +67,7 @@ The look is rich because the work happens at build time. Hold these lines and it
 - Water needs land to end well below the waves (kit's `keep` test ~0.5 under the sea level), or the shoreline shows torn triangles. Shore foam and shallows come from the light map's alpha, which build.py writes only when `world()['water']` is set.
 - `ISLANDS` and `FINE` in the pirate kit are sized for hole p01; make them per hole (read them from the hole's data) before building p02.
 - Obstacles that sweep over resting balls are fine (they get nudged), but a sweep that pins balls against a wall makes long shots; check.js reports it.
+- Keep a land square until *all* of it is under water (test its highest corner, see `edge` in temple.py); testing the middle leaves torn banks where the ground is steep.
+- When a tunnel's mouth is an opening in the course edge, add a small `gaps` doorway narrower than the catch circle, so the ball doesn't pass through a wall.
+- A hidden tunnel with more than 4 path points makes the camera glide ahead and wait at the exit, looking from the last `guide` point towards the cup. Keep that line of sight clear of tall props.
+- Check the felt from the tee picture under the course's own light: warm sun pushes a normal green to neon. It should be the calmest thing on screen, with the ball the brightest.

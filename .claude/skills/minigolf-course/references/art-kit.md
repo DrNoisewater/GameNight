@@ -4,7 +4,7 @@ This is the brief to hand to whoever dresses a course (a Sonnet helper works wel
 
 We bake gorgeous, light-filled worlds in Blender and show them on a TV browser. You model with Python code, no external assets.
 
-Read first (in this order): `tools/golf/kitlib.py` (your modelling toolkit: Mesh primitives, noise, textures), `tools/golf/kits/haunted.py` (land-based example) or `tools/golf/kits/pirate.py` (sea-based example, with water, islands and a dock): both have TEXTURES, MATERIALS, style, world, terrain, PROPS, dress, your course file in `lib/golf/courses/`. Skim the Python after "theme: land, props" in `tools/golf/build.py` only if you need it.
+Read first (in this order): `tools/golf/kitlib.py` (your modelling toolkit: Mesh primitives, noise, textures), `tools/golf/kits/haunted.py` (land-based example) `tools/golf/kits/pirate.py` (sea-based example, with water, islands and a dock), `tools/golf/kits/temple.py` (jungle with pools and a waterfall) or `tools/golf/kits/playroom.py` (indoors: a room with windows and no ceiling, toys): all have TEXTURES, MATERIALS, style, world, terrain, PROPS, dress, your course file in `lib/golf/courses/`. Skim the Python after "theme: land, props" in `tools/golf/build.py` only if you need it.
 
 Loop:
   python3 -W ignore tools/golf/build.py <course> <hole> --draft 2>&1 | grep -E "^\[|Error|error|!!|line"      (~15-25 s)
