@@ -37,22 +37,19 @@ def t_rock(n):
 def t_wood(n):
     e, i = bricks(n, 1, 6, .06, 0, 8); g = tnoise(n, (70, 5), 9, 3)
     return ramp(g * .6 + i * .4, '#453328', '#7a5a45', '#a98a70') * (.3 + .7 * e)[..., None]
-def t_bark(n):
-    g = tnoise(n, (28, 4), 21, 4); r = np.clip(np.abs(tnoise(n, (18, 3), 22, 3) - .5) * 9, 0, 1)
-    return ramp(g, '#4a4042', '#8a7d78', '#b7aaa0') * (.4 + .6 * r)[..., None]
 def t_shingle(n):
     """Fish-scale slates, each row shading the one below."""
     y, x = np.mgrid[0:n, 0:n] / n; rows, cols = 8, 8; r = (y * rows).astype(int); fy = y * rows - r; u = (x * cols + (r % 2) * .5) % cols; fx = u - u.astype(int)
     ids = np.random.default_rng(23).random((rows, cols))[r, u.astype(int)]; lip = fy - (.78 + .2 * np.sin(fx * math.pi)); edge = np.minimum(fx, 1 - fx)
     shade = (.45 + .55 * fy) * np.where(edge < .05, .6, 1) * np.where(lip > 0, .5, 1)
     return ramp(ids * .6 + tnoise(n, 30, 24, 3) * .4, '#666a78', '#9ea3b2', '#c6c9d4') * shade[..., None]
-TEXTURES = {'felt': t_felt, 'grass': t_grass, 'stone': t_stone, 'rock': t_rock, 'wood': t_wood, 'bark': t_bark, 'shingle': t_shingle}
+TEXTURES = {'felt': t_felt, 'grass': t_grass, 'stone': t_stone, 'rock': t_rock, 'wood': t_wood, 'shingle': t_shingle}
 
 # tex: texture name; clear: keep ground mist thin here (playing surfaces); glow: shines by itself; double: visible from both sides; alpha: see-through 0..1
 MATERIALS = {
     'felt': dict(tex='felt', clear=True), 'grass': dict(tex='grass'), 'stone': dict(tex='stone'), 'rock': dict(tex='rock'), 'wood': dict(tex='wood'),
-    'bark': dict(tex='bark'), 'shingle': dict(tex='shingle'),
-    'paint': dict(), 'iron': dict(), 'leaf': dict(double=True), 'glow': dict(glow=True), 'spirit': dict(glow=True, alpha=.66, double=True),
+    'shingle': dict(tex='shingle'),
+    'paint': dict(), 'leaf': dict(double=True), 'glow': dict(glow=True), 'spirit': dict(glow=True, alpha=.66, double=True),
 }
 
 def style(ctx):
@@ -104,13 +101,41 @@ def terrain(ground, static, ctx):
         if len(path):
             dd = np.min(np.linalg.norm(p[:, None] - path[None, ::3], axis=2), axis=1); blend((1.05 - dd) * 1.6, (3.1, 2.0, 1.5))
         return t
-    ground.grid(x0 - 7, z0 - 7, x1 + 7, z1 + 7, .33, ctx.ground, 'grass', tint_fn=tint, tile=1.8, keep=lambda c: ctx.dist(c) > -1)
+    def busy(c):                     # where the tint or the ground has detail: along the walls and the path
+        near = ctx.dist(c) < 1.1
+        if len(path): near |= np.min(np.linalg.norm(c[:, None] - path[None, ::3], axis=2), axis=1) < 1.0
+        return near
+    land_grid(ground, (x0 - 7, z0 - 7, x1 + 7, z1 + 7), .4, 3, ctx.ground, busy, 'grass', tint, tile=1.8)
     # the far land tucks in under the near land so no gap shows
     inside = lambda p, m: np.minimum(np.minimum(p[:, 0] - x0 + m, x1 + m - p[:, 0]), np.minimum(p[:, 1] - z0 + m, z1 + m - p[:, 1]))
     far = lambda c: inside(c, 4.5) < 0
-    static.grid(math.floor(x0 - 60), math.floor(z0 - 60), x1 + 60, z1 + 45, 2.5, lambda p: ctx.ground(p) - .5 * np.clip(inside(p, 7.5), 0, 1), 'grass', tint_fn=tint, tile=1.8, keep=far)
+    static.grid(math.floor(x0 - 60), math.floor(z0 - 60), x1 + 60, z1 + 45, 4.0, lambda p: ctx.ground(p) - .5 * np.clip(inside(p, 7.5), 0, 1), 'grass', tint_fn=tint, tile=1.8, keep=far)
 
 # ---- helpers ---------------------------------------------------------------------------------------------------------
+def land_grid(m, box, step, k, height, busy, mat, tint_fn, tile=2.0):
+    """Terrain sheet with fine cells (step) where busy(xz centres) says so and k-times coarser ones elsewhere, stitched without cracks."""
+    x0, z0, x1, z1 = box; S = step * k; nx, nz = math.ceil((x1 - x0) / S), math.ceil((z1 - z0) / S)
+    c = np.stack([(np.arange(nx * k) + .5)[None].repeat(nz * k, 0) * step + x0, (np.arange(nz * k) + .5)[:, None].repeat(nx * k, 1) * step + z0], -1)
+    fine = busy(c.reshape(-1, 2)).reshape(nz, k, nx, k).any((1, 3))
+    idx, pts, faces = {}, [], []
+    def v(i, j):
+        if (i, j) not in idx: idx[i, j] = len(pts); pts.append((x0 + i * step, z0 + j * step))
+        return idx[i, j]
+    for cz in range(nz):
+        for cx in range(nx):
+            i, j = cx * k, cz * k
+            if fine[cz, cx]:
+                faces += [[v(i + a, j + b), v(i + a, j + b + 1), v(i + a + 1, j + b + 1), v(i + a + 1, j + b)] for b in range(k) for a in range(k)]; continue
+            rim = []
+            for (a, b), (da, db), (ox, oz) in (((0, 0), (1, 0), (0, -1)), ((k, 0), (0, 1), (1, 0)), ((k, k), (-1, 0), (0, 1)), ((0, k), (0, -1), (-1, 0))):
+                split = 0 <= cx + ox < nx and 0 <= cz + oz < nz and fine[cz + oz, cx + ox]
+                rim += [v(i + a + da * q, j + b + db * q) for q in (range(k) if split else (0,))]
+            if len(rim) == 4: faces.append(rim); continue
+            mid = len(pts); pts.append((x0 + (i + k / 2) * step, z0 + (j + k / 2) * step))
+            faces += [[mid, rim[q], rim[(q + 1) % len(rim)]] for q in range(len(rim))]
+    p = np.array(pts); e = .05
+    n = np.stack([-(height(p + [e, 0]) - height(p - [e, 0])) / (2 * e), np.ones(len(p)), -(height(p + [0, e]) - height(p - [0, e])) / (2 * e)], 1); n /= np.linalg.norm(n, axis=1)[:, None]
+    V = np.stack([p[:, 0], height(p), p[:, 1]], 1); m.add(V, n, faces, mat, tint_fn(V, n), uv=p / tile)
 IRON, STONE, MOSS = '#4a5266', '#b7bfce', '#62804a'
 def surf(m, rings, mat, tint='#ffffff', tile=1.0, **k):
     """Smooth shell from stacked rings (R, S+1, 3) going upward round the y axis: pumpkins, the ghost, mounds."""
@@ -129,14 +154,14 @@ def panel(m, x0, x1, y0, y1, z, mat='stone', tint='#ffffff', nx=4, ny=6, tile=.9
 def flame(m, pos, size=1.0, light=7, halo=.7):
     """A candle flame: little teardrop, soft halo, warm baked light."""
     x, y, z = pos
-    with m.at(pos): m.lathe([(0, 0), (.022 * size, .025 * size), (.012 * size, .06 * size), (0, .1 * size)], 4, mat='glow', tint=(3.2, 1.7, .5))
+    with m.at(pos): m.lathe([(0, 0), (.022 * size, .03 * size), (0, .1 * size)], 4, mat='glow', tint=(3.2, 1.7, .5))
     if halo: m.halo((x, y + .05 * size, z), '#ff9c3a', halo, .35)
     if light: m.light((x, y + .12 * size, z), '#ffae55', light, .05)
-def bar(m, a, b, r=.015, seg=4, mat='iron', tint=IRON, **k): m.tube([a, b], r, seg, mat, tint, **k)
+def bar(m, a, b, r=.015, seg=4, mat='paint', tint=IRON, **k): m.tube([a, b], r, seg, mat, tint, **k)
 def curl(m, c, r, turns=1.4, a0=0, flip=1, rad=.014, tint=IRON):
     """A wrought-iron scroll in the x-y plane, spiralling in towards c."""
-    t = np.linspace(0, 1, 14); a = a0 + flip * t * turns * math.tau; rr = r * (1 - .72 * t)
-    m.tube(np.stack([c[0] + np.cos(a) * rr, c[1] + np.sin(a) * rr, np.full(14, c[2])], 1), rad, 4, 'iron', tint)
+    t = np.linspace(0, 1, 10); a = a0 + flip * t * turns * math.tau; rr = r * (1 - .72 * t)
+    m.tube(np.stack([c[0] + np.cos(a) * rr, c[1] + np.sin(a) * rr, np.full(10, c[2])], 1), rad, 3, 'paint', tint)
 LETTERS = {'R': [[(0, 0), (0, 1), (.75, 1), (.85, .75), (.75, .5), (0, .5)], [(.35, .5), (.85, 0)]], 'I': [[(.4, 0), (.4, 1)], [(.15, 1), (.65, 1)], [(.15, 0), (.65, 0)]], 'P': [[(0, 0), (0, 1), (.75, 1), (.85, .75), (.75, .5), (0, .5)]]}
 def carve(m, text, x, y, z, h, tint='#2b3040'):
     """Carved lettering on a +z face, centred at x, baseline y."""
@@ -148,12 +173,12 @@ def carve(m, text, x, y, z, h, tint='#2b3040'):
 def skull(m, pos, s=1.0, tint='#d9d8cc'):
     """A small rounded carved skull, facing +z."""
     with m.at(pos, scale=s):
-        m.ball(.075, 10, (1, .95, .55), (0, .02, 0), mat='rock', tint=tint)
+        m.ball(.075, 8, (1, .95, .55), (0, .02, 0), mat='rock', tint=tint)
         m.box((.08, .06, .055), (0, -.05, .004), mat='rock', tint=tint, bevel=.015)
-        for q in (-1, 1): m.ball(.022, 8, (1, 1.15, .5), (q * .028, .012, .037), mat='paint', tint='#10131c')
-        m.ball(.01, 6, (1, 1.3, .6), (0, -.022, .042), mat='paint', tint='#10131c')
-        for q in (-.02, 0, .02): m.box((.006, .028, .006), (q, -.06, .033), mat='paint', tint='#10131c', bevel=0)
-def moss_patch(m, pos, r, squash=(1.3, .45, 1)): m.blob(r, 1, .5, 2.5, squash, pos, mat='grass', tint=(1.3, 2.0, .9), vary=.25)
+        for q in (-1, 1): m.ball(.022, 5, (1, 1.15, .5), (q * .028, .012, .037), mat='paint', tint='#10131c')
+        m.box((.014, .02, .006), (0, -.022, .04), mat='paint', tint='#10131c', bevel=0)
+        m.box((.044, .008, .006), (0, -.06, .033), mat='paint', tint='#10131c', bevel=0)
+def moss_patch(m, pos, r, squash=(1.3, .45, 1), sub=0): m.blob(r * (1.15 if sub == 0 else 1), sub, .5, 2.5, squash, pos, mat='grass', tint=(1.3, 2.0, .9), vary=.25)
 
 # ---- headstones ------------------------------------------------------------------------------------------------------
 def _outline(style, w, h):
@@ -167,7 +192,7 @@ def _outline(style, w, h):
 def _cross(post, arm, y0, a0, a1, top):
     """Outline of a cross: post half-width, arm half-length, foot, underside and top of the arms, head."""
     return [(-post, y0), (post, y0), (post, a0), (arm, a0), (arm, a1), (post, a1), (post, top), (-post, top), (-post, a1), (-arm, a1), (-arm, a0), (-post, a0)]
-def tombstone(m, seed=0, style=None, s=1.0, tint=None, mound=False):
+def tombstone(m, seed=0, style=None, s=1.0, tint=None, mound=False, bevel=.03):
     """A leaning headstone. style: round, gothic, shoulder, broken, cross, obelisk (random by seed). mound=True adds the grave."""
     R = random.Random(seed); style = style or R.choice(['round', 'round', 'gothic', 'shoulder', 'broken', 'cross'])
     tint = tint or R.choice(['#aab2c2', '#939cae', '#b9bcc0', '#8b93a8', '#a6a9b6'])
@@ -175,33 +200,33 @@ def tombstone(m, seed=0, style=None, s=1.0, tint=None, mound=False):
     with m.at((0, -.04, 0), (R.uniform(-.09, .07), 0, R.uniform(-.11, .11)), s):
         m.box((w * 1.3, .13, d * 2.1), (0, .05, 0), mat='rock', tint=mix(tint, '#55684a', .45), bevel=.03)
         if style == 'cross':
-            m.prism(_cross(.075, w / 2, .1, h * .63, h * .78, h), d, mat='rock', tint=tint, bevel=.03, grime=.4)
-            m.lathe([(.11, 0), (.13, .02), (.11, .04)], 10, (0, h * .7 - .0, -.02), (math.pi / 2, 0, 0), 'rock', tint)
+            m.prism(_cross(.075, w / 2, .1, h * .63, h * .78, h), d, mat='rock', tint=tint, bevel=bevel, grime=.4)
+            m.lathe([(.11, 0), (.13, .02), (.11, .04)], 8, (0, h * .7 - .0, -.02), (math.pi / 2, 0, 0), 'rock', tint)
         elif style == 'obelisk':
             m.lathe([(.2, .1), (.2, .24), (.15, .27), (.09, h * 1.45), (0, h * 1.62)], 4, r=(0, math.pi / 4, 0), mat='rock', tint=tint, smooth=False)
         else:
-            m.prism(_outline(style, w, h), d, mat='rock', tint=tint, bevel=.03, tile=.8, grime=.5)
+            m.prism(_outline(style, w, h), d, mat='rock', tint=tint, bevel=bevel, tile=.8, grime=.5)
             pick = R.random()
-            if pick < .4: carve(m, 'RIP', 0, h * .42, d / 2 + .004, h * .15)
+            if pick < .4 or pick < .65 and not bevel: carve(m, 'RIP', 0, h * .42, d / 2 + .004, h * .15)
             elif pick < .65: skull(m, (0, h * .55, d / 2), .9, mix(tint, '#e8e6da', .4))
-            for i in range(R.randrange(1, 4)): m.box((w * R.uniform(.3, .65), .022, .012), (R.uniform(-.03, .03), h * (.3 - i * .08), d / 2), mat='paint', tint='#3b4254', bevel=0)
-        for _ in range(R.randrange(1, 4)): moss_patch(m, (R.uniform(-w / 2, w / 2), R.choice([.1, .12, h * .66 if style in ('broken', 'cross') else .1]), R.choice([d * .55, -d * .5, d])), R.uniform(.05, .09))
+            for i in range(R.randrange(1, 4) if bevel else 0): m.box((w * R.uniform(.3, .65), .022, .012), (R.uniform(-.03, .03), h * (.3 - i * .08), d / 2), mat='paint', tint='#3b4254', bevel=0)
+        for _ in range(R.randrange(1, 3) if bevel else 1): moss_patch(m, (R.uniform(-w / 2, w / 2), R.choice([.1, .12, h * .66 if style in ('broken', 'cross') else .1]), R.choice([d * .55, -d * .5, d])), R.uniform(.05, .09))
     if mound: earth_mound(m, seed=seed, pos=(0, 0, d + .45), size=(.34, .14, .52))
 
 def earth_mound(m, seed=0, pos=(0, 0, 0), size=(.5, .2, .7), tint='#c49a80'):
     """A heap of turned earth."""
-    m.blob(1, 2, .28, 2.6, size, (pos[0], pos[1] - .02, pos[2]), mat='rock', tint=mix(tint, '#4a3428', .55), tint2=mix(tint, '#6a4b38', .5), seed=seed + 3)
+    m.blob(1, 2 if max(size) > .4 else 1, .28, 2.6, size, (pos[0], pos[1] - .02, pos[2]), mat='rock', tint=mix(tint, '#4a3428', .55), tint2=mix(tint, '#6a4b38', .5), seed=seed + 3)
 
 # ---- fence, stakes, little things ------------------------------------------------------------------------------------
 def fence(m, a=(-1.5, 0), b=(1.5, 0), h=.82, lean=.04, post=True, seed=1, ya=0.0, yb=0.0):
     """Iron railings with spear tops from a=[x,z] to b=[x,z]. post adds a stone pier at the start."""
-    R = random.Random(seed); a3 = np.array([a[0], ya, a[1]], float); b3 = np.array([b[0], yb, b[1]], float); L = np.linalg.norm((b3 - a3)[[0, 2]]); n = max(2, int(L / .31))
+    R = random.Random(seed); a3 = np.array([a[0], ya, a[1]], float); b3 = np.array([b[0], yb, b[1]], float); L = np.linalg.norm((b3 - a3)[[0, 2]]); n = max(2, int(L / .5))
     yaw = math.atan2(-(b3 - a3)[2], (b3 - a3)[0])
     for i in range(n):
         p = a3 + (b3 - a3) * (i + .5) / n; hh = h * (1.08 if i % 2 == 0 else .9) * R.uniform(.96, 1.04); tip = p + [R.uniform(-lean, lean), hh, R.uniform(-lean, lean)]
-        m.tube([p - [0, .05, 0], tip], .014, 3, 'iron', IRON, caps=False)
-        with m.at(tip, (0, yaw, 0)): m.lathe([(0, -.02), (.045, .025), (0, .15)], 3, mat='iron', tint='#69738c', smooth=False)
-    for f in (.2, .74): m.tube([a3 + [0, h * f, 0], b3 + [0, h * f, 0]], .018, 4, 'iron', IRON, caps=False)
+        m.tube([p - [0, .05, 0], tip], .014, 3, 'paint', IRON, caps=False)
+        with m.at(tip, (0, yaw, 0)): m.add([(-.05, 0, 0), (.025, 0, .043), (.025, 0, -.043), (0, .16, 0)], [(-.9, .3, 0), (.45, .3, .8), (.45, .3, -.8), (0, 1, 0)], [[0, 1, 3], [1, 2, 3], [2, 0, 3]], 'paint', '#69738c')
+    for f in (.2, .74): m.tube([a3 + [0, h * f, 0], b3 + [0, h * f, 0]], .022, 3, 'paint', IRON, caps=False)
     if post: pier(m, pos=a3, h=h + .14)
 def pier(m, pos=(0, 0, 0), h=1.0, w=.26, urn=False):
     """Square stone gatepost with a cap and ball (or urn)."""
@@ -209,25 +234,25 @@ def pier(m, pos=(0, 0, 0), h=1.0, w=.26, urn=False):
         m.box((w, h, w), (0, h / 2 - .08, 0), mat='stone', tint=STONE, bevel=.025, tile=.8, grime=.4)
         m.box((w * 1.35, .08, w * 1.35), (0, h - .06, 0), mat='rock', tint='#cdd3df', bevel=.02)
         if urn: m.lathe([(0, 0), (.09, 0), (.04, .06), (.06, .1), (.13, .2), (.11, .28), (.14, .31), (.12, .33), (0, .31)], 10, (0, h - .03, 0), mat='rock', tint='#cdd3df')
-        else: m.ball(w * .34, 10, pos=(0, h + .06, 0), mat='rock', tint='#cdd3df')
+        else: m.ball(w * .34, 7, pos=(0, h + .06, 0), mat='rock', tint='#cdd3df')
 
 def candles(m, seed=0, n=4, light=8, plate=True):
     """A little cluster of melted candles, lit."""
     R = random.Random(seed)
-    if plate: m.blob(.17, 1, .35, 2, (1, .18, 1), (0, .0, 0), mat='paint', tint='#d8ceb4', seed=seed)
+    if plate: m.blob(.19, 0, .35, 2, (1, .18, 1), (0, .0, 0), mat='paint', tint='#d8ceb4', seed=seed)
     for i in range(n):
         a = i * 2.4 + R.random(); r = 0 if i == 0 else R.uniform(.07, .14); x, z = math.cos(a) * r, math.sin(a) * r; hh = R.uniform(.07, .2) if i else .24
-        m.cyl(.028, .025, hh, 5, pos=(x, 0, z), mat='paint', tint='#efe4c4')
+        m.lathe([(.028, 0), (.025, hh), (0, hh)], 5, (x, 0, z), mat='paint', tint='#efe4c4')
         flame(m, (x, hh, z), 1.0, light=light if i == 0 else 0, halo=.55 if i < 3 else 0)
 
 def pumpkin(m, s=1.0, face=True, seed=0, tint='#ff7a1a', light=9):
     """Jack-o'-lantern, about 0.4 across. face=False for a plain pumpkin."""
     R = random.Random(seed)
     with m.at((0, 0, 0), (R.uniform(-.08, .08), 0, R.uniform(-.1, .1)), s):
-        seg = 20; a = np.linspace(0, math.tau, seg + 1); rib = 1 - .09 * np.abs(np.sin(a * 5)) ** .5
-        prof = [(.05, .02), (.15, .0), (.21, .07), (.225, .16), (.2, .25), (.13, .31), (.03, .295)]
+        seg = 16 if s >= .8 else 10; a = np.linspace(0, math.tau, seg + 1); rib = 1 - .085 * (np.arange(seg + 1) % 2)
+        prof = [(.12, .0), (.21, .07), (.225, .17), (.19, .26), (.11, .31), (.03, .295)] if s >= .8 else [(.12, .0), (.22, .09), (.2, .25), (.03, .295)]
         surf(m, [np.stack([np.sin(a) * r * rib, np.full(seg + 1, y), np.cos(a) * r * rib], 1) for r, y in prof], 'paint', col(tint), vary=.15)
-        m.tube([(0, .29, 0), (.01, .36, 0), (.06, .4, .02)], [.035, .024, .018], 6, 'bark', '#6f7a3a')
+        m.tube([(0, .29, 0), (.01, .36, 0), (.06, .4, .02)], [.035, .024, .018], 4, 'wood', '#6f7a3a')
         if face:
             glow = (3.4, 1.9, .45); z = .225
             def cut(pts):
@@ -236,8 +261,8 @@ def pumpkin(m, s=1.0, face=True, seed=0, tint='#ff7a1a', light=9):
                 m.add(v, [(0, 0, 1)] * len(v), [[0, i, i + 1] for i in range(1, len(v) - 1)], 'glow', glow)
             for q in (-1, 1): cut([(q * .03, .18), (q * .115, .19), (q * .065, .245)])
             cut([(-.02, .14), (.02, .14), (0, .175)])
-            xs = np.linspace(-.12, .12, 9); top = [.125 - .05 * (1 - (x / .12) ** 2) + (.0 if i % 2 else -.022) for i, x in enumerate(xs)]; bot = [.11 - .09 * (1 - (x / .12) ** 2) + (.018 if i % 2 else 0) for i, x in enumerate(xs)]
-            for i in range(8): cut([(xs[i], bot[i]), (xs[i + 1], bot[i + 1]), (xs[i + 1], max(top[i + 1], bot[i + 1])), (xs[i], max(top[i], bot[i]))])
+            xs = np.linspace(-.12, .12, 7); top = [.125 - .05 * (1 - (x / .12) ** 2) + (.0 if i % 2 else -.022) for i, x in enumerate(xs)]; bot = [.11 - .09 * (1 - (x / .12) ** 2) + (.018 if i % 2 else 0) for i, x in enumerate(xs)]
+            for i in range(6): cut([(xs[i], bot[i]), (xs[i + 1], bot[i + 1]), (xs[i + 1], max(top[i + 1], bot[i + 1])), (xs[i], max(top[i], bot[i]))])
             m.halo((0, .15, .25), '#ff8a20', .9, .4)
             if light: m.light((0, .2, .34), '#ff8a2a', light, .12)
 
@@ -246,10 +271,10 @@ def crow(m, s=1.0, seed=0):
     k = '#161826'
     with m.at((0, 0, 0), scale=s):
         m.blob(.1, 1, .08, 2, (1.35, .95, .85), (0, .13, 0), mat='paint', tint=k, tint2='#2e3552', seed=seed)
-        m.ball(.062, 8, pos=(.12, .23, 0), mat='paint', tint=k)
+        m.ball(.062, 6, pos=(.12, .23, 0), mat='paint', tint=k)
         m.tube([(.16, .235, 0), (.25, .215, 0)], [.028, .002], 6, 'paint', '#d8a640')
         for q in (-1, 1):
-            m.ball(.012, 6, pos=(.15, .25, q * .045), mat='glow', tint=(2.5, 2.0, .7))
+            m.ball(.012, 4, pos=(.15, .25, q * .045), mat='glow', tint=(2.5, 2.0, .7))
             m.leaf([(.04, .17, q * .085), (-.07, .15, q * .095), (-.2, .09, q * .05)], [.11, .09, .02], 'leaf', '#20263c')
             bar(m, (.0, .07, q * .035), (.02, 0, q * .045), .01, 3, 'paint', '#d8a640')
         m.leaf([(-.1, .12, 0), (-.23, .1, 0), (-.33, .06, 0)], [.06, .1, .09], 'leaf', k)
@@ -265,32 +290,38 @@ def web(m, size=.5, seed=0):
             if i < 5: b = (a + angs[i + 1]) / 2; P.append((math.cos(b) * L * f * .9, math.sin(b) * L * f * .9, 0))
         m.tube(P, .003, 3, 'paint', c, caps=False)
 
-def bush(m, s=1.0, seed=0, tint='#2f4a3a'):
+def bush(m, s=1.0, seed=0, tint='#2f4a3a', clumps=3):
     """A dark, knobbly shrub."""
     R = random.Random(seed)
-    for i in range(3):
+    for i in range(clumps):
         r = R.uniform(.18, .32) * s; p = (R.uniform(-.25, .25) * s, r * .6, R.uniform(-.2, .2) * s)
         m.blob(r, 1, .45, 3.5, (1, .85, 1), p, mat='grass', tint=mix('#5f7a6a', tint, .3), tint2='#a9c29a', seed=seed + i, sway=.04)
+def blade(m, d, L, h, w, base, tip, sway=.45):
+    """One blade of grass leaning towards d=(x,z): five points."""
+    dx, dz = d; sx, sz = -dz * w / 2, dx * w / 2; x, z = dx * .04, dz * .04; mx, mz = x + dx * L * .25, z + dz * L * .25
+    v = [(x - sx, -.02, z - sz), (x + sx, -.02, z + sz), (mx - sx * .7, h * .7, mz - sz * .7), (mx + sx * .7, h * .7, mz + sz * .7), (x + dx * L * .7, h, z + dz * L * .7)]
+    mid = (np.array(base) + np.array(tip)) / 2
+    m.add(v, [(-dx * .6, .8, -dz * .6)] * 5, [[0, 1, 3, 2], [2, 3, 4]], 'leaf', np.array([base, base, mid, mid, tip]), sway=[0, 0, sway * .5, sway * .5, sway])
 def tuft(m, seed=0, s=1.0, tint=(.11, .2, .1)):
     """A clump of grass blades that moves in the wind."""
-    R = random.Random(seed)
-    for i in range(4):
-        a = R.random() * math.tau; L = R.uniform(.12, .26) * s; dx, dz = math.cos(a), math.sin(a); x, z = dx * .05, dz * .05
-        m.leaf([(x, -.02, z), (x + dx * L * .25, L * .7, z + dz * L * .25), (x + dx * L * .7, L * R.uniform(.75, 1.0), z + dz * L * .7)], [.035, .024, .002], 'leaf', np.array(tint) * .55, np.array(tint) * 2.2, sway=.45)
+    R = random.Random(seed); a0 = R.random() * math.tau
+    for i in range(3):
+        a = a0 + i * 2.1 + R.uniform(-.4, .4); L = R.uniform(.14, .27) * s
+        blade(m, (math.cos(a), math.sin(a)), L, L * R.uniform(.75, 1.0), .042, np.array(tint) * .55, np.array(tint) * 2.2)
 def mushrooms(m, seed=0, glow=True):
     """A few toadstools; the pale ones glow faintly."""
     R = random.Random(seed)
     for i in range(R.randrange(3, 5)):
         x, z, h = R.uniform(-.14, .14), R.uniform(-.14, .14), R.uniform(.05, .13)
-        m.cyl(.018, .012, h, 4, cap=False, pos=(x, -.01, z), mat='paint', tint='#d8d2c4')
-        m.lathe([(0, -.005), (h * .55, 0), (h * .4, h * .32), (0, h * .46)], 6, (x, h - .015, z), mat='glow' if glow else 'paint', tint=(.25, 1.1, 1.0) if glow else '#a8452f')
+        m.cyl(.018, .012, h, 3, cap=False, pos=(x, -.01, z), mat='paint', tint='#d8d2c4')
+        m.lathe([(h * .55, 0), (h * .4, h * .32), (0, h * .46)], 5, (x, h - .015, z), mat='glow' if glow else 'paint', tint=(.25, 1.1, 1.0) if glow else '#a8452f')
     if glow: m.halo((0, .12, 0), '#38d8c8', .5, .15)
 def pebbles(m, seed=0):
     R = random.Random(seed)
-    for i in range(3): m.blob(R.uniform(.035, .085), 1, .5, 2, (1, .6, 1), (R.uniform(-.2, .2), 0, R.uniform(-.2, .2)), mat='rock', tint='#8d96a8', seed=seed + i)
+    for i in range(3): m.blob(R.uniform(.04, .095), 0, .5, 2, (1, .6, 1), (R.uniform(-.2, .2), 0, R.uniform(-.2, .2)), mat='rock', tint='#8d96a8', seed=seed + i)
 def rock(m, s=1.0, seed=0):
     """A mossy boulder."""
-    m.blob(.45 * s, 1, .4, 1.8, (1.2, .7, 1), (0, .12 * s, 0), mat='rock', tint='#8a93a6', tint2='#7f9668', flat=True, seed=seed)
+    m.blob(.48 * s, 0, .4, 1.8, (1.2, .7, 1), (0, .12 * s, 0), mat='rock', tint='#8a93a6', tint2='#7f9668', flat=True, seed=seed)
 
 # ---- trees -----------------------------------------------------------------------------------------------------------
 def tree(m, seed=1, h=3.0, depth=4, lantern=False, crows=0, face=False, tint='#9c8a92'):
@@ -298,14 +329,14 @@ def tree(m, seed=1, h=3.0, depth=4, lantern=False, crows=0, face=False, tint='#9
     R = random.Random(seed); perches = []
     def limb(p, d, L, r, lvl):
         pts = [p]; d = d / np.linalg.norm(d)
-        steps = 4 if lvl < 2 else 3 if lvl < 3 else 2
+        steps = (4, 3, 2, 1, 1)[min(lvl, 4)]
         for i in range(steps):
             d = d + np.array([R.uniform(-.55, .55), R.uniform(-.2, .42), R.uniform(-.55, .55)]); d /= np.linalg.norm(d); p = p + d * L / steps; pts.append(p)
         rr = np.linspace(r, r * .55 if lvl < depth else .004, steps + 1)
-        m.tube(pts, rr, max(3, 7 - lvl * 2), 'bark', tint, caps=False, tile=.8, sway=0 if lvl < 2 else .025 * lvl)
+        m.tube(pts, rr, (6, 4, 3, 3, 3)[min(lvl, 4)], 'wood', tint, caps=False, tile=.8, sway=0 if lvl < 2 else .025 * lvl)
         if lvl >= depth: return
         if lvl == 1: perches.append(pts[2] + [0, rr[2], 0])
-        kids = 3 if lvl == 0 else R.choice([2, 2, 3])
+        kids = 3 if lvl == 0 else (R.choice([2, 2, 3]) if lvl < 2 else 2)
         for k in range(kids):
             i = steps - (1 if k == kids - 1 and lvl > 0 else 0); a = k * math.tau / kids + R.uniform(-.6, .6) + lvl
             nd = np.array([math.cos(a) * 1.0, R.uniform(.15, .8), math.sin(a) * 1.0]) + d * .45
@@ -314,13 +345,13 @@ def tree(m, seed=1, h=3.0, depth=4, lantern=False, crows=0, face=False, tint='#9
     limb(np.array([0, 0, 0.]), np.array([R.uniform(-.2, .2), 1, R.uniform(-.2, .2)]), h * .46, r0, 0)
     for k in range(5):                                                      # gripping roots
         a = k * math.tau / 5 + R.random()
-        m.tube([(0, r0 * 2.2, 0), (math.cos(a) * r0 * 1.5, r0 * .5, math.sin(a) * r0 * 1.5), (math.cos(a) * r0 * 3.4, -.08, math.sin(a) * r0 * 3.4)], [r0 * .7, r0 * .45, r0 * .08], 5, 'bark', tint, caps=False)
+        m.tube([(0, r0 * 2.2, 0), (math.cos(a) * r0 * 1.5, r0 * .5, math.sin(a) * r0 * 1.5), (math.cos(a) * r0 * 3.4, -.08, math.sin(a) * r0 * 3.4)], [r0 * .7, r0 * .45, r0 * .08], 4, 'wood', tint, caps=False)
     if face:
-        for q in (-1, 1): m.ball(.07, 8, (1, 1.5, .5), (q * .1, h * .2, r0 * .92), mat='glow', tint=(2.6, 1.3, .25))
+        for q in (-1, 1): m.ball(.07, 6, (1, 1.5, .5), (q * .1, h * .2, r0 * .92), mat='glow', tint=(2.6, 1.3, .25))
         m.ball(.09, 8, (1.3, .8, .4), (0, h * .11, r0 * .95), mat='paint', tint='#0b0a10'); m.halo((0, h * .2, r0 + .05), '#ff9a30', .9, .2)
     if perches:
         if lantern:
-            b = np.array(perches[0]); e = b + [.7, .1, .35]; m.tube([b - [0, .08, 0], (b + e) / 2 + [0, .12, 0], e], [.06, .04, .02], 5, 'bark', tint)
+            b = np.array(perches[0]); e = b + [.7, .1, .35]; m.tube([b - [0, .08, 0], (b + e) / 2 + [0, .12, 0], e], [.06, .04, .02], 5, 'wood', tint)
             hang_lantern(m, pos=e, drop=.55)
         for i in range(crows):
             with m.at(perches[(i + 1) % len(perches)], (0, R.random() * 6, 0)): crow(m, seed=i)
@@ -328,10 +359,10 @@ def tree(m, seed=1, h=3.0, depth=4, lantern=False, crows=0, face=False, tint='#9
 def pine(m, seed=0, h=3.0, tint='#31465a'):
     """A cheap, slightly crooked fir for the far skyline."""
     R = random.Random(seed)
-    m.cyl(.09, .07, h * .25, 4, mat='bark', tint='#776a70', cap=False)
+    m.cyl(.09, .07, h * .25, 3, mat='wood', tint='#776a70', cap=False)
     for i in range(3):
         y = h * (.16 + i * .24); r = h * (.26 - i * .06)
-        m.lathe([(0, y + h * .02), (r, y), (0, y + h * (.4 if i == 2 else .3))], 6, (R.uniform(-.04, .04), 0, R.uniform(-.04, .04)), (R.uniform(-.06, .06), 0, R.uniform(-.06, .06)), 'grass', mix('#8aa0c0', tint, .5), wobble=.18, smooth=False)
+        m.lathe([(r, y), (0, y + h * (.4 if i == 2 else .3))], 6, (R.uniform(-.04, .04), 0, R.uniform(-.04, .04)), (R.uniform(-.06, .06), 0, R.uniform(-.06, .06)), 'grass', mix('#8aa0c0', tint, .5), wobble=.18, smooth=False)
 
 # ---- lamps -----------------------------------------------------------------------------------------------------------
 def _lamp_head(m, color, power, size=1.0):
@@ -340,9 +371,8 @@ def _lamp_head(m, color, power, size=1.0):
         m.cyl(.055, .085, .17, 4, mat='glow', tint=[c * 2.6 for c in col(color)], pos=(0, -.085, 0))
         for i in range(4):
             a = i * math.pi / 2; x, z = math.sin(a), math.cos(a); bar(m, (x * .06, -.09, z * .06), (x * .092, .09, z * .092), .009, 3)
-        m.lathe([(0, -.14), (.03, -.11), (.07, -.085), (0, -.085)], 4, mat='iron', tint=IRON, smooth=False)
-        m.lathe([(.135, .085), (.11, .11), (.025, .19), (0, .19)], 4, mat='iron', tint=IRON, smooth=False)
-        m.ball(.025, 6, pos=(0, .21, 0), mat='iron', tint=IRON)
+        m.lathe([(0, -.14), (.03, -.11), (.07, -.085), (0, -.085)], 4, mat='paint', tint=IRON, smooth=False)
+        m.lathe([(.135, .085), (.11, .11), (.025, .19), (0, .19)], 4, mat='paint', tint=IRON, smooth=False)
     if power: m.light((0, -.02, 0), color, power, .1)
     m.halo((0, 0, 0), color, 1.25 * size, .25)
 def hang_lantern(m, pos=(0, 1.5, 0), drop=.4, color='#ffb45a', power=18):
@@ -351,10 +381,10 @@ def hang_lantern(m, pos=(0, 1.5, 0), drop=.4, color='#ffb45a', power=18):
     with m.at((x, y - drop, z)): _lamp_head(m, color, power)
 def lantern(m, h=1.5, color='#ffb45a', power=26):
     """Lamp post with a scrolled iron arm reaching +x."""
-    m.lathe([(0, -.05), (.14, -.05), (.14, .06), (.09, .09), (.06, .2), (.04, .26)], 8, mat='iron', tint=IRON)
-    bar(m, (0, .2, 0), (0, h + .08, 0), .035, 6)
-    m.ball(.05, 8, pos=(0, h + .14, 0), mat='iron', tint=IRON)
-    m.tube([(0, h - .1, 0), (.1, h + .12, 0), (.24, h + .17, 0), (.35, h + .08, 0)], .022, 5, 'iron', IRON)
+    m.lathe([(.14, -.05), (.14, .06), (.06, .1), (.04, .26)], 6, mat='paint', tint=IRON)
+    bar(m, (0, .2, 0), (0, h + .08, 0), .035, 5)
+    m.ball(.05, 5, pos=(0, h + .14, 0), mat='paint', tint=IRON)
+    m.tube([(0, h - .1, 0), (.1, h + .12, 0), (.24, h + .17, 0), (.35, h + .08, 0)], .022, 4, 'paint', IRON)
     curl(m, (.13, h - .09, 0), .11, 1.3, math.pi, -1)
     hang_lantern(m, (.35, h + .09, 0), .29, color, power)
 
@@ -363,7 +393,7 @@ def shovel(m):
     """Stands stuck in the earth, blade down."""
     m.tube([(0, .2, 0), (0, .95, 0)], .025, 6, 'wood', '#c9a27a')
     bar(m, (-.09, 1.0, 0), (.09, 1.0, 0), .022, 5, 'wood', '#b08a66'); bar(m, (-.07, 1.0, 0), (0, .9, 0), .012, 4); bar(m, (.07, 1.0, 0), (0, .9, 0), .012, 4)
-    m.prism([(-.11, .28), (-.11, .06), (0, -.06), (.11, .06), (.11, .28), (.03, .25), (-.03, .25)], .025, mat='iron', tint='#8d96aa', bevel=.008)
+    m.prism([(-.11, .28), (-.11, .06), (0, -.06), (.11, .06), (.11, .28), (.03, .25), (-.03, .25)], .025, mat='paint', tint='#8d96aa', bevel=.008)
 def wheelbarrow(m):
     """An old barrow of earth."""
     m.prism([(-.42, .5), (.42, .5), (.3, .24), (-.22, .24)], .46, mat='wood', tint='#9a7a68', bevel=.025)
@@ -371,7 +401,7 @@ def wheelbarrow(m):
     for q in (-1, 1):
         m.tube([(.62, .2, q * .03), (.25, .25, q * .16), (-.45, .4, q * .2), (-.75, .47, q * .22)], .022, 5, 'wood', '#b08a66')
         bar(m, (-.28, .3, q * .18), (-.36, 0, q * .22), .022, 5)
-    a = np.linspace(0, math.tau, 17); m.tube(np.stack([.55 + np.cos(a) * .17, .18 + np.sin(a) * .17, a * 0], 1), .035, 6, 'iron', '#5c6478', caps=False)
+    a = np.linspace(0, math.tau, 17); m.tube(np.stack([.55 + np.cos(a) * .17, .18 + np.sin(a) * .17, a * 0], 1), .035, 6, 'paint', '#5c6478', caps=False)
     for t in range(4): t = t * math.pi / 4; bar(m, (.55 - math.cos(t) * .16, .18 - math.sin(t) * .16, 0), (.55 + math.cos(t) * .16, .18 + math.sin(t) * .16, 0), .012)
 def opengrave(m, seed=0):
     """A freshly dug grave: dark pit, spoil heap, shovel, headstone and candles."""
@@ -416,17 +446,17 @@ def angel(m, s=1.0):
     """A small stone angel, praying, wings half open."""
     st = '#d5dbe8'
     with m.at((0, 0, 0), scale=s):
-        m.lathe([(0, 0), (.17, 0), (.14, .06), (.09, .25), (.085, .36), (.1, .4), (.05, .44), (0, .44)], 10, mat='rock', tint=st, wobble=.06)
-        m.ball(.072, 10, pos=(0, .51, .01), mat='rock', tint=st)
+        m.lathe([(.17, 0), (.14, .06), (.09, .25), (.085, .36), (.1, .4), (0, .44)], 8, mat='rock', tint=st, wobble=.06)
+        m.ball(.072, 8, pos=(0, .51, .01), mat='rock', tint=st)
         for q in (-1, 1):
             m.tube([(q * .09, .38, 0), (q * .08, .27, .08), (0, .33, .12)], .026, 6, 'rock', st)
             m.prism([(0, .0), (q * .12, .16), (q * .3, .3), (q * .33, .14), (q * .25, .09), (q * .27, -.02), (q * .17, -.03), (q * .16, -.13), (q * .06, -.09)], .035, (q * .045, .34, -.09), (0, q * .35, 0), 'rock', mix(st, '#8f9ab8', .3), .01)
-        a = np.linspace(0, math.tau, 15); m.tube(np.stack([np.cos(a) * .065, .62 + a * 0, np.sin(a) * .065], 1), .008, 4, 'glow', (1.6, 1.2, .6), caps=False)
+        a = np.linspace(0, math.tau, 11); m.tube(np.stack([np.cos(a) * .065, .62 + a * 0, np.sin(a) * .065], 1), .008, 4, 'glow', (1.6, 1.2, .6), caps=False)
 
 def column(m, pos=(0, 0, 0), h=1.4, r=.1):
     with m.at(pos):
         m.box((r * 2.7, .09, r * 2.7), (0, .045, 0), mat='rock', tint='#cbd2e0', bevel=.02)
-        m.lathe([(r * 1.2, .09), (r * 1.2, .14), (r, .17), (r * .84, h - .16), (r * 1.15, h - .1), (r * 1.25, h - .08)], 12, mat='rock', tint='#d3d9e6')
+        m.lathe([(r * 1.2, .09), (r * 1.2, .14), (r, .17), (r * .84, h - .16), (r * 1.15, h - .1), (r * 1.25, h - .08)], 9, mat='rock', tint='#d3d9e6')
         m.box((r * 2.7, .08, r * 2.7), (0, h - .04, 0), mat='rock', tint='#cbd2e0', bevel=.02)
 
 def crypt(m):
@@ -460,7 +490,7 @@ def crypt(m):
     m.box((3.1, .2, .5), (0, 1.63, -.17), mat='rock', tint=lt, bevel=.035, tile=1.2)
     m.box((3.26, .07, .6), (0, 1.76, -.17), mat='rock', tint='#e4e8f2', bevel=.02)
     carve(m, 'RIP', 0, 1.565, .09, .13)
-    for x in (-1.25, -.95, .95, 1.25): m.ball(.035, 8, pos=(x, 1.63, .085), mat='rock', tint=lt)
+    for x in (-1.25, -.95, .95, 1.25): m.ball(.035, 5, pos=(x, 1.63, .085), mat='rock', tint=lt)
     m.prism([(-1.5, 1.79), (1.5, 1.79), (0, 2.42)], .26, (0, 0, -.14), mat='stone', tint=st, bevel=.03, tile=.9)
     for q in (-1, 1): m.box((1.68, .1, .42), (q * .75, 2.13, -.13), (0, 0, -q * .398), 'rock', '#dde2ee', .025)
     skull(m, (0, 2.04, .0), 1.55, '#e0e0d4')
@@ -473,14 +503,14 @@ def crypt(m):
     m.box((.3, .14, .3), (0, 2.46, -.13), mat='rock', tint=lt, bevel=.025)
     with m.at((0, 2.52, -.12)): angel(m, .85)
     for q in (-1, 1):
-        m.lathe([(0, 0), (.1, 0), (.045, .07), (.07, .11), (.14, .22), (.11, .3), (.13, .33), (.05, .38), (0, .46)], 10, (q * 1.4, 1.79, -.1), mat='rock', tint=lt)
+        m.lathe([(.1, 0), (.045, .07), (.14, .22), (.11, .3), (.13, .33), (0, .46)], 8, (q * 1.4, 1.79, -.1), mat='rock', tint=lt)
         with m.at((q * 1.02, 1.0, .05)): _lamp_head(m, '#ffb45a', 14, .95)
         bar(m, (q * 1.02, 1.21, .05), (q * 1.02, 1.25, -.06), .015)
         with m.at((q * 1.22, 0, .2)): 
             if q < 0: candles(m, 4, 5, light=9)
     with m.at((1.25, 0, .42)): pumpkin(m, .9, True, 3)
     with m.at((1.62, 0, .12)): pumpkin(m, .6, False, 8)
-    for x, y, z, r in ((-1.4, 1.82, -.1, .1), (1.1, 1.82, -.6, .13), (-.5, 2.1, -1.8, .14), (-1.42, .2, -.02, .12), (.9, .18, -.03, .09)): moss_patch(m, (x, y, z), r)
+    for x, y, z, r in ((-1.4, 1.82, -.1, .1), (1.1, 1.82, -.6, .13), (-.5, 2.1, -1.8, .14), (-1.42, .2, -.02, .12), (.9, .18, -.03, .09)): moss_patch(m, (x, y, z), r, sub=1)
     m.light((-.9, 2.1, 1.5), '#9ab0ff', 16, .4); m.light((1.1, 1.7, 1.4), '#ffb070', 12, .4)
     # side windows glowing
     for q in (-1, 1):
@@ -495,18 +525,20 @@ def crypt(m):
 def _window(m, x, y, z, w=.3, h=.5, lit=1.0, halo=False, arch=True):
     warm = (2.3 * lit, 1.25 * lit, .36 * lit) if lit else (.035, .05, .13)
     mat = 'glow' if lit else 'paint'
-    m.box((w, h, .05), (x, y, z), mat=mat, tint=warm, bevel=0)
-    if arch: m.prism([(-w / 2, 0), (w / 2, 0), (w * .3, w * .42), (0, w * .55), (-w * .3, w * .42)], .05, (x, y + h / 2, z), mat=mat, tint=warm, bevel=0)
+    def flat(pts, zz, mat, tint): m.add([(x + a, y + b, z + zz) for a, b in pts], [(0, 0, 1)] * len(pts), [[0, i, i + 1] for i in range(1, len(pts) - 1)], mat, tint)
+    def rect(cx, cy, rw, rh, zz, mat, tint): flat([(cx - rw / 2, cy - rh / 2), (cx + rw / 2, cy - rh / 2), (cx + rw / 2, cy + rh / 2), (cx - rw / 2, cy + rh / 2)], zz, mat, tint)
+    top = h / 2
+    flat([(-w / 2, -top), (w / 2, -top), (w / 2, top)] + ([(w * .3, top + w * .42), (0, top + w * .55), (-w * .3, top + w * .42)] if arch else []) + [(-w / 2, top)], .026, mat, warm)
     f = '#171426'
-    m.box((.035, h + (w * .5 if arch else 0), .02), (x, y + (w * .25 if arch else 0), z + .035), mat='paint', tint=f, bevel=0); m.box((w, .035, .02), (x, y, z + .035), mat='paint', tint=f, bevel=0)
-    m.box((w + .14, .07, .12), (x, y - h / 2 - .03, z + .03), mat='rock', tint='#8a86ac', bevel=.015)
+    rect(0, w * .25 if arch else 0, .035, h + (w * .5 if arch else 0), .045, 'paint', f); rect(0, 0, w, .035, .045, 'paint', f)
+    m.box((w + .14, .07, .12), (x, y - h / 2 - .03, z + .03), mat='rock', tint='#8a86ac', bevel=0)
     if halo: m.halo((x, y, z + .25), '#ff9c38', 2.2, .12)
 def _roof_cone(m, r, h, y, x=0, z=0, seg=8, tilt=0.0, tint='#6d6196'):
     """A tall witch's-hat roof with a bent tip and an iron spike."""
     with m.at((x, y, z), (0, 0, tilt)):
         m.lathe([(r * 1.28, -.06), (r * .9, h * .16), (r * .48, h * .5), (r * .16, h * .84), (0, h)], seg, mat='shingle', tint=tint, smooth=False, tile=1.2)
         m.lathe([(r * 1.3, -.1), (r * 1.3, -.02), (r * .9, .02)], seg, mat='wood', tint='#4a4470', smooth=False)
-        bar(m, (0, h - .1, 0), (0, h + .45, 0), .03, 4, tint='#232036'); m.ball(.08, 6, pos=(0, h + .12, 0), mat='iron', tint='#232036')
+        bar(m, (0, h - .1, 0), (0, h + .45, 0), .03, 4, tint='#232036'); m.ball(.08, 6, pos=(0, h + .12, 0), mat='paint', tint='#232036')
 def _gable(m, w, wallh, roofh, d, pos, tint='#8d84b4', roof='#62578c', tilt=0.0):
     """A house block: clapboard walls, steep roof with bargeboards, ridge facing front."""
     with m.at(pos, (0, 0, tilt)):
@@ -523,12 +555,12 @@ def _gable(m, w, wallh, roofh, d, pos, tint='#8d84b4', roof='#62578c', tilt=0.0)
 def manor(m, hill=1.1, lamps=True, smoke=True):
     """The landmark: a crooked Victorian mansion on its own hill (front door faces +z, steps run down to z=+6.5)."""
     # the hill: a broad grassy knoll with rocks
-    a = np.linspace(0, math.tau, 41)
+    a = np.linspace(0, math.tau, 33)
     prof = [(11.5, -.9), (9.6, hill * .28), (7.4, hill * .72), (5.6, hill * .96), (4.2, hill), (.1, hill + .02)]
-    surf(m, [np.stack([np.sin(a) * r * (1 + .1 * np.sin(a * 3 + i)), np.full(41, y), np.cos(a) * r * .72 * (1 + .07 * np.sin(a * 5))], 1) for i, (r, y) in enumerate(prof)], 'grass', (.95, 1.05, 1.0), tile=2.2)
+    surf(m, [np.stack([np.sin(a) * r * (1 + .1 * np.sin(a * 3 + i)), np.full(33, y), np.cos(a) * r * .72 * (1 + .07 * np.sin(a * 5))], 1) for i, (r, y) in enumerate(prof)], 'grass', (.95, 1.05, 1.0), tile=2.2)
     R = random.Random(7)
     for i in range(18):
-        t = R.uniform(-1.9, 1.9); r = R.uniform(5.5, 8.5); m.blob(R.uniform(.35, .8), 1, .4, 1.5, (1.2, .8, 1), (math.sin(t) * r, hill * (.9 - (r - 5.5) * .2), math.cos(t) * r * .72), mat='rock', tint='#6e7694', seed=i)
+        t = R.uniform(-1.9, 1.9); r = R.uniform(5.5, 8.5); m.blob(R.uniform(.38, .85), 0, .4, 1.5, (1.2, .8, 1), (math.sin(t) * r, hill * (.9 - (r - 5.5) * .2), math.cos(t) * r * .72), mat='rock', tint='#6e7694', seed=i)
     with m.at((0, hill - .05, 0)):
         # main house and wings
         _gable(m, 3.0, 2.6, 1.75, 2.4, (0, 0, 0))
@@ -579,11 +611,11 @@ def manor(m, hill=1.1, lamps=True, smoke=True):
         if lamps and i % 3 == 1:
             for q in (-1, 1):
                 bar(m, (x + q * .95, y - .2, z), (x + q * .95, y + .75, z), .045, 4)
-                m.ball(.13, 8, pos=(x + q * .95, y + .86, z), mat='glow', tint=(3.0, 1.7, .5)); m.halo((x + q * .95, y + .86, z), '#ffa040', 1.5, .25)
+                m.ball(.13, 6, pos=(x + q * .95, y + .86, z), mat='glow', tint=(3.0, 1.7, .5)); m.halo((x + q * .95, y + .86, z), '#ffa040', 1.5, .25)
                 if q > 0: m.light((x + q * .95, y + 1.0, z), '#ff9a40', 18, .1)
     # crooked railings and dead trees round the brow
     for i, (x, z, h, s) in enumerate(((-6.4, 1.2, 3.6, 31), (5.9, 1.6, 3.0, 12), (-4.6, -1.8, 2.6, 5), (5.0, -2.0, 3.8, 44))):
-        with m.at((x, hill * .7, z)): tree(m, s, h, 3, tint='#6c6482')
+        with m.at((x, hill * .7, z)): tree(m, s, h, 2, tint='#6c6482')
     for x0, x1 in ((-4.6, -.9), (1.5, 4.8)):
         for i in range(int((x1 - x0) / .42)):
             x = x0 + i * .42; z = 3.55 - .05 * x * x * .3
@@ -591,6 +623,10 @@ def manor(m, hill=1.1, lamps=True, smoke=True):
         bar(m, (x0, hill * .9 + .32, 3.55 - .015 * x0 * x0), (x1, hill * .9 + .32, 3.55 - .015 * x1 * x1), .025, 3, tint='#2a2744')
 
 # ---- obstacles: match the collision parts in the course file (centred on the origin) -----------------------------------
+def _one(m, mat, mover):
+    """A moving obstacle is its own draw group per material, so paint it all with one."""
+    if mover is not None: m.fm[:] = [mat] * len(m.fm)
+
 def gravestone(m, mover=None, w=.68, h=.84, d=.2, tint='#cbd3e2'):
     """Chunky headstone obstacle: carved skull, RIP, chips, moss. Standing on its own it also works as decor."""
     y0 = -h / 2; hw = w / 2
@@ -604,35 +640,38 @@ def gravestone(m, mover=None, w=.68, h=.84, d=.2, tint='#cbd3e2'):
     m.tube([(.2, h * .4, d / 2 + .003), (.13, h * .29, d / 2 + .003), (.17, h * .2, d / 2 + .003), (.12, h * .12, d / 2 + .003)], [.008, .007, .005, .002], 4, 'paint', '#2b3040')
     m.box((w * 1.16, .12, d * 1.7), (0, y0 + .05, 0), mat='rock', tint=mix(tint, MOSS, .35), bevel=.03)
     for x, y, z, r in ((-.24, y0 + .12, .11, .085), (-.14, y0 + .1, .13, .06), (.3, y0 + .11, .09, .07), (-.18, h * .4, .0, .09), (-.27, h * .3, .06, .055), (.26, y0 + .1, -.12, .09)):
-        m.blob(r, 1, .5, 2.5, (1.3, .5, .8), (x, y, z), mat='rock', tint=(.16, .34, .1), tint2=(.3, .55, .16))
+        m.blob(r * 1.1, 1 if r > .08 else 0, .5, 2.5, (1.3, .5, .8), (x, y, z), mat='rock', tint=(.16, .34, .1), tint2=(.3, .55, .16))
+    _one(m, 'rock', mover)
 
 def gravecross(m, mover=None, tint='#d3dae8'):
     """Celtic stone cross obstacle on a stepped base."""
     m.box((.6, .13, .22), (0, -.355, 0), mat='rock', tint=mix(tint, MOSS, .3), bevel=.03); m.box((.44, .1, .2), (0, -.25, 0), mat='rock', tint=tint, bevel=.025)
     m.prism(_cross(.085, .3, -.22, .09, .25, .46), .16, mat='rock', tint=tint, bevel=.028)
-    a = np.linspace(0, math.tau, 25); m.tube(np.stack([np.cos(a) * .19, .17 + np.sin(a) * .19, a * 0], 1), .04, 7, 'rock', tint, caps=False)
-    m.ball(.05, 10, (1, 1, .6), (0, .17, .08), mat='rock', tint='#f2f4fa')
-    for i in range(3): m.ball(.014, 6, pos=(0, -.03 - i * .065, .082 - i * .0), mat='paint', tint='#2b3040')
+    a = np.linspace(0, math.tau, 19); m.tube(np.stack([np.cos(a) * .19, .17 + np.sin(a) * .19, a * 0], 1), .04, 6, 'rock', tint, caps=False)
+    m.ball(.05, 8, (1, 1, .6), (0, .17, .08), mat='rock', tint='#f2f4fa')
+    for i in range(3): m.ball(.014, 4, pos=(0, -.03 - i * .065, .082 - i * .0), mat='paint', tint='#2b3040')
     for x, y, r in ((-.2, -.29, .075), (.21, -.29, .06), (-.09, -.18, .05), (.24, .25, .045), (-.04, .45, .05)):
-        m.blob(r, 1, .5, 2.5, (1.3, .55, 1), (x, y, .05), mat='rock', tint=(.16, .34, .1), tint2=(.3, .55, .16))
+        m.blob(r * 1.15, 0, .5, 2.5, (1.3, .55, 1), (x, y, .05), mat='rock', tint=(.16, .34, .1), tint2=(.3, .55, .16))
+    _one(m, 'rock', mover)
 
 def cryptgate(m, mover=None):
     """Wrought-iron gate with scrolls and spear points; hinge at the origin, swinging leaf along +x (0.76 wide)."""
     iron, hi = '#69759a', '#a9b6d6'
     tops = lambda x: .34 + .1 * math.sin(min(1, max(0, x / .76)) * math.pi)
-    for x in (.02, .75): m.tube([(x, -.47, 0), (x, tops(x) + .03, 0)], .026, 6, 'iron', iron); m.ball(.035, 8, pos=(x, tops(x) + .06, 0), mat='iron', tint=hi)
+    for x in (.02, .75): m.tube([(x, -.47, 0), (x, tops(x) + .03, 0)], .026, 6, 'paint', iron); m.ball(.035, 6, pos=(x, tops(x) + .06, 0), mat='paint', tint=hi)
     for i in range(1, 5):
-        x = .02 + i * .146; t = tops(x); m.tube([(x, -.45, 0), (x, t, 0)], .018, 5, 'iron', iron)
-        m.lathe([(0, -.01), (.033, .025), (0, .1)], 4, (x, t, 0), mat='iron', tint=hi, smooth=False)
-    for y in (-.4, -.12): m.box((.68, .035, .035), (.385, y, 0), mat='iron', tint=iron, bevel=.008)
-    m.tube([(x, tops(x) - .09, 0) for x in np.linspace(.02, .75, 11)], .02, 5, 'iron', hi)
+        x = .02 + i * .146; t = tops(x); m.tube([(x, -.45, 0), (x, t, 0)], .018, 5, 'paint', iron)
+        m.lathe([(0, -.01), (.033, .025), (0, .1)], 4, (x, t, 0), mat='paint', tint=hi, smooth=False)
+    for y in (-.4, -.12): m.box((.68, .035, .035), (.385, y, 0), mat='paint', tint=iron, bevel=.008)
+    m.tube([(x, tops(x) - .09, 0) for x in np.linspace(.02, .75, 11)], .02, 5, 'paint', hi)
     for cx, a0, f in ((.2, 0, 1), (.57, math.pi, -1)):
         curl(m, (cx, .07, 0), .15, 1.5, a0, f, .017, hi); curl(m, (cx, -.26, 0), .12, 1.3, a0 + math.pi, -f, .015, hi)
     skull(m, (.385, .07, .025), .8, '#e4e6da')
+    _one(m, 'paint', mover)
 
 def ghost(m, mover=None):
     """A friendly-spooky ghost: tattered wavy hem, little arms, big eyes, rosy cheeks."""
-    seg = 36; a = np.linspace(0, math.tau, seg + 1); R = random.Random(5)
+    seg = 28; a = np.linspace(0, math.tau, seg + 1); R = random.Random(5)
     jag = np.array([R.uniform(-.025, .025) for _ in range(seg)]); jag = np.append(jag, jag[0])
     wave = np.abs(np.sin(a * 3.5)) ; rings = []
     for r, y, hem in ((.4, -.56, 1.0), (.35, -.42, .55), (.31, -.24, .2), (.29, -.02, 0), (.29, .17, 0), (.265, .33, 0), (.2, .45, 0), (.1, .53, 0), (.004, .56, 0)):
@@ -641,11 +680,11 @@ def ghost(m, mover=None):
     t = np.concatenate([np.tile(c, (seg + 1, 1)) for c in ([.2, .45, 1.0], [.3, .6, 1.1], [.45, .72, 1.18], [.62, .87, 1.25], [.78, .98, 1.3], [.9, 1.08, 1.35], [.98, 1.12, 1.38], [1.0, 1.15, 1.4], [1.0, 1.15, 1.4])])
     surf(m, rings, 'spirit', t)
     for q in (-1, 1):
-        m.tube([(q * .24, .02, .06), (q * .37, .04, .15), (q * .42, .17, .2)], [.085, .06, .04], 8, 'spirit', (.75, .95, 1.3))
-        for k in (-.028, .028): m.ball(.028, 6, pos=(q * .43 + k, .2, .21), mat='spirit', tint=(.75, .95, 1.3))
-        m.ball(.062, 12, (1, 1.4, .5), (q * .105, .24, .272), mat='paint', tint='#0b0e1c')
-        m.ball(.02, 8, pos=(q * .105 + .02, .28, .305), mat='spirit', tint=(3, 3, 3))
-        m.ball(.042, 8, (1.3, .7, .3), (q * .19, .13, .248), mat='spirit', tint=(1.7, .45, .75))
+        m.tube([(q * .24, .02, .06), (q * .37, .04, .15), (q * .42, .17, .2)], [.085, .06, .04], 6, 'spirit', (.75, .95, 1.3))
+        for k in (-.028, .028): m.ball(.028, 5, pos=(q * .43 + k, .2, .21), mat='spirit', tint=(.75, .95, 1.3))
+        m.ball(.062, 8, (1, 1.4, .5), (q * .105, .24, .272), mat='paint', tint='#0b0e1c')
+        m.ball(.02, 5, pos=(q * .105 + .02, .28, .305), mat='spirit', tint=(3, 3, 3))
+        m.ball(.042, 6, (1.3, .7, .3), (q * .19, .13, .248), mat='spirit', tint=(1.7, .45, .75))
     m.ball(.052, 10, (1.25, 1.0, .45), (0, .09, .293), mat='paint', tint='#0b0e1c')
     m.halo((0, .05, 0), '#6fb0ff', 1.5, .12)
 
@@ -715,18 +754,18 @@ def dress(m, ctx):
         fence(m, a, b, seed=i, post=i % 2 == 0, ya=gy(*a), yb=gy(*b))
     # trees: a ring of characters just outside the railings and a few within
     def tree_spot(x, z, d, i):
-        if not behind_tee(x, z): tree(m, i * 7 + 3, R.uniform(2.7, 3.9), 4 if d < 5.8 else 3, lantern=(i % 4 == 0 and d < 8), crows=1 if i % 4 == 1 else 0, face=(i == 2))
-    scatter(9, 4.0, 9.0, 1.5, tree_spot)
+        if not behind_tee(x, z): tree(m, i * 7 + 3, R.uniform(2.7, 3.9), 4 if d < 5 else 3, lantern=(i % 4 == 0 and d < 8), crows=1 if i % 4 == 1 else 0, face=(i == 2))
+    scatter(8, 4.0, 9.0, 1.5, tree_spot)
     # rows of graves
     a = .12; cell_x, cell_z = 1.45, 1.75; cnt = 0
     for iz in range(int((z1 - z0 + 14) / cell_z)):
         for ix in range(int((x1 - x0 + 14) / cell_x)):
             x = x0 - 7 + ix * cell_x + R.uniform(-.3, .3) + math.sin(iz * 1.7) * .6; z = z0 - 7 + iz * cell_z + x * a * .3 + R.uniform(-.2, .2); d = dist(x, z)
             if not (1.0 <= d <= 7.5) or behind_tee(x, z) and d < 1.6 or not free(x, z, .5): continue
-            if fbm(np.array([[x * .22, z * .22]]), 2, 61)[0] < .55 or R.random() < .25: continue
+            if fbm(np.array([[x * .22, z * .22]]), 2, 61)[0] < .55 or R.random() < .3: continue
             cnt += 1; taken.append((x, z, .45))
             with m.at((x, gy(x, z), z), (0, R.uniform(-.25, .25), 0)):
-                tombstone(m, cnt, 'obelisk' if d > 3.2 and cnt % 11 == 0 else None, mound=cnt % 4 == 0)
+                tombstone(m, cnt, 'obelisk' if d > 3.2 and cnt % 11 == 0 else None, mound=cnt % 4 == 0, bevel=.03 if d < 2.6 else 0)
                 if cnt % 7 == 2:
                     with m.at((.15, 0, .3)): candles(m, cnt, 4, light=7)
                 if cnt % 17 == 5:
@@ -738,26 +777,27 @@ def dress(m, ctx):
             with m.at((R.choice([-1, 1]) * .35, -.02, R.uniform(-.25, .2)), (0, R.uniform(-.5, .5), 0)): pumpkin(m, R.uniform(.45, .7), R.random() < .3, i * 9 + j, light=0)
     for i, (dmin, dmax) in enumerate(((.55, 1.6),) * 5 + ((1.6, 5),) * 3):
         scatter(1, dmin, dmax, .42, lambda x, z, d, _: patch(x, z, d, i) if not behind_tee(x, z) else None)
-    scatter(6, 1.2, 6, .35, lambda x, z, d, i: candles(m, 100 + i, 5, light=9))
+    scatter(6, 1.2, 6, .35, lambda x, z, d, i: candles(m, 100 + i, 4, light=9))
     # undergrowth
-    scatter(20, 1.0, 9, .4, lambda x, z, d, i: bush(m, R.uniform(.6, 1.2 if d > 2 else .75), i))
-    scatter(12, .8, 8, .4, lambda x, z, d, i: rock(m, R.uniform(.3, .8 if d > 2 else .45), i))
-    scatter(12, .35, 3, .2, lambda x, z, d, i: mushrooms(m, i, glow=i % 3 != 0))
-    scatter(22, .2, 4, .1, lambda x, z, d, i: pebbles(m, i), take=False)
-    scatter(110, .18, 3.0, .05, lambda x, z, d, i: tuft(m, i, R.uniform(.6, 1.15)), take=False)
-    scatter(25, 3.0, 8, .05, lambda x, z, d, i: tuft(m, i + 700, R.uniform(1.1, 1.8)), take=False)
+    scatter(15, 1.0, 9, .4, lambda x, z, d, i: bush(m, R.uniform(.65, 1.25 if d > 2 else .75), i, clumps=3 if d < 3.5 else 2))
+    scatter(10, .8, 8, .4, lambda x, z, d, i: rock(m, R.uniform(.3, .8 if d > 2 else .45), i))
+    scatter(8, .35, 3, .2, lambda x, z, d, i: mushrooms(m, i, glow=i % 3 != 0))
+    scatter(16, .2, 3, .1, lambda x, z, d, i: pebbles(m, i), take=False)
+    scatter(62, .18, 1.4, .05, lambda x, z, d, i: tuft(m, i, R.uniform(.65, 1.2)), take=False)
+    scatter(28, 1.4, 3.5, .05, lambda x, z, d, i: tuft(m, i + 300, R.uniform(.8, 1.3)), take=False)
+    scatter(8, 3.5, 7, .05, lambda x, z, d, i: tuft(m, i + 700, R.uniform(1.3, 1.9)), take=False)
     # fallen leaves
     def leaves(x, z, d, i):
-        for j in range(4):
-            px, pz = R.uniform(-.3, .3), R.uniform(-.3, .3); a = R.random() * 6.3; dx, dz = math.cos(a) * .045, math.sin(a) * .045; y = gy(x + px, z + pz) - gy(x, z) + .025
-            m.leaf([(px - dx, y, pz - dz), (px, y + .012, pz), (px + dx, y, pz + dz)], [.005, .06, .005], 'leaf', R.choice(['#c4641f', '#8f3d1c', '#b8892c', '#6e4a22']), fold=.2)
-    scatter(70, .25, 4.5, .05, leaves, take=False)
+        for j in range(3):
+            px, pz = R.uniform(-.3, .3), R.uniform(-.3, .3); a = R.random() * 6.3; dx, dz = math.cos(a) * .05, math.sin(a) * .05; y = gy(x + px, z + pz) - gy(x, z) + .025
+            m.add([(px - dx, y, pz - dz), (px + dz * .6, y + .012, pz - dx * .6), (px + dx, y, pz + dz), (px - dz * .6, y + .012, pz + dx * .6)], [(0, 1, 0)] * 4, [[0, 1, 2, 3]], 'leaf', R.choice(['#c4641f', '#8f3d1c', '#b8892c', '#6e4a22']))
+    scatter(40, .25, 3.0, .05, leaves, take=False)
     # stepping stones and little lamps up to the manor
     for i in range(0, len(path), 3):
         x, z = path[i]
         if dist(x, z) < .5: continue
         if any(math.hypot(x - a, z - b) < c * .8 for a, b, c in taken if c > 2): continue
-        m.blob(.3, 1, .25, 2, (1.1, .14, .85), (x + R.uniform(-.1, .1), gy(x, z) + .01, z + R.uniform(-.1, .1)), R.random() * 3, 'rock', '#a9adc4', flat=True, seed=i)
+        m.blob(.33, 0, .25, 2, (1.1, .14, .85), (x + R.uniform(-.1, .1), gy(x, z) + .01, z + R.uniform(-.1, .1)), R.random() * 3, 'rock', '#a9adc4', flat=True, seed=i)
         if i % 21 == 9:
             with m.at((x - .75, gy(x - .75, z), z)): lantern(m, 1.15, power=20)
     # the far skyline: firs and dead trees, thinned where the manor stands
@@ -770,7 +810,7 @@ def dress(m, ctx):
         return not (0 < t < 1 and abs(x - (tee[0] + (mx - tee[0]) * t)) < 1.5 + 6 * t)
     got = 0
     for _ in range(2000):
-        if got >= 60: break
+        if got >= 46: break
         x, z = R.uniform(cx - 45, cx + 45), R.uniform(z0 - 45, z1 + 14); d = dist(x, z)
         if d < 13 or not clear_of_manor(x, z): continue
         got += 1

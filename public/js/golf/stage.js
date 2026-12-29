@@ -297,7 +297,7 @@ export async function createStage(host) {
     const H = W.H, g = new T.Group(), light = lightAt(H.cup[0], H.cup[1], new T.Color()), pole = new T.CylinderGeometry(.018, .022, 1.7, 8).translate(0, .75, 0), cloth = new T.PlaneGeometry(.62, .4, 10, 3).translate(.32, 1.38, 0);
     const paint = (geo, r, gg, b, sway) => { const n = geo.attributes.position.count, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) a.set([r, gg, b, sway ? clamp((geo.attributes.position.getX(i)) * 255 / .62, 0, 255) : 0], i * 4); geo.setAttribute('acol', new T.BufferAttribute(a, 4, true)); };
     paint(pole, 245, 240, 228); paint(cloth, 238, 70, 48, true);
-    const m = shader(worldVS, worldFS, {}, { map: { value: null }, uvMax: { value: 1 }, range: { value: Math.max(.32 / R.toneMappingExposure, light.r * .5 + light.g * .5) * 1.5 }, alpha: { value: 1 } }, { side: T.DoubleSide });
+    const m = shader(worldVS, worldFS, {}, { map: { value: null }, uvMax: { value: 1 }, range: { value: Math.min(.95, Math.max(.48, (light.r + light.g) * .75 * R.toneMappingExposure)) / R.toneMappingExposure }, alpha: { value: 1 } }, { side: T.DoubleSide });
     g.add(new T.Mesh(pole, m), new T.Mesh(cloth, m)); g.position.set(H.cup[0], H.cupY, H.cup[1]); W.root.add(g); flag = g;
   }
   const DOTS = 26, dotGeo = new T.CircleGeometry(.055, 12).rotateX(-Math.PI / 2), dots = new T.InstancedMesh(dotGeo, new T.MeshBasicMaterial({ transparent: true, opacity: .92, depthWrite: false, toneMapped: false }), DOTS); dots.frustumCulled = false; dots.renderOrder = 6; dots.visible = false; scene.add(dots);
@@ -340,7 +340,7 @@ export async function createStage(host) {
       b.show = playing || (cur && view.phase !== 'card') || (s.started && !s.done && (Math.hypot(s.x - W.H.tee[0], s.z - W.H.tee[1]) > .05)); TMP.set(s.x, s.y, s.z);
       if (playing) {
         const ms = now - shot.t0; pathAt(shot, Math.max(0, ms), TMP);
-        while (shot.ei < shot.events.length && shot.events[shot.ei][0] <= ms) { const [, type, k] = shot.events[shot.ei++]; const rail = type.match(/^(rail|exit):(.*)/); if (rail) { const q = W.H.rails.find(x => x.id === rail[2]); shot.hidden = rail[1] === 'rail' && q?.hidden; } if (type === 'water') ripple(TMP); if (type === 'cup') sparkle(TMP); if (type === 'exit:cannon') puff(TMP); api.on(type, { k }); }
+        while (shot.ei < shot.events.length && shot.events[shot.ei][0] <= ms) { const [, type, k] = shot.events[shot.ei++]; const rail = type.match(/^(rail|exit):(.*)/); if (rail) { const q = W.H.rails.find(x => x.id === rail[2]); shot.hidden = rail[1] === 'rail' && q?.hidden; shot.tunnel = shot.hidden && q.path.length > 4 ? q : null; } if (type === 'water') ripple(TMP); if (type === 'cup') sparkle(TMP); if (type === 'exit:cannon') puff(TMP); api.on(type, { k }); }
         if (shot.hidden) b.show = false; if (ms > shot.dur && (shot.result === 'water' || shot.result === 'cup')) b.show = false;
         if (ms >= 0 && !shot.begun) { shot.begun = true; api.on('putt', { k: shot.p }); }
       }
@@ -400,6 +400,9 @@ export async function createStage(host) {
       orbitT += dt * .12; want.set(cx + Math.sin(orbitT) * span * .75, span * .42 + 2, cz + Math.cos(orbitT) * span * .75); look.set(cx, 0, cz); k = 1;
     } else if (aimState.top && view.phase === 'aim') {
       want.set(cx, span * 1.12 + 3, cz + .5); look.set(cx, 0, cz); k = 3;
+    } else if (view.phase === 'roll' && shot?.tunnel) { // the ball is out of sight in a long tunnel: glide ahead and wait where it will come out
+      const e = shot.tunnel.path[shot.tunnel.path.length - 1], G = H.guide?.length ? H.guide[H.guide.length - 1] : H.tee, a = Math.atan2(H.cup[0] - G[0], G[1] - H.cup[1]), x = (e[0] + H.cup[0]) / 2, z = (e[2] + H.cup[1]) / 2; let d = a - camAng; d = Math.atan2(Math.sin(d), Math.cos(d));
+      camAng += d * (1 - Math.exp(-dt * 2.4)); want.set(x - Math.sin(a) * 4.4, H.cupY + 2.7, z + Math.cos(a) * 4.4); look.set(x, H.cupY + .3, z); k = 2.6; speed = 1; if (b) b.last.copy(b.pos);
     } else if (b) {
       if (view.phase === 'roll' && shot) {
         const p = b.pos; TMP.copy(p); const far = Math.hypot(p.x - H.cup[0], p.z - H.cup[1]), vx = p.x - b.last.x, vz = p.z - b.last.z, s = Math.hypot(vx, vz) / Math.max(dt, .001); speed = lerp(speed, s, 1 - Math.exp(-dt * 4));

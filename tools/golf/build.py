@@ -66,7 +66,7 @@ for i, s in enumerate(H['surfaces']):
     ground.add(np.stack([v[:, 0], h[0], v[:, 1]], 1), n, f, look['mat'], look.get('tint', '#ffffff'), uv=v / look.get('tile', 1.0))
 
 def loops(poly, step):
-    for g in parts(poly.segmentize(step)): yield g, [np.array(r.coords)[:-1] for r in [shapely.geometry.polygon.orient(g).exterior, *shapely.geometry.polygon.orient(g).interiors]]
+    for g in parts(poly.simplify(.004).segmentize(step)): yield g, [np.array(r.coords)[:-1] for r in [shapely.geometry.polygon.orient(g).exterior, *shapely.geometry.polygon.orient(g).interiors]]
 def edge_height(pts):
     q = shapely.points(pts); inner = play.buffer(-0.03); near = [np.array(shapely.ops.nearest_points(inner, p)[0].coords[0]) for p in q]
     return np.nan_to_num(heights([(-1, x, z) for x, z in near]))
@@ -79,7 +79,7 @@ def extrude(poly, top, bottom, look, bevel=0.0, cap=True, step=0.25 if sloped el
         for r in rings:
             hy = edge_height(r); keep, last = [], None
             for i in range(len(r)):
-                a, b = r[i - 1], r[(i + 1) % len(r)]; u, q = r[i] - a, b - r[i]; bend = abs(u[0] * q[1] - u[1] * q[0]) > 1e-4 * (1 + np.hypot(*u) * np.hypot(*q)); slope = abs((hy[i] - hy[i - 1]) - (hy[(i + 1) % len(r)] - hy[i])) > 1.5e-3
+                a, b = r[i - 1], r[(i + 1) % len(r)]; u, q = r[i] - a, b - r[i]; bend = abs(u[0] * q[1] - u[1] * q[0]) > .01 * np.hypot(*u) * np.hypot(*q); slope = abs((hy[i] - hy[i - 1]) - (hy[(i + 1) % len(r)] - hy[i])) > 1.5e-3
                 if bend or slope or last is None or np.hypot(*(r[i] - last)) > .7: keep.append(i); last = r[i]
             r, hy = r[keep], hy[keep]; N = len(r); d = np.roll(r, -1, 0) - r; L = np.linalg.norm(d, axis=1, keepdims=True); d = d / L; out = np.stack([d[:, 1], -d[:, 0]], 1); po = np.roll(out, 1, 0); m = out + po; m /= np.maximum(0.4, (m * out).sum(1, keepdims=True)); ins = r - m * bevel
             u = np.concatenate([[0], np.cumsum(L[:, 0])]); tl = look.get('tile', 1.0)
@@ -138,7 +138,7 @@ seen = np.zeros(len(sa[0]), bool); seen[sa[5][KS].ravel()] = True; by = {}
 for name, a, b in COST: by[name] = by.get(name, 0) + int(seen[a:b].sum())
 makers = 'points by maker: ' + ', '.join(f'{k} {v}' for k, v in sorted(by.items(), key=lambda x: -x[1])[:14])
 if STATS:
-    n = len(np.unique(ga[5][KG])) + int(seen.sum()) + sum(sum(map(len, m.v)) for _, m in movers); say(f'about {n} points on the TV (budget {kl.BUDGET}), {len(set(ga[6])) + len(set(sa[6])) + sum(len(set(m.fm)) if hasattr(m, "fm") else 1 for _, m in movers)} draw groups;', makers); os._exit(0)
+    n = len(np.unique(ga[0][np.unique(ga[5][KG])].round(3), axis=0)) + int(seen.sum()) + sum(sum(map(len, m.v)) for _, m in movers); say(f'about {n} points on the TV (budget {kl.BUDGET}), {len(set(ga[6])) + len(set(sa[6])) + sum(len(set(m.fm)) if hasattr(m, "fm") else 1 for _, m in movers)} draw groups;', makers); os._exit(0)
 
 # ---- shared textures --------------------------------------------------------------------------------
 TEX = {}
