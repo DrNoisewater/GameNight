@@ -172,6 +172,6 @@ module.exports = {
   privateView(s) {
     const H = golf.hole(s.course, s.holes[s.at]), r2 = (v) => Math.round(v * 100) / 100;
     return { ...base(s), aim: aimFor(s), shot: s.shot && { seq: s.shot.seq, by: s.shot.by, result: s.phase === 'roll' ? null : s.shot.result },
-      map: { tee: H.tee, cup: H.cup, areas: [...H.surfaces].reverse().map(x => ({ mat: x.mat, poly: x.poly.map(p => p.map(r2)) })) } };
+      map: { tee: H.tee, cup: H.cup, shortcuts: H.rails.map(q => [r2(q.entry[0]), r2(q.entry[2]), q.r]), areas: [...H.surfaces].reverse().map(x => ({ mat: x.mat, poly: x.poly.map(p => p.map(r2)) })) } };
   },
 };

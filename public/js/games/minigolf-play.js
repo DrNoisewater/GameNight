@@ -157,6 +157,10 @@ function paint() {
     g.lineWidth = 1.5; g.strokeStyle = edge; g.stroke();
   }
 
+  for (const [x, z, r] of v.map.shortcuts || []) { // tunnel and cannon mouths
+    const [px, py] = at(x, z); g.beginPath(); g.arc(px, py, r * s * 0.85, 0, 7); g.fillStyle = 'rgba(8,18,13,.75)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#e6b85c'; g.stroke();
+  }
+
   // Cup and flag (or an arrow at the edge when it is out of sight).
   const [fx, fy] = at(cup[0], cup[1]);
   if (fx > 14 && fx < w - 14 && fy > 40 && fy < h - 8) {
@@ -168,6 +172,9 @@ function paint() {
     const ang = Math.atan2(fy - cy, fx - cx), k = Math.min((w / 2 - 22) / Math.abs(Math.cos(ang) || 1e-6), (Math.sin(ang) < 0 ? cy - 26 : h - cy - 50) / Math.abs(Math.sin(ang) || 1e-6));
     g.save(); g.translate(cx + Math.cos(ang) * k, cy + Math.sin(ang) * k); g.rotate(ang);
     g.fillStyle = '#e6b85c'; g.beginPath(); g.moveTo(16, 0); g.lineTo(-10, -10); g.lineTo(-3, 0); g.lineTo(-10, 10); g.fill(); g.restore();
+    const qx = cx + Math.cos(ang) * (k - 30), qy = cy + Math.sin(ang) * (k - 30); // a little flag, so it is clear what the arrow points at
+    g.strokeStyle = '#f6eedc'; g.lineWidth = 2; g.beginPath(); g.moveTo(qx - 5, qy + 11); g.lineTo(qx - 5, qy - 11); g.stroke();
+    g.fillStyle = '#d9573b'; g.beginPath(); g.moveTo(qx - 5, qy - 11); g.lineTo(qx + 10, qy - 6); g.lineTo(qx - 5, qy - 1); g.fill();
   }
 
   const br = Math.max(8, 0.13 * s);

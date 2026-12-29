@@ -206,8 +206,8 @@ export async function createStage(host) {
   let W = null, view = null, players = new Map(), loading = 0, dead = false, raf = 0, aimState = { a: 0, p: 0, top: false, live: false };
 
   // ---- Quality: sharpness, then frame pacing, adapt to what this screen can manage, and are remembered ----------
-  const FULL = LITE ? 1600 * 900 : 2560 * 1440, QMIN = LITE ? .5 : .45; // most pixels to draw, and how far below that to go
-  let q = clamp(Number(store.get('gn.golf.q')) || (LITE ? .8 : 1), QMIN, 1), frames = 0, sum = 0, late = 0, bad = 0, good = 0, beat = 1000 / 60;
+  const FULL = LITE ? 1600 * 900 : 3840 * 2160, QMIN = LITE ? .5 : .3; // most pixels to draw, and how far below that to go
+  let q = clamp(Number(store.get('gn.golf.q')) || (LITE ? .8 : .67), QMIN, 1), top = 1, frames = 0, sum = 0, late = 0, bad = 0, good = 0, beat = 1000 / 60;
   function size() {
     const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), s = Math.min(1, Math.sqrt(FULL / (w * h * dpr * dpr))) * dpr * q;
     R.setPixelRatio(1); R.setSize(Math.round(w * s), Math.round(h * s), false); cam.aspect = w / h; cam.fov = cam.aspect < 1.5 ? 56 : 46; cam.updateProjectionMatrix(); U.px.value = R.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
@@ -221,8 +221,8 @@ export async function createStage(host) {
     const avg = sum / frames; if (pace === 1 && avg > 7 && avg < beat * .9) beat = avg; if (pace === 1 && avg > 19.2 && avg < 20.8 && late < 3) beat = 20; // faster panels, and 50 Hz ones
     const slow = avg > beat * pace * 1.13 || late > frames * .16; frames = sum = late = 0;
     if (slow) { good = 0; bad++; } else { good++; bad = Math.max(0, bad - .34); }
-    if (bad >= 2) { if (q > (pace === 1 ? .62 : QMIN) + .01) setQ(q * .85); else if (pace === 1) setQ(LITE ? .75 : .7, 2); else bad = 0; }
-    else if (good > 50 && q < (pace === 1 ? 1 : .9)) setQ(q * 1.1);
+    if (bad >= 2) { top = Math.max(QMIN, q * .93); if (q > (pace === 1 ? .62 : QMIN) + .01) setQ(q * .85); else if (pace === 1) setQ(LITE ? .75 : .7, 2); else bad = 0; }
+    else if (good > (LITE ? 40 : 6) && q < Math.min(top, pace === 1 ? 1 : .9) - .01) setQ(Math.min(top, q * 1.1)); // never climb back to where it stuttered
   }
 
   // ---- Loading a hole ------------------------------------------------------------------------------------

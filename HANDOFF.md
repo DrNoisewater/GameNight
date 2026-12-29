@@ -37,10 +37,11 @@ There are 11 finished games, plus Mini Golf (in progress, see below). Each one h
 
 Before touching courses, themes, obstacles or the 3D view, use the project skill `.claude/skills/minigolf-course` (how holes are written, built, checked and photographed).
 
-- **Agreed with the user (2026-12-29):** two themed courses, Haunted Manor and Pirate Cove, 18 holes each; pick a course, then 9 or 18 holes; up to 4 players; rich 3D on the TV with minimal lag; phones as controllers. Front 9 and back 9 are different areas of the same world.
-- **Done:** engine, rules, phone putter, keyboard/controller play, scoreboard, builder, and hole 1 of each course as a preview.
-- **Next:** the user tries hole 1 on the real TV; then holes 2-9 of both courses, then 10-18 (indoor manor, treasure caves: these need a second look in each kit).
-- **Open question:** what device runs the TV page (PC, mini PC, stick, TV browser). The 3D view lowers its own resolution if frames run slow, but this decides how much detail to add.
+- **Agreed with the user (2026-12-29):** four themed courses, Haunted Manor, Pirate Cove, Giant's Playroom and Lost Temple, 18 holes each; pick a course, then 9 or 18 holes; up to 4 players; rich 3D on the TV with minimal lag; phones as controllers. Front 9 and back 9 are different areas of one world. One hole per course first, so the look can be judged before the rest is built.
+- **Done:** engine, rules, phone putter, keyboard/controller play, scoreboard, builder, and hole 1 of each of the four courses as a preview.
+- **Next:** the user tries the four preview holes on the real TV; then holes 2-9 of each course, then 10-18 (indoor manor, treasure caves, kitchen, tomb: these need a second look in each kit).
+- **The TV page runs in the television's own browser** (user's answer; brand and year not known). So every hole must stay under 60k points (`build.py --stats`), and `stage.js` has a light version of the picture (`LITE`) that TVs get by themselves. `?golf=full` or `?golf=lite` on the TV page's address forces one. It adapts sharpness first, then drops to a steady 30 pictures a second. Not yet tried on the real TV.
+- **The user also has a main PC with a GTX 1080 Ti** and asked about using it for the TV. The server can stay in Docker; the PC only has to show the TV page (HDMI, or streamed with Sunshine/Moonlight). A PC gets the full version automatically, up to 4K.
 - **Decisions:** the server simulates the whole shot at once and sends the path, so the TV can't stutter or disagree; aiming uses `POST /live` straight to the TV without touching game state; no swing-the-phone control, because browsers only allow motion sensors on https and the game runs on plain http at home.
 - `server.js` gained: `/live`, `GET /api/game/<id>/...` (a game's `data()`), and long caching for files requested with `?v=`. `tv.js` gained optional renderer hooks `live`, `leave`, `onPad`.
 
