@@ -11,8 +11,9 @@ import * as connectfour from './games/connectfour-play.js';
 import * as gofish from './games/gofish-play.js';
 import * as poker from './games/poker-play.js';
 import * as chinesecheckers from './games/chinesecheckers-play.js';
+import * as minigolf from './games/minigolf-play.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers };
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, minigolf };
 const COLORS = ['#d9573b', '#3b7dd9', '#e6b85c', '#5bb07a', '#9b6bd1', '#e07aa8', '#47b5c4', '#c98a4b'];
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -24,6 +25,24 @@ const pidKey = () => `gn.pid.${code}`;
 
 function act(action) {
   return post(`/api/rooms/${code}/action`, { pid, action }).catch(e => { toast(e.message); throw e; });
+}
+
+// Fast lane for things like live aiming: one request in flight, ~40 ms apart, newest value wins.
+let liveNext = null, liveBusy = false, liveAt = 0;
+function live(d) {
+  liveNext = { url: `/api/rooms/${code}/live`, body: JSON.stringify({ pid, d }) };
+  if (!liveBusy) pumpLive();
+}
+async function pumpLive() {
+  liveBusy = true;
+  while (liveNext) {
+    const wait = 40 - (performance.now() - liveAt);
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    const { url, body } = liveNext;
+    liveNext = null; liveAt = performance.now();
+    try { await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout?.(2000) }); } catch {}
+  }
+  liveBusy = false;
 }
 
 // ---- Screens --------------------------------------------------------------
@@ -103,9 +122,9 @@ function render() {
   if (!room) return;
   if (room.game && view) {
     const r = RENDERERS[view.game];
-    r.render(app, view, { room, pid, act, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
+    r.render(app, view, { room, pid, act, live, prev: prevView, toast, now: serverNow, players: playerMap(room, view), rerender: () => { prevView = view; render(); } });
     addHelpButton();
-    document.body.classList.toggle('my-turn', view.current === pid && !view.finished);
+    document.body.classList.toggle('my-turn', view.current === pid && !view.finished && !(view.game === 'minigolf' && view.phase === 'roll'));
   } else { closeHelp(); document.body.classList.remove('my-turn'); lobbyScreen(); }
 }
 
@@ -156,7 +175,7 @@ function begin() {
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || !view || !room?.game) return;
   const r = RENDERERS[view.game];
-  if (r?.hotkey && r.hotkey(e.key, view, { pid, act, rerender: render, event: e })) e.preventDefault();
+  if (r?.hotkey && r.hotkey(e.key, view, { pid, act, live, rerender: render, event: e })) e.preventDefault();
 });
 
 let wake = null;

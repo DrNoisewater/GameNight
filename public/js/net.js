@@ -113,6 +113,16 @@ export const sfx = {
       src.connect(f).connect(g).connect(a.destination); src.start(now);
     } catch (_) {}
   },
+  // Mini golf.
+  putt(k = 0.5) { noise(0.025, 'bandpass', 2600, 0.5 + k * 0.6, 4); tone(420 + k * 120, 0.07, 0.12 + k * 0.14, 'triangle'); },
+  knock(k = 0.5) { tone(150 + k * 110, 0.09, 0.05 + k * 0.25, 'sine', 90); noise(0.02, 'lowpass', 1200, 0.1 + k * 0.35, 3); },
+  iron(k = 0.5) { [523, 1327, 2113].forEach((f, i) => tone(f, 0.5 - i * 0.12, (0.05 + k * 0.1) / (i + 1), 'square')); },
+  ghost() { tone(330, 0.9, 0.08, 'sine', 620, 0.25); tone(337, 0.9, 0.06, 'sine', 600, 0.3); noise(0.8, 'bandpass', 900, 0.1, 0.5); },
+  cup() {
+    [0, 0.06, 0.11, 0.15].forEach((dt, i) => tone(700 - i * 60, 0.05, 0.2 - i * 0.03, 'triangle', null, 0.005, dt));
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, 0.13, 'triangle', null, 0.02, 0.3 + i * 0.09));
+  },
+  lip() { tone(1900, 0.04, 0.08, 'triangle'); },
   tick() {
     try {
       const a = ac(), o = a.createOscillator(), g = a.createGain(), now = a.currentTime;
@@ -121,6 +131,25 @@ export const sfx = {
     } catch (_) {}
   },
 };
+// One decaying note (optionally sliding in pitch), and one burst of filtered noise.
+function tone(freq, len, vol, type = 'sine', slideTo = null, attack = 0.005, delay = 0) {
+  try {
+    const a = ac(), t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + 0.05);
+  } catch (_) {}
+}
+function noise(len, filter, freq, vol, decay) {
+  try {
+    const a = ac(), buf = a.createBuffer(1, Math.ceil(a.sampleRate * len), a.sampleRate), d = buf.getChannelData(0);
+    for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, decay);
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; f.type = filter; f.frequency.value = freq; g.gain.value = vol;
+    src.connect(f).connect(g).connect(a.destination); src.start();
+  } catch (_) {}
+}
 export function unlockAudio() { try { ac().resume(); } catch (_) {} }
 
 // ---- Server clock + countdowns ---------------------------------------------

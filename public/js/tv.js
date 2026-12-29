@@ -11,8 +11,9 @@ import * as connectfour from './games/connectfour-tv.js';
 import * as gofish from './games/gofish-tv.js';
 import * as poker from './games/poker-tv.js';
 import * as chinesecheckers from './games/chinesecheckers-tv.js';
+import * as minigolf from './games/minigolf-tv.js';
 
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers };
+const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, minigolf };
 
 const ICONS = {
   yacht: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="8"/><circle cx="16" cy="16" r="2.5" fill="currentColor"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/><circle cx="32" cy="32" r="2.5" fill="currentColor"/></svg>',
@@ -25,6 +26,7 @@ const ICONS = {
   gofish: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 24c6-9 18-11 27-3l8-6v18l-8-6c-9 8-21 6-27-3z"/><circle cx="14" cy="22" r="1.6" fill="currentColor"/></svg>',
   poker: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/><path d="M24 7v6M24 35v6M7 24h6M35 24h6M12 12l4 4M32 32l4 4M36 12l-4 4M16 32l-4 4"/></svg>',
   chinesecheckers: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M24 4l6 10h12l-6 10 6 10H30l-6 10-6-10H6l6-10L6 14h12z"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/></svg>',
+  minigolf: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><ellipse cx="24" cy="37" rx="19" ry="7"/><path d="M27 37V6l13 6-13 6"/><circle cx="15" cy="37" r="3" fill="currentColor"/></svg>',
   dealnight: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="8" y="8" width="24" height="32" rx="3"/><rect x="16" y="12" width="24" height="30" rx="3"/><path d="M28 20v14M24 24h6a3 3 0 010 6h-5"/></svg>',
   wildcards: '<svg class="game-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="8" y="10" width="20" height="30" rx="4" transform="rotate(-10 18 25)"/><rect x="20" y="8" width="20" height="30" rx="4" transform="rotate(8 30 23)"/></svg>',
 };
@@ -78,10 +80,11 @@ function start() {
       syncClock(msg.now);
       const wasGame = room?.game?.id;
       prevView = view; room = msg.room; view = msg.view;
-      if (!room.game || room.game.id !== wasGame) prevView = null;
+      if (!room.game || room.game.id !== wasGame) { prevView = null; if (wasGame) RENDERERS[wasGame]?.leave?.(); }
       if (room.game) setupFor = null;
       render();
-    } else if (msg.type === 'toast') toast(msg.message);
+    } else if (msg.type === 'live') { if (room?.game) RENDERERS[view?.game]?.live?.(msg.d, msg.pid, view); }
+    else if (msg.type === 'toast') toast(msg.message);
   }, (ok) => {
     $('#conn').hidden = ok;
     clearTimeout(checkTimer);
@@ -193,6 +196,7 @@ function gameCtx() {
     toLobby: () => act({ type: 'lobby' }).catch(() => {}),
     prev: prevView,
     now: serverNow,
+    blocked: () => !!overlay,
     sfx, toast,
   };
 }
@@ -321,8 +325,11 @@ function pollPads() {
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
     const now = { ok: b(0), back: b(1), roll: b(2), y: b(3), pause: b(9), up: b(12) || ay < -0.6, down: b(13) || ay > 0.6, left: b(14) || ax < -0.6, right: b(15) || ax > 0.6 };
     const prev = padPrev[gp.index] || {};
+    // Games that need held buttons and sticks (golf) read the pad directly; Pause still works.
+    const r = room?.game && view ? RENDERERS[view.game] : null;
+    const taken = r?.onPad ? r.onPad(gp, view, gameCtx()) : false;
     for (const k of Object.keys(now)) {
-      if (!now[k] || prev[k]) continue;
+      if (!now[k] || prev[k] || (taken && k !== 'pause')) continue;
       if (k === 'ok' && room && !room.game && !setupFor && !padOwner(gp.index)) { addLocal('gamepad', gp.index); continue; }
       if (!focusKey && ['up', 'down', 'left', 'right', 'ok'].includes(k) && canSteer(gp.index)) { focusKey = navItems()[0]?.dataset.nav || null; applyFocus(); continue; }
       intent(gp.index, k);

@@ -20,7 +20,7 @@ const APP_VERSION = process.env.APP_VERSION || 'dev';
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 12; // forget rooms idle for 12h
 
 // ---- Game registry -------------------------------------------------------
-const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'dealnight'];
+const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'minigolf', 'dealnight'];
 const GAMES = {};
 for (const f of fs.readdirSync(path.join(__dirname, 'games'))) {
   if (!f.endsWith('.js')) continue;
@@ -136,7 +136,7 @@ function qrSvg(text) {
 }
 
 // ---- HTTP helpers --------------------------------------------------------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.bin': 'application/octet-stream' };
 
 function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -155,7 +155,9 @@ function serveStatic(req, res, pathname) {
   if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    // Files asked for with ?v=<build> never change, so screens may keep them (3D worlds are big).
+    const keep = /[?&]v=/.test(req.url) ? 'public, max-age=31536000, immutable' : 'no-cache';
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': keep });
     res.end(data);
   });
 }
@@ -252,6 +254,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/version') return json(res, 200, { version: APP_VERSION });
     if (parts[0] !== 'api') return serveStatic(req, res, decodeURIComponent(url.pathname));
 
+    // GET /api/game/<id>/...  -> fixed data a game wants its screens to have (map layouts and so on)
+    if (req.method === 'GET' && parts[1] === 'game') {
+      const d = GAMES[parts[2]]?.data?.(parts.slice(3));
+      return json(res, d ? 200 : 404, d || { error: 'Not found' });
+    }
+
     // POST /api/rooms  -> new room (called by a TV)
     if (req.method === 'POST' && parts[1] === 'rooms' && parts.length === 2) {
       const room = createRoom();
@@ -303,6 +311,15 @@ const server = http.createServer(async (req, res) => {
       const p = addPlayer(room, body);
       broadcast(room);
       return json(res, 200, { pid: p.id });
+    }
+
+    // Fast lane: live aiming and the like. Goes straight to the TV; never touches game state or redraws phones.
+    if (req.method === 'POST' && sub === 'live') {
+      const body = await readBody(req);
+      const g = room.game && GAMES[room.game.id];
+      const d = g && g.live && room.players.some(p => p.id === body.pid) ? g.live(room.game.state, body.pid, body.d || {}) : null;
+      if (d) for (const c of room.tvClients) send(c, { type: 'live', pid: body.pid, d });
+      res.writeHead(204); return res.end();
     }
 
     if (req.method === 'POST' && sub === 'action') {

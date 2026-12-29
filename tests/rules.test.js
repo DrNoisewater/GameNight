@@ -21,7 +21,7 @@ Math.random = rnd;
 const ri = (n) => Math.floor(rnd() * n);
 const choice = (a) => a[ri(a.length)];
 
-const NAMES = ['checkers', 'chess', 'chinesecheckers', 'connectfour', 'gofish', 'poker', 'seabattle', 'wildcards', 'wordhunt', 'wordtiles', 'yacht'];
+const NAMES = ['checkers', 'chess', 'chinesecheckers', 'connectfour', 'gofish', 'minigolf', 'poker', 'seabattle', 'wildcards', 'wordhunt', 'wordtiles', 'yacht'];
 const G = Object.fromEntries(NAMES.map(n => [n, require('../games/' + n)]));
 const isBot = (id) => /^cpu\d+$/.test(id);
 const json = (x) => JSON.stringify(x);
@@ -1273,6 +1273,44 @@ test('word hunt: full rounds (solo, groups, timer)', () => {
     checkResults(v, seats, { byScore: true });
     for (const id of seats) { const sum = v.breakdown[id].reduce((a, x) => a + x.pts, 0); assert.equal(sum, v.scores[id]); }
     assert.throws(() => act(WH, f, seats[0], { type: 'word', word: 'the' }), /Time is up/);
+  }
+});
+
+// ---- Mini Golf --------------------------------------------------------------------------
+test('mini golf: full rounds, stroke limit, lowest score wins, live aim only for the player up', () => {
+  const MG = G.minigolf, [haunted, pirate] = MG.setup.options[0].choices.map(c => c.value);
+  const length = MG.setup.options[1].default;
+  for (const [seats, course] of [[['a'], haunted], [['a', 'b', 'c', 'd'], pirate]]) {
+    seed(1250 + seats.length);
+    let st = MG.create(seats, { course, length }), now = Date.now();
+    for (let steps = 0; !st.finished; steps++) {
+      assert.ok(steps < 1500, 'mini golf did not finish');
+      const v = MG.publicView(st);
+      for (const id of seats) assert.ok(v.balls[id].strokes <= v.maxStrokes, 'too many strokes');
+      const other = seats.find(id => id !== st.current);
+      if (other) assert.equal(MG.live(st, other, { a: 0, p: 0.5 }), null);
+      if (st.phase === 'aim') {
+        assert.deepEqual(MG.live(st, st.current, { a: 1, p: 2 }), { a: 1, p: 1, top: false });
+        if (other) assert.throws(() => act(MG, st, other, { type: 'putt', a: 0, p: 0.5 }), /turn/);
+        st = act(MG, st, st.current, { type: 'putt', a: v.aim + (rnd() - 0.5) * 0.5, p: 0.2 + rnd() * 0.7 });
+        assert.equal(MG.live(st, st.current, { a: 0, p: 0 }), null, 'no aiming while the ball rolls');
+        const pv = MG.privateView(st, seats[0]);
+        assert.ok(!json(pv).includes('"path"') && pv.shot.result === null, 'phones must not get the ball path');
+      } else {
+        assert.ok(st.wakeAt, `stuck in ${st.phase}`);
+        now = Math.max(now + 1, st.wakeAt);
+        st = tk(MG, st, now);
+      }
+    }
+    const v = MG.publicView(st);
+    checkResults(v, seats);
+    for (const id of seats) {
+      assert.ok(st.scores[id].every(n => n >= 1 && n <= v.maxStrokes), 'every hole has a score');
+      assert.equal(v.results.find(r => r.id === id).score, st.scores[id].reduce((a, b) => a + b, 0));
+    }
+    const scores = v.results.map(r => r.score);
+    assert.deepEqual(scores, [...scores].sort((a, b) => a - b), 'lowest first');
+    for (const r of v.results) assert.equal(r.win, r.score === scores[0]);
   }
 });
 
