@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Builds one hole's 3D world for the TV:  python3 tools/golf/build.py <course> <holeId> [--draft]
+"""Builds one hole's 3D world for the TV:  python3 tools/golf/build.py <course> <holeId> [--draft | --stats]
 Course shape comes from lib/golf/courses, looks come from tools/golf/kits/<course>.py. Light is baked with Blender (pip install bpy shapely pillow).
+--draft: quick, grainy light. --stats: no light, writes nothing, just says what the hole will cost the TV and which props cost most (seconds).
 Writes public/golf/<course>/<holeId>.bin + <holeId>.webp (light map) and shared textures public/golf/<course>/tex-*.webp."""
 import sys, os, json, math, subprocess, struct, time, importlib, tempfile, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); sys.path.insert(0, HERE)
@@ -8,9 +9,9 @@ import numpy as np, shapely
 from shapely.geometry import Polygon, Point, LineString
 from shapely.ops import unary_union
 from PIL import Image, ImageFilter
-import kitlib as kl
+import kitlib as kl, cull
 
-args = [a for a in sys.argv[1:] if not a.startswith('--')]; DRAFT = '--draft' in sys.argv
+args = [a for a in sys.argv[1:] if not a.startswith('--')]; STATS = '--stats' in sys.argv; DRAFT = '--draft' in sys.argv or STATS
 course, hole_id = args[:2]
 OUT = os.path.join(ROOT, 'public', 'golf', course); os.makedirs(OUT, exist_ok=True)
 T0 = time.time(); say = lambda *a: print(f'[{time.time() - T0:5.1f}s]', *a, flush=True)
@@ -61,7 +62,7 @@ for i, s in enumerate(H['surfaces']):
     v = np.array(v); e = 0.02
     h = heights([(i, x + dx, z + dz) for dx, dz in ((0, 0), (e, 0), (-e, 0), (0, e), (0, -e)) for x, z in v]).reshape(5, -1)
     n = np.stack([-(h[1] - h[2]) / (2 * e), np.ones(len(v)), -(h[3] - h[4]) / (2 * e)], 1); n /= np.linalg.norm(n, axis=1)[:, None]
-    look = style['surfaces'][s['mat']]
+    look = style['surfaces'].get(s.get('look')) or style['surfaces'][s['mat']]
     ground.add(np.stack([v[:, 0], h[0], v[:, 1]], 1), n, f, look['mat'], look.get('tint', '#ffffff'), uv=v / look.get('tile', 1.0))
 
 def loops(poly, step):
@@ -76,7 +77,11 @@ def extrude(poly, top, bottom, look, bevel=0.0, cap=True, step=0.25 if sloped el
     for g, rings in loops(poly, step):
         inset, hts = [], {}
         for r in rings:
-            hy = edge_height(r); N = len(r); d = np.roll(r, -1, 0) - r; L = np.linalg.norm(d, axis=1, keepdims=True); d = d / L; out = np.stack([d[:, 1], -d[:, 0]], 1); po = np.roll(out, 1, 0); m = out + po; m /= np.maximum(0.4, (m * out).sum(1, keepdims=True)); ins = r - m * bevel
+            hy = edge_height(r); keep, last = [], None
+            for i in range(len(r)):
+                a, b = r[i - 1], r[(i + 1) % len(r)]; u, q = r[i] - a, b - r[i]; bend = abs(u[0] * q[1] - u[1] * q[0]) > 1e-4 * (1 + np.hypot(*u) * np.hypot(*q)); slope = abs((hy[i] - hy[i - 1]) - (hy[(i + 1) % len(r)] - hy[i])) > 1.5e-3
+                if bend or slope or last is None or np.hypot(*(r[i] - last)) > .7: keep.append(i); last = r[i]
+            r, hy = r[keep], hy[keep]; N = len(r); d = np.roll(r, -1, 0) - r; L = np.linalg.norm(d, axis=1, keepdims=True); d = d / L; out = np.stack([d[:, 1], -d[:, 0]], 1); po = np.roll(out, 1, 0); m = out + po; m /= np.maximum(0.4, (m * out).sum(1, keepdims=True)); ins = r - m * bevel
             u = np.concatenate([[0], np.cumsum(L[:, 0])]); tl = look.get('tile', 1.0)
             v, n, uv, f = [], [], [], []
             for i in range(N):
@@ -109,17 +114,31 @@ static.add(np.concatenate([rim(cr, cy - .05), rim(cr, cy)]), np.tile(inw, (2, 1)
 v = rim(cr, cy - .3); static.add(np.concatenate([v[:-1], [[H['cup'][0], cy - .3, H['cup'][1]]]]), np.tile([0, 1., 0], (25, 1)), [[i, (i + 1) % 24, 24] for i in range(24)], 'paint', '#1a1a1a')
 
 # ---- theme: land, props, moving obstacles --------------------------------------------------------------
-kit.terrain(ground, static, ctx)
+COST = []; count = lambda: sum(map(len, static.v))
+def cost(name, a): COST.append((name, a, count()))
+a_ = count(); cost('walls', 0); kit.terrain(ground, static, ctx); cost('terrain', a_)
 for d in H.get('decor') or []:
     if d['k'] not in kit.PROPS: say('!! no prop called', d['k']); continue
     at = d['at']; pos = at if len(at) == 3 else [at[0], float(ctx.ground([at])[0]), at[1]]; extra = {k: v for k, v in d.items() if k not in ('k', 'at', 'rotY', 's')}
+    a_ = count()
     with static.at(pos, (0, d.get('rotY', 0), 0), d.get('s', 1)): kit.PROPS[d['k']](static, **extra)
+    cost(d['k'], a_)
+a_ = count()
 if hasattr(kit, 'dress'): kit.dress(static, ctx)
+cost('dress()', a_)
 movers = []
 for mv in H['movers']:
     m = kl.Mesh(hash(mv['id']) % 999)
     kit.PROPS[mv['kit']](m, **({'mover': mv} | (mv.get('look') or {}))); movers.append((mv, m))
 say(f'{hole_id}: {sum(map(len, static.v))} static + {sum(map(len, ground.v))} ground vertices, {len(static.f) + len(ground.f)} triangles, {len(static.lights)} lamps, {len(movers)} movers')
+
+# ---- what the TV will really see of it ----------------------------------------------------------------------
+ga, sa = ground.arrays(), static.arrays(); KG, KS = cull.visible([(ga[0], ga[5], ga[6]), (sa[0], sa[5], sa[6])], cull.cameras(H, play), kit.MATERIALS)
+seen = np.zeros(len(sa[0]), bool); seen[sa[5][KS].ravel()] = True; by = {}
+for name, a, b in COST: by[name] = by.get(name, 0) + int(seen[a:b].sum())
+makers = 'points by maker: ' + ', '.join(f'{k} {v}' for k, v in sorted(by.items(), key=lambda x: -x[1])[:14])
+if STATS:
+    n = len(np.unique(ga[5][KG])) + int(seen.sum()) + sum(sum(map(len, m.v)) for _, m in movers); say(f'about {n} points on the TV (budget {kl.BUDGET}), {len(set(ga[6])) + len(set(sa[6])) + sum(len(set(m.fm)) if hasattr(m, "fm") else 1 for _, m in movers)} draw groups;', makers); os._exit(0)
 
 # ---- shared textures --------------------------------------------------------------------------------
 TEX = {}
@@ -186,17 +205,21 @@ blob, groups = bytearray(), []
 def put(a): 
     while len(blob) % 4: blob.append(0)
     p = len(blob); blob.extend(a.tobytes()); return p
-def pack(mesh, light, mover=None, lit=True):
+def pack(mesh, light, mover=None, keep=None):
     v, n, uv, c, w, f, fm = mesh.arrays()
+    if keep is not None: f, fm = f[keep], fm[keep]
     for name in dict.fromkeys(fm):
         t = f[fm == name]; used, ix = np.unique(t, return_inverse=True); ix = ix.reshape(-1, 3); d = kit.MATERIALS[name]; p, q = v[used], uv[used]; glow = d.get('glow'); lmg = light is None
         colr = c[used] if glow or lmg else c[used] * light[used]; R = float(max(1e-3, np.percentile(colr, 99.9) * 1.02)) if not lmg else 1.0; lo, hi = p.min(0), p.max(0); q = q - np.floor(q.min(0)); um = float(max(1e-3, q.max()))
-        g = dict(mat=name, n=len(used), t=len(t), lo=lo.round(5).tolist(), hi=hi.round(5).tolist(), uvMax=um, range=R, lm=lmg, mover=mover, wide=len(used) > 65535)
-        g['pos'] = put(((p - lo) / np.maximum(1e-9, hi - lo) * 65535 + .5).astype(np.uint16)); g['uv'] = put((q / um * 65535 + .5).astype(np.uint16)); g['col'] = put(np.concatenate([np.sqrt(np.clip(colr / R, 0, 1)), np.clip(w[used], 0, 1)[:, None]], 1).__mul__(255).__add__(.5).astype(np.uint8)); g['idx'] = put(ix.astype(np.uint32 if g['wide'] else np.uint16)); groups.append(g)
-pack(ground, None); pack(static, LS)
+        pos = ((p - lo) / np.maximum(1e-9, hi - lo) * 65535 + .5).astype(np.uint16); uvq = (q / um * 65535 + .5).astype(np.uint16); cl = np.concatenate([np.sqrt(np.clip(colr / R, 0, 1)), np.clip(w[used], 0, 1)[:, None]], 1).__mul__(255).__add__(.5).astype(np.uint8)
+        _, first, back = np.unique(np.concatenate([pos // 2, uvq // 4, cl // 6], 1).astype(np.uint16), axis=0, return_index=True, return_inverse=True); back = back.reshape(-1)     # points that came out the same are stored once
+        order = np.argsort(first); rank = np.empty_like(order); rank[order] = np.arange(len(order)); sel = first[order]; ix = rank[back][ix]; ix = ix[(ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])]; pos, uvq, cl = pos[sel], uvq[sel], cl[sel]
+        g = dict(mat=name, n=len(sel), t=len(ix), lo=lo.round(5).tolist(), hi=hi.round(5).tolist(), uvMax=um, range=R, lm=lmg, mover=mover, wide=len(sel) > 65535)
+        g['pos'] = put(pos); g['uv'] = put(uvq); g['col'] = put(cl); g['idx'] = put(ix.astype(np.uint32 if g['wide'] else np.uint16)); groups.append(g)
+pack(ground, None, keep=KG); pack(static, LS, keep=KS); say(f'hidden parts left out: {(~KS).sum()} of {len(KS)} static and {(~KG).sum()} of {len(KG)} ground triangles.'); say(makers)
 for (mv, m), l in zip(movers, LM): pack(m, l, mover=mv['id'])
 head = dict(v=1, hole=hole_id, groups=groups, materials={k: {a: b for a, b in d.items()} for k, d in kit.MATERIALS.items() if any(g['mat'] == k for g in groups)}, map=dict(x=x0, z=z0, size=side, range=LR), probe=probe,
     halos=static.halos, emitters=static.emitters, moverFx={mv['id']: dict(halos=m.halos, emitters=m.emitters) for mv, m in movers if m.halos or m.emitters}, sky=W.get('sky'), fog=W.get('fog'), water=W.get('water'), live=W.get('live') or {}, sun=W.get('suns', [None])[0])
 hj = json.dumps(head, separators=(',', ':'), default=lambda o: o.tolist() if hasattr(o, 'tolist') else float(o)).encode(); hj += b' ' * (-len(hj) % 4); raw = struct.pack('<I', len(hj)) + hj + bytes(blob)
-open(os.path.join(OUT, f'{hole_id}.bin'), 'wb').write(zlib.compress(raw, 9)); say(f'wrote {hole_id}.bin {len(raw) / 1e6:.2f} MB -> {os.path.getsize(os.path.join(OUT, hole_id + ".bin")) / 1e6:.2f} MB packed, {len(groups)} draw groups')
+open(os.path.join(OUT, f'{hole_id}.bin'), 'wb').write(zlib.compress(raw, 9)); say(f'wrote {hole_id}.bin {len(raw) / 1e6:.2f} MB -> {os.path.getsize(os.path.join(OUT, hole_id + ".bin")) / 1e6:.2f} MB packed, {len(groups)} draw groups'); nv = sum(g['n'] for g in groups); say(f"on the TV: {nv} points, {sum(g['t'] for g in groups)} triangles" + (f'  !! over the {kl.BUDGET} point budget' if nv > kl.BUDGET else ''))
 os._exit(0)

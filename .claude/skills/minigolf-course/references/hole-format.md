@@ -17,7 +17,7 @@ Plan coordinates are `[x, z]`: x right, **-z away from the tee**, y up. Ball rad
 }
 ```
 
-**surfaces** `{ id, mat, poly, y?, shape? }` - overlap neighbours by ~0.1. Earlier entries win where two overlap at the same height (put a sand patch before the green it sits in, and a ramp before the flat piece it rises from, or a dark seam shows). `mat`: felt, wood, stone, sand (very slow), mud, ice (very slippery). Helpers in `lib/golf/shapes.js`: `rect(x0,z0,x1,z1)`, `circle(cx,cz,r)`, `arc(...)`, `curve(points)`. Cut a corner at 45° to make a bank shot.
+**surfaces** `{ id, mat, poly, y?, shape?, look? }` (`look`: a different style from the kit's `surfaces` for the same physics, e.g. a wooden ramp drawn as a book) - overlap neighbours by ~0.1. Earlier entries win where two overlap at the same height (put a sand patch before the green it sits in, and a ramp before the flat piece it rises from, or a dark seam shows). `mat`: felt, wood, stone, sand (very slow), mud, ice (very slippery). Helpers in `lib/golf/shapes.js`: `rect(x0,z0,x1,z1)`, `circle(cx,cz,r)`, `arc(...)`, `curve(points)`. Cut a corner at 45° to make a bank shot.
 
 **shape** (heights add up): `{t:'ramp', from, to, rise, ease?:'lin'}`, `{t:'hump', at, r, h}` (h < 0 = bowl; a shallow one round the cup makes putting kinder), `{t:'ridge', from, to, r, h}` (a roll across the lane). Slopes steeper than ~1 in 6 roll balls back. A crest at speed launches the ball: that is a jump.
 
@@ -26,8 +26,8 @@ Plan coordinates are `[x, z]`: x right, **-z away from the tee**, y up. Ball rad
 **walls** `{ path: [[x,z],...], closed?, h?, bounce? }` only for free-standing walls inside the play area.
 
 **movers** obstacles, still or moving: `{ id, kit, at: [x,y,z], rotY?, parts, motion?, bounce?, sound?, look? }`
-- `parts` is what the ball hits, around the origin: `{box:[hx,hy,hz] (half sizes), at?}`, `{cyl:[r, halfHeight], at?}`, `{sph:r, at?}`. The kit's prop must match it.
-- `motion`: `spin {axis, period, dir?}` · `swing {axis, angle, mid?, period}` (pendulum) · `gate {axis, angle, period, hold}` (opens, waits, closes) · `slide {by:[x,y,z], period, hold?}`; any may add `phase` (0..1) and `bob`. Periods of 3-5 s feel fair.
+- `parts` is what the ball hits, around the origin: `{box:[hx,hy,hz] (half sizes), at?}`, `{cyl:[r, halfHeight], at?}`, `{sph:r, at?}`. Any part may add `rotY` (carriages of a train on a `spin` ring: see `train()` in playroom.js). The kit's prop must match it.
+- `motion`: `spin {axis, period, dir?}` · `swing {axis, angle, mid?, period}` (pendulum) · `gate {axis, angle, period, hold}` (opens, waits, closes) · `slide {by:[x,y,z], period, hold?}` · `roll {by, r, period, hold?}` (a slide that turns like a boulder of radius r); any may add `phase` (0..1) and `bob`. Periods of 3-5 s feel fair.
 - `sound`: knock, iron, ghost.
 
 **rails** tunnels, cannons, pipes: `{ id, entry:[x,y,z], r, path:[[x,y,z],...], speed, hidden?, hold?, exit:[vx,vy,vz], gain? }`. The ball enters within `r` of `entry`, follows `path`, waits `hold` seconds, leaves with `exit` velocity (times `1 + gain * entry speed`). To land a cannon ball dx away and dy down after T seconds: `vx = dx/T`, `vy = 6*T - dy/T` (gravity is 12). Naming a rail `cannon` gives it the boom and smoke.

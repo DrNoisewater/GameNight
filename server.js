@@ -153,12 +153,19 @@ function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
   const file = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-    // Files asked for with ?v=<build> never change, so screens may keep them (3D worlds are big).
-    const keep = /[?&]v=/.test(req.url) ? 'public, max-age=31536000, immutable' : 'no-cache';
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': keep });
-    res.end(data);
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+    // Files asked for with ?v=<build> never change, so screens may keep them (3D worlds are big). The rest are re-checked
+    // each time, but only sent again if they changed.
+    const ext = path.extname(file), tag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`;
+    const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': /[?&]v=/.test(req.url) ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: tag };
+    // Mini Golf worlds are stored packed; saying so lets the browser unpack them itself, which is quicker on a TV.
+    if (ext === '.bin' && /\bdeflate\b/.test(req.headers['accept-encoding'] || '')) head['Content-Encoding'] = 'deflate';
+    if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
+    fs.readFile(file, (err, data) => {
+      if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+      res.writeHead(200, head); res.end(data);
+    });
   });
 }
 

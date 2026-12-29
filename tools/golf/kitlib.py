@@ -9,6 +9,8 @@ grouped by material name. Every primitive returns nothing and adds to the mesh; 
 import math, random
 import numpy as np
 
+BUDGET = 60000   # points per finished hole; the TV's own browser is the machine to please
+
 TAU = math.tau
 
 def srgb(h):

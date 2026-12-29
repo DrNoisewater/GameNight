@@ -1,6 +1,6 @@
 // Mini golf in 3D (TV only). Shows one hole's pre-built world, plays shots back, and films them.
 // All lighting is baked into the files by tools/golf/build.py, so a frame costs little: no live lights, no shadow maps,
-// a handful of draw calls. Obstacles and balls are both placed from the server's clock, so they always agree.
+// a handful of draw calls. A television's own browser gets a lighter version of the same picture (LITE). Obstacles and balls are both placed from the server's clock, so they always agree.
 import * as T from '../../vendor/three/three.min.js';
 import './physics.js';
 import { serverNow } from '../net.js';
@@ -12,13 +12,23 @@ const ease = (k) => k * k * (3 - 2 * k);
 const toLin = (h) => new T.Color(h); // three converts '#hex' to linear for us
 const MAXB = 4, MAXS = 8, MAXL = 3;
 
+// TVs and streaming sticks run this page on a phone-class chip, so they get the light version. ?golf=full or ?golf=lite overrides.
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+const asked = new URLSearchParams(location.search).get('golf') || store.get('gn.golf.look');
+const isTv = /Tizen|Web0S|webOS|SMART-?TV|HbbTV|VIDAA|Viera|NetCast|BRAVIA|AFT[A-Z]|CrKey|Android TV|Google ?TV|Roku|AppleTV|Hisense|Philips|Sharp|Vizio|DTV/i.test(navigator.userAgent);
+const LITE = asked === 'lite' || (asked !== 'full' && (isTv || (navigator.hardwareConcurrency || 8) <= 4));
+
 // ---- Shaders -------------------------------------------------------------------------------------
 const FOG = `
 uniform vec3 fogC; uniform vec2 fogR; uniform float time; uniform sampler2D nz; uniform vec4 mist; uniform vec3 mistC;
 vec3 air(vec3 c, vec3 w, float d) {
   #ifdef MIST
     float m = mist.w * smoothstep(mist.x + mist.y, mist.x - .25, w.y) * smoothstep(1.5, 9., d);
-    m *= .35 + 1.3 * texture2D(nz, w.xz * .045 + vec2(time * .006, time * .004)).r * texture2D(nz, w.xz * .11 - vec2(time * .01, 0.)).g * 2.;
+    #ifdef LITE
+      if (m > .003) m *= .2 + 1.7 * texture2D(nz, w.xz * .06 + vec2(time * .006, time * .004)).r;
+    #else
+      m *= .35 + 1.3 * texture2D(nz, w.xz * .045 + vec2(time * .006, time * .004)).r * texture2D(nz, w.xz * .11 - vec2(time * .01, 0.)).g * 2.;
+    #endif
     #ifdef CLEAR
       m *= .3;
     #endif
@@ -27,9 +37,9 @@ vec3 air(vec3 c, vec3 w, float d) {
   return mix(c, fogC, smoothstep(fogR.x, fogR.y, d));
 }`;
 const worldVS = `
-attribute vec4 acol; varying vec2 vUv; varying vec3 vCol; varying vec3 vW; varying float vD; uniform float range; uniform float time; uniform float wind;
+attribute vec4 acol; uniform float uvMax; varying vec2 vUv; varying vec3 vCol; varying vec3 vW; varying float vD; uniform float range; uniform float time; uniform float wind;
 void main() {
-  vUv = uv; vCol = acol.rgb * acol.rgb * range;
+  vUv = uv * uvMax; vCol = acol.rgb * acol.rgb * range;
   vec4 w = modelMatrix * vec4(position, 1.);
   if (acol.a > .003) { float s = acol.a * wind; w.x += s * (sin(time * 1.3 + w.x * .7 + w.z * .5) * .22 + sin(time * 3.1 + w.x * 2.) * .05); w.z += s * cos(time * 1.1 + w.z * .6) * .14; }
   vW = w.xyz; vec4 mv = viewMatrix * w; vD = length(mv.xyz); gl_Position = projectionMatrix * mv;
@@ -37,9 +47,11 @@ void main() {
 const worldFS = `
 varying vec2 vUv; varying vec3 vCol; varying vec3 vW; varying float vD; uniform sampler2D map; uniform float alpha;
 #ifdef LM
-uniform sampler2D lm; uniform vec4 lmap; uniform vec4 balls[${MAXB}]; uniform vec4 shA[${MAXS}]; uniform vec4 shB[${MAXS}];
+uniform sampler2D lm; uniform vec4 lmap; uniform vec4 balls[NB]; uniform vec4 shA[NS]; uniform vec4 shB[NS];
 #endif
-uniform vec4 dl[${MAXL}]; uniform vec3 dlc[${MAXL}];
+#ifdef NL
+uniform vec4 dl[NL]; uniform vec3 dlc[NL];
+#endif
 ${FOG}
 void main() {
   vec3 base = vCol;
@@ -50,12 +62,12 @@ void main() {
   #ifdef LM
     vec3 L = texture2D(lm, (vW.xz - lmap.xy) / lmap.z).rgb * lmap.w;
     float s = 1.;
-    for (int i = 0; i < ${MAXB}; i++) { float h = balls[i].y - vW.y; if (h > -.05) s *= 1. - .62 * balls[i].w * smoothstep(.17 + h * .25, .03, distance(balls[i].xz, vW.xz)) / (1. + h * 2.5); }
-    for (int i = 0; i < ${MAXS}; i++) { if (shB[i].z <= 0.) continue; vec2 p = vW.xz - shA[i].xy; p = vec2(p.x * shA[i].z - p.y * shA[i].w, p.x * shA[i].w + p.y * shA[i].z); vec2 q = abs(p) - shB[i].xy; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.); s *= 1. - .55 * shB[i].z * smoothstep(shB[i].w, -shB[i].w, d); }
+    for (int i = 0; i < NB; i++) { float h = balls[i].y - vW.y; if (h > -.05) s *= 1. - .62 * balls[i].w * smoothstep(.17 + h * .25, .03, distance(balls[i].xz, vW.xz)) / (1. + h * 2.5); }
+    for (int i = 0; i < NS; i++) { if (shB[i].z <= 0.) continue; vec2 p = vW.xz - shA[i].xy; p = vec2(p.x * shA[i].z - p.y * shA[i].w, p.x * shA[i].w + p.y * shA[i].z); vec2 q = abs(p) - shB[i].xy; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.); s *= 1. - .55 * shB[i].z * smoothstep(shB[i].w, -shB[i].w, d); }
     c *= L * s;
   #endif
-  #ifndef GLOW
-    for (int i = 0; i < ${MAXL}; i++) { vec3 d = vW - dl[i].xyz; c += base * dlc[i] * dl[i].w / (1. + dot(d, d) * 2.2); }
+  #ifdef NL
+    for (int i = 0; i < NL; i++) { vec3 d = vW - dl[i].xyz; c += base * dlc[i] * dl[i].w / (1. + dot(d, d) * 2.2); }
   #endif
   gl_FragColor = vec4(air(c, vW, vD), alpha);
   #include <tonemapping_fragment>
@@ -70,7 +82,13 @@ void main() {
   float o = dot(d, orb.xyz); c += glow * (pow(max(o, 0.), 6.) * .35 + pow(max(o, 0.), 60.) * .6);
   if (stars > 0. && y > 0.) { vec3 g = floor(d * 150.); float s = h(g); if (s > .9965) c += stars * smoothstep(.55, .1, length(fract(d * 150.) - .5)) * (.5 + .5 * sin(time * 2. + s * 9000.)) * smoothstep(0., .25, y); }
   float cl = 0.;
-  if (clouds > 0. && y > .01) { vec2 u = d.xz / (y + .18); float n = texture2D(nz, u * .07 + time * .0011).r * .6 + texture2D(nz, u * .19 - time * .0016).g * .4; cl = clouds * smoothstep(.47, .72, n) * smoothstep(.01, .2, y); c = mix(c, cloudC + glow * pow(max(o, 0.), 4.) * .9, cl * .85); }
+  if (clouds > 0. && y > .01) { vec2 u = d.xz / (y + .18); 
+    #ifdef LITE
+      float n = texture2D(nz, u * .08 + time * .0013).r * .92 + .03;
+    #else
+      float n = texture2D(nz, u * .07 + time * .0011).r * .6 + texture2D(nz, u * .19 - time * .0016).g * .4;
+    #endif
+     cl = clouds * smoothstep(.47, .72, n) * smoothstep(.01, .2, y); c = mix(c, cloudC + glow * pow(max(o, 0.), 4.) * .9, cl * .85); }
   float e = orb.w; c = mix(c, orbC, smoothstep(cos(e), cos(e * .93), o) * (1. - cl * .7));
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
@@ -78,18 +96,24 @@ void main() {
 }`;
 const waterVS = `varying vec3 vW; varying float vD; uniform float time; void main() { vec4 w = modelMatrix * vec4(position, 1.); float f = smoothstep(60., 5., length(w.xz - cameraPosition.xz)); w.y += f * (sin(w.x * .55 + time * .9) * .05 + sin(w.z * .8 + time * 1.2) * .04); vW = w.xyz; vec4 mv = viewMatrix * w; vD = length(mv.xyz); gl_Position = projectionMatrix * mv; }`;
 const waterFS = `
-varying vec3 vW; varying float vD; uniform vec3 deep, shallow, low, mid, top, glow, foamC; uniform vec4 orb; uniform vec4 lmap; uniform sampler2D lm; uniform vec4 rings[4];
+varying vec3 vW; varying float vD; uniform vec3 deep, shallow, low, mid, top, glow, foamC; uniform vec4 orb; uniform vec4 lmap; uniform sampler2D lm; uniform vec4 rings[4]; uniform float ringsOn;
 ${FOG}
 void main() {
   vec2 p = vW.xz; float k = smoothstep(80., 4., vD);
   vec3 a = texture2D(nz, p * .16 + vec2(time * .016, time * .011)).rgb, b = texture2D(nz, p * .47 - vec2(time * .031, -time * .021)).rgb;
-  vec2 s = (a.rg - .5) * .5 + (b.gb - .5) * .7; vec3 v = normalize(cameraPosition - vW), n = normalize(vec3(s.x * (.05 + .16 * k), 1., s.y * (.05 + .16 * k))), n2 = normalize(vec3(s.x * .75, 1., s.y * .75));
+  vec2 s = (a.rg - .5) * .5 + (b.gb - .5) * .7; vec3 v = normalize(cameraPosition - vW), n = normalize(vec3(s.x * (.05 + .16 * k), 1., s.y * (.05 + .16 * k))), n2 = n;
+  #ifndef LITE
+    n2 = normalize(vec3(s.x * .75, 1., s.y * .75));
+  #else
+    n2.xz *= 4.; n2 = normalize(n2);
+  #endif
+ 
   float fr = .03 + .75 * pow(1. - max(dot(n, v), 0.), 3.5); vec3 r = reflect(-v, n); r.y = abs(r.y); float o = max(dot(r, orb.xyz), 0.), o2 = max(dot(reflect(-v, n2), orb.xyz), 0.);
   vec3 sky = mix(mix(low, mid, smoothstep(-.02, .22, r.y)), top, smoothstep(.15, .75, r.y)) + glow * pow(o, 7.) * .45;
   vec4 g = texture2D(lm, (p - lmap.xy) / lmap.z); float near = (p.x > lmap.x && p.y > lmap.y && p.x < lmap.x + lmap.z && p.y < lmap.y + lmap.z) ? g.a : 0.;
   vec3 c = mix(deep, shallow, clamp(near * .9 + (b.r - .5) * .5, 0., 1.)); c *= .86 + .3 * a.b; c = mix(c, sky, clamp(fr, 0., 1.)); c += glow * (pow(o2, 260.) * 7. + pow(o2, 40.) * .5);
   float edge = near * (.55 + .45 * sin(near * 16. - time * 1.6)); c = mix(c, foamC, smoothstep(.62, .95, edge * (.55 + b.r * .9)) * .75);
-  for (int i = 0; i < 4; i++) { float q = distance(p, rings[i].xy), t = rings[i].z; c += foamC * rings[i].w * smoothstep(.16, .0, abs(q - t)) * .8; }
+  if (ringsOn > 0.) for (int i = 0; i < 4; i++) { float q = distance(p, rings[i].xy), t = rings[i].z; c += foamC * rings[i].w * smoothstep(.16, .0, abs(q - t)) * .8; }
   gl_FragColor = vec4(air(c, vW, vD), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -147,10 +171,11 @@ function noise() { // small tiling cloud texture, made once
 }
 
 // ---- Files --------------------------------------------------------------------------------------------
-async function getBin(url) {
+async function getBin(url) { // the server marks these as packed, so the browser normally unpacks them by itself
   const r = await fetch(url); if (!r.ok) throw new Error('This hole has not been built yet');
-  const buf = await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
-  return { head: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), buf, at: 4 + n };
+  let buf = await r.arrayBuffer(); const b = new Uint8Array(buf, 0, 6);
+  if (!(b[4] === 0x7b && b[5] === 0x22)) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+  const n = new DataView(buf).getUint32(0, true); return { head: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), buf, at: 4 + n };
 }
 const texCache = new Map();
 function loadTex(url, repeat, aniso) {
@@ -161,10 +186,13 @@ function loadTex(url, repeat, aniso) {
 }
 
 export async function createStage(host) {
-  const canvas = document.createElement('canvas'); canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; host.append(canvas);
-  const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+  const canvas = document.createElement('canvas'); canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block'; host.append(canvas);
+  let pace = Number(store.get('gn.golf.pace')) === 2 ? 2 : 1; // 2 = draw every second screen refresh: a steady 30 beats a wobbly 45
+  const gl = canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: !(LITE && pace === 2), powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  if (!gl) { canvas.remove(); throw new Error("This screen's browser can't show 3D (it has no WebGL 2)"); }
+  const R = new T.WebGLRenderer({ canvas, context: gl });
   R.toneMapping = T.NeutralToneMapping; R.autoClear = false; R.info.autoReset = true;
-  const aniso = Math.min(8, R.capabilities.getMaxAnisotropy());
+  const aniso = Math.min(LITE ? 2 : 8, R.capabilities.getMaxAnisotropy());
   const cam = new T.PerspectiveCamera(48, 16 / 9, 0.1, 400), scene = new T.Scene();
   const U = { // shared by every material
     time: { value: 0 }, nz: { value: noise() }, fogC: { value: new T.Color() }, fogR: { value: new T.Vector2(20, 90) }, mist: { value: new T.Vector4(0, .3, 0, 0) }, mistC: { value: new T.Color() }, wind: { value: 1 }, px: { value: 800 },
@@ -172,22 +200,29 @@ export async function createStage(host) {
     shA: { value: Array.from({ length: MAXS }, () => new T.Vector4()) }, shB: { value: Array.from({ length: MAXS }, () => new T.Vector4()) },
     dl: { value: Array.from({ length: MAXL }, () => new T.Vector4()) }, dlc: { value: Array.from({ length: MAXL }, () => new T.Color(0, 0, 0)) },
     top: { value: new T.Color() }, mid: { value: new T.Color() }, low: { value: new T.Color() }, glow: { value: new T.Color() }, orbC: { value: new T.Color() }, cloudC: { value: new T.Color() }, orb: { value: new T.Vector4(0, 1, 0, .05) }, stars: { value: 0 }, clouds: { value: 0 },
-    deep: { value: new T.Color() }, shallow: { value: new T.Color() }, foamC: { value: new T.Color('#fff') }, rings: { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -1, 0)) },
+    deep: { value: new T.Color() }, shallow: { value: new T.Color() }, foamC: { value: new T.Color('#fff') }, rings: { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -1, 0)) }, ringsOn: { value: 0 },
   };
-  const shader = (vs, fs, defines, extra = {}, opts = {}) => new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, defines, uniforms: { ...U, ...extra }, ...opts });
+  const shader = (vs, fs, defines, extra = {}, opts = {}) => new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, defines: LITE ? { LITE: 1, ...defines } : defines, uniforms: { ...U, ...extra }, ...opts });
   let W = null, view = null, players = new Map(), loading = 0, dead = false, raf = 0, aimState = { a: 0, p: 0, top: false, live: false };
 
-  // ---- Quality: sharpness adapts to what this screen can manage, and is remembered ----------------------
-  let q = clamp(Number(localStorage.getItem('gn.golf.q')) || 1, .45, 1), slow = 0, fast = 0, frames = 0;
+  // ---- Quality: sharpness, then frame pacing, adapt to what this screen can manage, and are remembered ----------
+  const FULL = LITE ? 1600 * 900 : 2560 * 1440, QMIN = LITE ? .5 : .45; // most pixels to draw, and how far below that to go
+  let q = clamp(Number(store.get('gn.golf.q')) || (LITE ? .8 : 1), QMIN, 1), frames = 0, sum = 0, late = 0, bad = 0, good = 0, beat = 1000 / 60;
   function size() {
-    const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), s = Math.min(1, Math.sqrt(2560 * 1440 / (w * h * dpr * dpr))) * dpr * q;
+    const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), s = Math.min(1, Math.sqrt(FULL / (w * h * dpr * dpr))) * dpr * q;
     R.setPixelRatio(1); R.setSize(Math.round(w * s), Math.round(h * s), false); cam.aspect = w / h; cam.fov = cam.aspect < 1.5 ? 56 : 46; cam.updateProjectionMatrix(); U.px.value = R.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
   }
-  function govern(dt) {
-    if (++frames < 90 || document.hidden) return; // ignore loading hiccups
-    if (dt > .0215) { slow++; fast = 0; } else { slow = Math.max(0, slow - .5); fast++; }
-    if (slow > 45 && q > .45) { q = Math.max(.45, q * .85); slow = 0; frames = 40; localStorage.setItem('gn.golf.q', q.toFixed(2)); size(); }
-    else if (fast > 3600 && q < 1) { q = Math.min(1, q * 1.12); fast = 0; localStorage.setItem('gn.golf.q', q.toFixed(2)); size(); }
+  function setQ(v, p = pace) { q = clamp(v, QMIN, 1); pace = p; store.set('gn.golf.q', q.toFixed(2)); store.set('gn.golf.pace', pace); size(); frames = -30; sum = late = bad = good = 0; }
+  function govern(ms) { // looks at one second at a time
+    if (document.hidden || ms > 400) { frames = -30; sum = late = 0; return; }
+    if (++frames <= 0) return; // let things settle first
+    sum += ms; if (ms > beat * pace * 1.4) late++;
+    if (frames < 60 / pace) return;
+    const avg = sum / frames; if (pace === 1 && avg > 7 && avg < beat * .9) beat = avg; if (pace === 1 && avg > 19.2 && avg < 20.8 && late < 3) beat = 20; // faster panels, and 50 Hz ones
+    const slow = avg > beat * pace * 1.13 || late > frames * .16; frames = sum = late = 0;
+    if (slow) { good = 0; bad++; } else { good++; bad = Math.max(0, bad - .34); }
+    if (bad >= 2) { if (q > (pace === 1 ? .62 : QMIN) + .01) setQ(q * .85); else if (pace === 1) setQ(LITE ? .75 : .7, 2); else bad = 0; }
+    else if (good > 50 && q < (pace === 1 ? 1 : .9)) setQ(q * 1.1);
   }
 
   // ---- Loading a hole ------------------------------------------------------------------------------------
@@ -206,30 +241,30 @@ export async function createStage(host) {
     const orb = S.moon || S.sun || { dir: [0, 1, 0], size: 0, color: '#fff' }, od = V(...orb.dir).normalize(); U.orb.value.set(od.x, od.y, od.z, Math.max(.0001, orb.size)); col(U.orbC, orb.color, orb.power || 1.6);
     if (L.mist) { U.mist.value.set(L.mist.y, L.mist.height || .5, 0, L.mist.amount); col(U.mistC, L.mist.color); }
     U.wind.value = L.wind ?? 1; R.toneMappingExposure = L.exposure ?? 1;
-    const arr = (C, off, n) => new C(buf, at + off, n), mats = new Map();
+    const arr = (C, off, n) => new C(buf, at + off, n), mats = new Map(), nb = clamp(view?.order?.length || MAXB, 1, MAXB), ns = clamp(H.movers.reduce((n, m) => n + (m.parts || []).length, 0), 1, MAXS), nl = 1 + Math.min(MAXL - 1, Object.values(h.moverFx || {}).filter(f => f.halos?.length).length);
     for (const g of h.groups) {
-      const m = h.materials[g.mat], pos = arr(Uint16Array, g.pos, g.n * 3), uv = arr(Uint16Array, g.uv, g.n * 2), p = new Float32Array(g.n * 3), u = new Float32Array(g.n * 2);
-      for (let i = 0; i < p.length; i++) { const k = i % 3; p[i] = g.lo[k] + pos[i] / 65535 * (g.hi[k] - g.lo[k]); }
-      for (let i = 0; i < u.length; i++) u[i] = uv[i] / 65535 * g.uvMax;
-      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(p, 3)); geo.setAttribute('uv', new T.BufferAttribute(u, 2)); geo.setAttribute('acol', new T.BufferAttribute(arr(Uint8Array, g.col, g.n * 4), 4, true)); geo.setIndex(new T.BufferAttribute(arr(g.wide ? Uint32Array : Uint16Array, g.idx, g.t * 3), 1));
-      const key = `${g.mat}|${g.lm}|${g.range}`; let mat = mats.get(key);
+      const m = h.materials[g.mat], geo = new T.BufferGeometry(); // packed numbers go to the graphics chip as they are; the mesh's scale unpacks them
+      geo.setAttribute('position', new T.BufferAttribute(arr(Uint16Array, g.pos, g.n * 3), 3, true)); geo.setAttribute('uv', new T.BufferAttribute(arr(Uint16Array, g.uv, g.n * 2), 2, true)); geo.setAttribute('acol', new T.BufferAttribute(arr(Uint8Array, g.col, g.n * 4), 4, true)); geo.setIndex(new T.BufferAttribute(arr(g.wide ? Uint32Array : Uint16Array, g.idx, g.t * 3), 1));
+      const key = `${g.mat}|${g.lm}|${g.range}|${g.uvMax}|${!!g.mover}`; let mat = mats.get(key);
       if (!mat) {
-        const d = {}; if (m.tex) d.TEX = 1; if (g.lm) d.LM = 1; if (m.glow) d.GLOW = 1; if (L.mist) d.MIST = 1; if (m.clear) d.CLEAR = 1;
-        mat = shader(worldVS, worldFS, d, { map: { value: m.tex ? tex[m.tex] : null }, range: { value: g.range }, alpha: { value: m.alpha ?? 1 } }, { side: m.double ? T.DoubleSide : T.FrontSide, transparent: m.alpha != null, depthWrite: m.alpha == null }); mats.set(key, mat);
+        const d = {}; if (m.tex) d.TEX = 1; if (g.lm) { d.LM = 1; d.NB = nb; d.NS = ns; } if (!m.glow && (!LITE || g.lm || g.mover)) d.NL = g.lm || !LITE ? nl : 1; if (L.mist) d.MIST = 1; if (m.clear) d.CLEAR = 1;
+        mat = shader(worldVS, worldFS, d, { map: { value: m.tex ? tex[m.tex] : null }, range: { value: g.range }, uvMax: { value: g.uvMax }, alpha: { value: m.alpha ?? 1 } }, { side: m.double ? T.DoubleSide : T.FrontSide, transparent: m.alpha != null, depthWrite: m.alpha == null }); mats.set(key, mat);
       }
-      const mesh = new T.Mesh(geo, mat); mesh.renderOrder = m.alpha != null ? 5 : g.lm ? 1 : 0;
-      if (g.mover) { const o = movers[g.mover] || (movers[g.mover] = new T.Group()); if (!o.parent) root.add(o); o.add(mesh); } else { mesh.matrixAutoUpdate = false; root.add(mesh); }
+      const mesh = new T.Mesh(geo, mat); mesh.renderOrder = m.alpha != null ? 5 : g.lm ? 1 : 0; mesh.position.set(...g.lo); mesh.scale.set(...g.hi.map((v, i) => Math.max(1e-6, v - g.lo[i]))); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
+      if (g.mover) { const o = movers[g.mover] || (movers[g.mover] = new T.Group()); if (!o.parent) root.add(o); o.add(mesh); } else root.add(mesh);
     }
     const sky = new T.Mesh(new T.IcosahedronGeometry(100, 3), shader(skyVS, skyFS, {}, {}, { side: T.BackSide, depthWrite: false })); sky.frustumCulled = false; sky.renderOrder = 3; root.add(sky);
-    if (h.water) { const a = h.water; col(U.deep, a.deep); col(U.shallow, a.shallow); col(U.foamC, a.foam || '#ffffff', a.foamPower ?? .9); const g = new T.PlaneGeometry(320, 320, 90, 90).rotateX(-Math.PI / 2), m = new T.Mesh(g, shader(waterVS, waterFS, L.mist ? { MIST: 1 } : {})); m.position.set((H.tee[0] + H.cup[0]) / 2, a.y, (H.tee[1] + H.cup[1]) / 2); m.renderOrder = 2; root.add(m); }
+    if (h.water) { const a = h.water; col(U.deep, a.deep); col(U.shallow, a.shallow); col(U.foamC, a.foam || '#ffffff', a.foamPower ?? .9); const g = new T.PlaneGeometry(320, 320, ...(LITE ? [44, 44] : [90, 90])).rotateX(-Math.PI / 2), m = new T.Mesh(g, shader(waterVS, waterFS, L.mist ? { MIST: 1 } : {})); m.position.set((H.tee[0] + H.cup[0]) / 2, a.y, (H.tee[1] + H.cup[1]) / 2); m.renderOrder = 2; root.add(m); }
     addHalos(root, h.halos); for (const [id, fx] of Object.entries(h.moverFx || {})) if (movers[id]) { addHalos(movers[id], fx.halos); for (const e of fx.emitters || []) addParticles(movers[id], e.kind, [e.pos], e); }
-    const by = {}; for (const e of h.emitters || []) (by[e.kind] ||= []).push(e); for (const [k, list] of Object.entries(by)) addParticles(root, k, list.map(e => e.pos), list[0]);
+    const by = {}; for (const e of h.emitters || []) (by[e.kind] = by[e.kind] || []).push(e); for (const [k, list] of Object.entries(by)) addParticles(root, k, list.map(e => e.pos), list[0]);
     const mid = V((H.tee[0] + H.cup[0]) / 2, 0, (H.tee[1] + H.cup[1]) / 2);
     for (const k of ['fireflies', 'dust', 'wisps']) if (L[k]) addParticles(root, k, [[mid.x, (L[k].y?.[0] ?? .3), mid.z]], { ...L[k], squash: ((L[k].y?.[1] ?? 2) - (L[k].y?.[0] ?? .3)) / (L[k].spread || PART[k].spread) });
     const xs = H.surfaces.flatMap(s => s.poly), box = [Math.min(...xs.map(p => p[0])), Math.min(...xs.map(p => p[1])), Math.max(...xs.map(p => p[0])), Math.max(...xs.map(p => p[1]))];
     W = { key: `${w.dir}${w.id}${w.v}`, H, h, root, movers, lm, box, shadowKey: V(...(h.sun?.dir || [0, -1, 0])).normalize(), keyC: toLin(h.sun?.color || '#fff').multiplyScalar(Math.min(1.6, (h.sun?.power || 1) * .5)) };
     W.glowMovers = Object.entries(h.moverFx || {}).filter(([id, f]) => movers[id] && f.halos?.length).slice(0, MAXL - 1).map(([id, f]) => ({ id, halo: f.halos[0] }));
-    makeFlag(); placeCam(true); size(); frames = 0; slow = 0;
+    makeFlag(); placeCam(true); size(); frames = -90;
+    if (R.compileAsync) await Promise.race([R.compileAsync(scene, cam), new Promise(r => setTimeout(r, 6000))]); // get every shader ready behind the loading screen, so nothing hitches mid-shot
+    if (my === loading && W) { W.ready = true; api.on('ready', {}); }
   }
   function unload() {
     if (!W) return;
@@ -262,20 +297,32 @@ export async function createStage(host) {
     const H = W.H, g = new T.Group(), light = lightAt(H.cup[0], H.cup[1], new T.Color()), pole = new T.CylinderGeometry(.018, .022, 1.7, 8).translate(0, .75, 0), cloth = new T.PlaneGeometry(.62, .4, 10, 3).translate(.32, 1.38, 0);
     const paint = (geo, r, gg, b, sway) => { const n = geo.attributes.position.count, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) a.set([r, gg, b, sway ? clamp((geo.attributes.position.getX(i)) * 255 / .62, 0, 255) : 0], i * 4); geo.setAttribute('acol', new T.BufferAttribute(a, 4, true)); };
     paint(pole, 245, 240, 228); paint(cloth, 238, 70, 48, true);
-    const m = shader(worldVS, worldFS, {}, { map: { value: null }, range: { value: Math.max(.32 / R.toneMappingExposure, light.r * .5 + light.g * .5) * 1.5 }, alpha: { value: 1 } }, { side: T.DoubleSide });
+    const m = shader(worldVS, worldFS, {}, { map: { value: null }, uvMax: { value: 1 }, range: { value: Math.max(.32 / R.toneMappingExposure, light.r * .5 + light.g * .5) * 1.5 }, alpha: { value: 1 } }, { side: T.DoubleSide });
     g.add(new T.Mesh(pole, m), new T.Mesh(cloth, m)); g.position.set(H.cup[0], H.cupY, H.cup[1]); W.root.add(g); flag = g;
   }
   const DOTS = 26, dotGeo = new T.CircleGeometry(.055, 12).rotateX(-Math.PI / 2), dots = new T.InstancedMesh(dotGeo, new T.MeshBasicMaterial({ transparent: true, opacity: .92, depthWrite: false, toneMapped: false }), DOTS); dots.frustumCulled = false; dots.renderOrder = 6; dots.visible = false; scene.add(dots);
   const M4 = new T.Matrix4(), C1 = new T.Color();
-  function drawAim(b, t) {
-    const H = W.H, sx = Math.sin(aimState.a), sz = -Math.cos(aimState.a), p = aimState.p, len = 1.6 + p * 5.5, step = .27; let blocked = false, y = b.y;
-    for (let i = 0; i < DOTS; i++) {
-      const d = .3 + i * step + (t * .35 % step), x = b.x + sx * d, z = b.z + sz * d; let k = d < len && !blocked ? 1 - .55 * d / len : 0;
-      if (k) { for (const w of H.segs) if (y < w.ya + w.h && P.segDist(x, z, w.ax, w.az, w.bx, w.bz).d < .12) { blocked = true; k = 0; break; } const g = k && P.groundAt(H, x, z, y + .25); if (g) y = g.y; else k = 0; }
-      M4.makeScale(k, 1, k).setPosition(x, y + .022, z); dots.setMatrixAt(i, M4);
-      dots.setColorAt(i, p > .02 ? C1.setHSL(.33 - .33 * clamp(p * 1.05, 0, 1), .95, .55) : C1.set('#ffffff'));
+  const prof = { key: '', y: new Float32Array(33), len: 0 }; // the line's ground heights and where a wall stops it, worked out only when the aim changes
+  function aimProfile(b, sx, sz) {
+    const key = `${b.x.toFixed(3)},${b.z.toFixed(3)},${aimState.a.toFixed(4)}`; if (prof.key === key) return; prof.key = key;
+    const H = W.H, L = 8; let end = L;
+    for (const w of H.segs) { // where does the line cross a wall?
+      if (b.y > Math.max(w.ya, w.yb) + w.h) continue;
+      const ex = w.bx - w.ax, ez = w.bz - w.az, den = sx * ez - sz * ex; if (Math.abs(den) < 1e-6) continue;
+      const qx = w.ax - b.x, qz = w.az - b.z, d = (qx * ez - qz * ex) / den, k = (qx * sz - qz * sx) / den; if (d > .05 && d < end + .12 && k > -.02 && k < 1.02) end = d - .12;
     }
-    dots.instanceMatrix.needsUpdate = true; dots.instanceColor.needsUpdate = true;
+    let y = b.y; for (let i = 0; i <= 32; i++) { const d = i * L / 32, g = d <= end && P.groundAt(H, b.x + sx * d, b.z + sz * d, y + .25); if (g) y = g.y; else end = Math.min(end, d); prof.y[i] = y; }
+    prof.len = end;
+  }
+  function drawAim(b, t) {
+    const sx = Math.sin(aimState.a), sz = -Math.cos(aimState.a), p = aimState.p, step = .27; aimProfile(b, sx, sz); const len = Math.min(prof.len, 1.6 + p * 5.5), full = 1.6 + p * 5.5;
+    if (p > .02) C1.setHSL(.33 - .33 * clamp(p * 1.05, 0, 1), .95, .55); else C1.set('#ffffff');
+    dots.material.color.copy(C1);
+    for (let i = 0; i < DOTS; i++) {
+      const d = .3 + i * step + (t * .35 % step), k = d < len ? 1 - .55 * d / full : 0, f = Math.min(31.99, d * 4), j = f | 0;
+      M4.makeScale(k, 1, k).setPosition(b.x + sx * d, lerp(prof.y[j], prof.y[j + 1], f - j) + .022, b.z + sz * d); dots.setMatrixAt(i, M4);
+    }
+    dots.instanceMatrix.needsUpdate = true;
   }
 
   // ---- Shot playback -----------------------------------------------------------------------------------------
@@ -285,11 +332,11 @@ export async function createStage(host) {
     if (i + 4 >= p.length) return out.set(p[i + 1] / 1000, p[i + 2] / 1000, p[i + 3] / 1000);
     const k = clamp((ms - p[i]) / (p[i + 4] - p[i] || 1), 0, 1); return out.set(lerp(p[i + 1], p[i + 5], k) / 1000, lerp(p[i + 2], p[i + 6], k) / 1000, lerp(p[i + 3], p[i + 7], k) / 1000);
   }
-  const TMP = V(), AX = V(), Q = new T.Quaternion(), bursts = [];
+  const TMP = V(), AX = V(), Q = new T.Quaternion();
   function moveBalls(now) {
     let bi = 0; for (const b of balls.values()) b.show = false;
     if (view) for (const id of view.order) {
-      const s = view.balls[id], b = ballFor(id), playing = shot && shot.by === id && view.phase === 'roll', cur = view.current === id; b.mesh.material.uniforms.col.value.copy(toLin(players.get(id)?.color || '#fff')).multiplyScalar(1.05);
+      const s = view.balls[id], b = ballFor(id), playing = shot && shot.by === id && view.phase === 'roll', cur = view.current === id, hex = players.get(id)?.color || '#ffffff'; if (b.hex !== hex) { b.hex = hex; b.mesh.material.uniforms.col.value.copy(toLin(hex)).multiplyScalar(1.05); }
       b.show = playing || (cur && view.phase !== 'card') || (s.started && !s.done && (Math.hypot(s.x - W.H.tee[0], s.z - W.H.tee[1]) > .05)); TMP.set(s.x, s.y, s.z);
       if (playing) {
         const ms = now - shot.t0; pathAt(shot, Math.max(0, ms), TMP);
@@ -305,22 +352,24 @@ export async function createStage(host) {
     while (bi < MAXB) U.balls.value[bi++].set(0, -99, 0, 0);
   }
   // short-lived effects
-  function ripple(p) { const u = U.rings.value; const i = bursts.length % 4; bursts.push({ kind: 'ring', i, t: 0 }); u[i].set(p.x, p.z, 0, 1); spray(p, '#ffffff', 26, 2.6, 7); }
+  let ringAt = 0;
+  function ripple(p) { U.rings.value[ringAt++ % 4].set(p.x, p.z, 0, 1); spray(p, '#ffffff', 26, 2.6, 7); }
   function sparkle(p) { spray(V(p.x, p.y + .15, p.z), '#ffe08a', 44, 3.4, 5, true); }
   function puff(p) { spray(p, '#d8d4cc', 34, 2.2, .6); }
+  const POOL = [false, true, false, true].map(add => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(44 * 3), 3)); const m = new T.Points(g, new T.PointsMaterial({ size: .07, transparent: true, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 9; m.visible = false; scene.add(m); return { m, add, vel: new Float32Array(44 * 3), t: 9, g: 0 }; });
   function spray(p, color, n, v, g, add) {
-    const geo = new T.BufferGeometry(), pos = new Float32Array(n * 3), vel = Array.from({ length: n }, () => { const a = Math.random() * 6.28, s = (.25 + Math.random() * .75) * v; return [Math.cos(a) * s * .5, s * (.6 + Math.random() * .6), Math.sin(a) * s * .5]; }); for (let i = 0; i < n; i++) pos.set([p.x, p.y, p.z], i * 3);
-    geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const m = new T.Points(geo, new T.PointsMaterial({ color, size: g < 1 ? .3 : .07, transparent: true, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 9; scene.add(m); bursts.push({ kind: 'spray', m, vel, g, t: 0 });
+    const s = POOL.filter(x => x.add === !!add).sort((a, b) => b.t - a.t)[0], pos = s.m.geometry.attributes.position; s.t = 0; s.g = g;
+    for (let i = 0; i < 44; i++) { const a = Math.random() * 6.28, k = (.25 + Math.random() * .75) * v; pos.setXYZ(i, p.x, p.y, p.z); s.vel[i * 3] = Math.cos(a) * k * .5; s.vel[i * 3 + 1] = k * (.6 + Math.random() * .6); s.vel[i * 3 + 2] = Math.sin(a) * k * .5; }
+    pos.needsUpdate = true; s.m.geometry.setDrawRange(0, Math.min(44, n)); s.m.material.color.set(color); s.m.material.size = g < 1 ? .3 : .07; s.m.visible = true;
   }
   function runBursts(dt) {
-    for (let k = bursts.length - 1; k >= 0; k--) { const b = bursts[k]; b.t += dt;
-      if (b.kind === 'ring') { const r = U.rings.value[b.i]; r.z = b.t * 1.5; r.w = Math.max(0, 1 - b.t / 1.6); if (b.t > 1.6) bursts.splice(k, 1); continue; }
-      const p = b.m.geometry.attributes.position; b.vel.forEach((v, i) => { v[1] -= b.g * dt; p.setXYZ(i, p.getX(i) + v[0] * dt, p.getY(i) + v[1] * dt, p.getZ(i) + v[2] * dt); }); p.needsUpdate = true; b.m.material.opacity = Math.max(0, 1 - b.t / 1.2);
-      if (b.t > 1.2) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); bursts.splice(k, 1); } }
+    for (const s of POOL) { if (!s.m.visible) continue; s.t += dt; if (s.t > 1.2) { s.m.visible = false; continue; }
+      const p = s.m.geometry.attributes.position, a = p.array, v = s.vel; for (let i = 0; i < a.length; i += 3) { v[i + 1] -= s.g * dt; a[i] += v[i] * dt; a[i + 1] += v[i + 1] * dt; a[i + 2] += v[i + 2] * dt; } p.needsUpdate = true; s.m.material.opacity = 1 - s.t / 1.2; }
+    let on = 0; for (const r of U.rings.value) if (r.w > 0) { r.z += dt * 1.5; r.w = Math.max(0, 1 - r.z / 2.4); on = 1; } U.ringsOn.value = on;
   }
 
   // ---- Obstacles ------------------------------------------------------------------------------------------------
-  const E = new T.Euler();
+  const E = new T.Euler(), PC = V();
   function moveMovers(t) {
     let si = 0, li = 1;
     for (const m of W.H.movers) {
@@ -328,10 +377,10 @@ export async function createStage(host) {
       const p = P.moverPose(m, t); o.position.set(...p.p); o.quaternion.set(...p.q); m._p = p.p;
       for (const part of m.parts || []) {
         if (si >= MAXS || (!m.motion && si > MAXS - 3)) break;
-        const c = V(...(part.at || [0, 0, 0])).applyQuaternion(o.quaternion).add(o.position), g = P.groundAt(W.H, c.x, c.z, c.y + .3), lift = c.y - (g ? g.y : 0);
-        E.setFromQuaternion(o.quaternion, 'YXZ'); const hx = part.box ? part.box[0] : part.cyl ? part.cyl[0] : part.sph, hy = part.box ? part.box[1] : hx, hz = part.box ? part.box[2] : hx, a = E.y;
+        const at = part.at, c = PC.set(at ? at[0] : 0, at ? at[1] : 0, at ? at[2] : 0).applyQuaternion(o.quaternion).add(o.position), g = P.groundAt(W.H, c.x, c.z, c.y + .3), lift = c.y - (g ? g.y : 0);
+        E.setFromQuaternion(o.quaternion, 'YXZ'); const hx = part.box ? part.box[0] : part.cyl ? part.cyl[0] : part.sph, hy = part.box ? part.box[1] : hx, hz = part.box ? part.box[2] : hx, a = E.y + (part.rotY || 0), sph = part.sph;
         U.shA.value[si].set(c.x - W.shadowKey.x * lift * .25, c.z - W.shadowKey.z * lift * -.25, Math.cos(a), Math.sin(a)); // soft contact shadow under each part
-        U.shB.value[si].set(hx * Math.abs(Math.cos(E.z)) + hy * Math.abs(Math.sin(E.z)), hz * Math.abs(Math.cos(E.x)) + hy * Math.abs(Math.sin(E.x)), clamp(1.15 - Math.max(0, lift - hy) * .5, 0, 1), .1 + lift * .2); si++;
+        U.shB.value[si].set(sph ? sph * .6 : hx * Math.abs(Math.cos(E.z)) + hy * Math.abs(Math.sin(E.z)), sph ? sph * .6 : hz * Math.abs(Math.cos(E.x)) + hy * Math.abs(Math.sin(E.x)), clamp(1.15 - Math.max(0, lift - hy) * .5, 0, 1), .1 + lift * .2); si++;
       }
     }
     while (si < MAXS) U.shB.value[si++].z = 0;
@@ -371,8 +420,10 @@ export async function createStage(host) {
   function clock(dt) { // the server clock, with small network wobbles smoothed away
     const o = serverNow() - performance.now(); if (off === null || Math.abs(o - off) > 400) off = o; else off += clamp(o - off, -dt * 20, dt * 20); return performance.now() + off;
   }
+  let odd = false;
   function frame(ts) {
-    raf = requestAnimationFrame(frame); const dt = Math.min(.1, (ts - last) / 1000 || .016); last = ts; draw(dt); govern(dt);
+    raf = requestAnimationFrame(frame); if (pace === 2 && (odd = !odd) && ts - last < 30) return;
+    const ms = ts - last; last = ts; if (!W?.ready || !view) return; draw(Math.min(.1, ms / 1000 || .016)); govern(ms);
   }
   function draw(dt) {
     if (!W || !view) return;
@@ -394,8 +445,8 @@ export async function createStage(host) {
       if (v.nextWorld && api._pre !== v.nextWorld.id) { api._pre = v.nextWorld.id; setTimeout(() => { for (const e of ['bin', 'webp']) fetch(`${v.nextWorld.dir}${v.nextWorld.id}.${e}?v=${v.nextWorld.v}`).catch(() => {}); }, 4000); } // have the next hole ready
     },
     aim(d) { aimState = { ...aimState, ...d }; },
-    get stats() { return { calls: R.info.render.calls, triangles: R.info.render.triangles, q, w: R.domElement.width, h: R.domElement.height, ready: !!W }; },
-    _debug: { cam, draw, get W() { return W; }, setCam(p, l) { cancelAnimationFrame(raf); draw(.016); cam.position.set(...p); cam.lookAt(...l); R.clear(); R.render(scene, cam); } },
+    get stats() { return { calls: R.info.render.calls, triangles: R.info.render.triangles, q, w: R.domElement.width, h: R.domElement.height, lite: LITE, pace, ready: !!W?.ready }; },
+    _debug: { cam, draw, get W() { return W; }, finish() { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }, setCam(p, l) { cancelAnimationFrame(raf); draw(.016); cam.position.set(...p); cam.lookAt(...l); R.clear(); R.render(scene, cam); } },
     dispose() { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', size); unload(); for (const p of texCache.values()) p.then(t => t.dispose()); texCache.clear(); R.dispose(); canvas.remove(); },
   };
   addEventListener('resize', size); size(); raf = requestAnimationFrame(frame);

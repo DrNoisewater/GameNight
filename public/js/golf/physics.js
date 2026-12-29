@@ -96,7 +96,10 @@
       if (k.t === 'spin') q = mulQ(q, axisQ(ax, u * Math.PI * 2 * (k.dir || 1)));
       else if (k.t === 'swing') q = mulQ(q, axisQ(ax, (k.mid || 0) + k.angle * Math.sin(u * Math.PI * 2)));
       else if (k.t === 'gate') q = mulQ(q, axisQ(ax, k.angle * pingpong(u, k.hold)));
-      else if (k.t === 'slide') { const s = pingpong(u, k.hold); for (let i = 0; i < 3; i++) p[i] += k.by[i] * s; }
+      else if (k.t === 'slide' || k.t === 'roll') {
+        const s = pingpong(u, k.hold); for (let i = 0; i < 3; i++) p[i] += k.by[i] * s;
+        if (k.t === 'roll') { const L = Math.hypot(k.by[0], k.by[2]); q = mulQ(axisQ([k.by[2] / L, 0, -k.by[0] / L], L * s / k.r), q); } // a boulder turns as it travels
+      }
       if (k.bob) p[1] += k.bob * Math.sin(u * Math.PI * 4);
     }
     return { p, q };
@@ -106,6 +109,11 @@
   // Closest point on a mover part to a local-space point. Returns { d, n } (n = outward unit normal, local).
   function partHit(part, c) {
     const a = part.at || [0, 0, 0];
+    if (part.rotY) { // a part may be turned on its own, like the carriages of a train going round
+      const s = Math.sin(part.rotY), k = Math.cos(part.rotY), dx = c[0] - a[0], dz = c[2] - a[2], { rotY, at, ...flat } = part;
+      const h = partHit(flat, [dx * k - dz * s, c[1] - a[1], dx * s + dz * k]);
+      return { d: h.d, n: [h.n[0] * k + h.n[2] * s, h.n[1], -h.n[0] * s + h.n[2] * k] };
+    }
     let x = c[0] - a[0], y = c[1] - a[1], z = c[2] - a[2];
     if (part.box) {
       const h = part.box, qx = clamp(x, -h[0], h[0]), qy = clamp(y, -h[1], h[1]), qz = clamp(z, -h[2], h[2]);

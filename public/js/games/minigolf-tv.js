@@ -50,7 +50,7 @@ body.golf-full #game { padding: 0; pointer-events: none; }
 .mgt-card td.under { color: #7fe0a0; font-weight: 800; }
 .mgt-card td i { display: inline-block; width: 18px; height: 18px; border-radius: 50%; margin-right: 10px; }
 .mgt-card .next { font-size: 22px; color: var(--mint); margin-top: 16px; }
-.mgt-msg { left: 50%; top: 40px; transform: translateX(-50%); padding: 14px 26px; white-space: nowrap; font-size: 24px; text-align: center; }
+.mgt-msg { left: 50%; top: 50%; transform: translateX(-50%); padding: 14px 26px; white-space: nowrap; font-size: 24px; text-align: center; }
 `;
 
 const fresh = () => ({
@@ -76,7 +76,7 @@ function mount(root) {
     intro: el('div', { class: 'mgt-intro' }),
     banner: el('div', { class: 'mgt-banner' }, el('h2'), el('div')),
     card: el('div', { class: 'mgt-panel mgt-card', hidden: true }),
-    msg: el('div', { class: 'mgt-panel mgt-msg', hidden: true }, 'This screen can’t show 3D'),
+    msg: el('div', { class: 'mgt-panel mgt-msg', }, 'Setting up the course…'),
   };
   h.turn = el('div', { class: 'mgt-panel mgt-turn' }, h.who, el('div', { class: 'mgt-bar' }, h.bar), h.keys);
   h.root = el('div', { class: 'mgt' }, h.hole, h.players, h.turn, h.intro, h.banner, h.card, h.msg);
@@ -101,8 +101,8 @@ async function loadStage(mine) {
     pushStage();
   } catch (e) {
     console.error('Mini Golf 3D failed to start', e);
-    mine.failed = true;
-    if (S === mine && mine.hud) mine.hud.msg.hidden = false;
+    mine.failed = /WebGL|3D/.test(e.message) ? e.message : 'The 3D course could not be loaded. Check the connection and refresh this page.';
+    showMsg();
   }
 }
 
@@ -121,6 +121,14 @@ export function leave() {
   S = fresh();
 }
 
+// One small notice in the middle: loading, or why the course can't be shown.
+function showMsg() {
+  if (!S.hud) return;
+  const text = S.failed || (S.stage?.stats.ready ? '' : 'Setting up the course…');
+  if (S.hud.msg.textContent !== text) put(S.hud.msg, text);
+  S.hud.msg.hidden = !text;
+}
+
 function pushStage() {
   if (!S.stage || !S.view) return;
   S.stage.update(S.view, { players: S.ctx.players, now: S.ctx.now });
@@ -136,6 +144,8 @@ function play(name, gap, ...args) {
 }
 function onBall(type, info) {
   const k = info?.k ?? 0.5;
+  if (type === 'ready') return showMsg();
+  if (type === 'error') { S.failed = info.message; return showMsg(); }
   if (type === 'putt') play('putt', 100, k);
   else if (type === 'wall' || type === 'knock') play('knock', 70, k);
   else if (type === 'bounce') play('knock', 70, k * 0.5);
@@ -245,7 +255,7 @@ export function render(root, v, ctx) {
   }
   drawHud(v, ctx);
   pushStage();
-  S.hud.msg.hidden = !S.failed;
+  showMsg();
   // A shot the 3D view didn't announce (or with no 3D at all) still gets its banner when it settles.
   if (was?.phase === 'roll' && v.phase !== 'roll') banner();
   // Don't let an old banner cover the next hole.

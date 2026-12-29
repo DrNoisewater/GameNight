@@ -48,7 +48,7 @@ These jobs split cleanly because each has its own files: one artist per theme (k
 
 The look is rich because the work happens at build time. Hold these lines and it stays smooth on weak boxes:
 - No live lights, shadow maps or full-screen effects. Light is baked; soft shadows under balls and obstacles are a few lines of shader; glows are sprites.
-- Per hole: under ~35 draw calls, ~150k triangles, ~2.5 MB. `shoot.js` prints the first two.
+- The TV page runs in the television's own browser, so per hole: under 60k points, ~20 draw calls, ~1 MB. `build.py --stats` checks the first two in seconds and names the costliest props; the build leaves out anything the camera can never see (`cull.py`).
 - The TV never simulates a shot. The server sends the whole path once and the TV plays it back by the server's clock, so a network hiccup can't make the ball stutter or disagree with an obstacle.
 - Phones get no 3D and no ball path. Aiming goes through `/live`, at most one small message in flight, straight to the TV.
 - `stage.js` lowers its resolution when frames run slow and remembers the setting.
