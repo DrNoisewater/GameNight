@@ -14,6 +14,7 @@ tools/golf/check.js            test-plays holes, estimates par, finds escapes an
 tools/golf/build.py            Blender: builds and lights one hole -> public/golf/<course>/<hole>.bin + .webp
 tools/golf/build-all.sh        final builds for every hole that changed
 tools/golf/shoot.js            photographs a built hole through the real TV view
+tools/golf/play.js             robots play a real game and photograph the TV page (--tv old = the user's LG, Chromium 68)
 tools/golf/bench.js            compares how much work a frame is, light and full version, hole by hole
 tools/golf/cull.py             leaves out what the camera can never see (used by build.py)
 public/js/golf/physics.js      ball + obstacle maths, shared by server, TV and tools
@@ -54,6 +55,7 @@ The look is rich because the work happens at build time. Hold these lines and it
 - The TV never simulates a shot. The server sends the whole path once and the TV plays it back by the server's clock, so a network hiccup can't make the ball stutter or disagree with an obstacle.
 - Phones get no 3D and no ball path. Aiming goes through `/live`, at most one small message in flight, straight to the TV.
 - `stage.js` has a light version of the shaders (`LITE`) that TVs, sticks and weak machines get by themselves; `?golf=full` / `?golf=lite` forces one. When frames run slow it lowers sharpness first, then settles on a steady 30 a second, and remembers. Anything new in a shader needs a cheap LITE path.
+- The user's TV is an LG CX (Chromium 68), which gets the page through `sh tools/build-legacy.sh`. three.js is the shared r162 in `public/vendor`, the last with WebGL 1. Shaders must also compile there (GLSL 1: loops with constant bounds, no `textureLod`), and picture colours go through `lin()`. After changing `stage.js` or the TV page run `node tools/golf/play.js haunted --tv old`.
 - Nothing may be created or compiled mid-shot: shaders are readied behind the loading notice and effects come from a small reused pool.
 
 ## Lessons already paid for

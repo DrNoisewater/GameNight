@@ -1,19 +1,55 @@
 // Tiny client for the Game Night server: one SSE stream in, JSON POSTs out.
+// The browser retries a dropped stream by itself, but gives up for good after some errors (a proxy hiccup, a 5xx
+// while the server restarts), and a phone that slept or changed network can be left holding a dead connection
+// that never errors. So: reopen a closed stream with backoff, reopen when the page comes back into view or the
+// network returns, and treat 40 s without anything (the server pings every 15 s) as a dead line.
 export function connect(url, onMessage, onStatus) {
-  let es, dead = false;
+  let es, dead = false, heard = Date.now(), backoff = 1500, retryTimer = null;
   function open() {
+    clearTimeout(retryTimer); retryTimer = null;
+    try { es && es.close(); } catch (_) {}
+    heard = Date.now();
     es = new EventSource(url);
-    es.onopen = () => onStatus && onStatus(true);
-    es.onerror = () => { onStatus && onStatus(false); };
+    es.onopen = () => { heard = Date.now(); backoff = 1500; onStatus && onStatus(true); };
+    es.onerror = () => {
+      onStatus && onStatus(false);
+      if (!dead && es.readyState === 2 && !retryTimer) { retryTimer = setTimeout(open, backoff); backoff = Math.min(15000, backoff * 1.7); }
+    };
+    es.addEventListener('ping', () => { heard = Date.now(); });
     es.onmessage = (e) => {
+      heard = Date.now();
       const msg = JSON.parse(e.data);
       if (msg.type === 'gone') { es.close(); dead = true; }
       onMessage(msg);
     };
   }
+  const revive = () => { if (!dead && (es.readyState === 2 || Date.now() - heard > 40000)) open(); };
+  const watchdog = setInterval(() => { if (dead) return clearInterval(watchdog); revive(); }, 10000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revive(); });
+  window.addEventListener('online', () => { if (!dead) open(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) revive(); });
   open();
-  return { close() { dead = true; es.close(); }, get dead() { return dead; } };
+  return { close() { dead = true; clearInterval(watchdog); es.close(); }, get dead() { return dead; } };
 }
+
+// ---- Live lane (real-time games) ----
+// liveSender(url, extra) returns send(data): fire-and-forget, newest wins (one request in flight, the latest
+// message waits behind it), so a slow network never builds a queue of stale positions.
+export function liveSender(url, extra) {
+  let busy = false, next = null;
+  const go = (data) => {
+    busy = true;
+    const echo = !!(data && data.__echo), body = { ...extra(), data: echo ? data.d : data, echo };
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
+      .catch(() => {}).finally(() => { busy = false; if (next) { const d = next; next = null; go(d); } });
+  };
+  // opts.echo: the server also passes it straight to the other phones (so the TV never has to forward it).
+  return (data, opts) => { const d = opts && opts.echo ? { __echo: true, d: data } : data; if (busy) next = d; else go(d); };
+}
+// One listener per key (a renderer re-registers on every render without piling up listeners).
+const liveFns = new Map();
+export function onLive(key, fn) { if (fn) liveFns.set(key, fn); else liveFns.delete(key); }
+export function emitLive(msg) { for (const fn of liveFns.values()) { try { fn(msg.data, msg); } catch (e) { console.error(e); } } }
 
 export async function post(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -22,17 +58,23 @@ export async function post(url, body) {
   return data;
 }
 
+// Listeners go through one shared function that looks up the newest handler, so morph() can keep an element and
+// still give it this update's onclick.
+function dispatch(e) { const f = this.__on && this.__on[e.type]; if (f) return f.call(this, e); }
+// On the old TV styles go through setProperty, the only way its compatibility layer can translate new CSS (shim.js).
+const cssName = (k) => k === 'cssFloat' ? 'float' : k.replace(/^webkit/, '-webkit').replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 export function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v == null || v === false) continue;
     if (k === 'class') n.className = v;
-    else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sv == null) continue; if (sk.startsWith('--')) n.style.setProperty(sk, sv); else n.style[sk] = sv; } }
-    else if (k.startsWith('on')) n.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sv == null) continue; if (sk.startsWith('--')) n.style.setProperty(sk, sv); else if (window.GN_LEGACY && sk !== 'gap' && sk !== 'inset') n.style.setProperty(cssName(sk), String(sv)); else n.style[sk] = sv; } }
+    else if (k.startsWith('on')) { const t = k.slice(2).toLowerCase(); (n.__on || (n.__on = {}))[t] = v; n.addEventListener(t, dispatch); }
     else if (k === 'html') n.innerHTML = v;
     else n.setAttribute(k, v === true ? '' : v);
   }
-  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  if (attrs['data-ends'] && !n.firstChild) countdown(n); // never blank until the next tick
   return n;
 }
 
@@ -43,114 +85,76 @@ export function dieFace(value) {
   return FACES[value].map(k => el('span', { class: 'pip', style: { left: PIPS[k][0] + '%', top: PIPS[k][1] + '%' } }));
 }
 
+// Names that almost fit get slightly smaller letters instead of ending in "…". Runs after a screen is drawn and before it is
+// painted. Only looks at text already set to be cut off with an ellipsis; reads everything first, then writes, so it costs one layout.
+let fitQueued = false;
+export function fitNames(root, smallest = 10) {
+  if (fitQueued) return;
+  fitQueued = true;
+  Promise.resolve().then(() => {
+    fitQueued = false;
+    const jobs = [];
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let last = null;
+    while (walk.nextNode()) {
+      const n = walk.currentNode.parentElement;
+      if (!n || n === last || !(n instanceof HTMLElement)) continue;
+      last = n;
+      const have = n.clientWidth, need = have ? n.scrollWidth : 0;
+      if (need <= have) continue;
+      const cs = getComputedStyle(n);
+      if (cs.textOverflow !== 'ellipsis' || cs.whiteSpace !== 'nowrap') continue;
+      const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), size = parseFloat(cs.fontSize);
+      jobs.push([n, Math.max(smallest, size * .7, Math.floor(size * (have - pad) / (need - pad) * 9.8) / 10), size]);
+    }
+    for (const [n, to, from] of jobs) if (to < from) n.style.fontSize = `${to}px`;
+  });
+}
+
 export function toast(message, ms = 2600) {
   let host = document.getElementById('toasts');
   if (!host) { host = el('div', { id: 'toasts' }); document.body.append(host); }
   const t = el('div', { class: 'toast' }, message);
-  while (host.children.length >= 3) host.firstElementChild.remove();
-  host.append(t);
+  host.replaceChildren(t); // one at a time, so they never pile up over the game
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms);
 }
 
-// Small synthesized sounds (no audio files needed).
-let ctx;
-function ac() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); return ctx; }
-export const sfx = {
-  rattle() {
-    try {
-      const a = ac(), now = a.currentTime;
-      for (let i = 0; i < 9; i++) {
-        const t = now + i * 0.045 + Math.random() * 0.02;
-        const len = 0.03, buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-        for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 3);
-        const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-        src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 1600; g.gain.value = 0.5;
-        src.connect(f).connect(g).connect(a.destination); src.start(t);
-      }
-    } catch (_) {}
-  },
-  chime(up = true) {
-    try {
-      const a = ac(), now = a.currentTime;
-      [0, 0.09, 0.18].forEach((dt, i) => {
-        const o = a.createOscillator(), g = a.createGain();
-        o.type = 'triangle'; o.frequency.value = (up ? [523, 659, 784] : [392, 330, 262])[i];
-        g.gain.setValueAtTime(0.0001, now + dt); g.gain.exponentialRampToValueAtTime(0.18, now + dt + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + dt + 0.35);
-        o.connect(g).connect(a.destination); o.start(now + dt); o.stop(now + dt + 0.4);
-      });
-    } catch (_) {}
-  },
-  boom() {
-    try {
-      const a = ac(), now = a.currentTime, len = 0.9;
-      const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 2.2);
-      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-      src.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(900, now); f.frequency.exponentialRampToValueAtTime(80, now + len);
-      g.gain.value = 0.9; src.connect(f).connect(g).connect(a.destination); src.start(now);
-      const o = a.createOscillator(), og = a.createGain(); o.frequency.setValueAtTime(120, now); o.frequency.exponentialRampToValueAtTime(40, now + 0.5);
-      og.gain.setValueAtTime(0.5, now); og.gain.exponentialRampToValueAtTime(0.0001, now + 0.6); o.connect(og).connect(a.destination); o.start(now); o.stop(now + 0.6);
-    } catch (_) {}
-  },
-  splash() {
-    try {
-      const a = ac(), now = a.currentTime, len = 0.7;
-      const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.sin(Math.PI * j / d.length) * 0.6;
-      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-      src.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(2500, now); f.frequency.exponentialRampToValueAtTime(600, now + len); f.Q.value = 0.8;
-      g.gain.value = 0.35; src.connect(f).connect(g).connect(a.destination); src.start(now);
-    } catch (_) {}
-  },
-  flip() {
-    try {
-      const a = ac(), now = a.currentTime, len = 0.06;
-      const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
-      for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 4);
-      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-      src.buffer = buf; f.type = 'highpass'; f.frequency.value = 1500; g.gain.value = 0.4;
-      src.connect(f).connect(g).connect(a.destination); src.start(now);
-    } catch (_) {}
-  },
-  // Mini golf.
-  putt(k = 0.5) { noise(0.025, 'bandpass', 2600, 0.5 + k * 0.6, 4); tone(420 + k * 120, 0.07, 0.12 + k * 0.14, 'triangle'); },
-  knock(k = 0.5) { tone(150 + k * 110, 0.09, 0.05 + k * 0.25, 'sine', 90); noise(0.02, 'lowpass', 1200, 0.1 + k * 0.35, 3); },
-  iron(k = 0.5) { [523, 1327, 2113].forEach((f, i) => tone(f, 0.5 - i * 0.12, (0.05 + k * 0.1) / (i + 1), 'square')); },
-  ghost() { tone(330, 0.9, 0.08, 'sine', 620, 0.25); tone(337, 0.9, 0.06, 'sine', 600, 0.3); noise(0.8, 'bandpass', 900, 0.1, 0.5); },
-  cup() {
-    [0, 0.06, 0.11, 0.15].forEach((dt, i) => tone(700 - i * 60, 0.05, 0.2 - i * 0.03, 'triangle', null, 0.005, dt));
-    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, 0.13, 'triangle', null, 0.02, 0.3 + i * 0.09));
-  },
-  lip() { tone(1900, 0.04, 0.08, 'triangle'); },
-  tick() {
-    try {
-      const a = ac(), o = a.createOscillator(), g = a.createGain(), now = a.currentTime;
-      o.frequency.value = 880; g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-      o.connect(g).connect(a.destination); o.start(now); o.stop(now + 0.07);
-    } catch (_) {}
-  },
-};
-// One decaying note (optionally sliding in pitch), and one burst of filtered noise.
-function tone(freq, len, vol, type = 'sine', slideTo = null, attack = 0.005, delay = 0) {
+// Sounds live in sounds.js: every game has its own voice (setSoundTheme picks it).
+import { sfx, ac, audioCtx, resetAudio, setSoundTheme } from './sounds.js';
+export { sfx, setSoundTheme, audioCtx };
+export function startAudio() { try { return ac(); } catch (_) { return null; } }
+// iPhones only start Web Audio from inside a tap, and only if something is played right then.
+// They also mute it with the ring/silent switch unless the page asks for "playback" audio.
+// So: on every tap until audio is running, resume the context and play one silent sample.
+export function unlockAudio() {
   try {
-    const a = ac(), t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + len);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + 0.05);
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+  } catch (_) {}
+  try {
+    const a = ac();
+    const src = a.createBufferSource();
+    src.buffer = a.createBuffer(1, 1, 22050);
+    src.connect(a.destination);
+    src.start(0);
+    if (a.state !== 'running') a.resume();
   } catch (_) {}
 }
-function noise(len, filter, freq, vol, decay) {
-  try {
-    const a = ac(), buf = a.createBuffer(1, Math.ceil(a.sampleRate * len), a.sampleRate), d = buf.getChannelData(0);
-    for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, decay);
-    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-    src.buffer = buf; f.type = filter; f.frequency.value = freq; g.gain.value = vol;
-    src.connect(f).connect(g).connect(a.destination); src.start();
-  } catch (_) {}
+if (typeof document !== 'undefined') {
+  // After a lock screen or a call an iPhone can say "running" while its clock stands still and nothing plays:
+  // a clock that hasn't moved between two taps a second apart means that audio is dead, so start a new one.
+  let clock = null;
+  const wake = () => {
+    const ctx = audioCtx(), now = Date.now();
+    if (ctx && ctx.state === 'running') {
+      if (clock && clock.ctx === ctx && now - clock.at > 1000 && ctx.currentTime === clock.t) { resetAudio(); unlockAudio(); }
+      if (!clock || clock.ctx !== ctx || now - clock.at > 1000) clock = { ctx, at: now, t: ctx.currentTime };
+      return;
+    }
+    unlockAudio();
+  };
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, wake, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { const ctx = audioCtx(); if (!document.hidden && ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (_) {} } });
 }
-export function unlockAudio() { try { ac().resume(); } catch (_) {} }
 
 // ---- Server clock + countdowns ---------------------------------------------
 let clockOffset = 0;
@@ -161,14 +165,13 @@ export function fmtTime(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 // Any element with data-ends="<server ms>" shows a live m:ss countdown.
-setInterval(() => {
-  for (const n of document.querySelectorAll('[data-ends]')) {
-    const left = Number(n.dataset.ends) - serverNow();
-    const txt = n.dataset.fmt === 's' ? String(Math.max(0, Math.ceil(left / 1000))) : fmtTime(left);
-    if (n.textContent !== txt) n.textContent = txt;
-    n.classList.toggle('low', left < 20000);
-  }
-}, 250);
+function countdown(n) {
+  const left = Number(n.dataset.ends) - serverNow();
+  const txt = n.dataset.fmt === 's' ? String(Math.max(0, Math.ceil(left / 1000))) : fmtTime(left);
+  if (n.textContent !== txt) n.textContent = txt;
+  const low = left < 20000; if (n.classList.contains('low') !== low) n.classList.toggle('low', low);
+}
+setInterval(() => { for (const n of document.querySelectorAll('[data-ends]')) countdown(n); }, 250);
 
 // Players map that also includes a game's computer players.
 export function playerMap(room, view) {
@@ -230,4 +233,73 @@ export function setupPanel(game, players, { navPrefix = 'su', compact = false, h
 }
 
 // replaceChildren that skips null/false entries (so conditionals can be inlined).
-export function put(node, ...kids) { node.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); }
+// Paint game pieces in each player's own colour: sets page-wide CSS variables such as --c4-side-r.
+export function paintSides(prefix, seats, players) {
+  const root = document.documentElement.style;
+  for (const [side, id] of Object.entries(seats || {})) {
+    const c = players.get(id)?.color;
+    if (c) root.setProperty(`--${prefix}-${side}`, c); else root.removeProperty(`--${prefix}-${side}`);
+  }
+}
+export function put(node, ...kids) { node.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false)); }
+
+// Like put(), but keeps every element that is still the same and only changes what differs. Much less work for a slow
+// TV, entrance animations don't start over on every update, and phones keep their scroll position and typed text.
+// Rules for a renderer that uses it: after the call, find elements with querySelector instead of holding on to ones
+// it just made (the old one may have been kept), and give an element a new data-k when it must be a fresh one (for
+// instance a die that should tumble again: 'data-k': v.rollId). Elements the renderer keeps itself are fine too.
+export function morph(node, ...kids) {
+  const touched = [];
+  patchKids(node, kids.flat(Infinity).filter(k => k != null && k !== false).map(k => k.nodeType ? k : document.createTextNode(String(k))), touched);
+  if (touched.length && window.GN_RELAYOUT) window.GN_RELAYOUT(touched);
+}
+function patchKids(old, news, touched) {
+  for (let i = 0; i < news.length; i++) {
+    const o = old.childNodes[i], n = news[i];
+    if (!o) old.append(n); else if (o !== n) patchNode(o, n, touched);
+  }
+  while (old.childNodes.length > news.length) old.lastChild.remove();
+}
+const bare = (c) => (c || '').split(/\s+/).filter(x => x && x !== 'nav-focus').join(' ');
+function patchNode(o, n, touched) {
+  if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) { o.replaceWith(n); return; }
+  if (o.nodeType !== 1) { if (o.data !== n.data) o.data = n.data; return; }
+  const key = o.getAttribute('data-k') !== n.getAttribute('data-k') || (o.id || '') !== (n.id || '');
+  if (key || /^(canvas|video|audio|iframe)$/i.test(o.nodeName)) { o.replaceWith(n); return; }
+  const clock = o.hasAttribute('data-ends') && n.hasAttribute('data-ends');
+  let moved = false;
+  for (const a of [...n.attributes]) {
+    if (a.name === 'style') continue;
+    if (a.name === 'class') {
+      const want = bare(a.value) + (clock && o.classList.contains('low') && !n.classList.contains('low') && o.getAttribute('data-ends') === n.getAttribute('data-ends') ? ' low' : '');
+      if (bare(o.getAttribute('class')) !== want) { o.setAttribute('class', want); moved = true; }
+    } else if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+  }
+  for (const a of [...o.attributes]) if (a.name !== 'style' && !n.hasAttribute(a.name)) { if (a.name === 'class' && !bare(a.value)) continue; o.removeAttribute(a.name); if (a.name === 'class') moved = true; }
+  // The style the renderer asked for last time is remembered, because the old-TV layer adds its own margins to it.
+  const st = n.getAttribute('style') || '';
+  if ((o.__st === undefined ? o.getAttribute('style') || '' : o.__st) !== st) moved = true;
+  if (moved && (window.GN_RELAYOUT || (o.getAttribute('style') || '') !== st)) {
+    if (st) o.setAttribute('style', st); else o.removeAttribute('style');
+    delete o.__lg; delete o.__lgAr;
+  }
+  o.__st = st;
+  if (moved) touched.push(o);
+  if (n.__on || o.__on) {
+    for (const t in n.__on) if (!o.__on || !(t in o.__on)) o.addEventListener(t, dispatch);
+    o.__on = { ...(o.__on || {}) }; for (const t in o.__on) if (!n.__on || !n.__on[t]) o.__on[t] = null;
+    Object.assign(o.__on, n.__on);
+  }
+  if (o.nodeName === 'INPUT' || o.nodeName === 'TEXTAREA') { if (document.activeElement !== o && n.value !== o.value && n.hasAttribute('value')) o.value = n.value; return; }
+  if (clock) { countdown(o); return; }
+  patchKids(o, [...n.childNodes], touched);
+}
+
+// Sidebar helpers shared by TV renderers.
+export function helpBox(lines, title = 'How to play') {
+  if (!lines?.length) return null;
+  return el('div', { class: 'ibox' }, el('div', { class: 'h' }, title), el('ol', { class: 'ibox-list' }, lines.map(t => el('li', {}, t))));
+}
+export function statRow(items) {
+  return el('div', { class: 'stats' }, items.filter(Boolean).map(([value, label]) => el('div', { class: 'stat' }, el('b', {}, String(value)), el('span', {}, label))));
+}

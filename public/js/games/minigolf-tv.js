@@ -11,6 +11,7 @@ const css = `
 body.golf-full #frame { z-index: 1; }
 body.golf-full #stage { background: transparent; padding: 0; border-radius: 0; }
 body.golf-full #table { background: transparent; border-radius: 0; box-shadow: none; }
+body.golf-full #table::before { display: none; }
 body.golf-full #game { padding: 0; pointer-events: none; }
 .mgt-panel { position: absolute; ${GLASS} color: var(--cream); }
 .mgt-hole { left: 40px; bottom: 40px; padding: 18px 26px; max-width: 480px; }
@@ -27,8 +28,9 @@ body.golf-full #game { padding: 0; pointer-events: none; }
 .mgt-turn { left: 50%; bottom: 40px; transform: translateX(-50%); width: 520px; padding: 14px 24px 18px; text-align: center; }
 .mgt-who { font-family: var(--serif); font-size: 30px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; overflow: hidden; }
 .mgt-who i { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
-.mgt-bar { height: 14px; border-radius: 8px; background: rgba(0,0,0,.55); margin-top: 10px; overflow: hidden; }
-.mgt-bar b { display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(0); background: linear-gradient(90deg, #4cc476, #e6b85c 55%, #e04834); }
+/* The bar is always full; a dark cover slides off it. (The old LG browser never repaints something that starts out zero wide.) */
+.mgt-bar { height: 14px; border-radius: 8px; background: linear-gradient(90deg, #4cc476, #e6b85c 55%, #e04834); margin-top: 10px; overflow: hidden; }
+.mgt-bar b { display: block; height: 100%; width: 101%; background: #08130e; }
 .mgt-keys { font-size: 20px; color: var(--mint); margin-top: 8px; }
 .mgt-intro, .mgt-banner { position: absolute; left: 50%; transform: translate(-50%, 24px); opacity: 0; transition: opacity .35s var(--ease), transform .35s var(--ease); ${GLASS} color: var(--cream); text-align: center; }
 .mgt-intro.show, .mgt-banner.show { opacity: 1; transform: translate(-50%, 0); }
@@ -108,6 +110,7 @@ async function loadStage(mine) {
 
 export function leave() {
   if (!S.host) return;
+  S.ctx?.onLive('minigolf', null);
   removeEventListener('keyup', onKeyUp);
   removeEventListener('blur', releaseAll);
   cancelAnimationFrame(S.raf);
@@ -140,25 +143,25 @@ function play(name, gap, ...args) {
   const now = performance.now();
   if (now - (S.sounded[name] || 0) < gap) return;
   S.sounded[name] = now;
-  sfx[name](...args);
+  sfx.play(name, ...args);
 }
 function onBall(type, info) {
   const k = info?.k ?? 0.5;
   if (type === 'ready') return showMsg();
   if (type === 'error') { S.failed = info.message; return showMsg(); }
-  if (type === 'putt') play('putt', 100, k);
-  else if (type === 'wall' || type === 'knock') play('knock', 70, k);
-  else if (type === 'bounce') play('knock', 70, k * 0.5);
-  else if (type === 'iron') play('iron', 150, k);
-  else if (type === 'ghost') play('ghost', 500);
-  else if (type === 'lip') play('lip', 120);
-  else if (type === 'cup') { play('cup', 500); banner(); }
+  if (type === 'putt') play('golfPutt', 100, k);
+  else if (type === 'wall' || type === 'knock') play('golfKnock', 70, k);
+  else if (type === 'bounce') play('golfKnock', 70, k * 0.5);
+  else if (type === 'iron') play('golfIron', 150, k);
+  else if (type === 'ghost') play('golfGhost', 500);
+  else if (type === 'lip') play('golfLip', 120);
+  else if (type === 'cup') { play('golfCup', 500); banner(); }
   else if (type === 'water') { play('splash', 300); banner('water'); }
   else if (type === 'out') { play('chime', 500, false); banner('out'); }
   else if (/^(rail|exit):/.test(type)) {
-    if (/cannon/i.test(type)) play(type.startsWith('rail') ? 'knock' : 'boom', 300, 0.6);
-    else if (/ghost|crypt|portrait|mirror|chimney/i.test(type)) play('ghost', 500);
-    else play('knock', 120, 0.35);
+    if (/cannon/i.test(type)) play(type.startsWith('rail') ? 'golfKnock' : 'boom', 300, 0.6);
+    else if (/ghost|crypt|portrait|mirror|chimney/i.test(type)) play('golfGhost', 500);
+    else play('golfKnock', 120, 0.35);
   }
 }
 
@@ -186,7 +189,7 @@ function changed(name, value) {
 }
 const canShoot = (v) => !v.finished && !!v.current && (v.phase === 'aim' || v.phase === 'intro');
 
-function setBar(p) { if (S.hud) S.hud.bar.style.transform = `scaleX(${p.toFixed(3)})`; }
+function setBar(p) { if (S.hud) S.hud.bar.style.transform = `translateX(${(p * 100).toFixed(1)}%)`; }
 
 function drawHud(v, ctx) {
   const h = S.hud, P = ctx.players;
@@ -244,6 +247,7 @@ function drawCard(v, ctx) {
 
 export function render(root, v, ctx) {
   mount(root);
+  ctx.onLive('minigolf', live);
   const was = S.view;
   S.view = v; S.ctx = ctx;
   const ball = v.current && v.balls[v.current];
@@ -262,10 +266,11 @@ export function render(root, v, ctx) {
   if (was && was.hole.at !== v.hole.at) S.hud.banner.classList.remove('show');
 }
 
-// Aim and power from a phone, many times a second.
-export function live(d, pid, view) {
-  const v = S.view || view;
-  if (!v || pid !== v.current) return;
+// Aim and power from a phone, many times a second. Only the player whose turn it is counts.
+function live(m, msg) {
+  const v = S.view, a = Number(m?.a), p = Number(m?.p);
+  if (!v || msg.from !== v.current || !canShoot(v) || !Number.isFinite(a) || !Number.isFinite(p)) return;
+  const d = { a, p: clamp(p, 0, 1), top: !!m.top };
   S.live = d;
   setBar(d.p);
   S.stage?.aim(d);

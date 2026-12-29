@@ -25,3 +25,5 @@ services:
       - WATCHTOWER_LABEL_ENABLE=true
       - WATCHTOWER_CLEANUP=true
       - WATCHTOWER_POLL_INTERVAL=300
+      # Lets Game Night put an update off while a game is being played (it would drop everyone).
+      - WATCHTOWER_LIFECYCLE_HOOKS=true

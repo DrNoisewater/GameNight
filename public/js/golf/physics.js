@@ -373,5 +373,6 @@
   }
 
   const api = { K, MATS, prepare, simulate, groundAt, shapeY, inPoly, segDist, guideAngle, moverPose, moverPeriod, speedOf };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GolfPhysics = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') root.GolfPhysics = api; // both, because the old-TV bundle has a `module` too
 })(globalThis);

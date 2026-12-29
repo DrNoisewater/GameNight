@@ -116,7 +116,7 @@ module.exports = {
   id: 'seabattle',
   name: 'Sea Battle',
   blurb: 'Hide your fleet on your phone, then hunt the other side’s.',
-  help: ['Place your five ships in straight lines on the grid, then tap Ready.', 'Take turns firing at a square on the other side’s grid.', 'A splash is a miss, a flame is a hit. Hit every square of a ship to sink it.', 'Sink the whole enemy fleet first to win.'],
+  help: ['Place your five ships in straight lines on the grid, then tap Ready.', 'Take turns firing at one square of the other fleet’s grid. (A game option lets you fire again after a hit.)', 'A splash is a miss, a flame is a hit. Hit every square of a ship to sink it.', 'Sink the whole enemy fleet first to win.'],
   minPlayers: 1,
   maxPlayers: 2,
   setup: {
@@ -182,8 +182,8 @@ module.exports = {
     if (a.type === 'fire') {
       if (st.phase !== 'battle') throw new Error('Wait for everyone to place their fleet.');
       if (st.order[st.turn] !== pid) throw new Error("It's not your turn.");
-      const at = Number(a.at);
-      if (!(at >= 0 && at < N * N)) throw new Error('Pick a square.');
+      const at = typeof a.at === 'number' ? a.at : NaN;
+      if (!(Number.isInteger(at) && at >= 0 && at < N * N)) throw new Error('Pick a square.');
       fire(st, pid, at);
       return st;
     }

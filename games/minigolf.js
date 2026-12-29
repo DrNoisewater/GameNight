@@ -71,7 +71,7 @@ const vsPar = (n) => (n === 0 ? 'E' : n > 0 ? `+${n}` : `${n}`);
 function base(s) {
   const c = golf.byId[s.course], h = c.holes[s.holes[s.at]];
   const v = {
-    game: 'minigolf', order: s.order, current: s.current, phase: s.phase, finished: !!s.finished,
+    game: 'minigolf', order: s.order, current: s.current, phase: s.phase, finished: !!s.finished, watching: s.phase === 'roll',
     course: { id: c.id, name: c.name, area: c.areas[h.area] },
     hole: { id: h.id, name: h.name, par: h.par, hint: h.hint, n: s.holes[s.at] + 1, at: s.at, of: s.holes.length },
     pars: s.holes.map(i => c.holes[i].par), nums: s.holes.map(i => i + 1),
@@ -153,14 +153,6 @@ module.exports = {
     if (s.phase === 'roll') return settle(s, now);
     if (s.phase === 'card') return afterCard(s, now);
     s.wakeAt = null; return s;
-  },
-
-  // Aiming, sent many times a second to the TV only.
-  live(s, pid, d) {
-    if (pid !== s.current || (s.phase !== 'aim' && s.phase !== 'intro')) return null;
-    const a = Number(d.a), p = Number(d.p);
-    if (!Number.isFinite(a) || !Number.isFinite(p)) return null;
-    return { a: Math.round(a * 1e4) / 1e4, p: Math.round(Math.min(1, Math.max(0, p)) * 1e3) / 1e3, top: !!d.top };
   },
 
   publicView(s) {

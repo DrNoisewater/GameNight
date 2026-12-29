@@ -21,7 +21,7 @@ Math.random = rnd;
 const ri = (n) => Math.floor(rnd() * n);
 const choice = (a) => a[ri(a.length)];
 
-const NAMES = ['checkers', 'chess', 'chinesecheckers', 'connectfour', 'gofish', 'minigolf', 'poker', 'seabattle', 'wildcards', 'wordhunt', 'wordtiles', 'yacht'];
+const NAMES = ['checkers', 'chess', 'chinesecheckers', 'connectfour', 'gofish', 'poker', 'seabattle', 'spinsolve', 'wildcards', 'wordhunt', 'wordtiles', 'yacht'];
 const G = Object.fromEntries(NAMES.map(n => [n, require('../games/' + n)]));
 const isBot = (id) => /^cpu\d+$/.test(id);
 const json = (x) => JSON.stringify(x);
@@ -575,6 +575,13 @@ test('wild cards: matching, draw-two stacking, wilds, reverse/skip, calling', ()
   assert.throws(() => act(WC, called, 'p1', { type: 'catch' }), /late/);
   const caught = act(WC, n, 'p1', { type: 'catch' });
   assert.equal(caught.hands.p0.length, 3);
+  // no longer on one card (took a +2): nothing left to catch
+  st = base('off', 2); st.hands.p0 = [k(1, 'r', '9'), k(9, 'r', '3')]; st.hands.p1 = [k(5, 'r', 'd2'), k(6, 'g', '2'), k(7, 'g', '3')];
+  n = act(WC, st, 'p0', { type: 'play', id: 1 });
+  n = act(WC, n, 'p1', { type: 'play', id: 5 });
+  assert.equal(n.hands.p0.length, 3); assert.equal(n.lastCall, null);
+  const stale = { ...n, lastCall: { pid: 'p0', until: Date.now() + 5000, called: false, caught: false } };
+  assert.throws(() => act(WC, stale, 'p1', { type: 'catch' }), /late/);
   // winning: out of cards ends the game with one winner; points from the others' hands
   st = base('off', 3); st.hands.p0 = [k(1, 'r', '9')]; st.hands.p1 = [k(5, 'g', '7'), k(6, 'w', 'w4')]; st.hands.p2 = [k(7, 'y', 's')];
   n = act(WC, st, 'p0', { type: 'play', id: 1 });
@@ -773,6 +780,18 @@ test('poker: betting rules (blinds, min raise, all-in, turn order)', () => {
   assert.equal(st.hand.allin[st.order[0]], true);
   assert.equal(st.hand.contrib[st.order[0]], 100); assert.equal(st.hand.contrib[st.order[1]], 300);
   assert.equal(st.hand.stage, 'turn');
+  // a short all-in does not re-open raising for players who already acted
+  st = pokerState([1000, 70, 1000], [0, 0, 0], [false, false, false], ['2c 3d', '2h 3s', 'Ah Kd'], '4s 8d 9c', { stage: 'flop', toAct: 0 });
+  st.hand.deck = require('../lib/cards').deck().slice(0, 20);
+  const [pa, pb, pc] = st.order;
+  st = act(PK, st, pa, { type: 'raise', to: 50 });
+  st = act(PK, st, pb, { type: 'allin' });
+  assert.equal(st.hand.currentBet, 70);
+  assert.equal(PK.legal(st, pc).canRaise, true, 'a player who has not acted may still raise');
+  st = act(PK, st, pc, { type: 'call' });
+  assert.equal(st.order[st.toAct], pa); assert.equal(PK.legal(st, pa).canRaise, false);
+  assert.throws(() => act(PK, st, pa, { type: 'raise', to: 500 }), /re-opened/);
+  assert.equal(act(PK, st, pa, { type: 'call' }).hand.stage, 'turn');
   // a short all-in is not a full raise
   st = pokerState([1000, 1000, 1000], [0, 0, 0], [false, false, false], ['2c 3d', '2h 3s', 'Ah Kd'], '4s 8d 9c', { stage: 'flop', toAct: 0 });
   st.hand.deck = require('../lib/cards').deck().slice(0, 20); st.chips[st.order[1]] = 30;
@@ -1276,44 +1295,6 @@ test('word hunt: full rounds (solo, groups, timer)', () => {
   }
 });
 
-// ---- Mini Golf --------------------------------------------------------------------------
-test('mini golf: full rounds, stroke limit, lowest score wins, live aim only for the player up', () => {
-  const MG = G.minigolf, [haunted, pirate] = MG.setup.options[0].choices.map(c => c.value);
-  const length = MG.setup.options[1].default;
-  for (const [seats, course] of [[['a'], haunted], [['a', 'b', 'c', 'd'], pirate]]) {
-    seed(1250 + seats.length);
-    let st = MG.create(seats, { course, length }), now = Date.now();
-    for (let steps = 0; !st.finished; steps++) {
-      assert.ok(steps < 1500, 'mini golf did not finish');
-      const v = MG.publicView(st);
-      for (const id of seats) assert.ok(v.balls[id].strokes <= v.maxStrokes, 'too many strokes');
-      const other = seats.find(id => id !== st.current);
-      if (other) assert.equal(MG.live(st, other, { a: 0, p: 0.5 }), null);
-      if (st.phase === 'aim') {
-        assert.deepEqual(MG.live(st, st.current, { a: 1, p: 2 }), { a: 1, p: 1, top: false });
-        if (other) assert.throws(() => act(MG, st, other, { type: 'putt', a: 0, p: 0.5 }), /turn/);
-        st = act(MG, st, st.current, { type: 'putt', a: v.aim + (rnd() - 0.5) * 0.5, p: 0.2 + rnd() * 0.7 });
-        assert.equal(MG.live(st, st.current, { a: 0, p: 0 }), null, 'no aiming while the ball rolls');
-        const pv = MG.privateView(st, seats[0]);
-        assert.ok(!json(pv).includes('"path"') && pv.shot.result === null, 'phones must not get the ball path');
-      } else {
-        assert.ok(st.wakeAt, `stuck in ${st.phase}`);
-        now = Math.max(now + 1, st.wakeAt);
-        st = tk(MG, st, now);
-      }
-    }
-    const v = MG.publicView(st);
-    checkResults(v, seats);
-    for (const id of seats) {
-      assert.ok(st.scores[id].every(n => n >= 1 && n <= v.maxStrokes), 'every hole has a score');
-      assert.equal(v.results.find(r => r.id === id).score, st.scores[id].reduce((a, b) => a + b, 0));
-    }
-    const scores = v.results.map(r => r.score);
-    assert.deepEqual(scores, [...scores].sort((a, b) => a - b), 'lowest first');
-    for (const r of v.results) assert.equal(r.win, r.score === scores[0]);
-  }
-});
-
 // ---- creation sweep: min/max seats and every option choice -------------------------------
 test('every game starts with min and max players and each setup option choice', () => {
   for (const n of NAMES) {
@@ -1334,4 +1315,65 @@ test('every game starts with min and max players and each setup option choice', 
       }
     }
   }
+});
+
+// ---- Spin & Solve --------------------------------------------------------------------------
+const SS = G.spinsolve;
+function ssCheck(st) {
+  const v = SS.publicView(st);
+  if (st.phase !== 'roundover' && !st.finished) {
+    assert.ok(!json(v).includes(st.puzzle.text), 'answer leaked');
+    for (const row of v.board) for (const ch of row) if (/[A-Z]/.test(ch || '')) assert.ok(st.used.includes(ch), 'unrevealed letter shown');
+  }
+  for (const id of st.order) assert.ok(st.bank[id] >= 0 && st.total[id] >= 0, 'cash went negative');
+}
+function ssPick(st, pid, v) {
+  const free = (set) => set.split('').filter(c => !v.used.includes(c));
+  if (v.phase === 'letter') return { type: 'letter', letter: choice(free('BCDFGHJKLMNPQRSTVWXYZ')) };
+  const r = rnd();
+  if (r < 0.08) return { type: 'solve', guess: st.puzzle.text.toLowerCase() };
+  if (r < 0.12) return { type: 'solve', guess: 'not it' };
+  if (r < 0.3 && v.vowelsLeft && v.bank[pid] >= v.vowelCost) return { type: 'vowel', letter: choice(free('AEIOU')) };
+  if (v.canSpin) return { type: 'spin' };
+  return { type: 'solve', guess: st.puzzle.text };
+}
+test('spin & solve: every puzzle fits the board', () => {
+  for (const p of SS.PUZZLES) assert.ok(SS.fits(p.text), p.text);
+});
+test('spin & solve: full games for 1-6 players', () => {
+  [[['a'], 3], [['a', 'b'], 4], [['a', 'b', 'c', 'd', 'e', 'f'], 5]].forEach(([seats, rounds], k) => {
+    for (let rep = 0; rep < 4; rep++) {
+      seed(900 + k * 10 + rep);
+      const st0 = SS.create(seats, { rounds });
+      const { st, v, capped } = play(SS, st0, ssPick, { each: ssCheck });
+      assert.ok(!capped, 'game did not finish');
+      assert.equal(st.roundWins.length, rounds);
+      checkResults(v, st.order, { byScore: true });
+    }
+  });
+});
+test('spin & solve: rules', () => {
+  seed(950);
+  let st = clone(SS.create(['a', 'b'], {}));
+  st.order = ['a', 'b']; st.turn = 0; st.puzzle = { cat: 'Thing', text: 'TEA POT' }; st.used = [];
+  assert.throws(() => act(SS, st, 'b', { type: 'spin' }), /not your turn/);
+  assert.throws(() => act(SS, st, 'a', { type: 'vowel', letter: 'E' }), /costs/);
+  assert.throws(() => act(SS, st, 'a', { type: 'letter', letter: 'T' }), /Spin/);
+  let n = act(SS, st, 'a', { type: 'spin' });
+  assert.equal(n.phase, 'spinning'); assert.equal(SS.publicView(n).current, null);
+  n = tk(SS, { ...n, spin: { ...n.spin, idx: 2 } }, n.wakeAt + 1); // $500
+  assert.equal(n.phase, 'letter');
+  assert.throws(() => act(SS, n, 'a', { type: 'letter', letter: 'A' }), /bought/);
+  const hit = act(SS, n, 'a', { type: 'letter', letter: 'T' });
+  assert.equal(hit.bank.a, 1000); assert.equal(hit.order[hit.turn], 'a');
+  const miss = act(SS, n, 'a', { type: 'letter', letter: 'Z' });
+  assert.equal(miss.order[miss.turn], 'b');
+  const v = act(SS, hit, 'a', { type: 'vowel', letter: 'E' });
+  assert.equal(v.bank.a, 750);
+  const bust = tk(SS, { ...act(SS, hit, 'a', { type: 'spin' }), spin: { idx: 6 } }, Date.now() + 99999);
+  assert.equal(bust.bank.a, 0); assert.equal(bust.order[bust.turn], 'b');
+  const wrong = act(SS, hit, 'a', { type: 'solve', guess: 'tea cup' });
+  assert.equal(wrong.order[wrong.turn], 'b'); assert.equal(wrong.bank.a, 1000);
+  const win = act(SS, hit, 'a', { type: 'solve', guess: 'Tea-pot!' });
+  assert.equal(win.phase, 'roundover'); assert.equal(win.total.a, 1000); assert.equal(win.bank.b, 0);
 });

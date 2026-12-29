@@ -1,28 +1,31 @@
 // Word Tiles — phone controller: private rack, drag or tap tiles onto the board.
-import { el, post, put } from '../net.js';
+import { el, post, put, sfx } from '../net.js';
 import { CSS, tileNode, cellBase } from './wordtiles-common.js';
 
 const css = CSS + `
 .wp-scores { display: flex; gap: 6px; flex-wrap: wrap; }
-.wp-score { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,.22); border-radius: 999px; padding: 5px 11px 5px 8px; font-size: 14px; font-weight: 600; }
+.wp-score { display: flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 999px; padding: 5px 11px 5px 8px; font-size: 14px; font-weight: 600; }
 .wp-score b { font-family: var(--serif); font-size: 17px; }
 .wp-score.on { background: var(--cream); color: var(--ink); }
 .wp-status { min-height: 22px; font-size: 15px; color: var(--mint); }
 .wp-status b { color: var(--cream); }
 .wp-status .bad { color: #f2a892; }
-.wp-boardbox { width: 100%; aspect-ratio: 1; overflow: auto; border-radius: 12px; background: var(--wood-dark); -webkit-overflow-scrolling: touch; position: relative; }
+.wp-boardbox { width: min(100%, calc(100svh - 460px)); min-width: 230px; align-self: center; aspect-ratio: 1; overflow: auto; border-radius: 12px; background: var(--wood-dark); -webkit-overflow-scrolling: touch; position: relative; }
 .wp-boardbox .wt-board { width: 100%; --wt-gap: 2px; --wt-r: 3px; --wt-fs: 14px; --wt-vfs: 6px; --wt-pfs: 7px; border-radius: 0; }
 .wp-boardbox.zoom .wt-board { width: 210%; --wt-gap: 3px; --wt-r: 5px; --wt-fs: 26px; --wt-vfs: 9px; --wt-pfs: 11px; }
 .wp-boardbox .wt-cell { cursor: pointer; }
 .wt-tile.mine { box-shadow: 0 0 0 2px var(--gold), 0 2px 4px rgba(0,0,0,.3); touch-action: none; cursor: grab; }
 .wt-tile.mine.bad { box-shadow: 0 0 0 2px #d2563c; }
+.wp-rack { background: linear-gradient(#8a6234, #5a3a1c) !important; box-shadow: inset 0 3px 0 rgba(0,0,0,.45), inset 0 -2px 0 rgba(255,255,255,.18), 0 3px 8px rgba(0,0,0,.4); border-radius: 8px !important; }
+.wp-slot { background: rgba(0,0,0,.28) !important; box-shadow: inset 0 2px 3px rgba(0,0,0,.5); }
 .wp-rack { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; background: #4a3019; padding: 8px; border-radius: 14px; min-height: 64px; }
-.wp-slot { position: relative; aspect-ratio: 1; border-radius: 8px; background: rgba(0,0,0,.18); }
+.wp-slot { position: relative; aspect-ratio: 1; border-radius: 8px; background: var(--panel); }
 .wp-slot .wt-tile { --wt-fs: 24px; --wt-vfs: 10px; border-radius: 8px; touch-action: none; cursor: grab; transition: transform .12s; }
 .wp-slot .wt-tile.sel { transform: translateY(-8px); box-shadow: 0 0 0 3px var(--gold), 0 6px 10px rgba(0,0,0,.35); }
 .wp-slot .wt-tile.swap { box-shadow: 0 0 0 3px #7fb4e8; transform: translateY(-6px); }
 .wp-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .wp-btns .btn { padding: 12px 6px; font-size: 15px; min-height: 48px; }
+.wp-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; padding: 10px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(10,26,20,0), #0b1f17 14px); margin-top: -4px; }
 .wp-play { height: 56px; font-size: 18px !important; }
 .wp-ghost { position: fixed; z-index: 60; width: 54px; height: 54px; pointer-events: none; transform: translate(-50%, -70%) scale(1.1); --wt-fs: 26px; --wt-vfs: 10px; }
 .wp-ghost .wt-tile { border-radius: 8px; box-shadow: 0 10px 20px rgba(0,0,0,.45); }
@@ -30,6 +33,25 @@ const css = CSS + `
 .wp-picker .card { background: var(--paper); color: var(--ink); border-radius: 22px; padding: 18px; width: 100%; max-width: 380px; }
 .wp-picker .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
 .wp-picker button.l { aspect-ratio: 1; border: none; border-radius: 10px; background: #fffaf0; font-weight: 800; font-size: 20px; color: var(--ink); }
+.wp-bar { background: linear-gradient(rgba(58,36,20,0), #3d2616 14px); }
+.onescreen > * { flex-shrink: 0; }
+.wp-scores { flex-wrap: nowrap; }
+.wp-score { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 0; padding: 2px 3px; border-radius: 8px; border-bottom: 3px solid var(--pc); font-size: 13px; line-height: 16px; }
+.wp-score .n { max-width: 100%; }
+.wp-score .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-status { height: 36px; min-height: 0; overflow: hidden; font-size: 14px; line-height: 18px; }
+.wp-boardbox { width: 100%; min-width: 0; max-width: min(100%, calc(var(--vh, 100vh) - 334px)); }
+.wp-rack { gap: 4px; padding: 6px; min-height: 0; }
+.wp-slot .wt-tile { --wt-fs: 22px; }
+.wp-bar { position: static; background: none; padding: 0; margin: 0; gap: 6px; }
+.wp-row { display: flex; gap: 6px; }
+.wp-bar .btn { margin: 0; min-height: 42px; padding-top: 0; padding-bottom: 0; }
+.wp-play { flex: 1; height: 44px; }
+.wp-zoom { width: 96px; flex-shrink: 0; font-size: 14px; padding-left: 0; padding-right: 0; }
+.wp-btns .btn { min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 14px; }
+@media (min-width: 700px) { .wp-boardbox .wt-board { --wt-fs: 24px; --wt-vfs: 10px; --wt-pfs: 12px; } }
+@media (min-height: 800px) { .wp-boardbox { max-width: min(100%, calc(var(--vh, 100vh) - 356px)); } }
+@media (min-width: 700px) { .wp-boardbox { max-width: min(100%, calc(var(--vh, 100vh) - 380px)); } }
 `;
 function ensureCss() { if (!document.getElementById('wt-play-css')) document.head.append(el('style', { id: 'wt-play-css' }, css)); }
 
@@ -50,6 +72,12 @@ const S = {
   lastDraft: '',
 };
 let last = null; // { app, v, ctx }
+let passTimer = null, gameKey;
+function resetS() {
+  clearTimeout(S.draftTimer); clearTimeout(passTimer);
+  Object.assign(S, { placed: new Map(), order: [], sel: null, swap: null, zoom: false, passArmed: false, blankAsk: null, drag: null,
+    pending: null, scroll: [0, 0], lastSeq: null, draftTimer: null, lastDraft: '', recenter: false });
+}
 
 function syncLocal(v) {
   const rackIds = v.rack.map(t => t.id);
@@ -77,7 +105,7 @@ function sendDraft(force) {
 }
 
 function changed() { sendDraft(); redraw(); }
-function redraw() { if (last) render(last.app, last.v, last.ctx); }
+function redraw() { last?.ctx.rerender(); }
 
 function placeAt(k, id) {
   const t = last.v.rack.find(x => x.id === id);
@@ -86,6 +114,7 @@ function placeAt(k, id) {
   if (t.l === '?') { S.blankAsk = { k, id }; S.sel = null; redraw(); return; }
   S.placed.set(k, { id });
   S.sel = null;
+  sfx.flip();
   try { navigator.vibrate?.(8); } catch {}
   changed();
 }
@@ -116,6 +145,7 @@ function endDrag(e, cancel) {
   if (!d.moved || cancel) {
     // a tap
     if (!cancel) {
+      sfx.tick();
       if (d.fromKey != null) { S.placed.delete(d.fromKey); changed(); }
       else { S.sel = S.sel === d.id ? null : d.id; redraw(); }
     } else redraw();
@@ -126,7 +156,7 @@ function endDrag(e, cancel) {
     const k = Number(target.dataset.k);
     const r = Math.floor(k / 15), c = k % 15;
     if (!last.v.board[r][c] && (!S.placed.has(k) || k === d.fromKey)) {
-      if (d.fromKey != null) { const p = S.placed.get(d.fromKey); S.placed.delete(d.fromKey); S.placed.set(k, p); changed(); return; }
+      if (d.fromKey != null) { const p = S.placed.get(d.fromKey); S.placed.delete(d.fromKey); S.placed.set(k, p); sfx.flip(); changed(); return; }
       placeAt(k, d.id); return;
     }
   } else if (target?.dataset.slot != null) {
@@ -142,6 +172,7 @@ function endDrag(e, cancel) {
 export function render(app, v, ctx) {
   ensureCss();
   last = { app, v, ctx };
+  if (gameKey !== ctx.gameKey) { gameKey = ctx.gameKey; S.drag?.ghost?.remove(); resetS(); }
   if (S.drag?.moved) return; // finish the drag first; we'll redraw on drop
   const P = ctx.players;
   const name = id => P.get(id)?.name || '?';
@@ -154,9 +185,9 @@ export function render(app, v, ctx) {
   const box = app.querySelector('.wp-boardbox');
   if (box && !S.recenter) S.scroll = [box.scrollLeft, box.scrollTop];
 
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Word Tiles'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.bag} in bag`));
-  const scores = el('div', { class: 'wp-scores' }, v.order.map(id => el('span', { class: `wp-score${id === v.current ? ' on' : ''}` },
-    el('span', { class: 'swatch', style: { background: P.get(id)?.color, width: '12px', height: '12px' } }), name(id).slice(0, 10), el('b', {}, v.scores[id]))));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Word Tiles'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.bag} in bag`));
+  const scores = el('div', { class: 'wp-scores' }, v.order.map(id => el('span', { class: `wp-score${id === v.current ? ' on' : ''}`, style: { '--pc': P.get(id)?.color || '#888' } },
+    el('span', { class: 'n' }, name(id)), el('b', {}, v.scores[id]))));
 
   if (v.finished) {
     const win = v.results.find(r => r.id === ctx.pid)?.win;
@@ -165,8 +196,8 @@ export function render(app, v, ctx) {
       el('div', { class: 'panel' }, v.results.map((r, i) => el('div', { class: 'prow' }, el('b', { style: { width: '20px' } }, i + 1),
         el('span', { class: 'swatch', style: { background: P.get(r.id)?.color } }), el('span', {}, name(r.id)),
         el('b', { style: { marginLeft: 'auto', fontFamily: 'var(--serif)', fontSize: '20px' } }, r.score)))),
-      el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'wordtiles', seats: ctx.room.game.seats }).catch(() => {}) }, 'Play again'),
-      el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+      el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'wordtiles', seats: ctx.room.game.seats }).catch(() => {}) }, 'Play again'),
+      el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;
   }
 
@@ -195,10 +226,10 @@ export function render(app, v, ctx) {
   const boardBox = el('div', { class: `wp-boardbox${S.zoom ? ' zoom' : ''}` }, el('div', { class: 'wt-board' }, cells));
 
   if (!playing) {
-    put(app, header, scores,
+    put(app, el('div', { class: 'onescreen' }, header, scores,
       el('div', { class: 'wp-status' }, v.current ? `${name(v.current)} is playing` : ''),
       boardBox,
-      el('div', { class: 'spect' }, "You're watching this game. Join the next one from the lobby."));
+      el('div', { class: 'spect' }, "You're watching this game. Join the next one from the lobby.")));
     return;
   }
 
@@ -223,7 +254,7 @@ export function render(app, v, ctx) {
       const tn = tileNode(t.l, { blank: t.l === '?', value: v.values[t.l], cls });
       tn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        if (S.swap) { S.swap.has(t.id) ? S.swap.delete(t.id) : S.swap.add(t.id); redraw(); return; }
+        if (S.swap) { sfx.tick(); S.swap.has(t.id) ? S.swap.delete(t.id) : S.swap.add(t.id); redraw(); return; }
         startDrag(e, t.id, null);
       });
       slot.append(tn);
@@ -234,25 +265,26 @@ export function render(app, v, ctx) {
   const pv = v.myPreview;
   const canPlay = mine && S.placed.size && pv && pv.ok;
   const buttons = S.swap
-    ? [el('button', { class: 'btn wide wp-play', disabled: !S.swap.size || v.bag < 7, onclick: () => { const ids = [...S.swap]; S.swap = null; S.placed.clear(); ctx.act({ type: 'swap', ids }).catch(() => {}); } },
+    ? [el('button', { class: 'btn wide wp-play', disabled: !S.swap.size || v.bag < 7, onclick: () => { sfx.flip(); const ids = [...S.swap]; S.swap = null; S.placed.clear(); ctx.act({ type: 'swap', ids }).catch(() => {}); } },
         v.bag < 7 ? 'Not enough tiles in the bag' : `Swap ${S.swap.size || ''} tile${S.swap.size === 1 ? '' : 's'}`),
-       el('button', { class: 'btn ghost wide', onclick: () => { S.swap = null; redraw(); } }, 'Cancel')]
-    : [el('button', { class: 'btn wide wp-play', disabled: !canPlay, onclick: () => {
+       el('button', { class: 'btn ghost wide', onclick: () => { sfx.tick(); S.swap = null; redraw(); } }, 'Cancel')]
+    : [el('div', { class: 'wp-row' }, el('button', { class: 'btn wp-play', disabled: !canPlay, onclick: () => {
+          sfx.chime(true);
           const pl = placements();
           ctx.act({ type: 'play', placements: pl }).then(() => { S.placed.clear(); S.lastDraft = ''; redraw(); }).catch(() => {});
         } }, !mine ? 'Wait for your turn' : canPlay ? `Play for ${pv.score}` : S.placed.size ? 'Not playable yet' : 'Place tiles to play'),
+        el('button', { class: 'btn ghost wp-zoom', onclick: () => { sfx.tick(); S.zoom = !S.zoom; S.recenter = true; redraw(); } }, S.zoom ? 'Zoom out' : 'Zoom in')),
        el('div', { class: 'wp-btns' },
-        el('button', { class: 'btn ghost', disabled: !S.placed.size, onclick: () => { S.placed.clear(); changed(); } }, 'Recall'),
-        el('button', { class: 'btn ghost', onclick: () => { S.order = shuffled(S.order); redraw(); } }, 'Shuffle'),
-        el('button', { class: 'btn ghost', disabled: !mine, onclick: () => { S.placed.clear(); S.swap = new Set(); changed(); } }, 'Swap'),
+        el('button', { class: 'btn ghost', disabled: !S.placed.size, onclick: () => { sfx.flip(); S.placed.clear(); changed(); } }, 'Recall'),
+        el('button', { class: 'btn ghost', onclick: () => { sfx.rattle(); S.order = shuffled(S.order); redraw(); } }, 'Shuffle'),
+        el('button', { class: 'btn ghost', disabled: !mine, onclick: () => { sfx.tick(); S.placed.clear(); S.swap = new Set(); changed(); } }, 'Swap'),
         el('button', { class: 'btn ghost', disabled: !mine, onclick: () => {
-          if (!S.passArmed) { S.passArmed = true; redraw(); setTimeout(() => { S.passArmed = false; redraw(); }, 3000); return; }
-          S.passArmed = false; S.placed.clear(); ctx.act({ type: 'pass' }).catch(() => {});
+          sfx.tick();
+          if (!S.passArmed) { S.passArmed = true; redraw(); clearTimeout(passTimer); passTimer = setTimeout(() => { S.passArmed = false; redraw(); }, 3000); return; }
+          clearTimeout(passTimer); S.passArmed = false; S.placed.clear(); ctx.act({ type: 'pass' }).catch(() => {});
         } }, S.passArmed ? 'Sure?' : 'Pass'))];
 
-  const zoomBtn = el('button', { class: 'link', style: { padding: '2px 4px', fontSize: '14px', alignSelf: 'flex-end', marginTop: '-8px' }, onclick: () => { S.zoom = !S.zoom; S.recenter = true; redraw(); } }, S.zoom ? 'Zoom out' : 'Zoom in');
-
-  const children = [header, scores, el('div', { class: 'wp-status' }, status), boardBox, zoomBtn, el('div', { class: 'wp-rack' }, slots), ...buttons];
+  const children = [header, scores, el('div', { class: 'wp-status' }, status), boardBox, el('div', { class: 'wp-rack' }, slots), el('div', { class: 'wp-bar' }, ...buttons)];
   if (S.blankAsk) {
     children.push(el('div', { class: 'wp-picker' }, el('div', { class: 'card' },
       el('div', { style: { fontFamily: 'var(--serif)', fontSize: '24px', fontWeight: 700 } }, 'Blank tile'),
@@ -262,7 +294,9 @@ export function render(app, v, ctx) {
       } }, L))),
       el('button', { class: 'link', style: { color: 'var(--ink-soft)', width: '100%' }, onclick: () => { S.blankAsk = null; redraw(); } }, 'Cancel'))));
   }
-  put(app, ...children);
+  // the blank-letter picker is fixed over everything, so it can sit inside the screen too
+  put(app, el('div', { class: 'onescreen' }, ...children));
+  ctx.shell?.();
 
   // Restore / centre the zoomed board
   const nb = app.querySelector('.wp-boardbox');

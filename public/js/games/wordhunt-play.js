@@ -1,11 +1,11 @@
 // Word Hunt — phone controller: swipe across touching letters (or type on a keyboard).
-import { el, post, put } from '../net.js';
-import { CSS, dieNode } from './wordhunt-common.js';
+import { el, post, put, sfx } from '../net.js';
+import { CSS, dieNode, isRace } from './wordhunt-common.js';
 
 const css = CSS + `
 .whp-top { display: flex; align-items: center; justify-content: space-between; }
 .whp-timer { font-family: var(--serif); font-size: 40px; font-weight: 700; line-height: 1; }
-.whp-word { height: 46px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 30px; letter-spacing: 3px; border-radius: 14px; background: rgba(0,0,0,.22); transition: background .2s; }
+.whp-word { height: 46px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 30px; letter-spacing: 3px; border-radius: 14px; background: var(--panel); transition: background .2s; }
 .whp-word.ok { background: #3d8a5a; }
 .whp-word.bad { background: #a24a35; }
 .whp-word.meh { background: #8a7330; }
@@ -21,13 +21,35 @@ const css = CSS + `
 .whp-found span.new { animation: pop .3s ease; background: var(--gold); }
 .whp-ready { text-align: center; padding: 40px 0; }
 .whp-ready .n { font-family: var(--serif); font-size: 120px; font-weight: 700; line-height: 1; }
+.whp-row { display: flex; gap: 8px; }
+.whp-row .whp-word { flex: 1; min-width: 0; }
+.whp-key { width: 56px; min-height: 46px; flex-shrink: 0; border: 0; border-radius: 14px; font-size: 24px; font-weight: 800; background: var(--panel); color: var(--cream); }
+.whp-key.go { background: #3d8a5a; }
+.whp-score { display: flex; gap: 6px; overflow-x: auto; }
+.whp-score .p { flex: 1 0 auto; display: flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 12px; padding: 6px 10px; border-bottom: 4px solid var(--pc); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.whp-score .p.me { background: #2b4a3b; }
+.whp-score .p b { font-family: var(--serif); font-size: 22px; }
+.whp-prog { display: flex; gap: 4px; }
+.whp-prog div { flex: 1; text-align: center; background: var(--panel); border-radius: 8px; padding: 3px 0; font-size: 11px; color: var(--mint); font-weight: 700; line-height: 1.25; }
+.whp-prog div b { display: block; font-size: 14px; color: var(--cream); }
+.whp-prog div.full { background: #5a4a1c; }
+.whp-found span small { margin-left: 4px; font-weight: 600; color: #7a5a14; }
 .whr-mine { display: flex; flex-wrap: wrap; gap: 6px; }
 .whr-mine span { background: var(--cream); color: var(--ink); border-radius: 8px; padding: 4px 9px; font-weight: 700; font-size: 14px; text-transform: uppercase; }
 .whr-mine span.shared { background: transparent; color: #9fb3a7; text-decoration: line-through; border: 1px dashed #6f8578; }
+.whp-top { flex-shrink: 0; min-height: 40px; gap: 10px; }
+.whp-timer { font-size: 32px; }
+.whp-top .whp-stats { gap: 6px; white-space: nowrap; align-items: baseline; }
+.whp-top .btn { margin: 0; min-height: 40px; padding: 0 12px; font-size: 14px; }
+.whp-row { flex-shrink: 0; }
+.whp-word { height: 44px; font-size: 26px; white-space: nowrap; overflow: hidden; }
+.whp-board { flex-shrink: 0; align-self: center; box-sizing: border-box; width: 100%; max-width: min(100%, calc(var(--vh, 100vh) - 232px)); padding: 12px; box-shadow: inset 0 0 0 3px rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.35); }
+.whp-found { flex: 1 1 0; min-height: 0; overflow: hidden; align-content: flex-start; justify-content: center; }
+.whp-found span { padding: 2px 8px; line-height: 20px; height: 20px; }
 `;
 function ensureCss() { if (!document.getElementById('wh-play-css')) document.head.append(el('style', { id: 'wh-play-css' }, css)); }
 
-const S = { path: [], swiping: false, pending: false, fb: null, fbSeq: 0, round: null, typed: '', reveal: null, newest: null };
+const S = { tap: false, path: [], swiping: false, pending: false, fb: null, fbSeq: 0, round: null, typed: '', reveal: null, newest: null };
 let last = null;
 
 function letters(v, path) { return path.map(i => v.grid[i]).join(''); }
@@ -46,11 +68,11 @@ export function render(app, v, ctx) {
   const name = id => P.get(id)?.name || '?';
   const now = ctx.now();
   if (S.round !== v.endsAt) {
-    S.round = v.endsAt; S.path = []; S.fb = null; S.fbSeq = 0; S.typed = '';
-    clearTimeout(S.reveal);
-    if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), v.startsAt - now + 30);
+    S.round = v.endsAt; S.tap = false; S.path = []; S.fb = null; S.fbSeq = v.feedback?.seq || 0; S.typed = '';
   }
-  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night · Word Hunt'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.minLen}+ letters`));
+  clearTimeout(S.reveal);
+  if (v.startsAt > now) S.reveal = setTimeout(() => ctx.rerender(), Math.max(60, v.startsAt - now + 30));
+  const header = el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Word Hunt'), el('span', { class: 'muted', style: { fontSize: '13px' } }, `${v.minLen}+ letters`));
 
   if (v.finished) {
     const mine = v.breakdown[ctx.pid] || [];
@@ -62,8 +84,8 @@ export function render(app, v, ctx) {
         el('b', { style: { marginLeft: 'auto', fontFamily: 'var(--serif)', fontSize: '20px' } }, x.score)))),
       mine.length ? el('div', { class: 'panel' }, el('label', {}, 'Your words'), el('div', { class: 'whr-mine' }, mine.map(w => el('span', { class: w.shared ? 'shared' : '' }, `${w.w}${w.shared ? '' : ' +' + w.pts}`)))) : null,
       v.missed.length ? el('div', { class: 'panel' }, el('label', {}, 'Nobody found'), el('div', { class: 'whr-mine' }, v.missed.map(w => el('span', {}, w)))) : null,
-      el('button', { class: 'btn wide', onclick: () => ctx.act({ type: 'start', game: 'wordhunt', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
-      el('button', { class: 'btn ghost wide', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
+      el('button', { class: 'btn wide', 'data-host': '', onclick: () => ctx.act({ type: 'start', game: 'wordhunt', seats: ctx.room.game.seats, options: ctx.room.game.options }).catch(() => {}) }, 'Play again'),
+      el('button', { class: 'btn ghost wide', 'data-host': '', onclick: () => ctx.act({ type: 'lobby' }).catch(() => {}) }, 'Back to games'));
     return;
   }
 
@@ -78,30 +100,45 @@ export function render(app, v, ctx) {
   const f = v.feedback;
   if (f && f.seq !== S.fbSeq) {
     S.fbSeq = f.seq;
-    const msg = { ok: `+${f.points}  ${f.word.toUpperCase()}`, bad: 'Not a word', dupe: 'Already found', short: `${v.minLen}+ letters`, nopath: 'Not on the board' }[f.result];
-    S.fb = { text: msg, kind: f.result === 'ok' ? 'ok' : f.result === 'dupe' ? 'meh' : 'bad', until: Date.now() + 1100 };
-    if (f.result === 'ok') { S.newest = f.word; try { navigator.vibrate?.(15); } catch {} }
-    setTimeout(() => ctx.rerender(), 1150);
+    const msg = { ok: `+${f.points}  ${f.word.toUpperCase()}`, bad: 'Not a word', dupe: 'Already found', taken: `Already taken by ${name(f.by)}`, short: `${v.minLen}+ letters`, nopath: 'Not on the board' }[f.result];
+    S.fb = { text: msg, kind: f.result === 'ok' ? 'ok' : (f.result === 'dupe' || f.result === 'taken') ? 'meh' : 'bad', until: Date.now() + (f.result === 'taken' ? 1800 : 1100) };
+    if (f.result === 'ok') { S.newest = f.word; sfx.chime(true); try { navigator.vibrate?.(15); } catch {} }
+    else { sfx.rattle(); try { navigator.vibrate?.([30, 40, 30]); } catch {} }
+    setTimeout(() => ctx.rerender(), (f.result === 'taken' ? 1800 : 1100) + 50);
   }
   const showFb = S.fb && Date.now() < S.fb.until && !S.path.length;
   const wordBox = el('div', { class: `whp-word${showFb ? ' ' + S.fb.kind : ''}` },
     S.path.length ? letters(v, S.path) : S.typed ? S.typed.toUpperCase() : showFb ? S.fb.text : ' ');
+  const wordRow = el('div', { class: 'whp-row' }, wordBox,
+    S.tap && S.path.length ? el('button', { class: 'whp-key', 'aria-label': 'Clear', onclick: () => { S.path = []; S.tap = false; ctx.rerender(); } }, '✕') : null,
+    S.tap && S.path.length >= v.minLen ? el('button', { class: 'whp-key go', 'aria-label': 'Send word', onclick: () => sendPath(v) }, '✓') : null);
 
   const grid = el('div', { class: 'wh-grid', style: { gridTemplateColumns: `repeat(${v.n}, minmax(0, 1fr))`, '--wh-fs': v.n === 4 ? '40px' : '30px', '--wh-gap': v.n === 4 ? '12px' : '9px' } },
     v.grid.map((l, i) => dieNode(l, { 'data-i': String(i) })));
   const board = el('div', { class: 'whp-board' }, grid);
   if (playing) wireSwipe(board, v);
 
-  const mine = v.mine || [];
-  const pts = mine.reduce((a, w) => a + (w.length <= 4 ? 1 : w.length === 5 ? 2 : w.length === 6 ? 3 : w.length === 7 ? 5 : 11), 0);
-  put(app, header,
-    el('div', { class: 'whp-top' }, el('div', { class: 'whp-timer', 'data-ends': String(v.endsAt) }, ''),
-      playing ? el('button', { class: `btn ${v.myDone ? '' : 'ghost'}`, style: { padding: '10px 16px', fontSize: '15px' }, onclick: () => ctx.act({ type: 'done' }).catch(() => {}) }, v.myDone ? 'Waiting for others…' : "I'm done") : null),
-    wordBox, board,
-    playing ? el('div', { class: 'whp-stats' }, el('span', {}, el('b', {}, mine.length), ` word${mine.length === 1 ? '' : 's'}`), el('span', {}, 'up to ', el('b', {}, pts), ' points')) : el('div', { class: 'spect' }, "You're watching this round."),
-    el('div', { class: 'whp-found' }, [...mine].reverse().map(w => el('span', { class: w === S.newest ? 'new' : '' }, w))));
+  // The TV has everyone's scores and the word lists: the phone is your board, your word and your own tally.
+  const race = isRace(v);
+  const found = race ? (v.claims || []).filter(c => c.by === ctx.pid).map(c => ({ w: c.w, pts: c.pts })) : (v.mine || []).map(w => ({ w }));
+  const pts = found.reduce((a, c) => a + (c.pts ?? (c.w.length <= 4 ? 1 : c.w.length === 5 ? 2 : c.w.length === 6 ? 3 : c.w.length === 7 ? 5 : 11)), 0);
+  const stats = playing ? el('div', { class: 'whp-stats' }, el('span', {}, el('b', {}, pts), race ? ' pts' : ' pts at most'), el('span', {}, '· ', el('b', {}, found.length), ` word${found.length === 1 ? '' : 's'}`))
+    : el('div', { class: 'spect' }, 'You’re watching.');
+  put(app, el('div', { class: 'onescreen' }, header,
+    el('div', { class: 'whp-top' }, el('div', { class: 'whp-timer', 'data-ends': String(v.endsAt) }, ''), stats,
+      playing && !race ? el('button', { class: `btn ${v.myDone ? '' : 'ghost'}`, onclick: () => { sfx.tick(); ctx.act({ type: 'done' }).catch(() => {}); } }, v.myDone ? 'Waiting…' : "I'm done") : null),
+    wordRow, board,
+    el('div', { class: 'whp-found' }, [...found].reverse().slice(0, 12).map(c => el('span', { class: c.w === S.newest ? 'new' : '' }, c.w, c.pts ? el('small', {}, `+${c.pts}`) : null)))));
   S.newest = null;
+  ctx.shell?.();
   drawTrail(board, v);
+}
+
+function sendPath(v) {
+  const path = S.path; S.path = []; S.tap = false;
+  if (letters(v, path).length >= v.minLen) submit({ path });
+  else { S.fb = { text: `${v.minLen}+ letters`, kind: 'bad', until: Date.now() + 900 }; setTimeout(() => last?.ctx.rerender(), 950); }
+  render(last.app, last.v, last.ctx);
 }
 
 function drawTrail(board, v) {
@@ -130,9 +167,19 @@ function wireSwipe(board, v) {
     const i = hit(e.clientX, e.clientY);
     if (i == null) return;
     e.preventDefault();
+    if (S.tap && S.path.length) { // tap mode: tap letters one by one
+      const p = S.path;
+      if (i === p[p.length - 1]) { if (p.length >= v.minLen) { sendPath(v); return; } }
+      else if (i === p[p.length - 2]) p.pop();
+      else if (!p.includes(i) && adjacent(p[p.length - 1], i, v.n)) p.push(i);
+      else S.path = [i];
+      sfx.tick(); try { navigator.vibrate?.(5); } catch {}
+      render(last.app, last.v, last.ctx);
+      return;
+    }
     board.setPointerCapture(e.pointerId);
     S.swiping = true; S.path = [i]; S.typed = '';
-    try { navigator.vibrate?.(5); } catch {}
+    sfx.tick(); try { navigator.vibrate?.(5); } catch {}
     update();
   });
   board.addEventListener('pointermove', (e) => {
@@ -141,14 +188,15 @@ function wireSwipe(board, v) {
     if (i == null) return;
     const p = S.path;
     if (i === p[p.length - 2]) { p.pop(); update(); return; }
-    if (!p.includes(i) && adjacent(p[p.length - 1], i, v.n)) { p.push(i); try { navigator.vibrate?.(4); } catch {} update(); }
+    if (!p.includes(i) && adjacent(p[p.length - 1], i, v.n)) { p.push(i); sfx.tick(); try { navigator.vibrate?.(4); } catch {} update(); }
   });
   const end = () => {
     if (!S.swiping) return;
     S.swiping = false;
+    if (S.path.length === 1) { S.tap = true; S.swiping = false; render(last.app, last.v, last.ctx); return; } // a plain tap starts tap mode
     const path = S.path; S.path = [];
     if (letters(v, path).length >= v.minLen) submit({ path });
-    else if (path.length > 1) { S.fb = { text: `${v.minLen}+ letters`, kind: 'bad', until: Date.now() + 900 }; }
+    else if (path.length > 1) { S.fb = { text: `${v.minLen}+ letters`, kind: 'bad', until: Date.now() + 900 }; setTimeout(() => last?.ctx.rerender(), 950); }
     if (S.pending) { S.pending = false; }
     render(last.app, last.v, last.ctx);
   };

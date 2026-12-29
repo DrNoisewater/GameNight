@@ -244,7 +244,7 @@ module.exports = {
   id: 'chess',
   name: 'Chess',
   blurb: 'The full game, with move hints and a computer opponent.',
-  help: ['Pick a piece to see where it can go, then tap the square.', 'Checkmate wins: attack the enemy king so it cannot escape.', 'Castling, en passant and promotion all work. Pawns reaching the far side become a queen (or pick another piece).', 'A stalemate, a repeated position or 50 quiet moves is a draw.'],
+  help: ['Pick a piece to see where it can go, then tap the square.', 'Checkmate wins: attack the enemy king so it cannot escape.', 'Castling and en passant work. A pawn that reaches the far side turns into a queen, rook, bishop or knight.', 'Draws: no legal move but not in check, the same position 3 times, or too few pieces to mate.', 'Also a draw: 50 moves each with no capture or pawn move.'],
   minPlayers: 1,
   maxPlayers: 2,
   setup: {
@@ -272,6 +272,7 @@ module.exports = {
     return st;
   },
 
+  slowTick: true, // the computer's search runs on a worker thread (see server.js)
   tick(prev) {
     if (prev.finished || !isBot(prev.seats[prev.pos.turn])) return { ...prev, wakeAt: null };
     const m = think(prev.pos, prev.level, prev.reps);

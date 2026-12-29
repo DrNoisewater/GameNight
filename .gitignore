@@ -2,6 +2,8 @@ node_modules/
 .env
 *.log
 .DS_Store
+public/js/legacy/tv.js
+public/js/legacy/play.js
 
 # Python leftovers from the world builder
 __pycache__/

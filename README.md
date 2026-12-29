@@ -16,10 +16,13 @@ A pack of tabletop games you play on your TV. The TV shows the board, and player
 | **Texas Hold'em** | 1–8 | No-limit poker with side pots and rising blinds | Fills empty seats | Phones only (hole cards are secret) |
 | **Chinese Checkers** | 1–6 | Race your marbles across the star | Fills the star | Keyboard, mouse, controller |
 | **Connect Four** | 1–2 | Drop discs and get four in a row | Easy / Normal / Hard | Keyboard, mouse, controller |
+| **Spin & Solve** | 1–6 | Spin a wheel, call letters, solve the hidden phrase | — | Phones only (everyone scans the QR code) |
 | **Chess** | 1–2 | Full rules, including castling, en passant and promotion | Easy / Normal / Hard | Keyboard, mouse, controller |
 | **Mini Golf** | 1–4 | 3D themed courses with moving traps; your phone is the putter | — | Keyboard, controller |
 
 For a game with secret hands, someone sitting at a separate PC can open `/play` in a browser there. That counts as their own screen.
+
+**Step-by-step setup for Portainer and the LG webOS TV app: see [TV-SETUP.md](TV-SETUP.md).**
 
 ## Run it on the home server (Docker / Portainer)
 
@@ -63,10 +66,10 @@ The TV remembers its table code, so refreshing keeps everyone in. Phones reconne
   - optionally `tick` for computer players and timers
 - `public/js/games/<game>-tv.js` draws the TV view, and `<game>-play.js` draws the phone view.
 - Adding a game means three files: rules, TV view and phone view.
-- Mini Golf's 3D worlds are built ahead of time with Blender (`tools/golf/`) and shipped as ready-made files in `public/golf/`, so the server and the TV need nothing extra. The TV needs a browser with WebGL 2 (any recent Chrome, Edge, Firefox or Safari). The how-to for adding holes and themes is `.claude/skills/minigolf-course/`.
+- Mini Golf's 3D worlds are built ahead of time with Blender (`tools/golf/`) and shipped as ready-made files in `public/golf/`, so the server and the TV need nothing extra. Any browser with WebGL shows them; televisions get a lighter version by themselves. The how-to for adding holes and themes is `.claude/skills/minigolf-course/`.
 
 ## Credits
 
 - The word list comes from SCOWL / hunspell en_US (permissive licence, see `data/LICENSE-SCOWL.txt`). It was filtered to remove abbreviations and slurs.
-- 3D drawing uses [three.js](https://threejs.org) (MIT, in `public/vendor/three`).
+- 3D drawing uses [three.js](https://threejs.org) (MIT, `public/vendor/three.module.min.js`).
 - The QR code encoder in `vendor/qrcode` is from `qrcode-terminal` (Apache-2.0).

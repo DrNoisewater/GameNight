@@ -1,7 +1,8 @@
 // Mini golf in 3D (TV only). Shows one hole's pre-built world, plays shots back, and films them.
 // All lighting is baked into the files by tools/golf/build.py, so a frame costs little: no live lights, no shadow maps,
-// a handful of draw calls. A television's own browser gets a lighter version of the same picture (LITE). Obstacles and balls are both placed from the server's clock, so they always agree.
-import * as T from '../../vendor/three/three.min.js';
+// a handful of draw calls. A television's own browser gets a lighter version of the same picture (LITE), and one with only
+// WebGL 1 (GL1, old LG) decodes picture colours in the shader, because there it can't shrink sRGB pictures smoothly. Obstacles and balls are both placed from the server's clock, so they always agree.
+import * as T from '../../vendor/three.module.min.js';
 import './physics.js';
 import { serverNow } from '../net.js';
 
@@ -14,11 +15,20 @@ const MAXB = 4, MAXS = 8, MAXL = 3;
 
 // TVs and streaming sticks run this page on a phone-class chip, so they get the light version. ?golf=full or ?golf=lite overrides.
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
-const asked = new URLSearchParams(location.search).get('golf') || store.get('gn.golf.look');
-const isTv = /Tizen|Web0S|webOS|SMART-?TV|HbbTV|VIDAA|Viera|NetCast|BRAVIA|AFT[A-Z]|CrKey|Android TV|Google ?TV|Roku|AppleTV|Hisense|Philips|Sharp|Vizio|DTV/i.test(navigator.userAgent);
+const asked = new URLSearchParams(location.search).get('golf') || { low: 'lite', high: 'full' }[new URLSearchParams(location.search).get('gfx')] || store.get('gn.golf.look');
+const isTv = /Tizen|Web0S|webOS|SMART-?TV|HbbTV|VIDAA|Viera|NetCast|BRAVIA|AFT[A-Z]|CrKey|Android TV|Google ?TV|Roku|AppleTV|Hisense|Philips|Sharp|Vizio|DTV/i.test(navigator.userAgent) || !!window.GN_LEGACY;
 const LITE = asked === 'lite' || (asked !== 'full' && (isTv || (navigator.hardwareConcurrency || 8) <= 4));
 
 // ---- Shaders -------------------------------------------------------------------------------------
+const TEX = `
+vec3 lin(vec3 c) {
+  #ifdef GL1
+    return c * (c * (c * .305306011 + .682171111) + .012522878);
+  #else
+    return c;
+  #endif
+}
+`;
 const FOG = `
 uniform vec3 fogC; uniform vec2 fogR; uniform float time; uniform sampler2D nz; uniform vec4 mist; uniform vec3 mistC;
 vec3 air(vec3 c, vec3 w, float d) {
@@ -52,15 +62,15 @@ uniform sampler2D lm; uniform vec4 lmap; uniform vec4 balls[NB]; uniform vec4 sh
 #ifdef NL
 uniform vec4 dl[NL]; uniform vec3 dlc[NL];
 #endif
-${FOG}
+${TEX}${FOG}
 void main() {
   vec3 base = vCol;
   #ifdef TEX
-    base *= texture2D(map, vUv).rgb;
+    base *= lin(texture2D(map, vUv).rgb);
   #endif
   vec3 c = base;
   #ifdef LM
-    vec3 L = texture2D(lm, (vW.xz - lmap.xy) / lmap.z).rgb * lmap.w;
+    vec3 L = lin(texture2D(lm, (vW.xz - lmap.xy) / lmap.z).rgb) * lmap.w;
     float s = 1.;
     for (int i = 0; i < NB; i++) { float h = balls[i].y - vW.y; if (h > -.05) s *= 1. - .62 * balls[i].w * smoothstep(.17 + h * .25, .03, distance(balls[i].xz, vW.xz)) / (1. + h * 2.5); }
     for (int i = 0; i < NS; i++) { if (shB[i].z <= 0.) continue; vec2 p = vW.xz - shA[i].xy; p = vec2(p.x * shA[i].z - p.y * shA[i].w, p.x * shA[i].w + p.y * shA[i].z); vec2 q = abs(p) - shB[i].xy; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.); s *= 1. - .55 * shB[i].z * smoothstep(shB[i].w, -shB[i].w, d); }
@@ -178,9 +188,10 @@ async function getBin(url) { // the server marks these as packed, so the browser
   const n = new DataView(buf).getUint32(0, true); return { head: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), buf, at: 4 + n };
 }
 const texCache = new Map();
+let GL1 = false; // set when the renderer is made
 function loadTex(url, repeat, aniso) {
   if (texCache.has(url)) return texCache.get(url);
-  const p = new T.TextureLoader().loadAsync(url).then(t => { t.colorSpace = T.SRGBColorSpace; t.flipY = false; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; return t; });
+  const p = new T.TextureLoader().loadAsync(url).then(t => { t.colorSpace = GL1 ? T.NoColorSpace : T.SRGBColorSpace; t.flipY = false; if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; return t; });
   if (repeat) texCache.set(url, p);
   return p;
 }
@@ -188,9 +199,10 @@ function loadTex(url, repeat, aniso) {
 export async function createStage(host) {
   const canvas = document.createElement('canvas'); canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block'; host.append(canvas);
   let pace = Number(store.get('gn.golf.pace')) === 2 ? 2 : 1; // 2 = draw every second screen refresh: a steady 30 beats a wobbly 45
-  const gl = canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: !(LITE && pace === 2), powerPreference: 'high-performance', preserveDrawingBuffer: false });
-  if (!gl) { canvas.remove(); throw new Error("This screen's browser can't show 3D (it has no WebGL 2)"); }
-  const R = new T.WebGLRenderer({ canvas, context: gl });
+  const glOpts = { alpha: false, depth: true, stencil: false, antialias: !(LITE && pace === 2), powerPreference: 'high-performance', preserveDrawingBuffer: false };
+  const gl = (new URLSearchParams(location.search).get('webgl') !== '1' && canvas.getContext('webgl2', glOpts)) || canvas.getContext('webgl', glOpts); // ?webgl=1 tries the old way
+  if (!gl) { canvas.remove(); throw new Error("This screen's browser can't show 3D (it has no WebGL)"); }
+  const R = new T.WebGLRenderer({ canvas, context: gl }); GL1 = !R.capabilities.isWebGL2;
   R.toneMapping = T.NeutralToneMapping; R.autoClear = false; R.info.autoReset = true;
   const aniso = Math.min(LITE ? 2 : 8, R.capabilities.getMaxAnisotropy());
   const cam = new T.PerspectiveCamera(48, 16 / 9, 0.1, 400), scene = new T.Scene();
@@ -202,7 +214,7 @@ export async function createStage(host) {
     top: { value: new T.Color() }, mid: { value: new T.Color() }, low: { value: new T.Color() }, glow: { value: new T.Color() }, orbC: { value: new T.Color() }, cloudC: { value: new T.Color() }, orb: { value: new T.Vector4(0, 1, 0, .05) }, stars: { value: 0 }, clouds: { value: 0 },
     deep: { value: new T.Color() }, shallow: { value: new T.Color() }, foamC: { value: new T.Color('#fff') }, rings: { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -1, 0)) }, ringsOn: { value: 0 },
   };
-  const shader = (vs, fs, defines, extra = {}, opts = {}) => new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, defines: LITE ? { LITE: 1, ...defines } : defines, uniforms: { ...U, ...extra }, ...opts });
+  const shader = (vs, fs, defines, extra = {}, opts = {}) => new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, defines: { ...(LITE && { LITE: 1 }), ...(GL1 && { GL1: 1 }), ...defines }, uniforms: { ...U, ...extra }, ...opts });
   let W = null, view = null, players = new Map(), loading = 0, dead = false, raf = 0, aimState = { a: 0, p: 0, top: false, live: false };
 
   // ---- Quality: sharpness, then frame pacing, adapt to what this screen can manage, and are remembered ----------
@@ -449,9 +461,9 @@ export async function createStage(host) {
       if (v.nextWorld && api._pre !== v.nextWorld.id) { api._pre = v.nextWorld.id; setTimeout(() => { for (const e of ['bin', 'webp']) fetch(`${v.nextWorld.dir}${v.nextWorld.id}.${e}?v=${v.nextWorld.v}`).catch(() => {}); }, 4000); } // have the next hole ready
     },
     aim(d) { aimState = { ...aimState, ...d }; },
-    get stats() { return { calls: R.info.render.calls, triangles: R.info.render.triangles, q, w: R.domElement.width, h: R.domElement.height, lite: LITE, pace, ready: !!W?.ready }; },
+    get stats() { return { calls: R.info.render.calls, triangles: R.info.render.triangles, q, w: R.domElement.width, h: R.domElement.height, lite: LITE, gl1: GL1, pace, ready: !!W?.ready }; },
     _debug: { cam, draw, get W() { return W; }, finish() { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }, setCam(p, l) { cancelAnimationFrame(raf); draw(.016); cam.position.set(...p); cam.lookAt(...l); R.clear(); R.render(scene, cam); } },
-    dispose() { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', size); unload(); for (const p of texCache.values()) p.then(t => t.dispose()); texCache.clear(); R.dispose(); canvas.remove(); },
+    dispose() { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', size); unload(); for (const p of texCache.values()) p.then(t => t.dispose()); texCache.clear(); R.dispose(); R.forceContextLoss(); canvas.remove(); },
   };
   addEventListener('resize', size); size(); raf = requestAnimationFrame(frame);
   return api;

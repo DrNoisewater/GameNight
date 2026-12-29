@@ -42,7 +42,6 @@ function ask(st, pid, target, rank) {
     event(st, { kind: 'ask', by: pid, target, rank, got: theirs.length, books });
     if (totalBooks(st) === 13) { st.finished = true; return; }
     if (!st.hands[pid].length) advanceTo(st, st.turn); // ran out: draw or move on
-    if (!st.hands[target].length && st.deck.length) { /* they'll draw on their turn */ }
   } else {
     const c = draw(st, pid);
     const lucky = !!c && c.r === rank;
@@ -74,7 +73,13 @@ module.exports = {
   id: 'gofish',
   name: 'Go Fish',
   blurb: 'Ask for the cards you need and collect books of four.',
-  help: ['On your turn, pick a rank you hold and ask another player for it.', 'If they have any, they hand them all over and you go again.', 'If not — go fish! Draw a card. Catch the rank you asked for and you go again.', 'Four of a kind makes a book. Most books wins.'],
+  help: [
+    'On your turn, ask another player for a rank you hold.',
+    'If they have any, they hand them all over and you go again.',
+    'If not: go fish! Draw a card. If it is the rank you asked for, you go again.',
+    'Four of a kind makes a book. An empty hand draws a new card while the pond has any.',
+    'When all the books are made, the most books wins.',
+  ],
   minPlayers: 1, maxPlayers: 6,
   setup: {
     seatKinds: ['phone'], cpu: true,
