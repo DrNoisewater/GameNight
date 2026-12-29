@@ -81,12 +81,13 @@ const waterFS = `
 varying vec3 vW; varying float vD; uniform vec3 deep, shallow, low, mid, top, glow, foamC; uniform vec4 orb; uniform vec4 lmap; uniform sampler2D lm; uniform vec4 rings[4];
 ${FOG}
 void main() {
-  vec2 p = vW.xz; vec3 a = texture2D(nz, p * .085 + vec2(time * .012, time * .008)).rgb, b = texture2D(nz, p * .21 - vec2(time * .017, -time * .011)).rgb;
-  float k = smoothstep(70., 4., vD); vec2 s = ((a.rg - .5) * 1.1 + (b.gb - .5) * .8) * (.25 + .5 * k); vec3 n = normalize(vec3(s.x, 1., s.y)), v = normalize(cameraPosition - vW);
-  float fr = .04 + .96 * pow(1. - max(dot(n, v), 0.), 4.); vec3 r = reflect(-v, n); r.y = abs(r.y); float o = max(dot(r, orb.xyz), 0.);
-  vec3 sky = mix(mix(low, mid, smoothstep(-.02, .22, r.y)), top, smoothstep(.15, .75, r.y)) + glow * (pow(o, 6.) * .35 + pow(o, 60.) * .8);
+  vec2 p = vW.xz; float k = smoothstep(80., 4., vD);
+  vec3 a = texture2D(nz, p * .16 + vec2(time * .016, time * .011)).rgb, b = texture2D(nz, p * .47 - vec2(time * .031, -time * .021)).rgb;
+  vec2 s = (a.rg - .5) * .5 + (b.gb - .5) * .7; vec3 v = normalize(cameraPosition - vW), n = normalize(vec3(s.x * (.05 + .16 * k), 1., s.y * (.05 + .16 * k))), n2 = normalize(vec3(s.x * .75, 1., s.y * .75));
+  float fr = .03 + .75 * pow(1. - max(dot(n, v), 0.), 3.5); vec3 r = reflect(-v, n); r.y = abs(r.y); float o = max(dot(r, orb.xyz), 0.), o2 = max(dot(reflect(-v, n2), orb.xyz), 0.);
+  vec3 sky = mix(mix(low, mid, smoothstep(-.02, .22, r.y)), top, smoothstep(.15, .75, r.y)) + glow * pow(o, 7.) * .45;
   vec4 g = texture2D(lm, (p - lmap.xy) / lmap.z); float near = (p.x > lmap.x && p.y > lmap.y && p.x < lmap.x + lmap.z && p.y < lmap.y + lmap.z) ? g.a : 0.;
-  vec3 c = mix(deep, shallow, clamp(near * .9 + (b.r - .5) * .5, 0., 1.)); c = mix(c, sky, clamp(fr, 0., 1.)); c += glow * pow(o, 420.) * 14. * k + glow * pow(o, 90.) * 1.2;
+  vec3 c = mix(deep, shallow, clamp(near * .9 + (b.r - .5) * .5, 0., 1.)); c *= .86 + .3 * a.b; c = mix(c, sky, clamp(fr, 0., 1.)); c += glow * (pow(o2, 260.) * 7. + pow(o2, 40.) * .5);
   float edge = near * (.55 + .45 * sin(near * 16. - time * 1.6)); c = mix(c, foamC, smoothstep(.62, .95, edge * (.55 + b.r * .9)) * .75);
   for (int i = 0; i < 4; i++) { float q = distance(p, rings[i].xy), t = rings[i].z; c += foamC * rings[i].w * smoothstep(.16, .0, abs(q - t)) * .8; }
   gl_FragColor = vec4(air(c, vW, vD), 1.);

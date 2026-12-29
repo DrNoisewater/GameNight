@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 import numpy as np, shapely
 from shapely.geometry import Polygon, Point, LineString
 from shapely.ops import unary_union
-from PIL import Image
+from PIL import Image, ImageFilter
 import kitlib as kl
 
 args = [a for a in sys.argv[1:] if not a.startswith('--')]; DRAFT = '--draft' in sys.argv
@@ -37,7 +37,9 @@ class Ctx:
     def clear_view(self, x, z, r=1.2):
         """False if something tall here would stand between the TV camera and play: keep tall props where this is True."""
         return self.dist([[x, z]])[0] > r
-    def ground(self, xz): return kit.terrain_height(self, np.asarray(xz, float))
+    def ground(self, xz):
+        xz = np.asarray(xz, float); h = kit.terrain_height(self, xz)     # keep soil out of the bottom of the cup
+        return np.where(np.hypot(xz[:, 0] - H['cup'][0], xz[:, 1] - H['cup'][1]) < .75, np.minimum(h, H['cupY'] - .4), h)
 ctx = Ctx(); style = kit.style(ctx)
 
 # ---- course meshes ---------------------------------------------------------------------------------
@@ -163,9 +165,12 @@ S.visible_camera = False
 for o in MO: o.hide_render = True
 px = 768 if DRAFT else 2048; scene.render.resolution_x = scene.render.resolution_y = px; cy_.samples = 24 if DRAFT else 96
 tmp = os.path.join(tempfile.gettempdir(), f'lm-{course}-{hole_id}.exr'); scene.render.image_settings.file_format = 'OPEN_EXR'; scene.render.image_settings.color_depth = '32'; scene.render.filepath = tmp; bpy.ops.render.render(write_still=True)
-im = bpy.data.images.load(tmp); a = np.zeros(px * px * 4, np.float32); im.pixels.foreach_get(a); lm = a.reshape(px, px, 4)[::-1, :, :3]; os.remove(tmp)
+im = bpy.data.images.load(tmp); a = np.zeros(px * px * 4, np.float32); im.pixels.foreach_get(a); rgba = a.reshape(px, px, 4)[::-1]; lm = rgba[..., :3]; os.remove(tmp)
 LR = float(np.clip(np.percentile(lm, 99.8) * 1.1, 0.25, 12)); enc = np.clip(lm / LR, 0, 1); enc = np.where(enc <= 0.0031308, enc * 12.92, 1.055 * enc ** (1 / 2.4) - 0.055)
-Image.fromarray((enc * 255 + .5).astype(np.uint8)).save(os.path.join(OUT, f'{hole_id}.webp'), quality=90, method=6); say('light map done, brightest', round(LR, 2))
+pic = Image.fromarray((enc * 255 + .5).astype(np.uint8))
+if W.get('water'): # alpha = "how close is land", softened: the water shader draws shallows and foam from it
+    pic.putalpha(Image.fromarray((np.clip(rgba[..., 3], 0, 1) * 255 + .5).astype(np.uint8)).filter(ImageFilter.GaussianBlur(px / side * .45)).point(lambda v: min(255, int(v * 1.7))))
+pic.save(os.path.join(OUT, f'{hole_id}.webp'), quality=90, method=6, exact=True); say('light map done, brightest', round(LR, 2))
 probe = np.asarray(Image.fromarray((enc * 255).astype(np.uint8)).resize((48, 48), Image.BOX)).tolist()
 # 2. everything else: light stored per vertex
 S.visible_camera = True; scene.render.film_transparent = False; cy_.samples = 32 if DRAFT else 256

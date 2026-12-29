@@ -5,3 +5,4 @@ node_modules/
 
 # Python leftovers from the world builder
 __pycache__/
+public/golf/*/*.final

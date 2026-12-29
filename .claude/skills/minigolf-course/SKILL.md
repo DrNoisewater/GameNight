@@ -1,0 +1,66 @@
+---
+name: minigolf-course
+description: How to add or change holes, themed courses, obstacles and 3D scenery in Game Night's Mini Golf (haunted, pirate, and any new theme). Use this whenever the work touches mini golf - designing holes, a new themed level or course, ramps, cannons, tunnels or moving traps, props and lighting, "make the graphics better", par or difficulty tuning, a hole that plays badly, rebuilding .bin/.webp world files, or TV lag in the 3D view - even if the user only names a theme ("let's do the space one next").
+---
+
+# Mini golf courses
+
+One hole = one data entry. The same entry drives the ball physics (server), the obstacle motion (TV) and the Blender build (visuals), which is why what players see is exactly what the ball hits. Keep it that way: never fix a look by hand-placing geometry that disagrees with the data, or the ball will bounce off thin air.
+
+```
+lib/golf/courses/<course>.js   the holes: surfaces, obstacles, tunnels, decor      -> references/hole-format.md
+tools/golf/kits/<course>.py    the look: textures, materials, light, props           -> references/art-kit.md
+tools/golf/check.js            test-plays holes, estimates par, finds escapes and stuck balls
+tools/golf/build.py            Blender: builds and lights one hole -> public/golf/<course>/<hole>.bin + .webp
+tools/golf/build-all.sh        final builds for every hole that changed
+tools/golf/shoot.js            photographs a built hole through the real TV view
+public/js/golf/physics.js      ball + obstacle maths, shared by server, TV and tools
+public/js/golf/stage.js        the 3D view: loading, shaders, camera, playback, quality control
+public/js/games/minigolf-*.js  TV scoreboard and controls / phone putter;  games/minigolf.js  rules and turns
+```
+
+## Set up (once per container)
+
+`pip install --break-system-packages bpy shapely pillow` (Blender as a Python module, ~430 MB, needs the Python version its wheel is built for). Node has no dependencies. The game itself never needs any of this: built files are committed.
+
+## Adding holes to a course
+
+1. **Plan the set on paper first.** Give each hole one idea a player would describe to a friend ("the one with the cannon"). Across nine holes, vary length, direction, trick and set piece; go gentle on holes 1-2, put the showpiece near the end. Offer a risky shortcut on about half of them: it is what makes people cheer.
+2. **Write the data** (hole-format.md). Walls build themselves around the joined-up surfaces, so draw overlapping floor pieces and don't write walls by hand.
+3. **Run `node tools/golf/check.js <course> [hole] [--svg out.svg]`** and fix what it flags. Aim for robots averaging within ~0.7 of par, under 2% of random shots leaving a dry hole, no shot over ~12 s, and every tunnel reachable but not a guaranteed ace. The SVG shows layout, resting spots and obstacle sweep.
+4. **Dress it**: `decor` entries plus whatever `dress()` scatters by itself. Reuse the kit's props; add a new set piece per hole or so.
+5. **Draft-build and look**: `python3 -W ignore tools/golf/build.py <course> <hole> --draft`, then `node tools/golf/shoot.js <course> <hole> <outDir> tee over cup card`, and actually view the pictures. The tee view matters most: it is what players stare at.
+6. **Final build** with `tools/golf/build-all.sh <course>` (a couple of minutes per hole), then commit the files in `public/golf/`.
+
+The setup menu needs no edits: "Front 9", "Back 9" and "All 18" appear by themselves once every course has 9 / 18 holes. Until then it offers what exists as a preview.
+
+## Adding a new theme
+
+1. Copy the shape of an existing course file, add it to `COURSES` in `lib/golf/index.js`. Split 18 holes into two areas (`front`, `back`) that feel like different places in one world, so nine holes still feel complete.
+2. Write `tools/golf/kits/<course>.py` following art-kit.md. Settle the light first (sky, key light, ambient, exposure) on one plain hole; props can't rescue bad light.
+3. Get one hole looking great and let the user try it on their TV before building the rest.
+
+## Sharing the work out
+
+These jobs split cleanly because each has its own files: one artist per theme (kit file + `decor`), one person on hole layouts and physics, one on phone/scoreboard. Hand an artist `references/art-kit.md` as their brief plus: the layout in words, the mood, a must-have list, and where the camera stands. Layouts, physics and final judgement on the pictures stay with the lead.
+
+## Keeping the TV smooth
+
+The look is rich because the work happens at build time. Hold these lines and it stays smooth on weak boxes:
+- No live lights, shadow maps or full-screen effects. Light is baked; soft shadows under balls and obstacles are a few lines of shader; glows are sprites.
+- Per hole: under ~35 draw calls, ~150k triangles, ~2.5 MB. `shoot.js` prints the first two.
+- The TV never simulates a shot. The server sends the whole path once and the TV plays it back by the server's clock, so a network hiccup can't make the ball stutter or disagree with an obstacle.
+- Phones get no 3D and no ball path. Aiming goes through `/live`, at most one small message in flight, straight to the TV.
+- `stage.js` lowers its resolution when frames run slow and remembers the setting.
+
+## Lessons already paid for
+
+- Glowing parts are left out of the light bake, otherwise a lantern's own glass blocks its lamp. Pair every glow with `m.light` (baked) and usually `m.halo` (live).
+- Key light must come from behind the player's shoulder. Light from the far side looks great on paper and turns every obstacle into a black shape.
+- A tunnel's exit point must be *inside* the walls of the surface it feeds, or the ball drops outside.
+- When a tunnel or cannon mouth is raised (coffin, barrel), set the last path point at that mouth's height and just past the wall; the ball then drops onto the green naturally.
+- Give tunnels `gain` so a harder putt comes out faster; a fixed exit speed made every entry a hole-in-one.
+- Where a ramp meets a higher surface, finish the ramp exactly where the next surface starts: a ledge over 0.05 blocks the ball.
+- Water needs land to end well below the waves (kit's `keep` test ~0.5 under the sea level), or the shoreline shows torn triangles. Shore foam and shallows come from the light map's alpha, which build.py writes only when `world()['water']` is set.
+- `ISLANDS` and `FINE` in the pirate kit are sized for hole p01; make them per hole (read them from the hole's data) before building p02.
+- Obstacles that sweep over resting balls are fine (they get nudged), but a sweep that pins balls against a wall makes long shots; check.js reports it.
