@@ -13,10 +13,10 @@ body.golf-full #stage { background: transparent; padding: 0; border-radius: 0; }
 body.golf-full #table { background: transparent; border-radius: 0; box-shadow: none; }
 body.golf-full #game { padding: 0; pointer-events: none; }
 .mgt-panel { position: absolute; ${GLASS} color: var(--cream); }
-.mgt-hole { left: 40px; top: 40px; padding: 18px 26px; max-width: 560px; }
+.mgt-hole { left: 40px; bottom: 40px; padding: 18px 26px; max-width: 480px; }
 .mgt-hole h2 { font-family: var(--serif); font-size: 38px; margin: 4px 0 6px; line-height: 1.1; }
 .mgt-hole .sub { font-size: 22px; color: var(--mint); }
-.mgt-players { right: 40px; top: 40px; padding: 12px; width: 400px; display: flex; flex-direction: column; gap: 6px; }
+.mgt-players { right: 40px; bottom: 40px; padding: 12px; width: 400px; display: flex; flex-direction: column; gap: 6px; }
 .mgt-p, .mgt-phead { display: grid; grid-template-columns: 20px minmax(0, 1fr) 64px 64px; align-items: center; column-gap: 12px; padding: 8px 12px; border-radius: 12px; border: 2px solid transparent; }
 .mgt-phead { padding-top: 0; padding-bottom: 0; font-size: 20px; color: var(--mint); text-align: right; }
 .mgt-p.on { border-color: var(--gold); background: rgba(230,184,92,.16); }

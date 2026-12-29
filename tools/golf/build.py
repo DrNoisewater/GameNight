@@ -163,7 +163,7 @@ gv = np.concatenate(ground.v); x0, z0, x1, z1 = W.get('map') or [play.bounds[0] 
 cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = side; cam.clip_end = 500; co = bpy.data.objects.new('c', cam); co.location = (cx, -cz, 200); scene.collection.objects.link(co); scene.camera = co
 S.visible_camera = False
 for o in MO: o.hide_render = True
-px = 768 if DRAFT else 2048; scene.render.resolution_x = scene.render.resolution_y = px; cy_.samples = 24 if DRAFT else 96
+px = 768 if DRAFT else 2048; scene.render.resolution_x = scene.render.resolution_y = px; cy_.samples = 24 if DRAFT else 56
 tmp = os.path.join(tempfile.gettempdir(), f'lm-{course}-{hole_id}.exr'); scene.render.image_settings.file_format = 'OPEN_EXR'; scene.render.image_settings.color_depth = '32'; scene.render.filepath = tmp; bpy.ops.render.render(write_still=True)
 im = bpy.data.images.load(tmp); a = np.zeros(px * px * 4, np.float32); im.pixels.foreach_get(a); rgba = a.reshape(px, px, 4)[::-1]; lm = rgba[..., :3]; os.remove(tmp)
 LR = float(np.clip(np.percentile(lm, 99.8) * 1.1, 0.25, 12)); enc = np.clip(lm / LR, 0, 1); enc = np.where(enc <= 0.0031308, enc * 12.92, 1.055 * enc ** (1 / 2.4) - 0.055)
@@ -173,7 +173,7 @@ if W.get('water'): # alpha = "how close is land", softened: the water shader dra
 pic.save(os.path.join(OUT, f'{hole_id}.webp'), quality=90, method=6, exact=True); say('light map done, brightest', round(LR, 2))
 probe = np.asarray(Image.fromarray((enc * 255).astype(np.uint8)).resize((48, 48), Image.BOX)).tolist()
 # 2. everything else: light stored per vertex
-S.visible_camera = True; scene.render.film_transparent = False; cy_.samples = 32 if DRAFT else 256
+S.visible_camera = True; scene.render.film_transparent = False; cy_.samples = 32 if DRAFT else 160
 def bake(o):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; scene.render.bake.target = 'VERTEX_COLORS'
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'); la = o.data.color_attributes['light']; b = np.zeros(len(la.data) * 4, np.float32); la.data.foreach_get('color', b); return b.reshape(-1, 4)[:, :3]

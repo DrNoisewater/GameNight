@@ -30,7 +30,7 @@ public/js/games/minigolf-*.js  TV scoreboard and controls / phone putter;  games
 3. **Run `node tools/golf/check.js <course> [hole] [--svg out.svg]`** and fix what it flags. Aim for robots averaging within ~0.7 of par, under 2% of random shots leaving a dry hole, no shot over ~12 s, and every tunnel reachable but not a guaranteed ace. The SVG shows layout, resting spots and obstacle sweep.
 4. **Dress it**: `decor` entries plus whatever `dress()` scatters by itself. Reuse the kit's props; add a new set piece per hole or so.
 5. **Draft-build and look**: `python3 -W ignore tools/golf/build.py <course> <hole> --draft`, then `node tools/golf/shoot.js <course> <hole> <outDir> tee over cup card`, and actually view the pictures. The tee view matters most: it is what players stare at.
-6. **Final build** with `tools/golf/build-all.sh <course>` (a couple of minutes per hole), then commit the files in `public/golf/`.
+6. **Final build** with `tools/golf/build-all.sh <course>` (5-8 minutes per hole on 4 cores, longer with many lamps; run it in the background, one at a time since each uses every core), then commit the files in `public/golf/`.
 
 The setup menu needs no edits: "Front 9", "Back 9" and "All 18" appear by themselves once every course has 9 / 18 holes. Until then it offers what exists as a preview.
 
