@@ -22,7 +22,7 @@ const APP_VERSION = process.env.APP_VERSION || 'dev';
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 12; // forget rooms idle for 12h
 
 // ---- Game registry -------------------------------------------------------
-const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'quizboard', 'spinsolve', 'dealnight', 'sudokurace'];
+const GAME_ORDER = ['yacht', 'wordtiles', 'wordhunt', 'seabattle', 'wildcards', 'gofish', 'poker', 'checkers', 'chinesecheckers', 'chess', 'connectfour', 'minigolf', 'quizboard', 'spinsolve', 'dealnight', 'sudokurace'];
 const GAMES = {};
 for (const f of fs.readdirSync(path.join(__dirname, 'games'))) {
   if (!f.endsWith('.js')) continue;
@@ -38,7 +38,7 @@ const GROUPS = [
   { id: 'dice', name: 'Dice & tiles', short: 'Dice' },
   { id: 'action', name: 'Action & skill', short: 'Action' },
 ];
-const DEFAULT_CATEGORY = { hippos: 'action', stacktower: 'action', reflex: 'action', cuppong: 'action', mousetrap: 'action', snotgame: 'action', sleepydad: 'action', icebreak: 'action', mahjong: 'dice', dominoes: 'dice', mancala: 'board', darts: 'action', airhockey: 'action', pool: 'action', mystery: 'board', euchre: 'cards', tensteps: 'cards', ginrummy: 'cards', stackwords: 'words', guessface: 'party', twentyq: 'party', hangman: 'words', conquest: 'board', memory: 'cards', cheat: 'cards', blackjack: 'cards', orchard: 'board', ladders: 'board', sweettrail: 'board', poprace: 'board', landlord: 'board', lifepath: 'board', solitaire: 'cards', pawnrush: 'board', sudokurace: 'words', yacht: 'dice', wordtiles: 'words', wordhunt: 'words', spinsolve: 'words', seabattle: 'board', checkers: 'board', chinesecheckers: 'board', chess: 'board', connectfour: 'board', wildcards: 'cards', gofish: 'cards', poker: 'cards', quizboard: 'party' };
+const DEFAULT_CATEGORY = { hippos: 'action', stacktower: 'action', reflex: 'action', cuppong: 'action', mousetrap: 'action', snotgame: 'action', sleepydad: 'action', icebreak: 'action', mahjong: 'dice', dominoes: 'dice', mancala: 'board', darts: 'action', minigolf: 'action', airhockey: 'action', pool: 'action', mystery: 'board', euchre: 'cards', tensteps: 'cards', ginrummy: 'cards', stackwords: 'words', guessface: 'party', twentyq: 'party', hangman: 'words', conquest: 'board', memory: 'cards', cheat: 'cards', blackjack: 'cards', orchard: 'board', ladders: 'board', sweettrail: 'board', poprace: 'board', landlord: 'board', lifepath: 'board', solitaire: 'cards', pawnrush: 'board', sudokurace: 'words', yacht: 'dice', wordtiles: 'words', wordhunt: 'words', spinsolve: 'words', seabattle: 'board', checkers: 'board', chinesecheckers: 'board', chess: 'board', connectfour: 'board', wildcards: 'cards', gofish: 'cards', poker: 'cards', quizboard: 'party' };
 const categoryOf = (g) => g.category || DEFAULT_CATEGORY[g.id] || 'party';
 const orderOf = (id) => { const i = GAME_ORDER.indexOf(id); return i < 0 ? 999 : i; };
 const gameList = () => Object.values(GAMES).sort((a, b) => orderOf(a.id) - orderOf(b.id) || a.name.localeCompare(b.name));
@@ -211,7 +211,7 @@ function qrSvg(text) {
 }
 
 // ---- HTTP helpers --------------------------------------------------------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.bin': 'application/octet-stream', '.mp4': 'video/mp4' };
 
 function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -242,13 +242,23 @@ async function loadStatic(file) {
   staticCache.set(file, entry);
   return entry;
 }
+// Mini Golf's 3D worlds (public/golf) are big and there are many: read from disk each time instead of kept in memory. They are asked for
+// with ?v=<build>, so a screen keeps them for good. They are stored packed; saying so lets the browser unpack them itself, quicker on a TV.
+async function serveWorld(req, res, file) {
+  const ext = path.extname(file), st = await fs.promises.stat(file), tag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`;
+  const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': /[?&]v=/.test(req.url) ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: tag, Vary: 'Accept-Encoding' };
+  if (ext === '.bin' && /\bdeflate\b/.test(req.headers['accept-encoding'] || '')) head['Content-Encoding'] = 'deflate';
+  if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
+  const data = await fs.promises.readFile(file);
+  res.writeHead(200, head); res.end(req.method === 'HEAD' ? undefined : data);
+}
 async function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/play' || pathname === '/tv') pathname += '.html'; // the short address shown on the TV
   const file = path.join(PUBLIC_DIR, pathname);
   if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
   let f;
-  try { f = await loadStatic(file); } catch { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+  try { if (file.startsWith(path.join(PUBLIC_DIR, 'golf') + path.sep)) return await serveWorld(req, res, file); f = await loadStatic(file); } catch { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
   const { data, type } = f;
   // TV media players ask for byte ranges (used by the keep-awake video).
   const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
@@ -391,6 +401,12 @@ const server = http.createServer(async (req, res) => {
     const parts = url.pathname.split('/').filter(Boolean);
 
     if (req.method === 'GET' && url.pathname === '/api/version') return json(res, 200, { version: APP_VERSION });
+    // GET /api/game/<id>/...  -> fixed data a game wants its screens to have (map layouts and so on)
+    if (req.method === 'GET' && parts[1] === 'game') {
+      const g = Object.prototype.hasOwnProperty.call(GAMES, parts[2]) ? GAMES[parts[2]] : null, d = g && g.data ? g.data(parts.slice(3)) : null;
+      return json(res, d ? 200 : 404, d || { error: 'Not found' });
+    }
+
     // Asked by the auto-updater's pre-update hook (tools/pre-update.sh) from inside the container: "busy" makes it
     // put the update off until the next check, so a new release never restarts the server in the middle of a game.
     if (req.method === 'GET' && url.pathname === '/api/busy') {

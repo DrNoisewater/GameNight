@@ -4,7 +4,7 @@ Short and current. Older notes: search `HANDOFF-HISTORY.md`.
 
 ## Where things stand
 
-56 games on one TV page plus phones, live at the user's own server (Docker image from the release workflow on `main`).
+57 games on one TV page plus phones, live at the user's own server (Docker image from the release workflow on `main`).
 Every game can be played by 1 player except the party games that need 2 or 3. Main TV: LG OLED65CX (webOS 5, **Chromium 68**).
 
 ## How it fits together
@@ -23,6 +23,24 @@ Every game can be played by 1 player except the party games that need 2 or 3. Ma
   art in tile-art.js, a voice in sounds.js, a look in game-themes.js.
 - Game master: `room.hostId`; TV can always start and end games.
 
+## Mini Golf (being built, hole by hole)
+
+Four 3D courses of 18: Haunted Manor, Pirate Cove, Giant's Playroom, Lost Temple. Each has its first hole so far.
+**Use the project skill `.claude/skills/minigolf-course`**; all 72 holes are planned in its `references/course-plan.md`.
+- **Agreed with the user (29 December 2026):** every hole unique, each course its own personality, a gentle difficulty curve
+  over each nine, pick a course and 9 or 18 holes, up to 4 players. Built in batches, and **ask before each batch**.
+- Order: all of Haunted Manor (approved) · Pirate front · Playroom front · Temple front · their back nines. Pirate's Gangplank
+  is too hard for hole 1: it moves to 5 and the course gets a gentle opener.
+- The server works out a whole shot at once and sends the path; the TV plays it back by the server's clock. Aiming uses `POST /live`.
+- Light is baked into the files with Blender (`tools/golf/`). `stage.js` has a light version (`LITE`) that TVs get by themselves and
+  works with WebGL 1 and 2. `?golf=full|lite` and `?webgl=1` on tv.html force one. Under 60k points a hole.
+- `node tools/golf/play.js [course] [--tv old] [--webgl1]`: robots play a real game and photograph the TV. Fine in Chromium 68
+  (29 December 2026); not yet tried on the real LG.
+- No swing-the-phone control: browsers allow motion sensors only on https, and the game runs on plain http at home.
+- **Next idea, Windows app (asked for, not started):** the user's main PC has a GTX 1080 Ti, wired like the server, and its picture
+  reaches the TV only through Moonlight (Sunshine on the PC). Plan: a thin Electron window showing the server's TV page full
+  screen, an "Ultra" look with its own richer world files, and maybe the server inside it. The server stays in Docker.
+
 ## The old TV browser (Chromium 68): what we learned
 
 - It loads `/js/legacy/tv.js`, built by `sh tools/build-legacy.sh` (not in git; the Docker build makes it). `shim.js` there
@@ -34,6 +52,7 @@ Every game can be played by 1 player except the party games that need 2 or 3. Ma
 - The shim's layout pass looks only at elements that were just added, reads everything first and writes afterwards. Flex gap =
   the page's own margin + the gap (a side with an `auto` margin is left alone).
 - Still avoid: `:is/:where/:has`, container queries, conic-gradient, individual translate/rotate/scale properties.
+- Something that starts out zero wide (`scaleX(0)`) may never be painted again. Slide a cover off instead (Mini Golf's power bar).
 - Endless animations only on opacity/transform. A pulsing box-shadow repaints the TV forever.
 - `prevView` in tv.js is the view last *shown*. Slow TVs skip views; comparing with the last *received* one lost sounds.
 

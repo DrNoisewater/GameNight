@@ -9,6 +9,7 @@ const path = require('path');
 const root = path.join(__dirname, '..', 'public', 'js');
 const files = [
   ...fs.readdirSync(root).filter(f => f.endsWith('.js')).map(f => path.join(root, f)),
+  ...fs.readdirSync(path.join(root, 'golf')).filter(f => f.endsWith('.js')).map(f => path.join(root, 'golf', f)),
   ...fs.readdirSync(path.join(root, 'games')).filter(f => f.endsWith('.js')).map(f => path.join(root, 'games', f)),
 ];
 

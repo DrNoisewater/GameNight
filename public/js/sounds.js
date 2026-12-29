@@ -122,6 +122,13 @@ const LIB = {
   tileDrop: (a) => { tone(a, { f: R(700, 820), f2: 500, dur: 0.05, gain: 0.25, type: 'triangle' }); hiss(a, { type: 'lowpass', f: 1200, dur: 0.03, gain: 0.25 }); },
 
   // big moments
+  // mini golf (the argument is how hard the ball is hit, 0 to 1)
+  golfPutt: (a, k = 0.5) => { hiss(a, { f: 2600, q: 1.5, dur: 0.03, gain: 0.5 + k * 0.5 }); tone(a, { f: 420 + k * 120, type: 'triangle', dur: 0.07, gain: 0.12 + k * 0.14 }); },
+  golfKnock: (a, k = 0.5) => { tone(a, { f: 150 + k * 110, f2: 90, dur: 0.09, gain: 0.05 + k * 0.25 }); hiss(a, { type: 'lowpass', f: 1200, dur: 0.02, gain: 0.1 + k * 0.35 }); },
+  golfIron: (a, k = 0.5) => [523, 1327, 2113].forEach((f, i) => tone(a, { f, type: 'square', dur: 0.5 - i * 0.12, gain: (0.05 + k * 0.1) / (i + 1), lp: 5000 })),
+  golfGhost: (a) => { tone(a, { f: 330, f2: 620, dur: 0.7, attack: 0.25, gain: 0.08 }); tone(a, { f: 337, f2: 600, dur: 0.65, attack: 0.3, gain: 0.06 }); hiss(a, { f: 900, q: 0.6, dur: 0.8, attack: 0.2, gain: 0.08, curve: 'lin' }); },
+  golfCup: (a) => { [0, 0.06, 0.11, 0.15].forEach((d, i) => tone(a, { t: a.currentTime + d, f: 700 - i * 60, type: 'triangle', dur: 0.05, gain: 0.2 - i * 0.03 })); [523, 659, 784, 1047].forEach((f, i) => tone(a, { t: a.currentTime + 0.3 + i * 0.09, f, type: 'triangle', dur: 0.4, attack: 0.02, gain: 0.13 })); },
+  golfLip: (a) => tone(a, { f: 1900, type: 'triangle', dur: 0.04, gain: 0.08 }),
   boom: (a) => { hiss(a, { type: 'lowpass', f: 900, f2: 80, dur: 0.9, gain: 0.9 }); tone(a, { f: 120, f2: 40, dur: 0.6, gain: 0.5 }); },
   thunder: (a) => { hiss(a, { type: 'lowpass', f: 400, f2: 60, attack: 0.08, dur: 1.6, gain: 0.8 }); tone(a, { f: 70, f2: 35, attack: 0.05, dur: 1.2, gain: 0.35 }); },
   explosion: (a) => { hiss(a, { type: 'lowpass', f: 2400, f2: 90, dur: 1.1, gain: 1 }); tone(a, { f: 90, f2: 30, dur: 0.8, gain: 0.6 }); },
@@ -194,6 +201,7 @@ const VOICES = {
   lobby: V('tick', 'flip', 'diceWood', 'boom', 'splash', 'marimba'),
   // billiards and pub games
   pool: V('clack', 'rail', 'pocket', 'pocket', 'rail', 'jazz'),
+  minigolf: V('tick', 'golfPutt', 'golfKnock', 'boom', 'splash', 'marimba'),
   darts: V('chalk', 'thunk', 'chalk', 'thunk', 'whoosh', 'pluck'),
   cuppong: V('cupHit', 'cupHit', 'plop', 'splash', 'splash', 'airhorn'),
   airhockey: V('puck', 'puck', 'puck', 'airhorn', 'whoosh', 'arcade'),

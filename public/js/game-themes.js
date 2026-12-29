@@ -55,6 +55,8 @@ const THEMES = {
   // -- billiards, pub and party tables --
   pool: T('Alfa Slab One', [255, 176, 72], '#b36a14', DARK, '#d8bfa0', [255, 200, 140], '#1a0f0a',
     [glow('50%', '-10%', 'rgba(255,190,110,.42)', '70%'), glow('15%', '110%', 'rgba(120,40,20,.35)'), PAT.planks('rgba(0,0,0,.28)'), 'linear-gradient(180deg, #3a2014, #1a0d07)'], '#0e0704'),
+  minigolf: T('Lilita One', [255, 206, 92], '#b98a1c', DARK, '#bfe3c6', [150, 230, 170], '#0f2a1c',
+    [glow('78%', '-5%', 'rgba(255,214,120,.34)', '60%'), glow('10%', '110%', 'rgba(60,190,110,.30)'), PAT.scribble('rgba(255,255,255,.03)'), 'linear-gradient(180deg, #17503a, #0b2217)'], '#0a1a12'),
   darts: T('Permanent Marker', [240, 236, 222], '#b9b3a1', '#1d1d1b', '#c9c4b6', [255, 255, 255], '#1c201f',
     [glow('80%', '10%', 'rgba(255,200,120,.18)'), PAT.scribble('rgba(255,255,255,.05)'), 'radial-gradient(120% 90% at 50% 40%, #2d3432, #141817)'], '#2a1a0e'),
   cuppong: T('Lilita One', [255, 74, 74], '#b3202a', LIGHT_ON, '#b9c8ff', [140, 170, 255], '#101a3d',

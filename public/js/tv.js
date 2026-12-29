@@ -61,7 +61,8 @@ import * as cuppong from './games/cuppong-tv.js';
 import * as reflex from './games/reflex-tv.js';
 import * as stacktower from './games/stacktower-tv.js';
 import * as hippos from './games/hippos-tv.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos, hearts, spades, crazyeights, spoons, war, doodle, oddoneout, fibfinder };
+import * as minigolf from './games/minigolf-tv.js';
+const RENDERERS = { minigolf, yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos, hearts, spades, crazyeights, spoons, war, doodle, oddoneout, fibfinder };
 
 
 const $ = (s) => document.querySelector(s);
@@ -119,8 +120,10 @@ function start() {
     if (msg.type === 'games') { catalog = { games: msg.games, groups: msg.groups }; return; }
     if (msg.type === 'state') {
       syncClock(msg.now);
+      const wasGame = room?.game?.id;
       room = { ...msg.room, games: catalog.games, groups: catalog.groups }; view = msg.view;
       if (room.game) setupFor = null;
+      if (wasGame && room.game?.id !== wasGame) RENDERERS[wasGame]?.leave?.(); // a game that draws outside #game cleans up here
       scheduleRender();
     } else if (msg.type === 'live') { if (msg.game === room?.game?.id) emitLive(msg); }
     else if (msg.type === 'toast') toast(msg.message);
@@ -287,6 +290,7 @@ function gameCtx() {
     toLobby: () => act({ type: 'lobby' }).catch(() => {}),
     prev: prevView,
     now: serverNow,
+    blocked: () => !!overlay,
     sfx, toast,
   };
 }
@@ -451,8 +455,10 @@ function pollPads() {
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
     const now = { ok: b(0), back: b(1), roll: b(2), y: b(3), pause: b(9), up: b(12) || ay < -0.6, down: b(13) || ay > 0.6, left: b(14) || ax < -0.6, right: b(15) || ax > 0.6 };
     const prev = padPrev[gp.index] || {};
+    // Games that need held buttons and sticks (golf) read the pad directly; Pause still works.
+    const golf = room?.game && view ? RENDERERS[view.game] : null, taken = golf?.onPad ? golf.onPad(gp, view, gameCtx()) : false;
     for (const k of Object.keys(now)) {
-      if (!now[k] || prev[k]) continue;
+      if (!now[k] || prev[k] || (taken && k !== 'pause')) continue;
       if (k === 'ok' && room && !room.game && !setupFor && !padOwner(gp.index)) { addLocal('gamepad', gp.index); continue; }
       if (k === 'ok' && room?.game && view && !overlay && RENDERERS[view.game]?.onIntent?.(gp.index, k, view, gameCtx())) continue;
       if (!focusKey && ['up', 'down', 'left', 'right', 'ok'].includes(k) && canSteer(gp.index)) { focusKey = navItems()[0]?.dataset.nav || null; applyFocus(); continue; }

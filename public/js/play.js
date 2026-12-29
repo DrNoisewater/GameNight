@@ -61,7 +61,8 @@ import * as cuppong from './games/cuppong-play.js';
 import * as reflex from './games/reflex-play.js';
 import * as stacktower from './games/stacktower-play.js';
 import * as hippos from './games/hippos-play.js';
-const RENDERERS = { yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos, hearts, spades, crazyeights, spoons, war, doodle, oddoneout, fibfinder };
+import * as minigolf from './games/minigolf-play.js';
+const RENDERERS = { minigolf, yacht, wordtiles, wordhunt, seabattle, wildcards, checkers, chess, connectfour, gofish, poker, chinesecheckers, quizboard, spinsolve, sudokurace, pawnrush, solitaire, lifepath, landlord, poprace, sweettrail, ladders, orchard, blackjack, cheat, memory, conquest, hangman, twentyq, guessface, stackwords, ginrummy, tensteps, euchre, mystery, pool, airhockey, darts, mancala, dominoes, mahjong, icebreak, sleepydad, snotgame, mousetrap, cuppong, reflex, stacktower, hippos, hearts, spades, crazyeights, spoons, war, doodle, oddoneout, fibfinder };
 const COLORS = ['#d9573b', '#3b7dd9', '#e6b85c', '#5bb07a', '#9b6bd1', '#e07aa8', '#47b5c4', '#c98a4b'];
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -222,7 +223,7 @@ function render() {
       if (hs.length) { hs[0].replaceWith(el('div', { class: 'sub', style: { textAlign: 'center' } }, 'Waiting for the game master to pick what’s next…')); hs.forEach(n => n.remove()); }
     }
     // Paced games send view.hold (ms the TV still needs to finish showing the last move): announce the turn after it.
-    const mine = view.current === pid && !view.finished;
+    const mine = view.current === pid && !view.finished && !view.watching; // `watching`: still your turn, but nothing to do (your ball is rolling)
     clearTimeout(turnTimer);
     if (mine && view.hold > 0) { document.body.classList.remove('my-turn'); turnTimer = setTimeout(() => { if (view.current === pid && !view.finished) { document.body.classList.add('my-turn'); buzz(); } }, view.hold); }
     else { if (mine && !document.body.classList.contains('my-turn') && pendingBuzz) buzz(); document.body.classList.toggle('my-turn', mine); }

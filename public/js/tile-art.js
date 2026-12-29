@@ -128,7 +128,7 @@ export const KIND = {
   spoons: 'Grab a spoon, fast', doodle: 'Draw it, they guess it', oddoneout: 'Spot the bluffer', fibfinder: 'Fool friends with fakes',
   airhockey: 'Table hockey, real time', blackjack: 'Card game vs the dealer', cheat: 'Bluffing card game', checkers: 'Classic board game',
   chess: 'Classic strategy', chinesecheckers: 'Star-shaped marble race', connectfour: 'Four in a row', conquest: 'Conquer the map',
-  cuppong: 'Throw it in the cups', darts: 'Pub darts', dominoes: 'Match the tiles', euchre: 'Trick-taking with partners',
+  cuppong: 'Throw it in the cups', darts: 'Pub darts', minigolf: '3D courses, phone putter', dominoes: 'Match the tiles', euchre: 'Trick-taking with partners',
   ginrummy: 'Two-player rummy', gofish: 'Ask for cards, collect sets', guessface: 'Guess the hidden face', hangman: 'Guess the word',
   hippos: 'Marble-gobbling frenzy', icebreak: 'Tap ice, save the critter', ladders: 'Climb ladders, ride slides', landlord: 'Buy property, charge rent',
   lifepath: 'Life-journey board game', mahjong: 'Classic tile game', mancala: 'Sow the seeds', memory: 'Flip and match pairs',
@@ -313,6 +313,22 @@ export const ART = {
       <path d="M40 150Q120 -10 176 34" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 6" stroke-linecap="round" opacity=".85"/>
       ${k.sh(205, 55, 8, 3, 0.8)}<circle cx="196" cy="26" r="9" fill="#000" opacity=".15" transform="translate(4 14)"/><circle cx="196" cy="26" r="10" fill="${k.sp('#f6f2e6')}"/>
       <path d="M170 22L156 24M168 32L152 36M172 14L160 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
+      ${k.vig(0.5)}`;
+    return k.wrap(body);
+  },
+  minigolf(u) {
+    const k = kit.use(u);
+    const body = `<rect width="320" height="250" fill="${k.L('sky', [[0, '#1b2a5a'], [0.45, '#5a4a8a'], [0.7, '#e08a5a'], [1, '#e0a05a']])}"/>
+      <circle cx="246" cy="52" r="24" fill="#ffe9b0"/><circle cx="246" cy="52" r="40" fill="#ffe9b0" opacity=".14"/>
+      <path d="M0 150Q60 118 120 140T250 128T320 138V250H0Z" fill="#1c3a34"/>
+      <path d="M24 146V96l14-16 14 16v14l16-22 18 22v38Z" fill="#141a2e"/><path d="M34 106h7v10h-7ZM62 118h8v11h-8Z" fill="#ffd27a"/>
+      <path d="M-10 262L70 150Q98 118 150 132T262 132L330 178V262Z" fill="${k.gv('#2f9a5c', 0.25, -0.3)}"/>
+      <path d="M-10 262L70 150Q98 118 150 132T262 132L330 178" fill="none" stroke="#8a5a30" stroke-width="9" stroke-linejoin="round"/>
+      <path d="M-10 259L70 147Q98 115 150 129T262 129L330 175" fill="none" stroke="#d8a868" stroke-width="3" stroke-linejoin="round"/>
+      <ellipse cx="212" cy="172" rx="19" ry="7.5" fill="#07140d"/><path d="M212 172V62" stroke="#f6eedc" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M212 62Q236 60 262 78Q236 84 212 94Z" fill="${k.g('#e8452e', 0.25, -0.25)}"/>
+      <path d="M118 208Q160 196 198 178" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray="1 10" stroke-linecap="round" opacity=".9"/>
+      ${k.sh(104, 224, 25, 7)}<circle cx="100" cy="208" r="18" fill="${k.sp('#f4f4ee')}"/>
       ${k.vig(0.5)}`;
     return k.wrap(body);
   },
