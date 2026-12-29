@@ -356,11 +356,12 @@ export async function createStage(host) {
   function ripple(p) { U.rings.value[ringAt++ % 4].set(p.x, p.z, 0, 1); spray(p, '#ffffff', 26, 2.6, 7); }
   function sparkle(p) { spray(V(p.x, p.y + .15, p.z), '#ffe08a', 44, 3.4, 5, true); }
   function puff(p) { spray(p, '#d8d4cc', 34, 2.2, .6); }
-  const POOL = [false, true, false, true].map(add => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(44 * 3), 3)); const m = new T.Points(g, new T.PointsMaterial({ size: .07, transparent: true, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 9; m.visible = false; scene.add(m); return { m, add, vel: new Float32Array(44 * 3), t: 9, g: 0 }; });
+  const DOT = (() => { const n = 32, d = new Uint8Array(n * n * 4).fill(255); for (let i = 0; i < n * n; i++) { const r = Math.hypot(i % n - 15.5, (i / n | 0) - 15.5) / 15.5, a = Math.max(0, 1 - r); d[i * 4 + 3] = Math.min(1, a * a * 2.2) * 255; } const t = new T.DataTexture(d, n, n); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; return t; })(); // soft round puffs, not squares
+  const POOL = [false, true, false, true].map(add => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(44 * 3), 3)); const m = new T.Points(g, new T.PointsMaterial({ map: DOT, size: .07, transparent: true, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 9; m.visible = false; scene.add(m); return { m, add, vel: new Float32Array(44 * 3), t: 9, g: 0 }; });
   function spray(p, color, n, v, g, add) {
     const s = POOL.filter(x => x.add === !!add).sort((a, b) => b.t - a.t)[0], pos = s.m.geometry.attributes.position; s.t = 0; s.g = g;
     for (let i = 0; i < 44; i++) { const a = Math.random() * 6.28, k = (.25 + Math.random() * .75) * v; pos.setXYZ(i, p.x, p.y, p.z); s.vel[i * 3] = Math.cos(a) * k * .5; s.vel[i * 3 + 1] = k * (.6 + Math.random() * .6); s.vel[i * 3 + 2] = Math.sin(a) * k * .5; }
-    pos.needsUpdate = true; s.m.geometry.setDrawRange(0, Math.min(44, n)); s.m.material.color.set(color); s.m.material.size = g < 1 ? .3 : .07; s.m.visible = true;
+    pos.needsUpdate = true; s.m.geometry.setDrawRange(0, Math.min(44, n)); s.m.material.color.set(color); s.m.material.size = g < 1 ? .62 : .1; s.m.visible = true;
   }
   function runBursts(dt) {
     for (const s of POOL) { if (!s.m.visible) continue; s.t += dt; if (s.t > 1.2) { s.m.visible = false; continue; }

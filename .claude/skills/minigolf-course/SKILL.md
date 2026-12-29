@@ -71,4 +71,5 @@ The look is rich because the work happens at build time. Hold these lines and it
 - When a tunnel's mouth is an opening in the course edge, add a small `gaps` doorway narrower than the catch circle, so the ball doesn't pass through a wall.
 - A hidden tunnel with more than 4 path points makes the camera glide ahead and wait at the exit, looking from the last `guide` point towards the cup. Keep that line of sight clear of tall props.
 - Check the felt from the tee picture under the course's own light: warm sun pushes a normal green to neon. It should be the calmest thing on screen, with the ball the brightest.
+- Read `references/course-plan.md` before designing a hole: the 72 holes, each with a trick used only once, and what makes each set play differently. Ask the user before each batch.
 - Each nine follows a difficulty curve (easy start, breather at 6, hardest at 8, fair show-piece at 9); the target numbers are in HANDOFF.md. Run `check.js` on the whole nine and compare the averages against par hole by hole.
