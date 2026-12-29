@@ -196,7 +196,18 @@ S.visible_camera = True; scene.render.film_transparent = False; cy_.samples = 32
 def bake(o):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; scene.render.bake.target = 'VERTEX_COLORS'
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'); la = o.data.color_attributes['light']; b = np.zeros(len(la.data) * 4, np.float32); la.data.foreach_get('color', b); return b.reshape(-1, 4)[:, :3]
-LS = bake(S); say('props lit'); LM = []
+def relight(b, mesh):
+    """A corner that pokes into its neighbour (two wall panels meeting) gets no light at all and drags a black wedge across the panel: borrow from the rest of the same flat face."""
+    v, n, _, _, _, f, _ = mesh.arrays(); f = np.asarray(f); lum = b.mean(1); dark = lum < .03 * np.median(lum[lum > 1e-4]) if (lum > 1e-4).any() else lum < 0; done = 0
+    for _ in range(3):
+        add, cnt = np.zeros_like(b), np.zeros(len(b))
+        for i in range(3):
+            for j in range(3):
+                a, c = f[:, i], f[:, j]; ok = dark[a] & ~dark[c] & ((n[a] * n[c]).sum(1) > .8); np.add.at(add, a[ok], b[c[ok]]); np.add.at(cnt, a[ok], 1)
+        k = cnt > 0; b[k] = add[k] / cnt[k][:, None] * .7; dark[k] = False; done += int(k.sum())
+        if not k.any(): break
+    return b, done
+LS, fixed = relight(bake(S), static); say('props lit,', fixed, 'buried corners relit'); LM = []
 for o in MO: o.hide_render = False; LM.append(bake(o) if len(o.data.polygons) else np.ones((len(o.data.vertices), 3))); o.hide_render = True
 say('movers lit')
 
