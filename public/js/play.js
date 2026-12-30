@@ -4,6 +4,7 @@ import { ICONS, tileHue } from './icons.js';
 import { tileArt } from './tile-art.js';
 import { applyGameTheme } from './game-themes.js';
 import { rulebook } from './rulebook.js';
+import { savedSolo, forgetSolo, openSolo, tablePicture, pictureHeight, unlockPicture, noTvTalk } from './solo.js';
 import * as yacht from './games/yacht-play.js';
 import * as wordtiles from './games/wordtiles-play.js';
 import * as wordhunt from './games/wordhunt-play.js';
@@ -69,6 +70,7 @@ const params = new URLSearchParams(location.search);
 
 let code = (params.get('room') || localStorage.getItem('gn.lastRoom') || '').toUpperCase();
 let catalog = { games: [], groups: [] };
+let solo = null, stopReword = null; // playing on your own: { code, tvToken, pid } of this device's private table
 let pid = null, room = null, view = null, prevView = null, stream = null, sheet = null;
 
 const pidKey = () => `gn.pid.${code}`;
@@ -109,11 +111,47 @@ function joinScreen(error) {
       el('div', {}, el('label', { for: 'code' }, 'Table code (on the TV)'), codeIn),
       el('label', { for: 'gm', style: { display: 'flex', alignItems: 'center', gap: '12px', fontSize: '16px', textTransform: 'none', letterSpacing: 0, cursor: 'pointer' } },
         gmIn, el('span', {}, el('b', {}, "I'm the game master"), el('br'), el('span', { class: 'muted', style: { fontSize: '13px' } }, 'Picks the games. Everyone else just plays.'))),
-      el('button', { class: 'btn wide', type: 'submit' }, 'Join')));
+      el('button', { class: 'btn wide', type: 'submit' }, 'Join')),
+    el('div', { class: 'or' }, 'or'),
+    el('button', { class: 'btn ghost wide solo-btn', type: 'button', onclick: () => { unlockAudio(); goSolo(nameIn.value.trim()); } },
+      el('b', {}, savedSolo() ? 'Carry on playing on your own' : 'Play on your own'), el('span', {}, 'No TV needed. The computer plays the others.')));
   (nameIn.value ? codeIn.value ? null : codeIn : nameIn)?.focus();
 }
 
+// A private table on this device: every game that works with one player, with no TV.
+async function goSolo(name) {
+  if (name) localStorage.setItem('gn.name', name);
+  try {
+    solo = await openSolo(name || localStorage.getItem('gn.name'));
+    code = solo.code; pid = solo.pid;
+    history.replaceState(null, '', '?solo');
+    stopReword ||= noTvTalk(app);
+    begin();
+  } catch (err) { solo = null; joinScreen(err.message); }
+}
+function soloLobby() {
+  const groups = gameGroups().map(gr => ({ ...gr, games: gr.games.filter(g => g.minPlayers <= 1) })).filter(gr => gr.games.length);
+  if (!groups.some(gr => gr.id === pickedGroup)) pickedGroup = groups[0].id;
+  morph(app,
+    el('div', { class: 'bar' }, el('span', { class: 'eyebrow' }, 'Game Night'), el('span', { class: 'muted', style: { fontSize: '14px' } }, 'On your own')),
+    el('div', {}, el('h1', { class: 'hi' }, 'What are you playing?'), el('div', { class: 'sub' }, 'Everything happens on this screen. The computer plays the others.')),
+    groupTabs(groups), gameTiles(groups.find(gr => gr.id === pickedGroup) || groups[0], true),
+    el('button', { class: 'link', onclick: endSolo }, 'Back · join a table instead'),
+    ...(sheet ? [sheetNode()] : []));
+}
+function endSolo() {
+  stream?.close(); clearTimeout(checkTimer); checkTimer = null; tablePicture(null); stopReword?.(); stopReword = null;
+  act({ type: 'remove' }).catch(() => {}); forgetSolo();
+  solo = null; pid = null; room = null; view = null; sheet = null; tilesFor = null; code = (localStorage.getItem('gn.lastRoom') || '').toUpperCase();
+  history.replaceState(null, '', location.pathname); joinScreen();
+}
+
+function groupTabs(groups) {
+  return groups.length > 1 ? el('div', { class: 'gtabs', role: 'tablist' }, groups.map(gr => el('button', { class: gr.id === pickedGroup ? 'on' : '', role: 'tab', 'aria-selected': gr.id === pickedGroup ? 'true' : 'false',
+    onclick: () => { pickedGroup = gr.id; try { localStorage.setItem('gn.group', gr.id); } catch {} render(); } }, gr.short || gr.name))) : null;
+}
 function lobbyScreen() {
+  if (solo) return soloLobby();
   const me = room.players.find(p => p.id === pid);
   const taken = new Set(room.players.filter(p => p.id !== pid).map(p => p.color));
   const hostP = room.players.find(p => p.id === room.hostId);
@@ -137,8 +175,7 @@ function lobbyScreen() {
         onclick: () => act({ type: 'color', color: c }).catch(() => {}) }))),
       el('div', { class: 'pchips' }, room.players.map(chip),
         !hostP && me?.kind === 'phone' ? el('button', { class: 'pchip gm', onclick: () => act({ type: 'host' }).catch(() => {}) }, '★ Be the game master') : null)),
-    groups.length > 1 ? el('div', { class: 'gtabs', role: 'tablist' }, groups.map(gr => el('button', { class: gr.id === pickedGroup ? 'on' : '', role: 'tab', 'aria-selected': gr.id === pickedGroup ? 'true' : 'false',
-      onclick: () => { pickedGroup = gr.id; try { localStorage.setItem('gn.group', gr.id); } catch {} render(); } }, gr.short || gr.name))) : null,
+    groupTabs(groups),
     gameTiles(groups.find(gr => gr.id === pickedGroup) || groups[0], canPick),
     el('button', { class: 'link', onclick: leave }, 'Leave table'),
     ...(sheet ? [sheetNode()] : []));
@@ -154,7 +191,7 @@ function gameTiles(gr, canPick) {
     gr.games.map(g => el('button', { class: 'gbtn', disabled: !canPick, style: { '--h': tileHue(room.games, g.id), opacity: canPick ? null : '.55' }, onclick: () => openSheet(room.games.find(x => x.id === g.id) || g) },
       el('span', { class: 'gart', html: tileArt(g.id) || `<span class="gart-icon">${ICONS[g.id] || ICONS.yacht}</span>` }),
       el('span', { class: 'gtext' }, el('span', { class: 'gname' }, g.name),
-        el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`))))));
+        solo ? null : el('span', { class: 'gmeta' }, g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`))))));
   return tileCache.get(key);
 }
 // The game master taps a player: hand over the job, or remove them.
@@ -178,7 +215,7 @@ function openSheet(g) {
   const kinds = g.setup?.seatKinds || ['phone', 'keyboard', 'gamepad'];
   const allOk = room.players.every(p => kinds.includes(p.kind === 'phone' ? 'phone' : p.input));
   // The sheet always opens (even with nothing to choose) so the game master can put the rule book on the TV first.
-  sheet = { game: g, panel: setupPanel(g, room.players, { compact: true }), quick: !(g.setup?.options?.length) && allOk && room.players.length <= g.maxPlayers };
+  sheet = { game: g, panel: setupPanel(g, room.players, { compact: true, solo: !!solo }), quick: !(g.setup?.options?.length) && allOk && room.players.length <= g.maxPlayers };
   render();
 }
 function sheetNode() {
@@ -189,7 +226,7 @@ function sheetNode() {
       el('div', { class: 'sub', style: { color: 'var(--ink-soft)', marginTop: 0 } }, g.blurb || ''),
       sheet.quick ? null : sheet.panel.node,
       el('button', { class: 'btn wide', onclick: () => act({ type: 'start', game: g.id, ...(sheet.quick ? {} : sheet.panel.getChoice()) }).then(() => { sheet = null; }).catch(() => {}) }, `Start ${g.name}`),
-      onTv
+      solo ? null : onTv
         ? el('button', { class: 'btn ghost wide sheet-ghost', onclick: () => act({ type: 'rules', game: null }).catch(() => {}) }, 'Take the rules off the TV')
         : el('button', { class: 'btn ghost wide sheet-ghost', onclick: () => act({ type: 'rules', game: g.id }).catch(() => {}) }, '📖 Show the rules on the TV'),
       el('details', { class: 'sheet-rules' }, el('summary', {}, 'Read the rules here'), rulebook(g, { compact: true })),
@@ -203,7 +240,7 @@ async function leave() {
 }
 
 // What can really be seen (on iPhones 100vh reaches behind the browser's bars, so pages always scrolled a little).
-function sizeVh() { document.documentElement.style.setProperty('--vh', `${window.innerHeight}px`); }
+function sizeVh() { document.documentElement.style.setProperty('--vh', `${window.innerHeight - pictureHeight()}px`); }
 sizeVh(); window.addEventListener('resize', sizeVh);
 
 let turnTimer = null, pendingBuzz = false;
@@ -211,6 +248,7 @@ function buzz() { try { navigator.vibrate?.([60, 40, 60]); } catch {} }
 
 function render() {
   if (!room) return;
+  tablePicture(solo, room.game && view ? view.game : null);
   applyGameTheme(room.game && view ? room.game.id : sheet ? sheet.game.id : room.rules ? room.rules.game : null);
   if (room.game && view) {
     const r = RENDERERS[view.game];
@@ -260,9 +298,9 @@ function openGmMenu(g) {
   const end = () => { closeHelp(); act({ type: 'lobby' }).catch(e => toast(e.message)); };
   helpEl = el('div', { class: 'sheet-bg', onclick: (e) => { if (e.target.classList.contains('sheet-bg')) closeHelp(); } },
     el('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Game master' },
-      el('div', { class: 'eyebrow', style: { color: 'var(--gold-deep)' } }, 'Game master'),
+      solo ? null : el('div', { class: 'eyebrow', style: { color: 'var(--gold-deep)' } }, 'Game master'),
       el('h2', {}, g?.name || 'This game'),
-      el('p', { class: 'sub' }, 'Not feeling it? End this game for everyone and pick another, or start it over.'),
+      el('p', { class: 'sub' }, solo ? 'Pick another game, or start this one over.' : 'Not feeling it? End this game for everyone and pick another, or start it over.'),
       el('button', { class: 'btn wide', onclick: end }, view.finished ? 'Back to games' : 'End game · back to games'),
       el('button', { class: 'btn ghost wide', style: { marginTop: '10px' }, onclick: restart }, 'Start this game over'),
       el('button', { class: 'link', style: { marginTop: '12px', color: 'var(--ink-soft)' }, onclick: closeHelp }, 'Keep playing')));
@@ -318,6 +356,7 @@ async function checkSeat() {
   } catch { /* server unreachable: the stream keeps retrying */ }
 }
 function seatLost(message, tableClosed = false) {
+  if (solo) { const name = localStorage.getItem('gn.name'); forgetSolo(); tablePicture(null); stream?.close(); room = null; view = null; sheet = null; return goSolo(name); } // the server restarted: open a new private table
   stream?.close(); clearTimeout(checkTimer); checkTimer = null;
   localStorage.removeItem(pidKey()); pid = null; room = null; view = null;
   if (tableClosed) forgetTable();
@@ -337,7 +376,8 @@ function guardBack() {
   addEventListener('popstate', () => {
     if (!pid) return;
     history.pushState({ gn: 1 }, '');
-    toast('You’re still at the table. To leave, use “Leave table” in the lobby.');
+    if (solo && sheet) { sheet = null; return render(); }
+    toast(solo ? (room?.game ? 'To stop this game, use ☰ at the top.' : 'To go back, use the link under the games.') : 'You’re still at the table. To leave, use “Leave table” in the lobby.');
   });
 }
 
@@ -354,7 +394,9 @@ async function keepAwake() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && pid) keepAwake(); });
 
 // ---- Boot -----------------------------------------------------------------
+addEventListener('pointerdown', unlockPicture);
 (async function boot() {
+  if (params.has('solo')) return goSolo();
   if (!code) return joinScreen();
   pid = localStorage.getItem(pidKey());
   if (!pid) return joinScreen();

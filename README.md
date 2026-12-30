@@ -46,8 +46,9 @@ Running without Docker works too: `node server.js` (Node 18+). Use `PORT=9000 no
 
 | Who | What they open | How they play |
 |---|---|---|
-| **TV** | `http://<server>:8080/tv.html` | Shows the lobby, boards and scores |
-| **Phone players** | Scan the QR code on the TV, or go to `/play.html` and type the 4-letter code | Their phone is their controller |
+| **TV** | `http://<server>:8080` | Shows the lobby, boards and scores (`/tv.html` if your TV isn't recognised) |
+| **Phone players** | Scan the QR code on the TV, or open the same address and type the 4-letter code | Their phone is their controller |
+| **Anyone, on their own** | The same address, then **Play on your own** | The whole game is on that screen, no TV needed; the computer plays the others |
 | **Someone at a separate PC** | `/play.html` in a browser on that PC | Mouse, or the keyboard shortcuts in each game |
 | **Keyboard player on the TV machine** | On the TV lobby, click **+ Add a keyboard & mouse player** | Click the board, or use arrows + Enter, with Esc to pause |
 | **Controller players** | Plug the controller into the machine showing the TV page, then press **A** in the lobby | D-pad moves, A selects, Start pauses |

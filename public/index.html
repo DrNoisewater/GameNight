@@ -5,11 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4d3a">
 <title>Game Night</title>
+<script>
+  // Nobody should have to say what they are holding: a TV opens the table, a phone or tablet is a player. Only a computer, which can be either, gets the choice.
+  (function () {
+    var ua = navigator.userAgent, tv = /Web0S|webOS\.TV|NetCast|SMART-?TV|SmartTV|Tizen.+TV|HbbTV|GoogleTV|Android TV|BRAVIA|AFT[A-Z]|CrKey|Roku|VIERA|AppleTV|Large Screen/i.test(ua);
+    var hand = /iPhone|iPad|iPod|Android|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); // iPads say they are Macs
+    if (tv) location.replace('/tv.html'); else if (hand) location.replace('/play.html');
+  })();
+</script>
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/css/theme.css">
 <style>
   body { background: var(--felt); display: grid; place-items: center; min-height: 100vh; padding: 24px; }
-  main { max-width: 760px; width: 100%; text-align: center; }
+  main { max-width: 900px; width: 100%; text-align: center; }
   h1 { font-family: var(--serif); font-size: clamp(44px, 8vw, 76px); margin: 8px 0 10px; }
   p { color: var(--mint); font-size: 18px; margin: 0 0 30px; }
   .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
@@ -26,7 +34,8 @@
   <p>Open this on the big screen first, then everyone joins from their phone.</p>
   <div class="choices">
     <a class="choice" href="/tv.html"><b>This is the TV</b><span>Shows the board, the scores and the join code. Plug in controllers here too.</span></a>
-    <a class="choice" href="/play.html"><b>I'm a player</b><span>Use your phone or this computer as your controller. You'll need the code on the TV.</span></a>
+    <a class="choice" href="/play.html"><b>I'm a player</b><span>Join the table from this computer. You'll need the code on the TV. (Phones come straight here.)</span></a>
+    <a class="choice" href="/play.html?solo"><b>Play on my own</b><span>No TV and no other players needed. The computer plays the others.</span></a>
   </div>
 </main>
 </body>

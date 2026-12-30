@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game Night — TV</title>
+<script>
+  // A phone is always a player, even if it opens the TV's address. (Inside the solo page this is the small table picture.)
+  if (window.top === window && /iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent) && !/TV|BRAVIA|AFT/i.test(navigator.userAgent)) location.replace('/play.html');
+</script>
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/css/theme.css">
 <style>

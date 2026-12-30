@@ -44,6 +44,15 @@ Four 3D courses of 18: Haunted Manor, Pirate Cove, Giant's Playroom, Lost Temple
   reaches the TV only through Moonlight (Sunshine on the PC). Plan: a thin Electron window showing the server's TV page full
   screen, an "Ultra" look with its own richer world files, and maybe the server inside it. The server stays in Docker.
 
+## Who is who, and playing alone
+
+- `/` sorts devices by itself: TVs go to `tv.html`, phones and tablets to `play.html`; only a computer gets the choice. A phone that opens
+  `tv.html` is sent to `play.html`.
+- "Play on your own" (`play.html?solo`, `public/js/solo.js`) opens a private table on that device, no TV and no code. Games whose board is only
+  on the TV are listed in `PICTURE` there and show the TV page small, in a frame (tap = full size); `ENGINE` games need the TV page
+  running unseen for their physics. **A new game that needs the TV to be played must be added to one of the two lists.**
+- Set height by `--vh`, never `100vh`/`100dvh`, in phone screens: with the picture showing there is less room.
+
 ## The old TV browser (Chromium 68): what we learned
 
 - It loads `/js/legacy/tv.js`, built by `sh tools/build-legacy.sh` (not in git; the Docker build makes it). `shim.js` there

@@ -17,9 +17,10 @@ function world(courseId, i) {
   return { dir: `/golf/${courseId}/`, id: h.id, i, v };
 }
 // Until a course has all its holes, play what is there: the choice of nine only shows for finished courses.
-const full = golf.COURSES.filter(c => c.holes.length >= 18).map(c => c.id);
+const ready = Object.fromEntries(golf.COURSES.map(c => [c.id, c.holes.map((_, i) => i).filter(i => world(c.id, i))])); // holes whose 3D world has been built
+const full = golf.COURSES.filter(c => ready[c.id].length >= 18).map(c => c.id);
 function pickHoles(courseId, length) {
-  const all = golf.byId[courseId].holes.map((_, i) => i);
+  const all = ready[courseId];
   return all.length < 18 || length === 'all' ? all : length === 'back' ? all.slice(9, 18) : all.slice(0, 9);
 }
 
@@ -94,7 +95,7 @@ module.exports = {
   ],
   setup: {
     options: [
-      { id: 'course', label: 'Course', default: golf.COURSES[0].id, choices: golf.COURSES.map(c => ({ value: c.id, label: full.includes(c.id) ? c.name : `${c.name} (${c.holes.length === 1 ? '1 hole' : `${c.holes.length} holes`} so far)` })) },
+      { id: 'course', label: 'Course', default: golf.COURSES[0].id, choices: golf.COURSES.map(c => ({ value: c.id, label: full.includes(c.id) ? c.name : `${c.name} (${ready[c.id].length === 1 ? '1 hole' : `${ready[c.id].length} holes`} so far)` })) },
       { id: 'length', label: 'Holes', default: 'front', showIf: { is: { course: full } }, choices: [{ value: 'front', label: 'Front 9' }, { value: 'back', label: 'Back 9' }, { value: 'all', label: 'All 18' }] },
     ],
   },
