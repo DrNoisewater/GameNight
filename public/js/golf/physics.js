@@ -164,7 +164,7 @@
         for (let j = 0; j < k; j++) pts.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
       }
       pts.push(w.closed ? pts[0] : P[P.length - 1]);
-      addWall(H, { pts: pts.map(([x, z]) => [x, w.y ?? (groundAt(H, x, z)?.y || 0), z]), bounce: w.bounce }, w.h ?? K.wallH, 'inner');
+      addWall(H, { pts: pts.map(([x, z]) => [x, w.y ?? (groundAt(H, x, z)?.y || 0), z]), bounce: w.bounce, hide: w.hide }, w.h ?? K.wallH, 'inner');
     }
     const cup = groundAt(H, hole.cup[0], hole.cup[1]), tee = groundAt(H, hole.tee[0], hole.tee[1]);
     if (!cup || !tee) throw new Error(`${hole.id}: tee or cup is not on a surface`);
@@ -174,7 +174,7 @@
   function addWall(H, w, h, kind) {
     for (let i = 0; i + 1 < w.pts.length; i++) {
       const a = w.pts[i], b = w.pts[i + 1];
-      H.segs.push({ ax: a[0], az: a[2], bx: b[0], bz: b[2], ya: a[1], yb: b[1], h, kind, bounce: w.bounce ?? K.wallBounce,
+      H.segs.push({ ax: a[0], az: a[2], bx: b[0], bz: b[2], ya: a[1], yb: b[1], h, kind, of: w.of ?? -1, hide: w.hide, bounce: w.bounce ?? K.wallBounce,
         x0: Math.min(a[0], b[0]) - 0.2, x1: Math.max(a[0], b[0]) + 0.2, z0: Math.min(a[2], b[2]) - 0.2, z1: Math.max(a[2], b[2]) + 0.2 });
     }
   }
@@ -206,7 +206,7 @@
           if (!keep) { flush(); continue; }
           const sgn = kind === 'riser' ? -1 : 1, pt = (d) => [a[0] + dx * d + ox * off * sgn, kind === 'riser' ? base : shapeY(s, a[0] + dx * d - ox * 0.02, a[1] + dz * d - oz * 0.02), a[1] + dz * d + oz * off * sgn];
           if (run && run.kind !== kind) flush();
-          if (!run) run = { kind, h, pts: [pt(st * k)] };
+          if (!run) run = { kind, h, of: H.surfaces.indexOf(s), pts: [pt(st * k)] };
           const e = pt(st * (k + 1)), q = run.pts, l = q[q.length - 1], m = q[q.length - 2];
           // stretch the last piece while it stays straight in height too
           if (m && Math.abs((l[1] - m[1]) - (e[1] - l[1]) * Math.hypot(l[0] - m[0], l[2] - m[2]) / st) < 2e-4) q[q.length - 1] = e; else q.push(e);
@@ -325,7 +325,7 @@
 
       // Tunnels, cannons, pipes: the ball is carried along a set path, then let go.
       for (const q of H.rails) {
-        if (used === q || Math.hypot(x - q.entry[0], z - q.entry[2]) > q.r || Math.abs(y - q.entry[1]) > 0.35) { if (used === q && Math.hypot(x - q.entry[0], z - q.entry[2]) > q.r + 0.3) used = null; continue; }
+        if (used === q || !(q.open ? inPoly(q.open, x, z) : Math.hypot(x - q.entry[0], z - q.entry[2]) <= q.r) || Math.abs(y - q.entry[1]) > 0.35) { if (used === q && Math.hypot(x - q.entry[0], z - q.entry[2]) > q.r + 0.3) used = null; continue; }
         const came = Math.hypot(vx, vz);
         if (q.max && came > q.max) continue; // too fast to drop in: it skips across the hole
         used = q; key(); ev(`rail:${q.id}`);

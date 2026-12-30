@@ -217,6 +217,7 @@ export function setupPanel(game, players, { navPrefix = 'su', compact = false, h
     })));
     for (const o of setup.options || []) {
       if (o.showIf?.maxSeats != null && seats.size > o.showIf.maxSeats) continue;
+      if (Object.entries(o.showIf?.is || {}).some(([k, want]) => !want.includes(opts[k]))) continue; // only with certain answers to another option
       rows.push(el('div', { class: 'su-label' }, o.label));
       rows.push(el('div', { class: 'su-opts' }, o.choices.map(c => el('button', {
         class: `su-opt${opts[o.id] === c.value ? ' on' : ''}`, 'data-nav': `${navPrefix}:opt:${o.id}:${c.value}`,
