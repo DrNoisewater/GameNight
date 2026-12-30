@@ -27,7 +27,9 @@ Every game can be played by 1 player except the party games that need 2 or 3. Ma
 
 Four 3D courses of 18: Haunted Manor, Pirate Cove, Giant's Playroom, Lost Temple. **Haunted Manor is complete: 18 holes** (par 27 + 27), released 29 December 2026; the
 other three have their first hole. Haunted 1-9 use `kits/haunted.py` (graveyard, `scene.mood`), 10-18 `kits/manor_rooms.py` (rooms, `scene.room`).
-**Use the project skill `.claude/skills/minigolf-course`**; all 72 holes are planned in its `references/course-plan.md`.
+**Use the project skill `.claude/skills/minigolf-course`**: `references/course-plan.md` plans all 72 holes, `references/batch-recipe.md` says how to build nine.
+- **Next: the 51 missing holes, in a new session** (user, 29 December 2026: "we will build everything in a new session"). Start from `main`; the
+  repository's default branch is an old one. Ask once at the start whether to run through all batches or still ask before each.
 - **Agreed with the user (29 December 2026):** every hole unique, each course its own personality, a gentle difficulty curve
   over each nine, pick a course and 9 or 18 holes, up to 4 players. Built in batches, and **ask before each batch**.
 - Order: Haunted Manor (done) · **ask** · Pirate front · Playroom front · Temple front · their back nines. Pirate's Gangplank
