@@ -9,7 +9,6 @@ const golf = require('../lib/golf');
 const MAX_STROKES = 8;      // pick the ball up after this many
 const INTRO_MS = 6500, CARD_MS = 9000, SETTLE_MS = 700, LEAD_MS = 90;
 
-const canPlay = (n) => golf.COURSES.every(c => c.holes.length >= n);
 // Built 3D files for a hole, with a version so screens can keep them until they change.
 const WORLD_DIR = path.join(__dirname, '../public/golf');
 function world(courseId, i) {
@@ -17,15 +16,12 @@ function world(courseId, i) {
   let v = 0; try { const a = fs.statSync(path.join(WORLD_DIR, courseId, `${h.id}.bin`)); v = `${a.size.toString(36)}${Math.round(a.mtimeMs).toString(36)}`; } catch (_) { return null; }
   return { dir: `/golf/${courseId}/`, id: h.id, i, v };
 }
-// Until a course has all its holes, offer what is there.
-const lengths = [
-  ...(canPlay(9) ? [{ value: 'front', label: 'Front 9' }] : [{ value: 'preview', label: 'Preview hole' }]),
-  ...(canPlay(18) ? [{ value: 'back', label: 'Back 9' }, { value: 'all', label: 'All 18' }] : []),
-];
-
+// Until a course has all its holes, play what is there: the choice of nine only shows for finished courses.
+const ready = Object.fromEntries(golf.COURSES.map(c => [c.id, c.holes.map((_, i) => i).filter(i => world(c.id, i))])); // holes whose 3D world has been built
+const full = golf.COURSES.filter(c => ready[c.id].length >= 18).map(c => c.id);
 function pickHoles(courseId, length) {
-  const n = golf.byId[courseId].holes.length, all = Array.from({ length: n }, (_, i) => i);
-  return length === 'front' ? all.slice(0, 9) : length === 'back' ? all.slice(9, 18) : all;
+  const all = ready[courseId];
+  return all.length < 18 || length === 'all' ? all : length === 'back' ? all.slice(9, 18) : all.slice(0, 9);
 }
 
 function startHole(s, now) {
@@ -99,8 +95,8 @@ module.exports = {
   ],
   setup: {
     options: [
-      { id: 'course', label: 'Course', default: golf.COURSES[0].id, choices: golf.COURSES.map(c => ({ value: c.id, label: c.name })) },
-      { id: 'length', label: 'Holes', default: lengths[0].value, choices: lengths },
+      { id: 'course', label: 'Course', default: golf.COURSES[0].id, choices: golf.COURSES.map(c => ({ value: c.id, label: full.includes(c.id) ? c.name : `${c.name} (${ready[c.id].length === 1 ? '1 hole' : `${ready[c.id].length} holes`} so far)` })) },
+      { id: 'length', label: 'Holes', default: 'front', showIf: { is: { course: full } }, choices: [{ value: 'front', label: 'Front 9' }, { value: 'back', label: 'Back 9' }, { value: 'all', label: 'All 18' }] },
     ],
   },
 

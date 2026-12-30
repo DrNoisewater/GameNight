@@ -17,7 +17,7 @@ OUT = os.path.join(ROOT, 'public', 'golf', course); os.makedirs(OUT, exist_ok=Tr
 T0 = time.time(); say = lambda *a: print(f'[{time.time() - T0:5.1f}s]', *a, flush=True)
 node = lambda *a, inp=None: json.loads(subprocess.run(['node', os.path.join(HERE, 'export.js'), *a], input=inp, capture_output=True, text=True, check=True).stdout)
 H = node(course, hole_id)
-kit = importlib.import_module('kits.' + course)
+kit = importlib.import_module('kits.' + (H.get('kit') or course))     # a hole may use another kit of the same course (the rooms inside the manor)
 def heights(rows): return np.array([np.nan if v is None else v for v in node('heights', course, hole_id, inp=json.dumps([[int(k), float(x), float(z)] for k, x, z in rows]))]) if len(rows) else np.zeros(0)
 
 # ---- plan shapes ---------------------------------------------------------------------------------
@@ -40,11 +40,14 @@ class Ctx:
         return self.dist([[x, z]])[0] > r
     def ground(self, xz):
         xz = np.asarray(xz, float); h = kit.terrain_height(self, xz)     # keep soil out of the bottom of the cup
+        for r in H.get('rails') or []:                                  # ... and of open graves and the like
+            if r.get('open'): h = np.where(shapely.distance(Polygon(r['open']), shapely.points(xz)) < .6, np.minimum(h, -1.1), h)
         return np.where(np.hypot(xz[:, 0] - H['cup'][0], xz[:, 1] - H['cup'][1]) < .75, np.minimum(h, H['cupY'] - .4), h)
 ctx = Ctx(); style = kit.style(ctx)
+def surface_look(s): return style['surfaces'].get(s.get('look')) or style['surfaces'][s['mat']]
 
 # ---- course meshes ---------------------------------------------------------------------------------
-ground, static = kl.Mesh(1), kl.Mesh(2); cup = Point(H['cup']).buffer(H['K']['cupR'], 24); done = Polygon()
+ground, static = kl.Mesh(1), kl.Mesh(2); pits = [shapely.geometry.polygon.orient(Polygon(r['open'])) for r in H.get('rails') or [] if r.get('open')]; cup = unary_union([Point(H['cup']).buffer(H['K']['cupR'], 24), *pits])
 for i, s in enumerate(H['surfaces']):
     # earlier surfaces win where two overlap at the same height; at different heights both stay
     P = polys[i]
@@ -62,8 +65,15 @@ for i, s in enumerate(H['surfaces']):
     v = np.array(v); e = 0.02
     h = heights([(i, x + dx, z + dz) for dx, dz in ((0, 0), (e, 0), (-e, 0), (0, e), (0, -e)) for x, z in v]).reshape(5, -1)
     n = np.stack([-(h[1] - h[2]) / (2 * e), np.ones(len(v)), -(h[3] - h[4]) / (2 * e)], 1); n /= np.linalg.norm(n, axis=1)[:, None]
-    look = style['surfaces'].get(s.get('look')) or style['surfaces'][s['mat']]
+    look = surface_look(s)
     ground.add(np.stack([v[:, 0], h[0], v[:, 1]], 1), n, f, look['mat'], look.get('tint', '#ffffff'), uv=v / look.get('tile', 1.0))
+
+for q in H.get('zones') or []:                       # moving carpets: a zone with a look is laid on the ground, its picture running (u) the way it pushes
+    if not q.get('look'): continue
+    look = style['surfaces'][q['look']]; P = Polygon(q['poly']); d = np.array(q['push']) / np.linalg.norm(q['push']); c = np.array([-d[1], d[0]]); r = np.array(P.exterior.coords)[:-1]; wide = np.ptp(r @ c)
+    for t in parts(shapely.constrained_delaunay_triangles(P)):
+        v = np.array(t.exterior.coords)[:3]; h = heights([(-1, x, z) for x, z in v]) + .007
+        ground.add(np.stack([v[:, 0], h, v[:, 1]], 1), [(0, 1, 0)] * 3, [[0, 1, 2]], look['mat'], look.get('tint', '#ffffff'), uv=np.stack([(v @ d) / look.get('tile', wide), (v @ c - (r @ c).min()) / wide], 1))
 
 def loops(poly, step):
     for g in parts(poly.simplify(.004).segmentize(step)): yield g, [np.array(r.coords)[:-1] for r in [shapely.geometry.polygon.orient(g).exterior, *shapely.geometry.polygon.orient(g).interiors]]
@@ -99,15 +109,53 @@ def extrude(poly, top, bottom, look, bevel=0.0, cap=True, step=0.25 if sloped el
                 for x, z in c: v.append((x, hts.get((round(x, 5), round(z, 5)), min(hts.items(), key=lambda kv: (kv[0][0] - x) ** 2 + (kv[0][1] - z) ** 2)[1]), z))
             v = np.array(v); lk = look.get('cap', look); static.add(v, np.tile([0, 1.0, 0], (len(v), 1)), f, lk['mat'], lk.get('tint', '#ffffff'), uv=v[:, [0, 2]] / lk.get('tile', 1.0))
 if ring.area > 1e-3: extrude(ring, lambda y: y + wallh, lambda y: y - 0.02, w, bevel=0.03)
-b0 = base.get('floor'); extrude(foot, lambda y: y - 0.001, (lambda y: min(b0, y - 0.05)) if b0 is not None else (lambda y: y - base.get('depth', 0.25)), base.get('look', w), cap=False)
+b0 = base.get('floor'); blook = base.get('look', w); floor = lambda y: min(b0, y - 0.05) if b0 is not None else y - base.get('depth', 0.25)
+lofty = [i for i, q in enumerate(H['surfaces']) if q.get('over')]      # beams and bridges: thin, open underneath
+solid = unary_union([p.buffer(0.001) for i, p in enumerate(polys) if i not in lofty]); solid = unary_union([solid, solid.buffer(WALL, join_style='mitre').intersection(ring).buffer(0.001)]) if lofty else foot
+extrude(solid, lambda y: y - 0.001, floor, blook, cap=False)
+for i in lofty:
+    P = shapely.geometry.polygon.orient(polys[i].segmentize(1.0)); r = np.array(P.exterior.coords)[:-1]; y = heights([(i, *p) for p in r]); lk = surface_look(H['surfaces'][i]).get('side', blook); D = .24
+    for a in range(len(r)):
+        b = (a + 1) % len(r); d = (r[b] - r[a]) / np.linalg.norm(r[b] - r[a])
+        static.add([(r[a][0], y[a] - D, r[a][1]), (r[b][0], y[b] - D, r[b][1]), (r[b][0], y[b], r[b][1]), (r[a][0], y[a], r[a][1])], [(d[1], 0, -d[0])] * 4, [[0, 1, 2, 3]], lk['mat'], lk.get('tint', '#ffffff'), tile=lk.get('tile', 1.0))
+    for t in parts(shapely.constrained_delaunay_triangles(P)): static.add([(x, heights([(i, x, z)])[0] - D, z) for x, z in list(t.exterior.coords)[2::-1]], [(0, -1, 0)] * 3, [[0, 1, 2]], lk['mat'], lk.get('tint', '#ffffff'), tile=lk.get('tile', 1.0))
+def slab(run, low, high, look, half, ends=True):
+    """A free-standing straight wall along run [(x, y, z)...], from y + low to y + high; tall ones are split so the light on them stays smooth."""
+    R = np.array(run, float); d = R[-1, [0, 2]] - R[0, [0, 2]]; d /= np.linalg.norm(d); o = np.array([d[1], -d[0]]) * half; R[0, [0, 2]] -= d * half * ends; R[-1, [0, 2]] += d * half * ends
+    R = np.concatenate([np.linspace(p, q, max(1, math.ceil(np.linalg.norm(q - p) / .9)), endpoint=False) for p, q in zip(R, R[1:])] + [R[-1:]])      # light is stored at the corners, so long pieces need some along the way
+    if high - low > .7: R = np.insert(R, [1, len(R) - 1], [R[0] + (R[1] - R[0]) * .08, R[-1] + (R[-2] - R[-1]) * .08], axis=0)
+    n = max(1, math.ceil((high - low) / .45)); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(R[:, [0, 2]], axis=0), axis=1))]); tl = look.get('tile', 1.0); q = dict(mat=look['mat'], tint=look.get('tint', '#ffffff')); K = len(R)
+    ys = lambda k: R[:, 1] + low + (high - low) * k / n
+    for sgn in (1, -1):
+        v = [(R[i, 0] + o[0] * sgn, ys(k)[i], R[i, 2] + o[1] * sgn) for k in range(n + 1) for i in range(K)]; f = [[k * K + i, k * K + i + 1, k * K + K + i + 1, k * K + K + i][::sgn] for k in range(n) for i in range(K - 1)]
+        static.add(v, [(o[0] * sgn / half, 0, o[1] * sgn / half)] * len(v), f, uv=[(L[i] / tl * sgn, (low + (high - low) * k / n) / tl) for k in range(n + 1) for i in range(K)], **q)
+    for i, sgn in ((0, -1), (K - 1, 1)):
+        v = [(R[i, 0] + o[0] * e, ys(k)[i], R[i, 2] + o[1] * e) for k in range(n + 1) for e in (1, -1)]; static.add(v, [(d[0] * sgn, 0, d[1] * sgn)] * len(v), [[2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2][::sgn] for k in range(n)], tile=tl, **q)
+    lk = look.get('cap', look); v = [(R[i, 0] + o[0] * e, R[i, 1] + high, R[i, 2] + o[1] * e) for i in range(K) for e in (1, -1)]
+    static.add(v, [(0, 1, 0)] * len(v), [[2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2] for i in range(K - 1)], lk['mat'], lk.get('tint', '#ffffff'), tile=lk.get('tile', 1.0))
+for P in pits:                                          # an open hole the ball can drop into: earth sides going down into the dark
+    r = np.array(P.segmentize(.5).exterior.coords)[:-1]; y = heights([(-1, x, z) for x, z in (r - np.array(P.centroid.coords[0])) * 1.02 + P.centroid.coords[0]]); lk = style.get('pit', blook)
+    for i in range(len(r)):
+        j = (i + 1) % len(r); d = (r[j] - r[i]) / np.linalg.norm(r[j] - r[i]); ks = (0, .12, .35, .8); fade = (1, .75, .3, .02)
+        static.add([(r[e][0], y[e] - k, r[e][1]) for k in ks for e in (i, j)], [(-d[1], 0, d[0])] * 8, [[2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2] for k in range(3)], lk['mat'], np.array(kl.col(lk.get('tint', '#ffffff')))[None] * np.repeat(fade, 2)[:, None], tile=lk.get('tile', 1.0))
+    static.add([(x, h - .8, z) for (x, z), h in zip(r, y)] + [(P.centroid.x, y.min() - .8, P.centroid.y)], [(0, 1, 0)] * (len(r) + 1), [[i, (i + 1) % len(r), len(r)] for i in range(len(r))], 'paint', '#050505')
+runs = []                                               # walls inside the course: join the pieces that carry straight on
 for q in H['segs']:
-    if q['kind'] in ('riser', 'inner'):
-        a, b = np.array([q['ax'], q['az']]), np.array([q['bx'], q['bz']])
-        shape = LineString([a, b]).buffer(H['K']['wallHalf'], cap_style='square'); lk = w if q['kind'] == 'inner' else base.get('look', w); top = q['h'] + (0.028 if q['kind'] == 'riser' else 0)
-        r = np.array(shapely.geometry.polygon.orient(shape).exterior.coords)[:-1]; v, n, f = [], [], []
-        for i in range(len(r)): p, s = r[i], r[(i + 1) % len(r)]; d = (s - p) / np.linalg.norm(s - p); k = len(v); v += [(p[0], q['ya'], p[1]), (s[0], q['yb'], s[1]), (s[0], q['yb'] + top, s[1]), (p[0], q['ya'] + top, p[1])]; n += [(d[1], 0, -d[0])] * 4; f.append([k, k + 1, k + 2, k + 3])
-        if q['kind'] == 'inner': k = len(v); v += [(p[0], q['ya'] + top, p[1]) for p in r]; n += [(0, 1, 0)] * len(r); f.append(list(range(k, k + len(r))))
-        static.add(v, n, f, lk['mat'], lk.get('tint', '#ffffff'), tile=lk.get('tile', 1.0))
+    if q.get('hide'): continue                          # a prop stands here instead
+    a, b = np.array([q['ax'], q['ya'], q['az']]), np.array([q['bx'], q['yb'], q['bz']]); mid = (a + b) / 2
+    if q['kind'] == 'edge' and abs(edge_height([mid[[0, 2]]])[0] - mid[1]) < .1 and ring.buffer(.02).contains(Point(mid[0], mid[2])): continue      # already part of the outer wall
+    p = runs[-1] if runs else None; d = (b - a)[[0, 2]] / np.linalg.norm((b - a)[[0, 2]])
+    if p and p['kind'] == q['kind'] and p['of'] == q['of'] and p['h'] == q['h'] and np.linalg.norm(p['pts'][-1] - a) < .01 and p['d'] @ d > .99999: p['pts'].append(b)
+    else: runs.append(dict(kind=q['kind'], of=q['of'], h=q['h'], d=d, pts=[a, b]))
+half = H['K']['wallHalf']
+for r in runs:
+    of = H['surfaces'][r['of']] if r['of'] >= 0 else {}; look = surface_look(of) if of else {}
+    if r['kind'] == 'riser': slab(r['pts'], 0, r['h'] + .028, look.get('skirt', blook), half, ends=False)          # the drop from a table or ledge to the ground below
+    elif r['kind'] == 'inner': tall = r['h'] > .7; slab(r['pts'], 0, r['h'], style.get('tall', w) if tall else w, half + (.012 if tall else 0))
+    else:                                                # a ledge's own wall with lower ground beyond it: reaches down to that ground
+        m = np.mean(r['pts'], 0); o = np.array([r['d'][1], -r['d'][0]]) * .25; gs = np.nan_to_num(heights([(-1, m[0] + o[0] * e, m[2] + o[1] * e) for e in (1, -1)]), nan=m[1]); drop = 0 if of.get('over') else max(0, m[1] - min(gs))
+        slab(r['pts'], -.24 if of.get('over') else 0, r['h'], w, half)
+        if drop > .1: slab(r['pts'], -drop, 0, style.get('tall', blook) if drop > .7 else blook, half)
 cr, cy = H['K']['cupR'], H['cupY']                     # the cup: dark liner with a pale rim
 a = np.linspace(0, math.tau, 25); rim = lambda r, y: np.stack([H['cup'][0] + np.sin(a) * r, np.full(25, y), H['cup'][1] + np.cos(a) * r], 1); quad = [[i, i + 1, i + 26, i + 25] for i in range(24)]; inw = np.stack([-np.sin(a), 0 * a, -np.cos(a)], 1)
 static.add(np.concatenate([rim(cr, cy - .05), rim(cr, cy)]), np.tile(inw, (2, 1)), quad, 'paint', '#f4f0e4'); static.add(np.concatenate([rim(cr, cy - .3), rim(cr, cy - .05)]), np.tile(inw, (2, 1)), quad, 'paint', '#3a3a3a')
@@ -129,7 +177,12 @@ cost('dress()', a_)
 movers = []
 for mv in H['movers']:
     m = kl.Mesh(hash(mv['id']) % 999)
-    kit.PROPS[mv['kit']](m, **({'mover': mv} | (mv.get('look') or {}))); movers.append((mv, m))
+    if mv['kit'] in kit.PROPS: kit.PROPS[mv['kit']](m, **({'mover': mv} | (mv.get('look') or {})))
+    else:                                                # not modelled yet: show what the ball hits
+        say('!! no prop called', mv['kit'])
+        for q in mv['parts']:
+            at = q.get('at', [0, 0, 0]); hx, hy, hz = q['box'] if 'box' in q else (q['cyl'][0] * .9, q['cyl'][1], q['cyl'][0] * .9); m.box((hx * 2, hy * 2, hz * 2), tuple(at), mat='paint', tint='#d05a4a')
+    movers.append((mv, m))
 say(f'{hole_id}: {sum(map(len, static.v))} static + {sum(map(len, ground.v))} ground vertices, {len(static.f) + len(ground.f)} triangles, {len(static.lights)} lamps, {len(movers)} movers')
 
 # ---- what the TV will really see of it ----------------------------------------------------------------------

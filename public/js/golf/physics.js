@@ -96,7 +96,9 @@
       if (k.t === 'spin') q = mulQ(q, axisQ(ax, u * Math.PI * 2 * (k.dir || 1)));
       else if (k.t === 'swing') q = mulQ(q, axisQ(ax, (k.mid || 0) + k.angle * Math.sin(u * Math.PI * 2)));
       else if (k.t === 'gate') q = mulQ(q, axisQ(ax, k.angle * pingpong(u, k.hold)));
-      else if (k.t === 'slide' || k.t === 'roll') {
+      else if (k.t === 'turn') { // a part-turn at a time, with a rest after each (period = one full turn)
+        const n = k.steps || 4, v = u * n, h = k.hold ?? 0.6, f = v - Math.floor(v); q = mulQ(q, axisQ(ax, (Math.floor(v) + smooth(clamp((f - h) / (1 - h), 0, 1))) * Math.PI * 2 / n * (k.dir || 1)));
+      } else if (k.t === 'slide' || k.t === 'roll') {
         const s = pingpong(u, k.hold); for (let i = 0; i < 3; i++) p[i] += k.by[i] * s;
         if (k.t === 'roll') { const L = Math.hypot(k.by[0], k.by[2]); q = mulQ(axisQ([k.by[2] / L, 0, -k.by[0] / L], L * s / k.r), q); } // a boulder turns as it travels
       }
@@ -162,7 +164,7 @@
         for (let j = 0; j < k; j++) pts.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
       }
       pts.push(w.closed ? pts[0] : P[P.length - 1]);
-      addWall(H, { pts: pts.map(([x, z]) => [x, w.y ?? (groundAt(H, x, z)?.y || 0), z]), bounce: w.bounce }, w.h ?? K.wallH, 'inner');
+      addWall(H, { pts: pts.map(([x, z]) => [x, w.y ?? (groundAt(H, x, z)?.y || 0), z]), bounce: w.bounce, hide: w.hide }, w.h ?? K.wallH, 'inner');
     }
     const cup = groundAt(H, hole.cup[0], hole.cup[1]), tee = groundAt(H, hole.tee[0], hole.tee[1]);
     if (!cup || !tee) throw new Error(`${hole.id}: tee or cup is not on a surface`);
@@ -172,12 +174,13 @@
   function addWall(H, w, h, kind) {
     for (let i = 0; i + 1 < w.pts.length; i++) {
       const a = w.pts[i], b = w.pts[i + 1];
-      H.segs.push({ ax: a[0], az: a[2], bx: b[0], bz: b[2], ya: a[1], yb: b[1], h, kind, bounce: w.bounce ?? K.wallBounce,
+      H.segs.push({ ax: a[0], az: a[2], bx: b[0], bz: b[2], ya: a[1], yb: b[1], h, kind, of: w.of ?? -1, hide: w.hide, bounce: w.bounce ?? K.wallBounce,
         x0: Math.min(a[0], b[0]) - 0.2, x1: Math.max(a[0], b[0]) + 0.2, z0: Math.min(a[2], b[2]) - 0.2, z1: Math.max(a[2], b[2]) + 0.2 });
     }
   }
   // Walls build themselves: every outside edge of the joined-up surfaces gets one, except inside a `gaps` polygon.
-  // Where a gap drops onto a lower surface, a low "riser" stops balls below from rolling in under the ledge.
+  // Where a gap drops onto a lower surface, a low "riser" stops balls below from rolling in under the ledge
+  // (not for a surface marked `over`: a beam or bridge high enough to roll under).
   function autoWalls(H) {
     const out = [], off = K.wallHalf, near = 0.1;
     const level = (x, z, y, skip) => H.surfaces.some(s => s !== skip && inBox(s._b, x, z) && inPoly(s.poly, x, z) && Math.abs(shapeY(s, x, z) - y) < near);
@@ -198,12 +201,12 @@
           let kind = 'edge', base = y, h;
           if (keep && (H.gaps || []).some(g => inPoly(g, mx, mz))) {
             const low = groundAt(H, mx + ox * 0.02, mz + oz * 0.02, y - near);
-            if (low) { kind = 'riser'; base = low.y; h = y - low.y - 0.03; } else keep = false;
+            if (low && !s.over) { kind = 'riser'; base = low.y; h = y - low.y - 0.03; } else keep = false;
           }
           if (!keep) { flush(); continue; }
           const sgn = kind === 'riser' ? -1 : 1, pt = (d) => [a[0] + dx * d + ox * off * sgn, kind === 'riser' ? base : shapeY(s, a[0] + dx * d - ox * 0.02, a[1] + dz * d - oz * 0.02), a[1] + dz * d + oz * off * sgn];
           if (run && run.kind !== kind) flush();
-          if (!run) run = { kind, h, pts: [pt(st * k)] };
+          if (!run) run = { kind, h, of: H.surfaces.indexOf(s), pts: [pt(st * k)] };
           const e = pt(st * (k + 1)), q = run.pts, l = q[q.length - 1], m = q[q.length - 2];
           // stretch the last piece while it stays straight in height too
           if (m && Math.abs((l[1] - m[1]) - (e[1] - l[1]) * Math.hypot(l[0] - m[0], l[2] - m[2]) / st) < 2e-4) q[q.length - 1] = e; else q.push(e);
@@ -214,14 +217,30 @@
     return out;
   }
 
+  // Is there a wall between two spots?
+  function wallBetween(H, x, z, tx, tz) {
+    const rx = tx - x, rz = tz - z;
+    return H.segs.some(w => {
+      if (w.kind === 'riser') return false;
+      const ex = w.bx - w.ax, ez = w.bz - w.az, den = rx * ez - rz * ex; if (Math.abs(den) < 1e-9) return false;
+      const qx = w.ax - x, qz = w.az - z, d = (qx * ez - qz * ex) / den, k = (qx * rz - qz * rx) / den;
+      return d > 0 && d < 1 && k >= 0 && k <= 1;
+    });
+  }
+  // Where a spot lies on the hole's `guide` line: the nearest stretch of it that can be reached without a wall in between.
+  function onRoute(H, x, z) {
+    const G = [H.tee, ...(H.guide || []), H.cup]; let best = null;
+    for (let i = 0; i + 1 < G.length; i++) {
+      const s = segDist(x, z, G[i][0], G[i][1], G[i + 1][0], G[i + 1][1]), d = s.d + (s.d > 0.15 && wallBetween(H, x, z, s.px, s.pz) ? 100 : 0);
+      if (!best || d < best.d - 1e-6) best = { ...s, d, i };
+    }
+    let left = Math.hypot(G[best.i + 1][0] - best.px, G[best.i + 1][1] - best.pz); // how far it still is along the line
+    for (let m = best.i + 1; m + 1 < G.length; m++) left += Math.hypot(G[m + 1][0] - G[m][0], G[m + 1][1] - G[m][1]);
+    return { G, i: best.i, left: left + best.d % 100 };
+  }
   // Which way to face from a spot: along the hole's `guide` line, towards the next point not yet passed.
   function guideAngle(H, x, z) {
-    const G = [H.tee, ...(H.guide || []), H.cup];
-    let bi = 0, bd = Infinity;
-    for (let i = 0; i + 1 < G.length; i++) {
-      const s = segDist(x, z, G[i][0], G[i][1], G[i + 1][0], G[i + 1][1]);
-      if (s.d < bd - 1e-6) { bd = s.d; bi = i; }
-    }
+    const { G, i: bi } = onRoute(H, x, z);
     let to = G[bi + 1];
     if (Math.hypot(to[0] - x, to[1] - z) < 0.6 && bi + 2 < G.length) to = G[bi + 2];
     return Math.atan2(to[0] - x, -(to[1] - z));
@@ -251,13 +270,13 @@
         const den = 1 + gx * gx + gz * gz, m = MATS[g0.s.mat] || MATS.felt;
         let ax = -(5 / 7) * K.g * gx / den, az = -(5 / 7) * K.g * gz / den;
         for (const q of H.zones) if (q.push && inBox(q._b, x, z) && inPoly(q.poly, x, z)) { ax += q.push[0]; az += q.push[1]; }
-        const s = Math.hypot(vx, vz), dec = (m.mu + m.drag * s) * dt;
+        const s = Math.hypot(vx, vz), dec = (m.mu + m.drag * s) * (t > 9 ? 1 + (t - 9) * 0.6 : 1) * dt; // a ball that is still being knocked about after 9 s gets tired
         vx += ax * dt; vz += az * dt;
         const s2 = Math.hypot(vx, vz);
         if (s2 <= dec) { vx = vz = 0; } else { vx -= vx / s2 * dec; vz -= vz / s2 * dec; }
         const nx = x + vx * dt, nz = z + vz * dt, by = y + vy * dt - K.g * dt * dt / 2;
         const g1 = groundAt(H, nx, nz, y + 0.05);
-        if (!g1 || g1.y < by - 5e-4) { air = true; y = by; vy -= K.g * dt; } else { vy = (g1.y - y) / dt; if (vy > 8) vy = 0; y = g1.y; }
+        if (!g1 || g1.y < by - 5e-4) { air = true; y = by; vy -= K.g * dt; } else { const up = (g1.y - y) / dt; vy = g1.s === g0.s ? (up > 8 ? 0 : up) : Math.min(up, Math.max(0, vy)); y = g1.y; } // a tiny step between two surfaces must not fling the ball
         x = nx; z = nz;
       } else {
         vy -= K.g * dt; x += vx * dt; y += vy * dt; z += vz * dt;
@@ -306,8 +325,9 @@
 
       // Tunnels, cannons, pipes: the ball is carried along a set path, then let go.
       for (const q of H.rails) {
-        if (used === q || Math.hypot(x - q.entry[0], z - q.entry[2]) > q.r || Math.abs(y - q.entry[1]) > 0.35) { if (used === q && Math.hypot(x - q.entry[0], z - q.entry[2]) > q.r + 0.3) used = null; continue; }
+        if (used === q || !(q.open ? inPoly(q.open, x, z) : Math.hypot(x - q.entry[0], z - q.entry[2]) <= q.r) || Math.abs(y - q.entry[1]) > 0.35) { if (used === q && Math.hypot(x - q.entry[0], z - q.entry[2]) > q.r + 0.3) used = null; continue; }
         const came = Math.hypot(vx, vz);
+        if (q.max && came > q.max) continue; // too fast to drop in: it skips across the hole
         used = q; key(); ev(`rail:${q.id}`);
         let tt = t; const add = (p) => { t = tt; [x, y, z] = p; keys.push([tt, x, y, z]); };
         const P = [[x, y, z], ...q.path], v = q.speed || 5;
@@ -372,7 +392,7 @@
     return out.flatMap(k => k.map(v => Math.round(v * 1000)));
   }
 
-  const api = { K, MATS, prepare, simulate, groundAt, shapeY, inPoly, segDist, guideAngle, moverPose, moverPeriod, speedOf };
+  const api = { K, MATS, prepare, simulate, groundAt, shapeY, inPoly, segDist, onRoute, guideAngle, moverPose, moverPeriod, speedOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') root.GolfPhysics = api; // both, because the old-TV bundle has a `module` too
 })(globalThis);

@@ -100,6 +100,7 @@ async function addLocal(input, pad) {
 
 // ---- Server connection ------------------------------------------------------
 async function openSession() {
+  if (SOLO) { session = { code: SOLO[1], tvToken: SOLO[2] }; joinInfo = {}; return; }
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem('gn.tv')); } catch {}
   if (saved) {
@@ -111,7 +112,11 @@ async function openSession() {
   joinInfo = await (await fetch(`/api/rooms/${session.code}/join-info`)).json();
 }
 
-function newTable() { localStorage.removeItem('gn.tv'); location.reload(); }
+// #solo=CODE:token = the small table picture inside a phone that plays on its own (see solo.js): it shows that phone's table.
+const SOLO = location.hash.match(/^#solo=(\w{4}):([\w-]+)$/);
+function newTable() {
+  if (SOLO) return; // the phone deals with it
+  localStorage.removeItem('gn.tv'); location.reload(); }
 
 let checkTimer = null;
 function start() {
@@ -449,7 +454,7 @@ addEventListener('mousemove', () => { if (focusKey) { focusKey = null; applyFocu
 
 const padPrev = {};
 function pollPads() {
-  for (const gp of (navigator.getGamepads ? navigator.getGamepads() : [])) {
+  for (const gp of (navigator.getGamepads && !SOLO ? navigator.getGamepads() : [])) {
     if (!gp) continue;
     const b = (i) => !!gp.buttons[i]?.pressed;
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
@@ -468,8 +473,9 @@ function pollPads() {
   }
   requestAnimationFrame(pollPads);
 }
-addEventListener('gamepadconnected', () => toast('Controller connected — press A to join'));
+if (!SOLO) addEventListener('gamepadconnected', () => toast('Controller connected — press A to join'));
 
+window.gnUnlock = unlockAudio; // a phone playing on its own starts this page's sound with a tap
 // Let game renderers move focus (e.g. after a selection) and re-render.
 window.gnTv = { focus(key) { focusKey = key; applyFocus(); }, rerender: () => { prevView = view; render(); }, get focusKey() { return focusKey; }, get gameKey() { return gameKey(); } };
 
@@ -513,7 +519,7 @@ function keepTvAwake() {
 function watchSound() {
   const chip = $('#sound-off'), ctx = startAudio();
   if (!ctx) return;
-  const show = () => { const c = audioCtx(); chip.hidden = !c || c.state === 'running'; };
+  const show = () => { const c = audioCtx(); chip.hidden = !!SOLO || !c || c.state === 'running'; };
   ctx.onstatechange = show;
   chip.addEventListener('click', () => { unlockAudio(); setTimeout(show, 150); });
   setTimeout(show, 1500); setInterval(show, 3000);

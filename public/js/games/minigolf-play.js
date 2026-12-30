@@ -3,7 +3,7 @@ import { el, put } from '../net.js';
 import { RAD, clamp, golfTerm, shotWords } from '../golf/hud.js';
 
 const css = `
-#app:has(.mgp-pad) { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; gap: 10px; }
+#app:has(.mgp-pad) { height: 100vh; height: var(--vh, 100vh); min-height: 0; overflow: hidden; gap: 10px; }
 body:has(.mgp-pad) { overflow: hidden; overscroll-behavior: none; }
 .mgp-info { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .mgp-info b { font-family: var(--serif); font-size: 20px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

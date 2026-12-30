@@ -191,7 +191,7 @@ export function helpBlock(help, { open, onToggle, navKey } = {}) {
     open ? el('ol', { class: 'help-list' }, help.map(h => el('li', {}, h))) : null);
 }
 
-export function setupPanel(game, players, { navPrefix = 'su', compact = false, helpOpen = !compact } = {}) {
+export function setupPanel(game, players, { navPrefix = 'su', compact = false, helpOpen = !compact, solo = false } = {}) {
   const setup = game.setup || {};
   const kinds = setup.seatKinds || ['phone', 'keyboard', 'gamepad'];
   const kindOf = p => p.kind === 'phone' ? 'phone' : p.input;
@@ -204,8 +204,8 @@ export function setupPanel(game, players, { navPrefix = 'su', compact = false, h
   function draw() {
     const rows = [];
     rows.push(helpBlock(game.help, { open: showHelp, navKey: `${navPrefix}:help`, onToggle: () => { showHelp = !showHelp; draw(); } }));
-    rows.push(el('div', { class: 'su-label' }, game.maxPlayers === 1 ? 'Player' : `Who's playing · up to ${game.maxPlayers}`));
-    rows.push(el('div', { class: 'su-seats' }, players.map(p => {
+    if (!solo) rows.push(el('div', { class: 'su-label' }, game.maxPlayers === 1 ? 'Player' : `Who's playing · up to ${game.maxPlayers}`));
+    if (!solo) rows.push(el('div', { class: 'su-seats' }, players.map(p => {
       const ok = kinds.includes(kindOf(p));
       const on = seats.has(p.id);
       return el('button', {
@@ -217,6 +217,7 @@ export function setupPanel(game, players, { navPrefix = 'su', compact = false, h
     })));
     for (const o of setup.options || []) {
       if (o.showIf?.maxSeats != null && seats.size > o.showIf.maxSeats) continue;
+      if (Object.entries(o.showIf?.is || {}).some(([k, want]) => !want.includes(opts[k]))) continue; // only with certain answers to another option
       rows.push(el('div', { class: 'su-label' }, o.label));
       rows.push(el('div', { class: 'su-opts' }, o.choices.map(c => el('button', {
         class: `su-opt${opts[o.id] === c.value ? ' on' : ''}`, 'data-nav': `${navPrefix}:opt:${o.id}:${c.value}`,

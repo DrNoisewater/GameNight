@@ -32,6 +32,24 @@
   .btn.wide { width: 100%; }
   .panel { background: var(--panel); border-radius: 18px; padding: 14px 16px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 10px; }
   .hi { font-size: 27px; }
+  /* Playing on your own */
+  .or { display: flex; align-items: center; gap: 12px; color: var(--mint); font-size: 14px; } .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .btn.solo-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; height: auto; padding: 14px 16px; } .solo-btn b { font-size: 18px; } .solo-btn span { font-size: 14px; font-weight: 500; color: var(--mint); }
+  /* The small live table: above the controls when the phone is upright, beside them when it lies on its side. Tap for full size. */
+  .solo-tv { position: fixed; z-index: 20; left: 0; top: 0; width: 100vw; height: 56.25vw; background: #040a08; }
+  .solo-tv.pic { top: env(safe-area-inset-top, 0px); }
+  .solo-tv iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .solo-tv button { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; padding: 0; background: none; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+  .solo-tv.engine { width: 320px; height: 180px; opacity: 0; pointer-events: none; z-index: -1; }
+  body.solo-pic { box-sizing: border-box; padding-top: calc(56.25vw + env(safe-area-inset-top, 0px)); } body.solo-pic #app { min-height: var(--vh, 60vh); }
+  body.solo-pic.in-game #app { padding-top: 26px; } body.solo-pic.my-turn::before { top: calc(56.25vw + env(safe-area-inset-top, 0px)); }
+  @media (orientation: landscape) {
+    .solo-tv.pic { width: 62vw; height: 100%; top: 0; } body.solo-pic { padding: 0 0 0 62vw; } body.solo-pic #app { max-width: none; } body.solo-pic.my-turn::before { top: 0; left: 81vw; }
+  }
+  body.solo-big .solo-tv.pic { width: 100vw; height: 100%; top: 0; z-index: 60; } body.solo-big .solo-tv button { cursor: zoom-out; }
+  @media (orientation: portrait) { /* turned on its side to use the whole phone */
+    body.solo-big .solo-tv.pic { width: var(--full, 100vh); height: 100vw; left: 100vw; transform: rotate(90deg); transform-origin: 0 0; }
+  }
   .who { padding: 12px 14px; gap: 12px; }
   .colors { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
   .color { width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; padding: 0; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); transition: transform .12s; }

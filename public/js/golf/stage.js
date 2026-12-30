@@ -49,7 +49,11 @@ vec3 air(vec3 c, vec3 w, float d) {
 const worldVS = `
 attribute vec4 acol; uniform float uvMax; varying vec2 vUv; varying vec3 vCol; varying vec3 vW; varying float vD; uniform float range; uniform float time; uniform float wind;
 void main() {
-  vUv = uv * uvMax; vCol = acol.rgb * acol.rgb * range;
+  vUv = uv * uvMax;
+  #ifdef FLOW
+    vUv.x -= fract(time * FLOW); // creeping carpets
+  #endif
+  vCol = acol.rgb * acol.rgb * range;
   vec4 w = modelMatrix * vec4(position, 1.);
   if (acol.a > .003) { float s = acol.a * wind; w.x += s * (sin(time * 1.3 + w.x * .7 + w.z * .5) * .22 + sin(time * 3.1 + w.x * 2.) * .05); w.z += s * cos(time * 1.1 + w.z * .6) * .14; }
   vW = w.xyz; vec4 mv = viewMatrix * w; vD = length(mv.xyz); gl_Position = projectionMatrix * mv;
@@ -90,7 +94,7 @@ float h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.545
 void main() {
   vec3 d = normalize(vP); float y = d.y; vec3 c = mix(low, mid, smoothstep(-.02, .22, y)); c = mix(c, top, smoothstep(.15, .75, y));
   float o = dot(d, orb.xyz); c += glow * (pow(max(o, 0.), 6.) * .35 + pow(max(o, 0.), 60.) * .6);
-  if (stars > 0. && y > 0.) { vec3 g = floor(d * 150.); float s = h(g); if (s > .9965) c += stars * smoothstep(.55, .1, length(fract(d * 150.) - .5)) * (.5 + .5 * sin(time * 2. + s * 9000.)) * smoothstep(0., .25, y); }
+  if (stars > 0. && y > 0.) { vec3 g = floor(d * 150.); float s = h(g), many = step(2., stars); if (s > .9965 - .006 * many) c += stars * smoothstep(.55, .1, length(fract(d * 150.) - .5)) * (.5 + .5 * sin(time * 2. + s * 9000.)) * smoothstep(0., .25 - .19 * many, y); }
   float cl = 0.;
   if (clouds > 0. && y > .01) { vec2 u = d.xz / (y + .18); 
     #ifdef LITE
@@ -259,7 +263,7 @@ export async function createStage(host) {
       geo.setAttribute('position', new T.BufferAttribute(arr(Uint16Array, g.pos, g.n * 3), 3, true)); geo.setAttribute('uv', new T.BufferAttribute(arr(Uint16Array, g.uv, g.n * 2), 2, true)); geo.setAttribute('acol', new T.BufferAttribute(arr(Uint8Array, g.col, g.n * 4), 4, true)); geo.setIndex(new T.BufferAttribute(arr(g.wide ? Uint32Array : Uint16Array, g.idx, g.t * 3), 1));
       const key = `${g.mat}|${g.lm}|${g.range}|${g.uvMax}|${!!g.mover}`; let mat = mats.get(key);
       if (!mat) {
-        const d = {}; if (m.tex) d.TEX = 1; if (g.lm) { d.LM = 1; d.NB = nb; d.NS = ns; } if (!m.glow && (!LITE || g.lm || g.mover)) d.NL = g.lm || !LITE ? nl : 1; if (L.mist) d.MIST = 1; if (m.clear) d.CLEAR = 1;
+        const d = {}; if (m.tex) d.TEX = 1; if (g.lm) { d.LM = 1; d.NB = nb; d.NS = ns; } if (!m.glow && (!LITE || g.lm || g.mover)) d.NL = g.lm || !LITE ? nl : 1; if (L.mist) d.MIST = 1; if (m.clear) d.CLEAR = 1; if (m.flow) d.FLOW = m.flow.toFixed(3);
         mat = shader(worldVS, worldFS, d, { map: { value: m.tex ? tex[m.tex] : null }, range: { value: g.range }, uvMax: { value: g.uvMax }, alpha: { value: m.alpha ?? 1 } }, { side: m.double ? T.DoubleSide : T.FrontSide, transparent: m.alpha != null, depthWrite: m.alpha == null }); mats.set(key, mat);
       }
       const mesh = new T.Mesh(geo, mat); mesh.renderOrder = m.alpha != null ? 5 : g.lm ? 1 : 0; mesh.position.set(...g.lo); mesh.scale.set(...g.hi.map((v, i) => Math.max(1e-6, v - g.lo[i]))); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;

@@ -42,8 +42,7 @@ for (const c of G.COURSES) {
     if (!h.hazards.length && tally.out > 15) notes.push(`${tally.out}/1000 shots leave the course: look for a missing wall near ${[...new Set(outs)].slice(0, 8).join(' | ')}`);
     for (const q of H.rails) if (!rails[`rail:${q.id}`]) notes.push(`nobody ever reached "${q.id}"`);
     // 2. robot golfers: try a few shots in their head, pick the one that ends nearest along the route, then wobble like a person
-    const route = [h.tee, ...(h.guide || []), h.cup];
-    const left = (x, z) => { let b = [1e9, 0]; for (let k = 0; k + 1 < route.length; k++) { const s = P.segDist(x, z, ...route[k], ...route[k + 1]); let d = Math.hypot(route[k + 1][0] - s.px, route[k + 1][1] - s.pz); for (let m = k + 1; m + 1 < route.length; m++) d += Math.hypot(route[m + 1][0] - route[m][0], route[m + 1][1] - route[m][1]); if (s.d < b[0] - 1e-6) b = [s.d, d + s.d]; } return b[1]; };
+    const left = (x, z) => P.onRoute(H, x, z).left;
     const scores = []; let aces = 0;
     for (let g = 0; g < 24; g++) {
       let b = tee, k = 0;
