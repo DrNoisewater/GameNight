@@ -13,6 +13,7 @@ tools/golf/kits/<course>.py    the look: textures, materials, light, props      
 tools/golf/check.js            test-plays holes, estimates par, finds escapes and stuck balls
 tools/golf/build.py            Blender: builds and lights one hole -> public/golf/<course>/<hole>.bin + .webp
 tools/golf/build-all.sh        final builds for every hole that changed
+tools/golf/look.sh             draft build + one sheet of pictures of a hole
 tools/golf/shoot.js            photographs a built hole through the real TV view
 tools/golf/play.js             robots play a real game and photograph the TV page (--tv old = the user's LG, Chromium 68)
 tools/golf/bench.js            compares how much work a frame is, light and full version, hole by hole
@@ -33,9 +34,11 @@ public/js/games/minigolf-*.js  TV scoreboard and controls / phone putter;  games
 3. **Run `node tools/golf/check.js <course> [hole] [--svg out.svg]`** and fix what it flags. Aim for robots averaging within ~0.7 of par, under 2% of random shots leaving a dry hole, no shot over ~12 s, and every tunnel reachable but not a guaranteed ace. The SVG shows layout, resting spots and obstacle sweep.
 4. **Dress it**: `decor` entries plus whatever `dress()` scatters by itself. Reuse the kit's props; add a new set piece per hole or so.
 5. **Draft-build and look**: `python3 -W ignore tools/golf/build.py <course> <hole> --draft`, then `node tools/golf/shoot.js <course> <hole> <outDir> tee over cup card`, and actually view the pictures. The tee view matters most: it is what players stare at.
-6. **Final build** with `tools/golf/build-all.sh <course>` (5-8 minutes per hole on 4 cores, longer with many lamps; run it in the background, one at a time since each uses every core), then commit the files in `public/golf/`.
+6. **Final build** with `tools/golf/build-all.sh <course>` (2-6 minutes per hole on 4 cores; run it in the background, one at a time since each uses every core), then commit the files in `public/golf/`.
 
-The setup menu needs no edits: "Front 9", "Back 9" and "All 18" appear by themselves once every course has 9 / 18 holes. Until then it offers what exists as a preview.
+The setup menu needs no edits: "Front 9", "Back 9" and "All 18" appear by themselves for a course once its 18 holes are built. Until then it plays the holes whose files exist.
+
+**Building a whole nine? Follow `references/batch-recipe.md`**: order of work, how to share it out, the brief for the artists.
 
 ## Adding a new theme
 
