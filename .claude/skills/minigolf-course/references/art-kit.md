@@ -36,3 +36,9 @@ Report back in under 25 lines: prop list with key options, what the hole looks l
 
 Carvings, flags and emblems use invented or everyday shapes (moons, stars, spirals, skulls, anchors). Never runes or rune-like
 zigzags and forks: several are hate symbols, and two zigzags side by side read as one at once.
+
+## Two worked examples of a whole course
+
+- `kits/haunted.py`: outdoors. Each hole names a `scene.mood` (sky, lights, ground, wall look) and counts for `dress()`; one hero landmark per hole.
+- `kits/manor_rooms.py`: indoors. Each hole names a `scene.room`, its wallpaper, floor, carpet and what to `hang` on which wall. Walls are one-sided so
+  the camera can stand behind them. A saturated carpet under a coloured ambient light turns garish: pick a greyer tint than you want to see.

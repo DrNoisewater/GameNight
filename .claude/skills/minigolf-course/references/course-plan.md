@@ -13,23 +13,23 @@ Plays with **timing and secrets**. Things open, close, vanish and turn out to be
 | # | Hole | Par | Lvl | Signature trick | Lane |
 |---|---|---|---|---|---|
 | 1 ✔ | Graveyard Shift | 3 | 1 | crypt gate opens on a secret tunnel; pacing ghost | L, left |
-| 2 | Pumpkin Patch | 2 | 1 | round pumpkins to bounce between, like pinball bumpers | short, widening |
-| 3 | For Whom the Bell Swings | 3 | 2 | chapel bell swings low across the lane | straight through a bell tower |
-| 4 | Crooked Mile | 3 | 2 | nothing moves: a zigzag path with 45° corners to bank off | zigzag |
-| 5 | Grave Mistake | 3 | 3 | two open graves: one tunnel ends by the cup, the other back near the tee | T |
-| 6 | Full Moon | 2 | 1 | a crater-dotted moon bowl that gathers the ball | big circle |
-| 7 | Itsy Bitsy | 4 | 4 | walk under a giant spider whose legs turn round its body | S |
-| 8 | Bog Standard | 4 | 5 | a thin bridge with no sides over the bog; will-o'-the-wisp current pulls to one side | long, narrow |
-| 9 | The Front Door | 3 | 3 | up the manor steps while two stone gargoyles take turns to pounce on them | grand stair |
-| 10 | Coat Check | 3 | 2 | revolving door: ride it round to the other side | in one side, out the other |
-| 11 | Suits You | 3 | 2 | a row of armour drops its halberds one after another | corridor |
-| 12 | Dinner Is Served | 3 | 3 | putt along the top of a long dining table between the dishes | raised table, drop at the end |
-| 13 | Off the Shelf | 3 | 3 | bookcase slides aside to show a passage | library U |
-| 14 | Rug Pull | 3 | 3 | creeping carpets on the floor carry the ball along, each its own way | big square hall |
-| 15 | Rubber Duckies | 2 | 1 | haunted bathtub: ducks glide across like a shooting gallery | tub-shaped |
-| 16 | Moving Furniture | 3 | 4 | poltergeist: a wardrobe, table and chairs float up and thump down; roll under them | fan shape |
-| 17 | Mirror, Mirror | 4 | 5 | tall mirrors turn a quarter at a time: bank off them when they face the right way | hall with three bends |
-| 18 | The Attic | 3 | 3 | off the roof beam, down the chimney and out of the fireplace | high start, long fall |
+| 2 ✔ | Pumpkin Patch | 2 | 1 | round pumpkins to bounce between, like pinball bumpers | short, widening |
+| 3 ✔ | For Whom the Bell Swings | 3 | 2 | chapel bell swings low across the lane | straight through a bell tower |
+| 4 ✔ | Crooked Mile | 3 | 2 | nothing moves: a zigzag path with 45° corners to bank off | zigzag |
+| 5 ✔ | Grave Mistake | 3 | 3 | two open graves: one tunnel ends by the cup, the other back near the tee | T |
+| 6 ✔ | Full Moon | 2 | 1 | a crater-dotted moon bowl that gathers the ball | big circle |
+| 7 ✔ | Itsy Bitsy | 4 | 4 | walk under a giant spider whose legs turn round its body | S |
+| 8 ✔ | Bog Standard | 4 | 5 | a thin bridge with no sides over the bog; will-o'-the-wisp current pulls to one side | long, narrow |
+| 9 ✔ | The Front Door | 3 | 3 | up the manor steps while two stone gargoyles take turns to pounce on them | grand stair |
+| 10 ✔ | Coat Check | 3 | 2 | revolving door: ride it round to the other side | in one side, out the other |
+| 11 ✔ | Suits You | 3 | 2 | a row of armour drops its halberds one after another | corridor |
+| 12 ✔ | Dinner Is Served | 3 | 3 | putt along the top of a long dining table between the dishes | raised table, drop at the end |
+| 13 ✔ | Off the Shelf | 3 | 3 | bookcase slides aside to show a passage | library U |
+| 14 ✔ | Rug Pull | 3 | 3 | creeping carpets on the floor carry the ball along, each its own way | big square hall |
+| 15 ✔ | Rubber Duckies | 2 | 1 | haunted bathtub: ducks glide across like a shooting gallery | tub-shaped |
+| 16 ✔ | Moving Furniture | 3 | 4 | poltergeist: a wardrobe, table and chairs float up and thump down; roll under them | fan shape |
+| 17 ✔ | Mirror, Mirror | 4 | 5 | tall mirrors turn a quarter at a time: bank off them when they face the right way | hall with three bends |
+| 18 ✔ | The Attic | 3 | 3 | off the roof beam, down the chimney and out of the fireplace | high start, long fall |
 
 ## Pirate Cove: bold and risky
 Plays with **risk and reward over water**. There is a safe way and a daring way on almost every hole, and missing means a splash. Jumps, cannon shots, carries. Sunset gold and turquoise; back nine glowing sea caves and treasure.
