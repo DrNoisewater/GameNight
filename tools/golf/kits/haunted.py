@@ -770,7 +770,7 @@ MOODS = {
                    live=dict(exposure=1.6, mist=dict(y=-0.55, height=.3, color='#90b0ff', amount=0.28), fireflies=dict(n=30, color='#e8f0ff', y=[.4, 2.6]))),
         ground=dict(mat='rock', base=(.24, .27, .46), moss=(.6, .7, .9), earth=(1.3, 1.1, 1.0), wear=(2.2, 2.2, 2.3), crack=(.03, .03, .08)),
         grass=(.07, .09, .18),
-        surfaces={'felt': dict(mat='felt', tile=1.2, tint='#d0e8ff'), 'moon': dict(mat='moon', tile=4.4, tint='#a8b2d0')},
+        surfaces={'felt': dict(mat='felt', tile=1.2, tint='#d0e8ff'), 'moon': dict(mat='moon', tile=4.4, tint='#ccd4ee')},
         wall=dict(mat='rock', tile=1.0, tint='#c4cce8', cap=dict(mat='moon', tile=2.0, tint='#e4eaff')),
         base=dict(floor=-0.3, look=dict(mat='rock', tile=1.1, tint='#8890b4'))),
     'spider': dict(                      # sickly violet with a green glow
@@ -1317,8 +1317,13 @@ def standing(m, h=2.2, seed=0, rune=True, tint='#8c8c9c'):
         m.prism(pts, w * .9, mat='rock', tint=tint, bevel=.09, tile=1.2, grime=.45)
         if rune:
             z = w * .45 + .012; y = h * .55; s = w * .55
-            shapes = [[(0, -1), (0, 1), (.8, .4), (0, -.1)], [(-.8, -1), (0, 1), (.8, -1)], [(-.6, 1), (.6, .2), (-.6, -.2), (.6, -1)], [(0, -1), (0, .2), (-.7, 1), (0, .2), (.7, 1)]]
-            m.tube([(x * s, y + v * s, z) for x, v in R.choice(shapes)], w * .075, 4, 'glow', (.7, 1.6, 2.8))
+            # Only signs of the night sky. Never letters or real runes: several (the zigzag, the forked one) are hate symbols.
+            ring = lambda r, a, b, n=14, cx=0, cy=0: [(cx + math.cos(a + (b - a) * k / n) * r, cy + math.sin(a + (b - a) * k / n) * r) for k in range(n + 1)]
+            shapes = [ring(.8, .7, math.tau - .7) + ring(.62, math.tau - 1.15, 1.15, 12, .3)[1:-1] + ring(.8, .7, .7, 1)[:1],     # crescent
+                      [(math.cos(k * .62) * (.1 + k * .042), math.sin(k * .62) * (.1 + k * .042)) for k in range(20)],              # spiral
+                      [(math.sin(k * math.pi / 5) * (.95 if k % 2 == 0 else .4), math.cos(k * math.pi / 5) * (.95 if k % 2 == 0 else .4)) for k in range(11)],  # star
+                      ring(.75, 0, math.tau, 18)]                                                                                    # full moon
+            m.tube([(x * s, y + v * s, z) for x, v in shapes[seed % 4]], w * .075, 4, 'glow', (.7, 1.6, 2.8))
             m.halo((0, y, z + .2), '#60a0ff', h * .55, .12); m.light((0, y, z + .5), '#80b0ff', 8, .2)
     for i in range(3): m.blob(R.uniform(.1, .24), 0, .4, 2, (1.2, .6, 1), (R.uniform(-w * 1.6, w * 1.6), .03, R.uniform(-.1, w + .25)), mat='rock', tint='#6c7494', seed=seed + i, flat=True)
 
@@ -1346,8 +1351,8 @@ def moonlight(m, r=4.5, n=12):
     for i in range(n):
         a = i * math.tau / n; x, z = math.cos(a) * r, math.sin(a) * r
         if z > r * .8: continue                                     # not across the way in
-        m.light((x, .5, z), '#b8d0ff', 10, .5); m.halo((x, .22, z), '#7ea4ff', 1.7, .08)
-    for x, z in ((0, 0), (-2, -2), (2, -2), (-2, 2), (2, 2)): m.light((x, 2.6, z), '#e4ecff', 16, 1.2)
+        m.light((x, .5, z), '#b8d0ff', 10, .5); m.halo((x, .22, z), '#7ea4ff', 2.0, .13)
+    for x, z in ((0, 0), (-2, -2), (2, -2), (-2, 2), (2, 2)): m.light((x, 2.6, z), '#e4ecff', 24, 1.2)
     m.emitter('wisps', (0, .1, -1), n=18, spread=7, size=.7, rise=2.4, alpha=.07, c0='#cfe0ff', c1='#8ab0ff')
     m.emitter('fireflies', (0, 1.1, 0), n=46, spread=10, size=.06, c0='#ffffff', c1='#a8c8ff')
     m.emitter('fireflies', (0, 5.5, -24), n=110, spread=44, size=.2, rise=6, life=14, drift=.05, c0='#ffffff', c1='#cfe0ff')        # low stars, where the player looks

@@ -31,3 +31,8 @@ Report back in under 25 lines: prop list with key options, what the hole looks l
 - `world()['live']['exposure']` sets overall brightness; judge it from the tee picture, on a TV across a room, not on a monitor.
 - One landmark visible from the tee (the manor, the galleon) does more for a hole than twenty small props. Move it with `decor` so every hole sees it from a new side.
 - Foliage and fences eat the vertex budget fastest. If a hole is over, thin those before touching set pieces.
+
+## Signs and symbols
+
+Carvings, flags and emblems use invented or everyday shapes (moons, stars, spirals, skulls, anchors). Never runes or rune-like
+zigzags and forks: several are hate symbols, and two zigzags side by side read as one at once.

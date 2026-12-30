@@ -94,7 +94,7 @@ float h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.545
 void main() {
   vec3 d = normalize(vP); float y = d.y; vec3 c = mix(low, mid, smoothstep(-.02, .22, y)); c = mix(c, top, smoothstep(.15, .75, y));
   float o = dot(d, orb.xyz); c += glow * (pow(max(o, 0.), 6.) * .35 + pow(max(o, 0.), 60.) * .6);
-  if (stars > 0. && y > 0.) { vec3 g = floor(d * 150.); float s = h(g); if (s > .9965) c += stars * smoothstep(.55, .1, length(fract(d * 150.) - .5)) * (.5 + .5 * sin(time * 2. + s * 9000.)) * smoothstep(0., .25, y); }
+  if (stars > 0. && y > 0.) { vec3 g = floor(d * 150.); float s = h(g), many = step(2., stars); if (s > .9965 - .006 * many) c += stars * smoothstep(.55, .1, length(fract(d * 150.) - .5)) * (.5 + .5 * sin(time * 2. + s * 9000.)) * smoothstep(0., .25 - .19 * many, y); }
   float cl = 0.;
   if (clouds > 0. && y > .01) { vec2 u = d.xz / (y + .18); 
     #ifdef LITE
