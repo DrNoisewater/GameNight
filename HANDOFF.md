@@ -25,7 +25,7 @@ Every game can be played by 1 player except the party games that need 2 or 3. Ma
 
 ## Mini Golf (being built, hole by hole)
 
-Four 3D courses of 18: Haunted Manor, Pirate Cove, Giant's Playroom, Lost Temple. **Haunted Manor is complete (18 holes, par 27 + 27)**; the
+Four 3D courses of 18: Haunted Manor, Pirate Cove, Giant's Playroom, Lost Temple. **Haunted Manor: 1-9 released, 10-18 dressed and getting their final builds** (par 27 + 27); the
 other three have their first hole. Haunted 1-9 use `kits/haunted.py` (graveyard, `scene.mood`), 10-18 `kits/manor_rooms.py` (rooms, `scene.room`).
 **Use the project skill `.claude/skills/minigolf-course`**; all 72 holes are planned in its `references/course-plan.md`.
 - **Agreed with the user (29 December 2026):** every hole unique, each course its own personality, a gentle difficulty curve
