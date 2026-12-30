@@ -25,9 +25,9 @@ Plays with **timing and secrets**. Things open, close, vanish and turn out to be
 | 11 | Suits You | 3 | 2 | a row of armour drops its halberds one after another | corridor |
 | 12 | Dinner Is Served | 3 | 3 | putt along the top of a long dining table between the dishes | raised table, drop at the end |
 | 13 | Off the Shelf | 3 | 3 | bookcase slides aside to show a passage | library U |
-| 14 | Rug Pull | 4 | 3 | creeping carpets on the floor carry the ball along, each its own way | big square hall |
+| 14 | Rug Pull | 3 | 3 | creeping carpets on the floor carry the ball along, each its own way | big square hall |
 | 15 | Rubber Duckies | 2 | 1 | haunted bathtub: ducks glide across like a shooting gallery | tub-shaped |
-| 16 | Moving Furniture | 4 | 4 | poltergeist: a wardrobe, table and chairs float up and thump down; roll under them | fan shape |
+| 16 | Moving Furniture | 3 | 4 | poltergeist: a wardrobe, table and chairs float up and thump down; roll under them | fan shape |
 | 17 | Mirror, Mirror | 4 | 5 | tall mirrors turn a quarter at a time: bank off them when they face the right way | hall with three bends |
 | 18 | The Attic | 3 | 3 | off the roof beam, down the chimney and out of the fireplace | high start, long fall |
 

@@ -25,12 +25,15 @@ Every game can be played by 1 player except the party games that need 2 or 3. Ma
 
 ## Mini Golf (being built, hole by hole)
 
-Four 3D courses of 18: Haunted Manor, Pirate Cove, Giant's Playroom, Lost Temple. Each has its first hole so far.
+Four 3D courses of 18: Haunted Manor, Pirate Cove, Giant's Playroom, Lost Temple. The first hole of each is live (merged 29 December 2026).
+**In progress on the working branch: Haunted Manor 2-18.** Layouts are done and tuned (par 27 each nine). Being dressed: 2-9 in
+`kits/haunted.py`, 10-18 indoors in `kits/manor_rooms.py`. Then final builds (`tools/golf/build-all.sh haunted`), robots, ask to merge.
 **Use the project skill `.claude/skills/minigolf-course`**; all 72 holes are planned in its `references/course-plan.md`.
 - **Agreed with the user (29 December 2026):** every hole unique, each course its own personality, a gentle difficulty curve
   over each nine, pick a course and 9 or 18 holes, up to 4 players. Built in batches, and **ask before each batch**.
-- Order: all of Haunted Manor (approved) · Pirate front · Playroom front · Temple front · their back nines. Pirate's Gangplank
+- Order: all of Haunted Manor (approved) · then ask · Pirate front · Playroom front · Temple front · their back nines. Pirate's Gangplank
   is too hard for hole 1: it moves to 5 and the course gets a gentle opener.
+- The setup menu offers front 9, back 9 or 18 only for finished courses; the others play the holes they have.
 - The server works out a whole shot at once and sends the path; the TV plays it back by the server's clock. Aiming uses `POST /live`.
 - Light is baked into the files with Blender (`tools/golf/`). `stage.js` has a light version (`LITE`) that TVs get by themselves and
   works with WebGL 1 and 2. `?golf=full|lite` and `?webgl=1` on tv.html force one. Under 60k points a hole.
