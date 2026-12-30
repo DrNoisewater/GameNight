@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Robots play Mini Golf for real, through the server, while the TV page is photographed. Reports page errors, frame cost and which
 // graphics mode was used. Good for checking a course end to end, and on the old LG's browser (see tools/lab.cjs for CHROME68).
-//   node tools/golf/play.js [course ...] [--tv old|new] [--webgl1] [--holes preview|9|...] [--shots 6] [--out dir] [--size 1280x720]
+//   node tools/golf/play.js [course ...] [--tv old|new] [--webgl1] [--holes preview|9|...] [--shots 6] [--each 1 (a picture of every hole)] [--out dir] [--size 1280x720]
 'use strict';
 const { spawn } = require('child_process'), path = require('path'), fs = require('fs'), os = require('os');
 const argv = process.argv.slice(2), opt = {}, courses = [];
@@ -35,7 +35,7 @@ if (!courses.length) courses.push(...G.COURSES.map(c => c.id));
     try {
       await act(pids[0], { type: 'start', game: 'minigolf', options: { course, length: opt.holes || 'preview' } });
       await sleep(5000); await shot('1-intro'); await act(pids[0], { type: 'next' }).catch(() => {});
-      let n = 0, holes = new Set(), results = [];
+      let n = 0, holes = new Set(), seen = new Set(), results = [];
       while (n < most) {
         const v = await until(x => x.phase === 'aim' || x.phase === 'card' || x.finished || x.phase === 'intro');
         if (!v || v.finished) break;
@@ -45,7 +45,8 @@ if (!courses.length) courses.push(...G.COURSES.map(c => c.id));
         for (let k = 0; k <= 10; k++) { await post(`/api/rooms/${code}/live`, { pid: v.current, data: { a: best.a, p: best.p * k / 10 } }); await sleep(30); }
         if (n === 0) { await sleep(700); await shot('2-aim'); }
         await act(v.current, { type: 'putt', a: best.a, p: best.p }); n++; holes.add(v.hole.id);
-        if (n === 1) { await sleep(1300); await shot('3-roll'); }
+        if (n === 1) { await sleep(1300); await shot('3-roll'); } else if (opt.each && !seen.has(v.hole.id)) { await sleep(1300); await shot(v.hole.id); }
+        seen.add(v.hole.id);
         results.push((await until(x => x.phase !== 'roll')).shot?.result);
       }
       const v = await view(); if (v?.finished) { await sleep(900); await shot('5-end'); }
