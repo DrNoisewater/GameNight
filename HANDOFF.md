@@ -25,7 +25,7 @@ Every game can be played by 1 player except the party games that need 2 or 3. Ma
 
 ## Mini Golf (being built, hole by hole)
 
-Four 3D courses of 18: Haunted Manor, Pirate Cove, Giant's Playroom, Lost Temple. **Haunted Manor: 1-9 released, 10-18 dressed and getting their final builds** (par 27 + 27); the
+Four 3D courses of 18: Haunted Manor, Pirate Cove, Giant's Playroom, Lost Temple. **Haunted Manor is complete: 18 holes** (par 27 + 27; 1-9 released in 1.0.44, 10-18 finished on the working branch, waiting for the OK to merge); the
 other three have their first hole. Haunted 1-9 use `kits/haunted.py` (graveyard, `scene.mood`), 10-18 `kits/manor_rooms.py` (rooms, `scene.room`).
 **Use the project skill `.claude/skills/minigolf-course`**; all 72 holes are planned in its `references/course-plan.md`.
 - **Agreed with the user (29 December 2026):** every hole unique, each course its own personality, a gentle difficulty curve
@@ -36,7 +36,7 @@ other three have their first hole. Haunted 1-9 use `kits/haunted.py` (graveyard,
 - The server works out a whole shot at once and sends the path; the TV plays it back by the server's clock. Aiming uses `POST /live`.
 - Light is baked into the files with Blender (`tools/golf/`). `stage.js` has a light version (`LITE`) that TVs get by themselves and
   works with WebGL 1 and 2. `?golf=full|lite` and `?webgl=1` on tv.html force one. Under 60k points a hole.
-- `node tools/golf/play.js [course] [--tv old] [--webgl1]`: robots play a real game and photograph the TV. Fine in Chromium 68
+- `node tools/golf/play.js [course] [--tv old] [--webgl1]`: robots play a real game and photograph the TV (`--holes front|back --shots 80 --each 1` for a whole nine). Fine in Chromium 68
   (29 December 2026); not yet tried on the real LG.
 - No swing-the-phone control: browsers allow motion sensors only on https, and the game runs on plain http at home.
 - **Next idea, Windows app (asked for, not started):** the user's main PC has a GTX 1080 Ti, wired like the server, and its picture
